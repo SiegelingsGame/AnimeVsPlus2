@@ -13,14 +13,19 @@
   const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0;
-  let mapZoom = 'close', lastCamAt = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0;
+  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
+  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
     if (resizeOn) { window.removeEventListener('resize', resizeOn); resizeOn = null; }
   }
+  function stopBgAnim() {
+    if (bgRafId) { cancelAnimationFrame(bgRafId); bgRafId = 0; }
+    if (bgResizeOn) { window.removeEventListener('resize', bgResizeOn); bgResizeOn = null; }
+  }
+  function unbindEsc() { if (escOn) { window.removeEventListener('keydown', escOn, true); escOn = null; } }
 
   function loadRun() {
     try { return X().restore(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return null; }
@@ -54,15 +59,574 @@
       <small>${gearLine(c)}</small><small>HP ${hpLine(c)}</small></span></button>`;
   }
 
-  function shell(title, body, foot, extraHead) {
+  function activeParty() {
+    if (!run) return [];
+    if (run.phase === 'build' && Array.isArray(run.choices) && run.choices.length) {
+      const idx = Math.max(0, Math.min(run.choices.length - 1, run.picked || 0));
+      return [run.choices[idx]];
+    }
+    return X().partyOf(run);
+  }
+  function partyHealthPct(party) {
+    if (!party.length) return 100;
+    let cur = 0, max = 0;
+    for (const c of party) { const h = hpInfo(c); cur += h.hp; max += h.max; }
+    return max ? Math.max(0, Math.min(100, Math.round((cur / max) * 100))) : 100;
+  }
+
+  function menuTrayHtml() {
+    const prefs = host.settings ? host.settings() : { speed: 1, auto: false, effects: 'full', showFoeCards: false };
+    const snd = host.soundState ? host.soundState() : { mode: 'all', icon: '🔊', label: 'Music & sound on', song: null };
+    const sndSub = snd.mode === 'all' ? 'Music & SFX' : snd.mode === 'sfx' ? 'SFX only' : 'Muted';
+    const spdSub = prefs.speed >= 4 ? '4× Turbo' : prefs.speed === 2 ? '2× Fast' : '1× Normal';
+    const fxSub = prefs.effects === 'reduced' ? 'Reduced' : 'Full';
+    const foeSub = prefs.showFoeCards === true ? 'Shown' : 'Hidden';
+    const autoOn = !!prefs.auto;
+    return `
+      <div class="abyss-tray-head">
+        <h3>Abyss Menu</h3>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close menu">✕</button>
+      </div>
+      <div class="abyss-menu-grid">
+        <button type="button" class="abyss-mbtn${snd.mode !== 'off' ? ' on' : ''}" id="abyss-opt-sound">
+          <i aria-hidden="true">${esc(snd.icon)}</i><b>Sound</b><small>${esc(sndSub)}</small>
+        </button>
+        <button type="button" class="abyss-mbtn" id="abyss-opt-music">
+          <i aria-hidden="true">📻</i><b>Music</b><small>${esc(snd.song || 'Boombox')}</small>
+        </button>
+        <button type="button" class="abyss-mbtn${prefs.speed > 1 ? ' on' : ''}" id="abyss-opt-speed">
+          <i aria-hidden="true">⏩</i><b>Speed</b><small>${esc(spdSub)}</small>
+        </button>
+        <button type="button" class="abyss-mbtn${autoOn ? ' on' : ''}" id="abyss-opt-auto">
+          <i aria-hidden="true">🤖</i><b>Auto</b><small>${autoOn ? 'On' : 'Manual'}</small>
+        </button>
+        <button type="button" class="abyss-mbtn${prefs.effects === 'reduced' ? ' on' : ''}" id="abyss-opt-fx">
+          <i aria-hidden="true">✨</i><b>Effects</b><small>${esc(fxSub)}</small>
+        </button>
+        <button type="button" class="abyss-mbtn${prefs.showFoeCards === true ? ' on' : ''}" id="abyss-opt-foes">
+          <i aria-hidden="true">🃏</i><b>Foe Cards</b><small>${esc(foeSub)}</small>
+        </button>
+      </div>
+      <div class="abyss-menu-foot">
+        <button type="button" class="abyss-mbtn" id="abyss-opt-guide">
+          <i aria-hidden="true">📖</i><b>Abyss Guide</b><small>Stops &amp; rules</small>
+        </button>
+        <button type="button" class="abyss-mbtn" id="abyss-quit-title">
+          <i aria-hidden="true">🚪</i><b>${from === 'arcade' ? 'Arcade' : 'Title Screen'}</b><small>Saves your run</small>
+        </button>
+        ${run && run.phase !== 'build' && run.phase !== 'won' && run.phase !== 'over'
+          ? `<button type="button" class="abyss-mbtn danger abyss-mbtn-wide" id="abyss-quit"><i aria-hidden="true">🏳️</i><b>${esc(A().words.abandon || 'Quit run')}</b><small>Abandon descent &amp; restart</small></button>`
+          : ''}
+      </div>`;
+  }
+
+  function guideTrayHtml() {
+    const G = A().guide || {};
+    const order = G.stopsOrder || Object.keys(A().kinds || {});
+    const rules = G.rules || [];
+    const zones = A().zones || [];
+    const stopsBody = `<div class="abyss-g-stops" role="list" aria-label="Possible Abyss stops">
+      ${order.map(key => {
+        const k = A().kinds[key];
+        if (!k) return '';
+        return `<div class="abyss-g-stop" data-kind="${esc(key)}" role="listitem">
+          <span class="abyss-g-ico">${host.icon(k.sprite || 'cls_SWORDSMAN', 26)}</span>
+          <div class="abyss-g-copy">
+            <div class="abyss-g-top">
+              <strong>${esc(k.name)}</strong>
+              ${k.short && k.short !== k.name ? `<span class="abyss-g-tag">${esc(k.short)}</span>` : ''}
+            </div>
+            <p>${esc(k.guide || k.line)}</p>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+    const rulesBody = `<div class="abyss-g-rules">
+      ${rules.map(r => `<div class="abyss-g-rule">
+        <i aria-hidden="true">${esc(r.icon)}</i>
+        <div><strong>${esc(r.title)}</strong><p>${esc(r.text)}</p></div>
+      </div>`).join('')}
+      <div class="abyss-g-zones" aria-label="Abyss strata">
+        ${zones.map(z => `<div class="abyss-g-zone is-${esc(z.id)}">
+          <small>FLOORS ${z.from + 1}–${z.to + 1}</small>
+          <b>${esc(z.name)}</b>
+          <span>${esc(z.desc || '')}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+    return `
+      <div class="abyss-tray-head">
+        <button type="button" class="abyss-g-back" id="abyss-guide-back">← Menu</button>
+        <h3>Abyss Guide</h3>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close guide">✕</button>
+      </div>
+      <div class="abyss-g-tabs" role="tablist" aria-label="Guide sections">
+        <button type="button" class="abyss-g-tab${guideTab === 'stops' ? ' is-on' : ''}" data-guide-tab="stops" role="tab" aria-selected="${guideTab === 'stops'}">🗺️ Possible Stops</button>
+        <button type="button" class="abyss-g-tab${guideTab === 'rules' ? ' is-on' : ''}" data-guide-tab="rules" role="tab" aria-selected="${guideTab === 'rules'}">📜 How It Works</button>
+      </div>
+      <div class="abyss-g-body">${guideTab === 'rules' ? rulesBody : stopsBody}</div>
+      <div class="abyss-g-foot">
+        <button type="button" class="abyss-g-battle" id="abyss-battle-rules">⚔️ Battle Rules</button>
+      </div>`;
+  }
+
+  function partyTrayHtml() {
+    const party = activeParty();
+    const sp = A().sprites || {};
+    const draftNote = run?.phase === 'build' ? 'Draft preview' : `Floor ${(run?.depth || 0) + 1}/${run?.rooms?.length || A().rooms}`;
+    if (!party.length) {
+      return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
+    }
+    const sel = party.find(c => c.id === partySel) || party[0];
+    partySel = sel.id;
+    const h = hpInfo(sel);
+    const hpTone = h.pct <= 30 ? 'low' : h.pct <= 65 ? 'mid' : 'hi';
+    const st = E().charStats(sel);
+    const clsInfo = D().CLASSES?.[sel.cls] || {};
+    const elInfo = D().ELEMENTS?.[sel.element] || {};
+    const elCol = elInfo.color || '#ff4fa7';
+    const uTrait = T()?.TRAITS?.[sel.universe] || null;
+    const tSum = formatTitleSummary(E().findTitle(sel.gear?.title));
+    const aSum = formatArmSummary(E().findArm(sel.gear?.arm));
+    const pSum = formatPetSummary(E().findPet(sel.gear?.pet));
+    const moves = [
+      ['Basic', E().equippedMove(sel, 'basic')],
+      ['Special', E().equippedMove(sel, 'special')],
+      ['Ultimate', E().equippedMove(sel, 'ultimate')],
+      ['Enhancer', E().equippedMove(sel, 'enhancer')],
+    ].filter(([, m]) => m);
+
+    const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
+      ${party.map(c => {
+        const ch = hpInfo(c);
+        const on = c.id === sel.id;
+        return `<button type="button" class="abyss-p-tab${on ? ' is-on' : ''}" data-party-id="${esc(c.id)}" role="tab" aria-selected="${on}">
+          ${host.icon(spriteOf(c), 26)}
+          <span class="abyss-p-tab-meta">
+            <b>${c.id === run?.heroId ? '★ ' : ''}${esc(c.name.split(' ')[0])}</b>
+            <span class="abyss-hp is-${ch.pct <= 30 ? 'low' : ch.pct <= 65 ? 'mid' : 'hi'}"><i style="width:${ch.pct}%"></i><em>${ch.hp}/${ch.max}</em></span>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>` : '';
+
+    return `
+      <div class="abyss-tray-head">
+        <h3>Your Party</h3>
+        <span class="abyss-p-badge">${esc(draftNote)}</span>
+        <span class="abyss-gold" aria-label="${run?.gold || 0} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run?.gold || 0}</b></span>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button>
+      </div>
+      ${tabs}
+      <div class="abyss-p-sheet" style="--elc:${esc(elCol)}">
+        <div class="abyss-p-id">
+          <span class="abyss-p-face">${host.icon(spriteOf(sel), 44)}</span>
+          <div class="abyss-p-meta">
+            <div class="abyss-p-name">
+              <strong>${sel.id === run?.heroId ? '★ ' : ''}${esc(sel.name)}</strong>
+              <span class="abyss-p-lv">Lv ${sel.level}</span>
+            </div>
+            <div class="abyss-p-tags">
+              <span>${esc(clsInfo.emoji || '⚔️')} ${esc(sel.cls)}</span>
+              <span class="is-el">${esc(elInfo.emoji || '✦')} ${esc(sel.element)}</span>
+              <span>${esc(D().universeName(sel.universe))}</span>
+            </div>
+            <span class="abyss-hp is-${hpTone} abyss-p-hp"><i style="width:${h.pct}%"></i><em>HP ${h.hp} / ${h.max}</em></span>
+          </div>
+        </div>
+        <div class="abyss-p-stats" aria-label="Fighter stats">
+          <span class="is-hp"><em>HP</em><b>${st.maxHp}</b></span>
+          <span class="is-atk"><em>ATK</em><b>${st.atk}</b></span>
+          <span class="is-def"><em>DEF</em><b>${st.def}</b></span>
+          <span class="is-spd"><em>SPD</em><b>${st.spd}</b></span>
+        </div>
+        <div class="abyss-p-gear" aria-label="Equipped gear">
+          <div class="abyss-p-grow is-title">
+            <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', 18)}</span>
+            <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(sel.gear?.title || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(tSum.short)}</em>
+          </div>
+          <div class="abyss-p-grow is-arm">
+            <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', 18)}</span>
+            <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(sel.gear?.arm || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(aSum.short)}</em>
+          </div>
+          <div class="abyss-p-grow is-pet">
+            <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', 18)}</span>
+            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(sel.gear?.pet || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(pSum.short)}</em>
+          </div>
+        </div>
+        <div class="abyss-moves-grid abyss-p-moves" aria-label="Moves">
+          ${moves.map(([slot, m]) => {
+            const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+            const dot = mEl?.color || '#7be0a8';
+            const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
+            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)}">
+              <small>${esc(slot)}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
+            </div>`;
+          }).join('')}
+        </div>
+        ${uTrait ? `<div class="abyss-trait-bar is-static"><span>TRAIT</span><strong>${esc(uTrait.name)}</strong></div>` : ''}
+      </div>`;
+  }
+
+  function renderTray() {
+    const tray = app().querySelector('#abyss-tray');
+    const card = tray?.querySelector('.abyss-tray-card');
+    const menuBtn = app().querySelector('#abyss-menu-btn');
+    const partyBtn = app().querySelector('#abyss-party-btn');
+    if (!tray || !card) return;
+    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide';
+    tray.hidden = !openTray;
+    menuBtn?.setAttribute('aria-expanded', String(isMenu || isGuide));
+    partyBtn?.setAttribute('aria-expanded', String(isParty));
+    card.classList.toggle('is-party', isParty);
+    card.classList.toggle('is-menu', isMenu);
+    card.classList.toggle('is-guide', isGuide);
+    if (!openTray) { card.innerHTML = ''; return; }
+    card.setAttribute('aria-label', isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
+    card.innerHTML = isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
+
+    card.querySelectorAll('[data-tray-close]').forEach(b => { b.onclick = () => setTray(null); });
+    if (isMenu) {
+      const sndBtn = card.querySelector('#abyss-opt-sound');
+      if (sndBtn) sndBtn.onclick = () => {
+        const s = host.cycleSound?.();
+        const sub = app().querySelector('#abyss-menu-btn small');
+        if (sub && s?.icon) sub.textContent = `${s.icon} Quit · Opts`;
+        renderTray();
+      };
+      const musBtn = card.querySelector('#abyss-opt-music');
+      if (musBtn) musBtn.onclick = () => { setTray(null); host.boombox?.(); };
+      const spdBtn = card.querySelector('#abyss-opt-speed');
+      if (spdBtn) spdBtn.onclick = () => {
+        const cur = host.settings ? host.settings().speed : 1;
+        host.setSetting?.('speed', cur >= 4 ? 1 : cur * 2);
+        renderTray();
+      };
+      const autoBtn = card.querySelector('#abyss-opt-auto');
+      if (autoBtn) autoBtn.onclick = () => {
+        const cur = host.settings ? !!host.settings().auto : false;
+        host.setSetting?.('auto', !cur);
+        renderTray();
+      };
+      const fxBtn = card.querySelector('#abyss-opt-fx');
+      if (fxBtn) fxBtn.onclick = () => {
+        const cur = host.settings ? host.settings().effects : 'full';
+        host.setSetting?.('effects', cur === 'reduced' ? 'full' : 'reduced');
+        renderTray();
+      };
+      const foeBtn = card.querySelector('#abyss-opt-foes');
+      if (foeBtn) foeBtn.onclick = () => {
+        const cur = host.settings ? host.settings().showFoeCards === true : false;
+        host.setSetting?.('showFoeCards', !cur);
+        renderTray();
+      };
+      const guideBtn = card.querySelector('#abyss-opt-guide');
+      if (guideBtn) guideBtn.onclick = () => { guideTab = 'stops'; openTray = 'guide'; renderTray(); };
+      const quitBtn = card.querySelector('#abyss-quit-title');
+      if (quitBtn) quitBtn.onclick = () => leave(false);
+      const abandonBtn = card.querySelector('#abyss-quit');
+      if (abandonBtn) abandonBtn.onclick = () => { setTray(null); openQuitOverlay(); };
+    } else if (isGuide) {
+      const backBtn = card.querySelector('#abyss-guide-back');
+      if (backBtn) backBtn.onclick = () => { openTray = 'menu'; renderTray(); };
+      card.querySelectorAll('[data-guide-tab]').forEach(b => {
+        b.onclick = () => { guideTab = b.dataset.guideTab; renderTray(); };
+      });
+      const brBtn = card.querySelector('#abyss-battle-rules');
+      if (brBtn) brBtn.onclick = () => { setTray(null); host.openGuide?.(); };
+    } else if (isParty) {
+      card.querySelectorAll('[data-party-id]').forEach(b => {
+        b.onclick = () => { partySel = b.dataset.partyId; renderTray(); };
+      });
+    }
+  }
+
+  function setTray(which, focusCharId) {
+    if (focusCharId) partySel = focusCharId;
+    const same = openTray === which || (which === 'menu' && openTray === 'guide');
+    openTray = (same && !focusCharId) ? null : which;
+    renderTray();
+  }
+
+  function dockHtml(right) {
+    const party = activeParty();
+    const lead = party[0] || null;
+    const hpPct = partyHealthPct(party);
+    const snd = host.soundState ? host.soundState() : { icon: '🔊' };
+    const r = right || { id: 'abyss-act', label: 'Continue ▸', sub: '', disabled: false, fight: false };
+    return `<nav class="abyss-dock" aria-label="Abyss navigation">
+      <button type="button" class="abyss-flank l" id="abyss-menu-btn" aria-expanded="false" aria-controls="abyss-tray">
+        <span class="abyss-flank-ico" aria-hidden="true">☰</span>
+        <span class="abyss-flank-txt"><b>Menu</b><small>${esc(snd.icon)} Quit · Opts</small></span>
+      </button>
+      <button type="button" class="abyss-fab" id="abyss-party-btn" aria-expanded="false" aria-controls="abyss-tray" style="--hp:${hpPct}" aria-label="Party (${party.length} of ${A().partyMax})">
+        <span class="abyss-fab-face">${lead ? host.icon(spriteOf(lead), 44) : '⚔️'}</span>
+        <span class="abyss-fab-count">${party.length}/${A().partyMax}</span>
+        <span class="abyss-fab-tag">PARTY</span>
+      </button>
+      <button type="button" class="abyss-flank r go${r.fight ? ' is-fight' : ''}" id="${esc(r.id || 'abyss-act')}"${r.disabled ? ' disabled' : ''}>
+        <b>${esc(r.label)}</b>
+        ${r.sub ? `<small>${esc(r.sub)}</small>` : ''}
+      </button>
+    </nav>`;
+  }
+
+  /** Living, low-glare Abyssal chasm backdrop behind all Abyss screens (Godot: shared Parallax2D + GPUParticles2D CanvasLayer). */
+  function paintAbyssBackdrop(canvas, timeSec, calm, seed) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1, 2200 / Math.max(1, w, h));
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    const g = canvas.getContext('2d');
+    g.save();
+    g.scale(dpr, dpr);
+
+    // 1. Deep velvety Abyssal void sky (low glare, rich depth)
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#1e0b3d');
+    sky.addColorStop(0.45, '#13062b');
+    sky.addColorStop(1, '#080215');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+
+    // 2. Slow-drifting abyssal nebula plumes
+    const plumes = [
+      [0.18, 0.24, 0.36, 'rgba(130, 62, 230, 0.22)', 0.14],
+      [0.82, 0.30, 0.38, 'rgba(76, 233, 255, 0.13)', -0.11],
+      [0.50, 0.62, 0.44, 'rgba(255, 79, 167, 0.14)', 0.09],
+      [0.24, 0.80, 0.34, 'rgba(110, 82, 255, 0.18)', -0.13],
+    ];
+    for (let i = 0; i < plumes.length; i++) {
+      const [bx, by, rad, col, spd] = plumes[i];
+      const px = w * bx + Math.sin(timeSec * spd + i * 2.1) * Math.min(w * 0.06, 48);
+      const py = h * by + Math.cos(timeSec * spd * 0.8 + i * 1.6) * Math.min(h * 0.05, 36);
+      const r = Math.min(w, h) * rad;
+      const ng = g.createRadialGradient(px, py, 4, px, py, r);
+      ng.addColorStop(0, col);
+      ng.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = ng;
+      g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 3. Soft swirling cosmic rift glow low in the deep void
+    {
+      const rx = w * 0.5, ry = h * 0.54;
+      const rr = Math.min(w, h) * 0.38;
+      g.save();
+      g.translate(rx, ry);
+      g.rotate(timeSec * 0.08);
+      g.strokeStyle = 'rgba(165, 110, 255, 0.12)';
+      g.lineWidth = 2;
+      g.setLineDash([14, 18]);
+      g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke();
+      g.rotate(-timeSec * 0.15);
+      g.strokeStyle = 'rgba(94, 242, 255, 0.1)';
+      g.setLineDash([6, 14]);
+      g.beginPath(); g.arc(0, 0, rr * 0.72, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    // 4. Twinkling deep-void starfield
+    const starN = w >= 960 ? 70 : 38;
+    for (let s = 0; s < starN; s++) {
+      const sx = hash01(seed, 1100 + s) * w;
+      const sy = hash01(seed, 1200 + s) * h;
+      const tw = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(timeSec * (1.1 + (s % 4) * 0.45) + s * 1.9));
+      const r = 0.9 + (s % 3) * 0.55;
+      g.fillStyle = s % 5 === 0 ? `rgba(255, 224, 102, ${tw * 0.85})`
+        : s % 3 === 0 ? `rgba(110, 245, 255, ${tw * 0.75})`
+        : `rgba(240, 215, 255, ${tw * 0.7})`;
+      g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. Distant inked obsidian cliff walls & softly glowing crystal spires along left & right edges
+    const wallW = Math.min(w * 0.11, 145);
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      const xEdge = side < 0 ? 0 : w;
+      g.moveTo(xEdge, 0);
+      const segs = 12;
+      for (let i = 0; i <= segs; i++) {
+        const y = (i / segs) * h;
+        const jag = wallW * (0.35 + hash01(seed, 1400 + side * 50 + i) * 0.65);
+        g.lineTo(side < 0 ? jag : w - jag, y);
+      }
+      g.lineTo(xEdge, h);
+      g.closePath();
+      g.fillStyle = 'rgba(10, 3, 24, 0.72)';
+      g.fill();
+      g.strokeStyle = 'rgba(120, 68, 200, 0.24)';
+      g.lineWidth = 2;
+      g.stroke();
+
+      // Glowing crystal clusters jutting subtly from the chasm walls
+      const cCount = w >= 960 ? 5 : 3;
+      for (let k = 0; k < cCount; k++) {
+        const cy = h * (0.14 + (k / Math.max(1, cCount - 1)) * 0.72);
+        const cx = side < 0 ? wallW * 0.42 : w - wallW * 0.42;
+        const pink = (k + (side > 0 ? 1 : 0)) % 2 === 1;
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 1.8 + k * 1.9 + side);
+        const glow = g.createRadialGradient(cx, cy, 2, cx, cy, 38 * pulse);
+        glow.addColorStop(0, pink ? `rgba(255, 93, 184, ${0.32 * pulse})` : `rgba(76, 233, 255, ${0.3 * pulse})`);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = glow;
+        g.beginPath(); g.arc(cx, cy, 38 * pulse, 0, Math.PI * 2); g.fill();
+
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(side < 0 ? Math.PI * 0.42 : -Math.PI * 0.42);
+        const len = w >= 960 ? 24 : 16;
+        g.fillStyle = pink ? 'rgba(255, 110, 198, 0.65)' : 'rgba(94, 242, 255, 0.62)';
+        g.strokeStyle = '#1b0734'; g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(-len * 0.25, 0); g.lineTo(-len * 0.14, -len * 0.72); g.lineTo(0, -len);
+        g.lineTo(len * 0.18, -len * 0.65); g.lineTo(len * 0.24, 0); g.closePath();
+        g.fill(); g.stroke();
+        g.restore();
+      }
+    }
+
+    // 6. Floating obsidian shards bobbing gently in the outer margins (most visible on desktop)
+    const shardN = w >= 960 ? 8 : 4;
+    for (let m = 0; m < shardN; m++) {
+      const left = m % 2 === 0;
+      const sx = left ? w * (0.04 + hash01(seed, 1600 + m) * 0.08) : w * (0.88 + hash01(seed, 1600 + m) * 0.08);
+      const sy = h * (0.12 + (m / shardN) * 0.78) + Math.sin(timeSec * (0.9 + (m % 3) * 0.25) + m * 2.3) * 9;
+      g.save();
+      g.translate(sx, sy);
+      g.rotate(Math.sin(timeSec * 0.4 + m) * 0.22 + m * 0.5);
+      g.fillStyle = 'rgba(34, 14, 68, 0.85)';
+      g.strokeStyle = 'rgba(168, 112, 255, 0.35)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(-9, -5); g.lineTo(6, -9); g.lineTo(10, 4); g.lineTo(-5, 8); g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = m % 3 === 0 ? 'rgba(255, 224, 102, 0.5)' : 'rgba(255, 107, 200, 0.45)';
+      g.fillRect(-2, -2, 4, 4);
+      g.restore();
+    }
+
+    // 7. Rising Abyssal fireflies & golden/cyan embers
+    const moteN = w >= 960 ? 34 : 18;
+    for (let p = 0; p < moteN; p++) {
+      const life = (timeSec * (0.045 + (p % 4) * 0.015) + hash01(seed, 1700 + p)) % 1;
+      const mx = hash01(seed, 1800 + p) * w + Math.sin(timeSec * 1.2 + p * 1.7) * 14;
+      const my = h * (1.02 - life * 1.06);
+      const alpha = Math.sin(life * Math.PI) * 0.68;
+      const r = 1.4 + (p % 3) * 0.7;
+      g.fillStyle = p % 3 === 0 ? `rgba(255, 224, 102, ${alpha})`
+        : p % 3 === 1 ? `rgba(94, 242, 255, ${alpha})`
+        : `rgba(255, 118, 206, ${alpha})`;
+      g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 8. Occasional eerie blinking cavern eyes in the dark cliff edges
+    {
+      const eyeCycle = 6.5;
+      const eId = Math.floor((timeSec + 1.3) / eyeCycle);
+      const eAge = ((timeSec + 1.3) % eyeCycle) / 3.2;
+      if (eAge < 1) {
+        const side = eId % 2 ? 1 : -1;
+        const ex = side < 0 ? Math.max(18, wallW * 0.28) : w - Math.max(18, wallW * 0.28);
+        const ey = h * (0.2 + hash01(seed, 1900 + eId) * 0.6);
+        const blink = (eAge > 0.44 && eAge < 0.52) ? 0.14 : 1;
+        const fade = Math.min(1, Math.sin(eAge * Math.PI) * 3.2) * 0.85;
+        g.fillStyle = eId % 2 ? `rgba(255, 224, 102, ${fade})` : `rgba(103, 243, 255, ${fade})`;
+        g.beginPath(); g.ellipse(ex - 5, ey, 3, 1.8 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(ex + 5, ey, 3, 1.8 * blink, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 9. Soft distant chasm lightning shimmer along the far rim (skipped in calm / reduced-motion)
+    if (!calm) {
+      const lCycle = 7.2;
+      const lId = Math.floor((timeSec + 2.4) / lCycle);
+      const lAge = (timeSec + 2.4) % lCycle;
+      if (lAge < 0.52) {
+        const u = lAge / 0.52;
+        const env = (u < 0.2 ? u / 0.2 : u < 0.36 ? 0.3 : u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45)) * 0.42;
+        const left = lId % 2 === 0;
+        const x0 = left ? wallW * 0.35 : w - wallW * 0.35;
+        const y0 = h * (0.14 + hash01(seed, 1950 + lId) * 0.25);
+        const x1 = left ? wallW * 0.85 : w - wallW * 0.85;
+        const y1 = y0 + h * 0.26;
+        g.save();
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.globalAlpha = env;
+        g.strokeStyle = left ? '#5ef2ff' : '#ff6bc8';
+        g.lineWidth = 4.5;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo((x0 + x1) * 0.5 + (left ? 14 : -14), y0 + (y1 - y0) * 0.42);
+        g.lineTo((x0 + x1) * 0.5 + (left ? -8 : 8), y0 + (y1 - y0) * 0.68);
+        g.lineTo(x1, y1);
+        g.stroke();
+        g.globalAlpha = env * 1.4;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.restore();
+      }
+    }
+
+    g.restore();
+  }
+
+  function startAbyssBackdrop(canvas) {
+    stopBgAnim();
+    if (!canvas) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const seed = (run?.seed || 42) >>> 0;
+    const start = performance.now();
+    let lastDraw = 0;
+    const frame = now => {
+      if (!canvas.isConnected) { stopBgAnim(); return; }
+      if (!lastDraw || now - lastDraw >= 32) {
+        lastDraw = now;
+        paintAbyssBackdrop(canvas, calm ? 1.8 : Math.max(0, (now - start) / 1000), calm, seed);
+      }
+      if (!calm) bgRafId = requestAnimationFrame(frame);
+    };
+    bgResizeOn = () => { if (canvas.isConnected) paintAbyssBackdrop(canvas, calm ? 1.8 : Math.max(0, (performance.now() - start) / 1000), calm, seed); };
+    window.addEventListener('resize', bgResizeOn);
+    frame(start);
+  }
+
+  function shell(title, body, right, extraHead) {
     stopAnim();
+    stopBgAnim();
+    unbindEsc();
+    openTray = null;
     host.stopWorld();
     app().innerHTML = `<main class="setup-shell abyss-shell">
-      <header class="arc-head"><button type="button" class="arc-back" id="back">← ${from === 'arcade' ? 'Arcade' : 'Title'}</button><h1>${esc(title)}</h1>${extraHead || ''}</header>
+      <canvas class="abyss-bg-canvas" aria-hidden="true"></canvas>
+      <header class="arc-head abyss-head">${from === 'arcade' ? '<button type="button" class="arc-back" id="back">← Arcade</button>' : ''}<h1>${esc(title)}</h1>${extraHead || ''}</header>
       <div class="abyss-body">${body}</div>
-      <footer class="abyss-foot">${foot || ''}</footer>
+      ${dockHtml(right)}
+      <div class="abyss-tray" id="abyss-tray" hidden>
+        <div class="abyss-tray-scrim" data-tray-close></div>
+        <div class="abyss-tray-card" role="dialog" aria-modal="true" aria-label=""></div>
+      </div>
     </main>`;
+    startAbyssBackdrop(app().querySelector('.abyss-bg-canvas'));
     app().querySelector('#back')?.addEventListener('click', () => leave(false));
+    app().querySelector('#abyss-menu-btn')?.addEventListener('click', () => setTray('menu'));
+    app().querySelector('#abyss-party-btn')?.addEventListener('click', () => setTray('party'));
+    app().querySelector('.abyss-tray-scrim')?.addEventListener('click', () => setTray(null));
+    escOn = e => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('#modal-root')?.firstChild) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (openTray === 'guide') { openTray = 'menu'; renderTray(); }
+      else if (openTray) setTray(null);
+      else setTray('menu');
+    };
+    window.addEventListener('keydown', escOn, true);
   }
 
   function lobby() {
@@ -73,16 +637,11 @@
         <p class="small">${A().rooms} rooms. The first is a fight and the last is a boss. Shops, rest rooms, recruits and caches sit between them.</p>
         ${saved ? `<p class="small"><b>Saved descent:</b> room ${saved.depth + 1} of ${saved.rooms.length}${saved.phase === 'build' ? ' · choosing a build' : ''}.</p>` : ''}
       </section>`,
-      `${saved ? `<button type="button" class="arc-go" id="abyss-cont">${esc(A().words.continue)}</button>` : ''}
-       <button type="button" class="${saved ? 'arc-back' : 'arc-go'}" id="abyss-new">${esc(A().words.fresh)}</button>`);
-    app().querySelector('#abyss-new').onclick = () => {
-      if (!saved) { run = X().newRun(); saveRun(); show(); return; }
-      shell(A().words.title, `<section class="arc-press abyss-hero"><p>${esc(A().words.replace)}</p></section>`,
-        `<button type="button" class="arc-back" id="abyss-keep">Keep run</button>
-         <button type="button" class="arc-go" id="abyss-replace">New descent</button>`);
-      app().querySelector('#abyss-keep').onclick = () => lobby();
-      app().querySelector('#abyss-replace').onclick = () => { run = X().newRun(); saveRun(); show(); };
-    };
+      saved
+        ? { id: 'abyss-cont', label: 'Continue ▸', sub: A().words.continue }
+        : { id: 'abyss-new', label: 'Continue ▸', sub: A().words.fresh });
+    const fresh = app().querySelector('#abyss-new');
+    if (fresh) fresh.onclick = () => { run = X().newRun(); saveRun(); show(); };
     const cont = app().querySelector('#abyss-cont');
     if (cont) cont.onclick = () => { run = saved; show(); };
   }
@@ -153,10 +712,10 @@
       }
     }
 
-    // 2. Rotating comic sunburst aura behind the summoned hero
+    // 2. Gentle comic sunburst aura behind the summoned hero (soft opacity so big monitors stay easy on the eyes)
     g.save();
     g.translate(cx, cy);
-    g.rotate(timeSec * 0.35);
+    g.rotate(timeSec * 0.18);
     const rayR = Math.hypot(w, h) * 0.65;
     for (let i = 0; i < 14; i++) {
       const a0 = (i / 14) * Math.PI * 2;
@@ -165,18 +724,24 @@
       g.moveTo(0, 0);
       g.arc(0, 0, rayR, a0, a1);
       g.closePath();
-      g.fillStyle = i % 2 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 224, 102, 0.11)';
+      g.fillStyle = i % 2 ? 'rgba(255, 255, 255, 0.035)' : 'rgba(255, 224, 102, 0.05)';
       g.fill();
     }
     g.restore();
 
-    // 3. Elemental radial rift glow behind hero
-    const aura = g.createRadialGradient(cx, cy, rr * 0.15, cx, cy, rr * 1.9);
-    aura.addColorStop(0, elCol + 'aa');
-    aura.addColorStop(0.45, u2 + '55');
+    // 3. Elemental radial rift glow behind hero + soft dark vignette around stage edges
+    const aura = g.createRadialGradient(cx, cy, rr * 0.15, cx, cy, rr * 1.75);
+    aura.addColorStop(0, elCol + '88');
+    aura.addColorStop(0.45, u2 + '40');
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = aura;
-    g.beginPath(); g.arc(cx, cy, rr * 1.9, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx, cy, rr * 1.75, 0, Math.PI * 2); g.fill();
+
+    const vig = g.createRadialGradient(cx, cy, Math.min(w, h) * 0.25, cx, cy, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(14, 5, 34, 0)');
+    vig.addColorStop(1, 'rgba(14, 5, 34, 0.56)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, w, h);
 
     // 4. Twinkling stars & flanking abyss crystal spires
     for (let s = 0; s < 24; s++) {
@@ -255,57 +820,47 @@
       }
     }
 
-    // 8. Summon shockwave & flash right after rolling / rerolling
-    if (!calm && timeSec >= 0 && timeSec < 0.65) {
-      const u = timeSec / 0.65;
-      g.strokeStyle = `rgba(255, 240, 140, ${(1 - u) * 0.95})`;
-      g.lineWidth = 4 * (1 - u * 0.6);
-      g.beginPath(); g.arc(cx, cy, Math.max(1, rr * (0.35 + u * 1.45)), 0, Math.PI * 2); g.stroke();
-      g.fillStyle = `rgba(255, 255, 255, ${(1 - u) * 0.35})`;
+    // 8. Soft summon shockwave right after rolling / rerolling
+    if (!calm && timeSec >= 0 && timeSec < 0.6) {
+      const u = timeSec / 0.6;
+      g.strokeStyle = `rgba(255, 240, 140, ${(1 - u) * 0.7})`;
+      g.lineWidth = 3.2 * (1 - u * 0.6);
+      g.beginPath(); g.arc(cx, cy, Math.max(1, rr * (0.35 + u * 1.35)), 0, Math.PI * 2); g.stroke();
+      g.fillStyle = `rgba(255, 255, 255, ${(1 - u) * 0.15})`;
       g.fillRect(0, 0, w, h);
     }
 
     g.restore();
   }
 
-  function startBuildCanvas(canvas, cfg) {
+  function startBuildCanvases(entries, onLayoutChange) {
     stopAnim();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
     const start = performance.now();
+    const paintAll = now => {
+      const alive = entries.filter(e => e.canvas && e.canvas.isConnected);
+      if (!alive.length) { stopAnim(); return false; }
+      const t = calm ? 1.2 : Math.max(0, (now - start) / 1000);
+      for (const e of alive) paintBuildCanvas(e.canvas, e.cfg, t, calm);
+      return true;
+    };
     const frame = now => {
-      if (!canvas.isConnected) { stopAnim(); return; }
-      paintBuildCanvas(canvas, cfg, calm ? 1.2 : Math.max(0, (now - start) / 1000), calm);
+      if (!paintAll(now)) return;
       if (!calm) rafId = requestAnimationFrame(frame);
     };
-    resizeOn = () => { if (canvas.isConnected) paintBuildCanvas(canvas, cfg, calm ? 1.2 : Math.max(0, (performance.now() - start) / 1000), calm); };
+    resizeOn = () => {
+      if (onLayoutChange && onLayoutChange()) return;
+      paintAll(performance.now());
+    };
     window.addEventListener('resize', resizeOn);
     frame(start);
   }
 
   function buildScreen() {
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
-    const pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
-    const hero = choices[pickedIdx] || run.fighters[0];
-    const st = E().charStats(hero);
-    const card = E().findCard(hero.card);
-    const clsInfo = D().CLASSES?.[hero.cls] || {};
-    const elInfo = D().ELEMENTS?.[hero.element] || {};
-    const elCol = elInfo.color || '#ff4fa7';
-    const uCols = D().universeColors ? D().universeColors(hero.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
-    const uName = D().universeName(hero.universe);
-    const uTrait = T()?.TRAITS?.[hero.universe] || null;
-    const titleObj = E().findTitle(hero.gear?.title);
-    const armObj = E().findArm(hero.gear?.arm);
-    const petObj = E().findPet(hero.gear?.pet);
-    const tSum = formatTitleSummary(titleObj);
-    const aSum = formatArmSummary(armObj);
-    const pSum = formatPetSummary(petObj);
-    const moves = [
-      ['Basic', E().equippedMove(hero, 'basic')],
-      ['Special', E().equippedMove(hero, 'special')],
-      ['Ultimate', E().equippedMove(hero, 'ultimate')],
-      ['Enhancer', E().equippedMove(hero, 'enhancer')],
-    ].filter(([, m]) => m);
+    let pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
+    const pcTrio = choices.length > 1 && window.innerWidth >= 960 && window.innerHeight >= 600;
+    const sp = A().sprites || {};
 
     const statBar = (label, val, max, tone) => {
       const pct = Math.max(12, Math.min(100, Math.round((val / max) * 100)));
@@ -314,9 +869,189 @@
         <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
       </div>`;
     };
-    const defaultTip = `<b>${choices.length} champions</b> · Pick one — locked in until you win or fall`;
-    const sp = A().sprites || {};
 
+    const championDetails = ch => {
+      const st = E().charStats(ch);
+      const card = E().findCard(ch.card);
+      const clsInfo = D().CLASSES?.[ch.cls] || {};
+      const elInfo = D().ELEMENTS?.[ch.element] || {};
+      const elCol = elInfo.color || '#ff4fa7';
+      const uCols = D().universeColors ? D().universeColors(ch.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+      const uName = D().universeName(ch.universe);
+      const uTrait = T()?.TRAITS?.[ch.universe] || null;
+      const tSum = formatTitleSummary(E().findTitle(ch.gear?.title));
+      const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
+      const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
+      const moves = [
+        ['Basic', E().equippedMove(ch, 'basic')],
+        ['Special', E().equippedMove(ch, 'special')],
+        ['Ultimate', E().equippedMove(ch, 'ultimate')],
+        ['Enhancer', E().equippedMove(ch, 'enhancer')],
+      ].filter(([, m]) => m);
+      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves };
+    };
+
+    const gearAndMovesHtml = (ch, d, compact) => `
+      <section class="abyss-panel abyss-gear-card" aria-label="Starting gear">
+        <div class="abyss-panel-head">
+          <h2>Starting gear</h2>
+          <span>${compact ? 'Tap to inspect' : 'Loot replaces these'}</span>
+        </div>
+        <div class="abyss-gear-list">
+          <button type="button" class="abyss-gear-row is-title" data-tip="${esc(d.tSum.full)}">
+            <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
+            <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
+          </button>
+          <button type="button" class="abyss-gear-row is-arm" data-tip="${esc(d.aSum.full)}">
+            <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', compact ? 18 : 20)}</span>
+            <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(ch.gear?.arm || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(d.aSum.short)}</em>
+          </button>
+          <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(d.pSum.full)}">
+            <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
+            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
+          </button>
+        </div>
+      </section>
+      <section class="abyss-panel abyss-kit-card" aria-label="Moves and trait">
+        <div class="abyss-panel-head">
+          <h2>Move deck</h2>
+          <span>Lv ${ch.level} unlocked</span>
+        </div>
+        <div class="abyss-moves-grid">
+          ${d.moves.map(([slot, m]) => {
+            const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+            const dot = mEl?.color || '#7be0a8';
+            const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
+            const tip = m.slot === 'enhancer'
+              ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
+              : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
+            return `<button type="button" class="abyss-move-chip" data-tip="${esc(tip)}" style="--mc:${esc(dot)}">
+              <small>${esc(slot)}</small>
+              <strong>${esc(m.name)}</strong>
+              <em>${esc(badge)}</em>
+            </button>`;
+          }).join('')}
+        </div>
+        ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${d.uTrait.name} — ${d.uTrait.desc}`)}">
+          <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
+        </button>` : ''}
+      </section>`;
+
+    const defaultTip = pcTrio
+      ? `<b>Compare all ${choices.length} champions</b> · Click any card to pick your starter, or tap any gear/move to inspect`
+      : `<b>${choices.length} champions</b> · Pick one — locked in until you win or fall`;
+
+    if (pcTrio) {
+      const details = choices.map(championDetails);
+      const selected = choices[pickedIdx];
+      const trioCards = choices.map((ch, i) => {
+        const d = details[i];
+        const on = i === pickedIdx;
+        return `<article class="abyss-trio-card${on ? ' is-on' : ''}" data-choice="${i}" tabindex="0" role="radio" aria-checked="${on}" aria-label="Option ${i + 1}: ${esc(ch.name)}, ${esc(ch.cls)}, ${esc(d.uName)}">
+          <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(d.elCol)}">
+            <div class="abyss-stage-view">
+              <canvas class="abyss-stage-canvas" data-stage-idx="${i}" aria-hidden="true"></canvas>
+              <div class="abyss-stage-badges">
+                <span class="abyss-choice-pill">${on ? '✓ SELECTED' : `OPTION ${i + 1}`}</span>
+                <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
+                <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${ch.level}</span>
+              </div>
+              <div class="abyss-stage-hero">${host.icon(spriteOf(ch), 78)}</div>
+              <div class="abyss-stage-id">
+                <b>${esc(ch.name)}</b>
+                <div class="abyss-stage-tags">
+                  <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(ch.cls)}</span>
+                  <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(ch.element)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="abyss-stats" aria-label="Fighter stats">
+              ${statBar('HP', d.st.maxHp, 3600, 'hp')}
+              ${statBar('ATK', d.st.atk, 280, 'atk')}
+              ${statBar('DEF', d.st.def, 280, 'def')}
+              ${statBar('SPD', d.st.spd, 110, 'spd')}
+            </div>
+          </section>
+          <div class="abyss-trio-panels">${gearAndMovesHtml(ch, d, true)}</div>
+        </article>`;
+      }).join('');
+
+      shell(A().words.pickTitle || 'Choose hero', `
+        <div class="abyss-build is-trio${rerollFlash ? ' is-fresh' : ''}">
+          <div class="abyss-trio-grid" role="radiogroup" aria-label="Choose one of three champions">
+            ${trioCards}
+          </div>
+          <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
+        </div>`,
+        { id: 'abyss-go', label: 'Continue ▸', sub: `Lock in ${selected.name}` },
+        `<span class="abyss-lock-pill" id="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
+
+      rerollFlash = 0;
+      const entries = choices.map((_, i) => ({
+        canvas: app().querySelector(`[data-stage-idx="${i}"]`),
+        cfg: { seed: run.seed + i * 37, uCols: details[i].uCols, elCol: details[i].elCol },
+      }));
+      startBuildCanvases(entries, () => {
+        const stillPc = window.innerWidth >= 960 && window.innerHeight >= 600;
+        if (!stillPc && run && run.phase === 'build') { buildScreen(); return true; }
+        return false;
+      });
+
+      const tipEl = app().querySelector('#abyss-build-tip');
+      let pickedBtn = null;
+      app().querySelectorAll('[data-tip]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          if (pickedBtn === btn) {
+            btn.classList.remove('is-picked');
+            pickedBtn = null;
+            if (tipEl) tipEl.innerHTML = defaultTip;
+            return;
+          }
+          if (pickedBtn) pickedBtn.classList.remove('is-picked');
+          btn.classList.add('is-picked');
+          pickedBtn = btn;
+          if (tipEl) tipEl.textContent = btn.dataset.tip;
+        };
+      });
+
+      const pickCard = idx => {
+        if (idx === pickedIdx) return;
+        pickedIdx = idx;
+        X().selectChoice(run, idx);
+        saveRun();
+        const ch = choices[idx];
+        app().querySelectorAll('.abyss-trio-card').forEach((cardEl, i) => {
+          const on = i === idx;
+          cardEl.classList.toggle('is-on', on);
+          cardEl.setAttribute('aria-checked', String(on));
+          const pill = cardEl.querySelector('.abyss-choice-pill');
+          if (pill) pill.textContent = on ? '✓ SELECTED' : `OPTION ${i + 1}`;
+        });
+        const lockEl = app().querySelector('#abyss-lock-pill');
+        if (lockEl) lockEl.textContent = `🔒 ${idx + 1}/${choices.length}`;
+        const goSub = app().querySelector('#abyss-go small');
+        if (goSub) goSub.textContent = `Lock in ${ch.name}`;
+        const fabFace = app().querySelector('#abyss-party-btn .abyss-fab-face');
+        if (fabFace) fabFace.innerHTML = host.icon(spriteOf(ch), 44);
+        host.sfx?.('select');
+      };
+
+      app().querySelectorAll('.abyss-trio-card').forEach(cardEl => {
+        cardEl.onclick = () => pickCard(+cardEl.dataset.choice);
+        cardEl.onkeydown = e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCard(+cardEl.dataset.choice); }
+        };
+      });
+      app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx); saveRun(); show(); };
+      return;
+    }
+
+    const hero = choices[pickedIdx] || run.fighters[0];
+    const d = championDetails(hero);
     const draftStrip = choices.length > 1 ? `<div class="abyss-draft-row" role="tablist" aria-label="Choose one of three champions">
       ${choices.map((ch, i) => {
         const cCard = E().findCard(ch.card);
@@ -334,90 +1069,48 @@
 
     shell(A().words.pickTitle || 'Choose hero', `
       <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}${choices.length > 1 ? ' has-draft' : ''}">
-        <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(elCol)}">
+        <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(d.elCol)}">
           <div class="abyss-stage-view">
             <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
             <div class="abyss-stage-badges">
-              <span class="abyss-tier-badge">${card?.t ? `TIER ${card.t}` : 'ROLLED'}</span>
-              <span class="abyss-uni-badge">${esc(uName)} · Lv ${hero.level}</span>
+              <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
+              <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${hero.level}</span>
             </div>
             <div class="abyss-stage-hero">${host.icon(spriteOf(hero), 84)}</div>
             <div class="abyss-stage-id">
               <b>${esc(hero.name)}</b>
               <div class="abyss-stage-tags">
-                <span class="abyss-pill is-cls">${esc(clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
-                <span class="abyss-pill is-el" style="--elc:${esc(elCol)}">${esc(elInfo.emoji || '✦')} ${esc(hero.element)}</span>
+                <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
+                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
               </div>
             </div>
           </div>
           <div class="abyss-stats" aria-label="Fighter stats">
-            ${statBar('HP', st.maxHp, 3600, 'hp')}
-            ${statBar('ATK', st.atk, 280, 'atk')}
-            ${statBar('DEF', st.def, 280, 'def')}
-            ${statBar('SPD', st.spd, 110, 'spd')}
+            ${statBar('HP', d.st.maxHp, 3600, 'hp')}
+            ${statBar('ATK', d.st.atk, 280, 'atk')}
+            ${statBar('DEF', d.st.def, 280, 'def')}
+            ${statBar('SPD', d.st.spd, 110, 'spd')}
           </div>
         </section>
 
         <div class="abyss-build-panels">
-          <section class="abyss-panel abyss-gear-card" aria-label="Starting gear">
-            <div class="abyss-panel-head">
-              <h2>Starting gear</h2>
-              <span>Loot replaces these</span>
-            </div>
-            <div class="abyss-gear-list">
-              <button type="button" class="abyss-gear-row is-title" data-tip="${esc(tSum.full)}">
-                <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', 20)}</span>
-                <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(hero.gear?.title || 'None')}</strong></span>
-                <em class="abyss-gear-fx">${esc(tSum.short)}</em>
-              </button>
-              <button type="button" class="abyss-gear-row is-arm" data-tip="${esc(aSum.full)}">
-                <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', 20)}</span>
-                <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(hero.gear?.arm || 'None')}</strong></span>
-                <em class="abyss-gear-fx">${esc(aSum.short)}</em>
-              </button>
-              <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(pSum.full)}">
-                <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', 20)}</span>
-                <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(hero.gear?.pet || 'None')}</strong></span>
-                <em class="abyss-gear-fx">${esc(pSum.short)}</em>
-              </button>
-            </div>
-          </section>
-
-          <section class="abyss-panel abyss-kit-card" aria-label="Moves and trait">
-            <div class="abyss-panel-head">
-              <h2>Move deck</h2>
-              <span>Lv ${hero.level} unlocked</span>
-            </div>
-            <div class="abyss-moves-grid">
-              ${moves.map(([slot, m]) => {
-                const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
-                const dot = mEl?.color || '#7be0a8';
-                const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
-                const tip = m.slot === 'enhancer'
-                  ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
-                  : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
-                return `<button type="button" class="abyss-move-chip" data-tip="${esc(tip)}" style="--mc:${esc(dot)}">
-                  <small>${esc(slot)}</small>
-                  <strong>${esc(m.name)}</strong>
-                  <em>${esc(badge)}</em>
-                </button>`;
-              }).join('')}
-            </div>
-            ${uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${uTrait.name} — ${uTrait.desc}`)}">
-              <span>TRAIT</span><strong>${esc(uTrait.name)}</strong>
-            </button>` : ''}
-          </section>
-
+          ${gearAndMovesHtml(hero, d, false)}
           <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
         </div>
         ${draftStrip}
       </div>`,
-      `<button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`,
+      { id: 'abyss-go', label: 'Continue ▸', sub: A().words.descend || 'Lock in & descend' },
       `<span class="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
 
     rerollFlash = 0;
     const canvas = app().querySelector('.abyss-stage-canvas');
-    if (canvas) startBuildCanvas(canvas, { seed: run.seed + pickedIdx * 37, uCols, elCol });
+    if (canvas) {
+      startBuildCanvases([{ canvas, cfg: { seed: run.seed + pickedIdx * 37, uCols: d.uCols, elCol: d.elCol } }], () => {
+        const nowPc = choices.length > 1 && window.innerWidth >= 960 && window.innerHeight >= 600;
+        if (nowPc && run && run.phase === 'build') { buildScreen(); return true; }
+        return false;
+      });
+    }
 
     const tipEl = app().querySelector('#abyss-build-tip');
     let pickedBtn = null;
@@ -464,19 +1157,26 @@
   };
 
   function floorSpot(i, n, wide, seed) {
-    const t = n < 2 ? 0 : i / (n - 1);
-    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 10;
+    const perZone = Math.max(1, Math.round(n / 3));
+    const z = Math.min(2, Math.floor(i / perZone));
+    const k = i - z * perZone;
+    const count = z === 2 ? Math.max(1, n - perZone * 2) : perZone;
+    const frac = count < 2 ? 0.5 : k / (count - 1);
+    const bands = wide ? [[6.0, 30.5], [38.5, 63.5], [72.0, 93.0]] : [[6.2, 30.2], [38.5, 63.5], [72.0, 93.0]];
+    const [b0, b1] = bands[z];
+    const along = +(b0 + frac * (b1 - b0)).toFixed(2);
+    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 9;
     if (wide) {
-      if (i === 0) return { x: 8, y: 34 };
-      if (i === n - 1) return { x: 88.5, y: 52 };
-      const y = (i % 2 ? 69 : 30) + jitter * 0.65;
-      return { x: +(8 + t * 80.5).toFixed(2), y: +Math.max(25, Math.min(75, y)).toFixed(2) };
+      if (i === 0) return { x: along, y: 34 };
+      if (i === n - 1) return { x: along, y: 52 };
+      const y = (i % 2 ? 69 : 30) + jitter * 0.6;
+      return { x: along, y: +Math.max(25, Math.min(75, y)).toFixed(2) };
     }
-    if (i === 0) return { x: 29, y: 9.5 };
-    if (i === n - 1) return { x: 56, y: 86.5 };
+    if (i === 0) return { x: 28, y: along };
+    if (i === n - 1) return { x: 54, y: along };
     const base = i % 2 ? 73 : 27;
-    const x = base + jitter * 0.85;
-    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: +(9.5 + t * 77).toFixed(2) };
+    const x = base + jitter * 0.8;
+    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: along };
   }
 
   function floorSpriteKey(preview, state) {
@@ -489,6 +1189,11 @@
   function intelText(preview, state, ready, stand) {
     const info = A().kinds[preview.kind];
     const num = preview.depth + 1;
+    if (preview.mystery) {
+      if (preview.depth === stand && ready) return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · Mystery (?) — rolls live when you step on it!`;
+      const prefix = state === 'ahead' ? `<b>Scout · Floor ${num}</b>` : `<b>Floor ${num}</b>`;
+      return `${prefix} · Mystery stop (?) — rolls live when you step on it!`;
+    }
     if (preview.depth === stand && ready) {
       const lead = preview.lead ? ` · ${preview.lead.name}` : '';
       return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · ${info.name}${lead}`;
@@ -1152,7 +1857,9 @@
     // 6. Compute pixel coordinates of all 12 floor points
     const pts = cfg.spots.map(p => ({ x: (wide ? p.lx : p.px) * w / 100, y: (wide ? p.ly : p.py) * h / 100 }));
     const boss = pts[pts.length - 1];
-    const active = pts[cfg.stand];
+    const active = cfg.activeSpot
+      ? { x: (wide ? cfg.activeSpot.lx : cfg.activeSpot.px) * w / 100, y: (wide ? cfg.activeSpot.ly : cfg.activeSpot.py) * h / 100 }
+      : pts[cfg.stand];
 
     // 7. Cosmic Abyss Rift swirling behind Floor 12 (Boss) with crackling lightning arcs!
     if (boss) {
@@ -1270,17 +1977,17 @@
     traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
     traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(235, 206, 255, 0.45)'; g.lineWidth = 3; g.stroke();
 
-    // Stepping-stone pebbles along every segment
+    // Stepping-stone pebbles along every segment of the unified path
     const clearedTo = cfg.resolved ? cfg.depth : cfg.depth - 1;
     for (let i = 0; i < pts.length - 1; i++) {
       const done = i < clearedTo;
       const isNextLeg = cfg.resolved && i === cfg.depth;
-      const count = wide ? 5 : 6;
+      const count = wide ? 5 : 5;
       for (let k = 1; k < count; k++) {
         const pt = sampleBezier(pts[i], pts[i + 1], k / count);
         g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : '#f7e6ff';
-        g.strokeStyle = INK; g.lineWidth = 2;
-        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 4.4 : 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.strokeStyle = INK; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 4.0 : 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
       }
     }
 
@@ -1307,15 +2014,15 @@
     }
     g.restore();
 
-    // 8b. Stratum plaques painted ABOVE the path so no line ever slices across text
+    // 8b. Stratum plaques painted on the right rim (portrait) / top rim (landscape) so trail nodes never cover them
     for (const [idx, frac] of [[1, 0.34], [2, 0.68]]) {
       if (!zoneNames[idx]) continue;
       g.save();
       g.font = "400 12px 'Bebas Neue', Impact, sans-serif";
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      const txt = wide ? zoneNames[idx] : `▼ ${zoneNames[idx]} ▼`;
+      const txt = zoneNames[idx];
       const tw = g.measureText(txt).width + 14;
-      const bx = wide ? w * (frac + 0.015) + tw / 2 : w * 0.5;
+      const bx = wide ? w * (frac + 0.015) + tw / 2 : w - tw / 2 - 7;
       const by = wide ? 14 : h * frac;
       g.fillStyle = idx === 1 ? '#113063' : '#4a0d6e';
       g.strokeStyle = idx === 1 ? '#67f3ff' : '#ff82d6';
@@ -1410,14 +2117,16 @@
       }
     }
 
-    // 12. Interactive cyan radar ping when scouting any floor ahead
-    if (cfg.scout != null && pts[cfg.scout]) {
-      const sp = pts[cfg.scout];
+    // 12. Interactive cyan radar ping when scouting any floor or trail node ahead
+    const scoutPt = cfg.scoutSpot
+      ? { x: (wide ? cfg.scoutSpot.lx : cfg.scoutSpot.px) * w / 100, y: (wide ? cfg.scoutSpot.ly : cfg.scoutSpot.py) * h / 100 }
+      : (cfg.scout != null && pts[cfg.scout] ? pts[cfg.scout] : null);
+    if (scoutPt) {
       const ping = (timeSec * 1.15) % 1;
       g.save();
       g.strokeStyle = `rgba(76, 233, 255, ${(1 - ping) * 0.9})`;
       g.lineWidth = 2.6;
-      g.beginPath(); g.arc(sp.x, sp.y, 22 + ping * 26, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(scoutPt.x, scoutPt.y, 20 + ping * 24, 0, Math.PI * 2); g.stroke();
       g.restore();
     }
 
@@ -1547,13 +2256,13 @@
     const heroes = party.map(c => {
       const h = hpInfo(c);
       const tone = h.pct <= 30 ? 'low' : h.pct <= 65 ? 'mid' : 'hi';
-      return `<span class="abyss-mate">
+      return `<button type="button" class="abyss-mate" data-open-party="${esc(c.id)}" aria-label="Inspect ${esc(c.name)}">
         ${host.icon(spriteOf(c), 24)}
         <span class="abyss-mate-info">
           <b>${esc(c.name.split(' ')[0])}</b>
           <span class="abyss-hp is-${tone}"><i style="width:${h.pct}%"></i><em>${h.hp}/${h.max}</em></span>
         </span>
-      </span>`;
+      </button>`;
     }).join('');
     return `<div class="abyss-hud" aria-label="Party and gold">
       <span class="abyss-kind-pill" data-kind="${esc(activeKind.key)}">${esc(activeKind.info.name)}</span>
@@ -1567,18 +2276,22 @@
     const hero = X().partyOf(run)[0];
     const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
     const sp = A().sprites || {};
-    const mv = A().mapView || { zoomTall: 2.25, zoomWide: 2.15 };
+    const mv = A().mapView || { zoomTall: 2.6, zoomWide: 2.45 };
     const zoomed = mapZoom === 'close';
     const spots = [];
     const points = previews.map((pv, i) => {
       const info = A().kinds[pv.kind], state = floorState(i);
       const open = state === 'now' || state === 'next';
       const veiled = i > revDepth;
+      const myst = !!pv.mystery && state !== 'hit';
       const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
       spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
-      const art = host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
+      const art = myst
+        ? '<span class="abyss-qmark" aria-hidden="true">?</span>'
+        : host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
       const crest = state === 'hit'
         ? '<s class="abyss-stamp" aria-hidden="true">✓</s>'
+        : myst ? ''
         : pv.kind === 'boss'
           ? `<s class="abyss-crest is-boss" aria-hidden="true">${host.icon(sp.crown || 'ui_crown', 20)}</s>`
           : pv.kind === 'elite'
@@ -1591,10 +2304,12 @@
       const pawn = i === stand && heroFace
         ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
         : '';
-      const label = info.short || info.name;
-      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
+      const label = myst ? 'Mystery' : (info.short || info.name);
+      const kindAttr = myst ? 'mystery' : pv.kind;
+      const ariaName = myst ? 'Mystery stop' : info.name;
+      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${myst ? ' is-mystery' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(kindAttr)}"
         style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
-        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
+        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(ariaName)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
         <span class="abyss-medallion" aria-hidden="true">${art}</span>
         ${crest}
         ${pawn}
@@ -1602,10 +2317,12 @@
         <small>${esc(label)}</small>
       </button>`;
     }).join('');
+
     const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
+      activeSpot: spots[stand],
       html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'}" id="abyss-map" style="--zoom-tall:${mv.zoomTall};--zoom-wide:${mv.zoomWide}" aria-label="Floor map">
         <div class="abyss-viewport" id="abyss-viewport">
           <div class="abyss-world" id="abyss-world">
@@ -1621,16 +2338,80 @@
     };
   }
 
-  function scrollCameraTo(viewport, spots, idx, animateFromIdx) {
-    if (!viewport || mapZoom !== 'close') {
+  /** Live roulette roll overlay when stepping onto a "?" mystery floor stop. */
+  function rollMysteryFloor(onEnter) {
+    const res = X().revealFloor(run, run.depth);
+    saveRun();
+    const finalKind = res.kind;
+    const finalInfo = A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
+    const isCombat = finalKind === 'fight' || finalKind === 'elite' || finalKind === 'boss';
+    const pool = (A().weights || []).map(([k]) => k).filter(k => A().kinds[k]);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const shellEl = app().querySelector('.abyss-shell');
+    if (!shellEl) return onEnter();
+
+    const ov = document.createElement('div');
+    ov.className = 'abyss-roll';
+    ov.innerHTML = `<div class="abyss-roll-card" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
+      <small class="abyss-roll-kicker">FLOOR ${run.depth + 1} · MYSTERY STOP</small>
+      <div class="abyss-roll-reel">
+        <span class="abyss-roll-ico">${host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44)}</span>
+        <strong class="abyss-roll-name">${esc(finalInfo.name)}</strong>
+      </div>
+      <p class="abyss-roll-line">Rolling fate…</p>
+      <button type="button" class="abyss-roll-go${isCombat ? ' is-fight' : ''}" id="abyss-roll-go" disabled>Rolling…</button>
+    </div>`;
+    shellEl.appendChild(ov);
+
+    const icoEl = ov.querySelector('.abyss-roll-ico');
+    const nameEl = ov.querySelector('.abyss-roll-name');
+    const lineEl = ov.querySelector('.abyss-roll-line');
+    const goBtn = ov.querySelector('#abyss-roll-go');
+    const reelEl = ov.querySelector('.abyss-roll-reel');
+    let done = false;
+
+    const finishRoll = () => {
+      if (done) return;
+      done = true;
+      icoEl.innerHTML = host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44);
+      nameEl.textContent = `${finalInfo.icon} ${finalInfo.name}`;
+      lineEl.textContent = finalInfo.guide || finalInfo.line;
+      reelEl.classList.add('is-locked');
+      goBtn.disabled = false;
+      goBtn.textContent = isCombat ? `⚔️ Fight now!` : `Enter ${finalInfo.short || finalInfo.name} ▸`;
+      host.sfx?.(isCombat ? 'encounter' : 'coin');
+    };
+
+    goBtn.onclick = () => { ov.remove(); onEnter(); };
+
+    if (calm || !pool.length) {
+      finishRoll();
+      return;
+    }
+    const delays = [55, 60, 65, 75, 90, 110, 140, 180];
+    let stepIdx = 0;
+    const tick = () => {
+      if (!ov.isConnected || done) return;
+      if (stepIdx >= delays.length) return finishRoll();
+      const k = pool[(stepIdx + run.depth) % pool.length];
+      const info = A().kinds[k];
+      icoEl.innerHTML = host.icon(info.sprite || 'cls_SWORDSMAN', 44);
+      nameEl.textContent = `${info.icon} ${info.name}`;
+      host.sfx?.('blip', 0, stepIdx % 5);
+      setTimeout(tick, delays[stepIdx++]);
+    };
+    tick();
+  }
+
+  function scrollCameraTo(viewport, spot, fromSpot) {
+    if (!viewport || mapZoom !== 'close' || !spot) {
       if (viewport) { viewport.scrollTop = 0; viewport.scrollLeft = 0; }
       return;
     }
     const world = viewport.firstElementChild;
     if (!world) return;
     const wide = viewport.clientWidth > viewport.clientHeight * 1.15;
-    const targetFor = floorIdx => {
-      const sp = spots[Math.max(0, Math.min(spots.length - 1, floorIdx))];
+    const targetFor = sp => {
       if (!sp) return 0;
       if (wide) {
         const maxX = Math.max(0, world.scrollWidth - viewport.clientWidth);
@@ -1639,14 +2420,15 @@
       const maxY = Math.max(0, world.scrollHeight - viewport.clientHeight);
       return Math.max(0, Math.min(maxY, (sp.py / 100) * world.scrollHeight - viewport.clientHeight * 0.42));
     };
-    const dest = targetFor(idx);
+    const dest = targetFor(spot);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
-    if (calm || animateFromIdx == null || animateFromIdx === idx) {
+    const sameSpot = fromSpot && Math.abs(fromSpot.py - spot.py) < 0.01 && Math.abs(fromSpot.lx - spot.lx) < 0.01;
+    if (calm || !fromSpot || sameSpot) {
       if (wide) viewport.scrollLeft = dest;
       else viewport.scrollTop = dest;
       return;
     }
-    const fromPos = targetFor(animateFromIdx);
+    const fromPos = targetFor(fromSpot);
     if (wide) viewport.scrollLeft = fromPos;
     else viewport.scrollTop = fromPos;
     if (scrollRaf) cancelAnimationFrame(scrollRaf);
@@ -1723,47 +2505,69 @@
 
   function roomScreen() {
     const party = X().partyOf(run);
-    const ready = run.room.resolved;
+    const ready = !!run.room.resolved;
     const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
     const revZone = X().revealedZoneIdx(run);
     const revDepth = X().revealedDepth(run);
-    if (scout != null && (scout < 0 || scout > revDepth)) scout = null;
-    const sameRun = lastCamSeed === run.seed;
-    const prevAt = sameRun ? lastCamAt : null;
-    const prevRevZone = sameRun && lastRevealedZone != null ? lastRevealedZone : revZone;
-    lastCamSeed = run.seed;
-    lastCamAt = at;
-    lastRevealedZone = revZone;
+    if (scout != null && (typeof scout !== 'number' || scout < 0 || scout > revDepth)) scout = null;
 
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
     const activePv = previews[at];
     const shownPv = scout != null ? previews[scout] : activePv;
-    const k = A().kinds[activePv.kind];
     const map = pointMap(previews, at, revDepth);
-    const cta = ready ? `Next · Floor ${at + 1}` : `${k.cta || 'Hit floor'} ${at + 1}`;
+
+    const sameRun = lastCamSeed === run.seed;
+    const prevSpot = sameRun ? lastCamSpot : null;
+    const prevRevZone = sameRun && lastRevealedZone != null ? lastRevealedZone : revZone;
+    lastCamSeed = run.seed;
+    lastCamSpot = map.activeSpot;
+    lastRevealedZone = revZone;
+
+    const activeKindKey = activePv.mystery ? 'mystery' : activePv.kind;
+    const activeKindInfo = activePv.mystery
+      ? { name: 'Mystery ?', cta: 'Roll mystery stop' }
+      : (A().kinds[activePv.kind] || A().kinds.fight);
+
+    const isCombat = !activePv.mystery && (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss');
+    const right = activePv.mystery
+      ? { id: 'abyss-act', label: '🎲 Roll Stop', sub: `Floor ${at + 1} · Mystery ?`, fight: false }
+      : isCombat
+        ? {
+            id: 'abyss-act',
+            label: activePv.kind === 'boss' ? '👑 Fight' : '⚔️ Fight',
+            sub: activePv.kind === 'boss' ? `Boss · Floor ${at + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${at + 1}` : `Floor ${at + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
+            fight: true,
+          }
+        : {
+            id: 'abyss-act',
+            label: 'Continue ▸',
+            sub: ready ? `Floor ${at + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`,
+            fight: false,
+          };
+
     shell(`Floor ${at + 1} / ${run.rooms.length}`, `
-      ${partyHud(party, { key: activePv.kind, info: k })}
+      ${partyHud(party, { key: activeKindKey, info: activeKindInfo })}
       ${map.html}
       <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
-      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>
-       <button type="button" class="arc-back abyss-quit" id="abyss-quit">${esc(A().words.abandon || 'Quit run')}</button>`);
+      right);
 
     const mapEl = app().querySelector('#abyss-map');
     const viewport = app().querySelector('#abyss-viewport');
     const canvas = app().querySelector('.abyss-canvas');
     const mapCfg = {
-      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout,
+      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at,
+      activeSpot: map.activeSpot, scoutSpot: scout != null ? map.spots[scout] : null,
       revealedZone: revZone, prevRevealedZone: prevRevZone,
     };
     if (canvas) startMapCanvas(canvas, mapCfg);
     wireViewportDrag(viewport);
-    requestAnimationFrame(() => scrollCameraTo(viewport, map.spots, at, prevAt));
+    requestAnimationFrame(() => scrollCameraTo(viewport, map.activeSpot, prevSpot));
     const prevResize = resizeOn;
     if (prevResize) {
       window.removeEventListener('resize', prevResize);
       resizeOn = () => {
         prevResize();
-        if (viewport?.isConnected) scrollCameraTo(viewport, map.spots, at, null);
+        if (viewport?.isConnected) scrollCameraTo(viewport, map.activeSpot, null);
       };
       window.addEventListener('resize', resizeOn);
     }
@@ -1779,39 +2583,51 @@
         zoomBtn.textContent = `${zoomed ? '🗺️ ' : '🔎 '}${zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in')}`;
         requestAnimationFrame(() => {
           if (canvas) paintAbyssCanvas(canvas, mapCfg, 0.6, false);
-          scrollCameraTo(viewport, map.spots, at, null);
+          scrollCameraTo(viewport, map.activeSpot, null);
         });
       };
     }
 
-    const hit = i => {
-      if (i > revDepth) return;
-      if (i === run.depth && !run.room.resolved) { scout = null; return useFeature(); }
-      if (run.room.resolved && (i === run.depth || i === run.depth + 1)) {
-        scout = null;
-        X().tryExit(run);
+    const stepIntoActive = () => {
+      scout = null;
+      if (run.room.resolved) {
+        const res = X().tryExit(run);
         saveRun();
-        return show();
+        if (res.event === 'won') return show();
       }
+      if (X().isMystery(run, run.depth)) {
+        return rollMysteryFloor(() => useFeature());
+      }
+      return useFeature();
+    };
+
+    const hitFloor = i => {
+      if (i > revDepth) return;
+      if (i === at) return stepIntoActive();
       scout = scout === i ? null : i;
-      mapCfg.scout = scout;
-      const pv = previews[scout != null ? scout : at];
+      mapCfg.scoutSpot = scout != null ? map.spots[scout] : null;
       app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
+      const pv = previews[scout != null ? scout : at];
       const bar = app().querySelector('#abyss-intel');
       if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
     };
-    app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
-    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
-    app().querySelector('#abyss-quit').onclick = () => openQuitOverlay();
+
+    app().querySelector('#abyss-act').onclick = () => stepIntoActive();
+    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hitFloor(+b.dataset.floor));
+    app().querySelectorAll('[data-open-party]').forEach(b => b.onclick = () => setTray('party', b.dataset.openParty));
   }
 
   function useFeature() {
-    const kind = run.rooms[run.depth];
-    if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !run.room.resolved) return host.fight(run);
+    const kind = X().currentKind(run);
+    if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !X().isCurrentResolved(run)) return host.fight(run);
     if (kind === 'shop') return shopScreen();
     if (kind === 'rest') return restScreen();
     if (kind === 'recruit') return recruitScreen();
     if (kind === 'loot') { X().takeCache(run); saveRun(); return show(); }
+    if (kind === 'summon') return summonScreen();
+    if (kind === 'find') return findScreen();
+    if (kind === 'minigame') return minigameScreen();
+    if (kind === 'shrine') return shrineScreen();
     roomScreen();
   }
 
@@ -1819,7 +2635,7 @@
     const party = X().partyOf(run);
     if (party.length === 1) return then(party[0].id);
     shell('Who takes it?', `<div class="abyss-list">${party.map(c => fighterCard(c, true)).join('')}</div>`,
-      `<button type="button" class="arc-back" id="abyss-cancel">Back</button>`);
+      { id: 'abyss-cancel', label: 'Continue ▸', sub: 'Back to map' });
     app().querySelector('#abyss-cancel').onclick = () => show();
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => then(b.dataset.pick));
   }
@@ -1899,8 +2715,8 @@
     </div>`;
   }
 
-  function compareBoxHtml(item, info, fighter) {
-    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p></section>`;
+  function compareBoxHtml(item, info, fighter, actionHtml) {
+    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p>${actionHtml || ''}</section>`;
     const isGear = item.kind === 'title' || item.kind === 'arm' || item.kind === 'pet';
     const isBoost = item.kind === 'upgrade';
     return `<section class="abyss-compare" id="abyss-compare" role="status">
@@ -1915,6 +2731,7 @@
         <i class="abyss-swap-arrow" aria-hidden="true">→</i>
         <div class="abyss-swap-col is-new"><small>NEW ${esc(info.tag)}</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
       </div>` : isBoost && info.nowShort ? `<div class="abyss-boost-line"><span>${esc(fighter.name)}</span><b>${esc(info.nowShort)}</b></div>` : ''}
+      ${actionHtml || ''}
     </section>`;
   }
 
@@ -1956,9 +2773,8 @@
           ${compareBoxHtml(chosen ? { ...chosen, name: chosen.kind === 'upgrade' ? `+${chosen.amount} ${chosen.stat.toUpperCase()}` : chosen.name } : null, chosenInfo, who)}
         </div>
       </div>`,
-      `<button type="button" class="arc-back abyss-quit" id="abyss-skip">Leave it</button>
-       <button type="button" class="arc-go" id="abyss-take-loot" ${chosen ? '' : 'disabled'}>Take ${chosen ? (chosen.kind === 'upgrade' ? 'boost' : chosenInfo.tag.toLowerCase()) : 'loot'}</button>`,
-      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+      { id: 'abyss-take-loot', label: 'Continue ▸', sub: chosen ? `Take ${chosen.kind === 'upgrade' ? 'boost' : chosenInfo.tag.toLowerCase()}` : 'Take loot', disabled: !chosen },
+      `<span class="abyss-head-acts"><button type="button" class="abyss-head-pill" id="abyss-skip">Leave it</button><span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
 
     app().querySelector('#abyss-skip').onclick = () => { X().skipLoot(run); saveRun(); show(); };
     app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => lootScreen(idx, b.dataset.target));
@@ -1981,6 +2797,7 @@
     const canBuy = !!(picked && !picked.sold && run.gold >= picked.price);
     const sp = A().sprites || {};
     const coinSm = host.icon(sp.coin || 'ui_coin', 14);
+    const buyBtn = `<button type="button" class="abyss-buy-inline" id="abyss-buy-sel"${canBuy ? '' : ' disabled'}>${!picked || picked.sold ? 'Sold out' : run.gold < picked.price ? `Need ${picked.price}g` : `Buy · ${picked.price}g`}</button>`;
 
     shell('Shop', `
       <div class="abyss-stall">
@@ -2009,11 +2826,10 @@
               </button>`;
             }).join('')}
           </div>
-          ${compareBoxHtml(picked, pickedInfo, who)}
+          ${compareBoxHtml(picked, pickedInfo, who, buyBtn)}
         </div>
       </div>`,
-      `<button type="button" class="arc-back abyss-quit" id="abyss-leave-shop">Leave shop</button>
-       <button type="button" class="arc-go" id="abyss-buy-sel" ${canBuy ? '' : 'disabled'}>${!picked || picked.sold ? 'Sold out' : run.gold < picked.price ? `Need ${picked.price}g` : `Buy · ${picked.price}g`}</button>`,
+      { id: 'abyss-leave-shop', label: 'Continue ▸', sub: 'Leave shop' },
       `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
 
     app().querySelector('#abyss-leave-shop').onclick = () => { X().leaveShop(run); saveRun(); show(); };
@@ -2029,11 +2845,15 @@
   }
 
   function restScreen() {
-    shell('Rest', `<section class="arc-press abyss-hero"><p>${run.room.used ? 'You already rested here.' : 'The party can recover here once.'}</p>
+    const done = X().isCurrentResolved(run);
+    shell('Rest', `<section class="arc-press abyss-hero"><p>${done ? 'You already rested here.' : 'The party can recover here once.'}</p>
       <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div></section>`,
-      `${run.room.used ? '' : '<button type="button" class="arc-go" id="abyss-rest">Rest</button>'}
-       <button type="button" class="arc-back" id="abyss-rest-back">Back to the room</button>`);
-    app().querySelector('#abyss-rest-back').onclick = () => show(); // back to the floor map
+      done
+        ? { id: 'abyss-rest-back', label: 'Continue ▸', sub: 'Back to map' }
+        : { id: 'abyss-rest', label: 'Continue ▸', sub: 'Rest & heal' },
+      done ? '' : '<button type="button" class="abyss-head-pill" id="abyss-rest-back">Map</button>');
+    const backBtn = app().querySelector('#abyss-rest-back');
+    if (backBtn) backBtn.onclick = () => show();
     const rest = app().querySelector('#abyss-rest');
     if (rest) rest.onclick = () => { X().useRest(run); saveRun(); show(); };
   }
@@ -2047,12 +2867,381 @@
     shell('Recruit', `<section class="arc-press abyss-hero">${fighterCard(offer.fighter)}
       <p class="small">${full ? 'The party is full. Choose which ally steps aside (your starter champion is locked in).' : 'They will join the party.'}</p></section>
       ${full ? `<div class="abyss-list">${swappable.map(c => fighterCard(c, true)).join('')}</div>` : ''}`,
-      `${full ? '' : '<button type="button" class="arc-go" id="abyss-join">Recruit</button>'}
-       <button type="button" class="arc-back" id="abyss-skip-ally">Leave them</button>`);
-    app().querySelector('#abyss-skip-ally').onclick = () => { X().skipRecruit(run); saveRun(); show(); };
+      full
+        ? { id: 'abyss-skip-ally', label: 'Continue ▸', sub: 'Leave them' }
+        : { id: 'abyss-join', label: 'Continue ▸', sub: 'Recruit ally' },
+      full ? '' : '<button type="button" class="abyss-head-pill" id="abyss-skip-ally">Leave them</button>');
+    const skip = app().querySelector('#abyss-skip-ally');
+    if (skip) skip.onclick = () => { X().skipRecruit(run); saveRun(); show(); };
     const join = app().querySelector('#abyss-join');
     if (join) join.onclick = () => { X().takeRecruit(run); saveRun(); show(); };
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { X().takeRecruit(run, b.dataset.pick); saveRun(); show(); });
+  }
+
+  function summonScreen(selIdx, targetId) {
+    const offer = X().offerSummons(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const choices = offer.choices || [];
+    const idx = Math.max(0, Math.min(choices.length - 1, selIdx || 0));
+    const chosen = choices[idx] || null;
+    const chosenInfo = chosen ? itemDetails(chosen, who) : null;
+    const sp = A().sprites || {};
+    const skipGold = A().summonSkipGold || 15;
+
+    shell('Summon Shrine', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-summon">
+          <span class="abyss-stall-npc">${host.icon(sp.flag || 'ui_flag', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyssal Summon Circle</strong>
+            <small>Three spirits answer. Bind one summon to a fighter (replaces current summon).</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Summon choices">
+            ${choices.map((o, i) => {
+              const info = itemDetails(o, who);
+              const on = i === idx;
+              return `<button type="button" class="abyss-stock-row is-pet${on ? ' is-sel' : ''}" data-sum-idx="${i}" aria-selected="${on}">
+                <span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+                <span class="abyss-stock-meta">
+                  <span class="abyss-stock-top"><small>SUMMON</small><strong>${esc(o.name)}</strong></span>
+                  <em class="abyss-stock-desc">${esc(info.short)}</em>
+                </span>
+                <span class="abyss-price-pill is-free">BIND</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${compareBoxHtml(chosen, chosenInfo, who)}
+        </div>
+      </div>`,
+      { id: 'abyss-summon-take', label: 'Continue ▸', sub: chosen ? `Bind ${chosen.name}` : 'Continue', disabled: !chosen },
+      `<span class="abyss-head-acts"><button type="button" class="abyss-head-pill" id="abyss-summon-skip">Pass +${skipGold}g</button><span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
+
+    app().querySelector('#abyss-summon-skip').onclick = () => { X().skipSummon(run); saveRun(); show(); };
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => summonScreen(idx, b.dataset.target));
+    app().querySelectorAll('[data-sum-idx]').forEach(b => b.onclick = () => summonScreen(+b.dataset.sumIdx, who.id));
+    app().querySelector('#abyss-summon-take').onclick = () => {
+      if (!chosen) return;
+      X().takeSummon(run, who.id, chosen.name);
+      saveRun();
+      show();
+    };
+  }
+
+  function findScreen(targetId) {
+    const f = X().rollFind(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const needsTarget = f.type === 'crystal' || f.type === 'relic';
+    const info = f.offer ? itemDetails(f.offer, who) : null;
+    const iconKey = f.type === 'gold' ? (sp.coin || 'ui_coin')
+      : f.type === 'elixir' ? 'f_fireplace'
+      : info?.icon || (sp.coin || 'ui_coin');
+    const subLabel = f.type === 'gold' ? `Claim +${f.gold}g`
+      : f.type === 'elixir' ? `Drink (+${f.gold}g)`
+      : f.type === 'crystal' ? `Absorb boost`
+      : `Equip on ${who.name.split(' ')[0]}`;
+
+    shell('Item Found', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-find">
+          <span class="abyss-stall-npc">${host.icon(iconKey, 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>${esc(f.title)}</strong>
+            <small>${esc(f.desc)}</small>
+          </div>
+          ${needsTarget ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <div class="abyss-stall-main">
+          ${f.offer
+            ? compareBoxHtml({ ...f.offer, name: f.offer.kind === 'upgrade' ? `+${f.offer.amount} ${f.offer.stat.toUpperCase()}` : f.offer.name }, info, who)
+            : `<section class="abyss-compare">
+                <div class="abyss-compare-head"><span class="abyss-tag is-${f.type === 'elixir' ? 'heal' : 'upgrade'}">${f.type === 'elixir' ? 'ELIXIR' : 'TREASURE'}</span><strong>${esc(f.title)}</strong></div>
+                <p class="abyss-compare-full">${esc(f.desc)}</p>
+              </section>`}
+        </div>
+      </div>`,
+      { id: 'abyss-find-claim', label: 'Continue ▸', sub: subLabel },
+      `<span class="abyss-head-acts">${f.type === 'relic' ? `<button type="button" class="abyss-head-pill" id="abyss-find-salvage">Salvage +${f.salvageGold || 30}g</button>` : ''}<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => findScreen(b.dataset.target));
+    const salv = app().querySelector('#abyss-find-salvage');
+    if (salv) salv.onclick = () => { X().claimFind(run, who.id, true); saveRun(); show(); };
+    app().querySelector('#abyss-find-claim').onclick = () => { X().claimFind(run, who.id, false); saveRun(); show(); };
+  }
+
+  function minigameScreen(targetId) {
+    const mg = X().openMinigame(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const statLabel = mg.stat === 'hp' ? 'MAX HP' : mg.stat.toUpperCase();
+    const isTiming = mg.game === 'timing';
+
+    if (mg.settled && mg.result) {
+      const r = mg.result;
+      const lines = [
+        `+${r.gold} gold earned`,
+        r.heal > 0 ? `Party healed ${Math.round(r.heal * 100)}% missing HP` : null,
+        r.boost ? `${who.name} gained +${r.boost.amount} ${statLabel}!` : null,
+      ].filter(Boolean);
+      shell('Trial Complete', `
+        <div class="abyss-mg">
+          <section class="abyss-mg-card is-done">
+            <span class="abyss-mg-badge is-t${r.tier}">${esc(r.label)}</span>
+            <h2>${r.tier === 2 ? '🏆 Jackpot Reward!' : r.tier === 1 ? '✨ Well Played!' : '🪙 Consolation Prize'}</h2>
+            <ul class="abyss-mg-rewards">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+          </section>
+        </div>`,
+        { id: 'abyss-mg-done', label: 'Continue ▸', sub: 'Back to trail' },
+        `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+      app().querySelector('#abyss-mg-done').onclick = () => show();
+      return;
+    }
+
+    const title = isTiming ? 'Crystal Stop' : 'Rift Shells';
+    const blurb = isTiming
+      ? `Tap STOP! inside the gold center across 3 rounds. Jackpot: +65g & +${mg.amount} ${statLabel}!`
+      : `Watch the golden crystal, then pick the chest hiding it! 1st try = +65g & +${mg.amount} ${statLabel}!`;
+
+    shell(title, `
+      <div class="abyss-mg">
+        <section class="abyss-stall-banner is-game">
+          <span class="abyss-stall-npc">${host.icon('cls_TACTICIAN', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>${esc(title)}</strong>
+            <small>${esc(blurb)}</small>
+          </div>
+          ${party.length > 1 ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <section class="abyss-mg-arena" id="abyss-mg-arena"></section>
+      </div>`,
+      { id: 'abyss-mg-skip', label: 'Continue ▸', sub: 'Skip (+14g)' },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => minigameScreen(b.dataset.target));
+    app().querySelector('#abyss-mg-skip').onclick = () => { X().settleMinigame(run, 0, who.id); saveRun(); show(); };
+
+    const arena = app().querySelector('#abyss-mg-arena');
+    if (isTiming) {
+      let round = 0, score = 0, pos = 0, dir = 1, locked = false, lastT = performance.now();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+      const speeds = calm ? [0.55, 0.65, 0.75] : [1.05, 1.32, 1.58];
+      arena.innerHTML = `
+        <div class="abyss-mg-pips" id="mg-pips"><i></i><i></i><i></i></div>
+        <div class="abyss-mg-meter" aria-label="Timing bar">
+          <span class="abyss-mg-good"></span>
+          <span class="abyss-mg-gold"></span>
+          <span class="abyss-mg-cursor" id="mg-cursor"></span>
+        </div>
+        <p class="abyss-mg-status" id="mg-status">Round 1 of 3 — hit the gold center!</p>
+        <button type="button" class="abyss-mg-btn" id="mg-stop">⚡ STOP!</button>`;
+      const cursor = arena.querySelector('#mg-cursor');
+      const status = arena.querySelector('#mg-status');
+      const pips = [...arena.querySelectorAll('#mg-pips i')];
+      const stopBtn = arena.querySelector('#mg-stop');
+
+      const tick = now => {
+        if (!arena.isConnected) return;
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        if (!locked) {
+          pos += dir * speeds[Math.min(2, round)] * dt;
+          if (pos >= 1) { pos = 1; dir = -1; }
+          else if (pos <= 0) { pos = 0; dir = 1; }
+          cursor.style.left = `${(pos * 100).toFixed(1)}%`;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+
+      stopBtn.onclick = () => {
+        if (locked) return;
+        locked = true;
+        const dist = Math.abs(pos - 0.5);
+        const pts = dist <= 0.095 ? 2 : dist <= 0.23 ? 1 : 0;
+        score += pts;
+        pips[round].classList.add(pts === 2 ? 'is-gold' : pts === 1 ? 'is-good' : 'is-miss');
+        status.textContent = pts === 2 ? '★ PERFECT! (+2)' : pts === 1 ? '✓ Good hit! (+1)' : '✕ Missed!';
+        host.sfx?.(pts === 2 ? 'coin' : pts === 1 ? 'blip' : 'bump');
+        round += 1;
+        setTimeout(() => {
+          if (!arena.isConnected) return;
+          if (round >= 3) {
+            stopAnim();
+            const tier = score >= 4 ? 2 : score >= 2 ? 1 : 0;
+            X().settleMinigame(run, tier, who.id);
+            saveRun();
+            minigameScreen(who.id);
+            return;
+          }
+          locked = false;
+          status.textContent = `Round ${round + 1} of 3 — hit the gold center!`;
+        }, 420);
+      };
+    } else {
+      // Rift Shells: 3 chests hide a golden crystal, shuffle deterministically, then let the player pick!
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+      const order = [0, 1, 2];
+      const gemCup = mg.seed % 3;
+      let phase = 'peek', tries = 0;
+      arena.innerHTML = `
+        <p class="abyss-mg-status" id="mg-status">Watch the golden crystal…</p>
+        <div class="abyss-shells" id="mg-shells">
+          ${[0, 1, 2].map(id => `<button type="button" class="abyss-shell-cup" data-cup="${id}" style="--slot:${id}" disabled>
+            <span class="abyss-shell-gem" aria-hidden="true">${id === gemCup ? '💎' : ''}</span>
+            <span class="abyss-shell-lid">${host.icon('o_chest', 38)}</span>
+            <b>${id + 1}</b>
+          </button>`).join('')}
+        </div>`;
+      const status = arena.querySelector('#mg-status');
+      const cups = [...arena.querySelectorAll('.abyss-shell-cup')];
+      cups[gemCup].classList.add('is-peek');
+
+      const applySlots = () => {
+        order.forEach((cupId, slotIdx) => { cups[cupId].style.setProperty('--slot', slotIdx); });
+      };
+      const startPick = () => {
+        if (!arena.isConnected) return;
+        phase = 'pick';
+        status.textContent = 'Tap the chest hiding the crystal!';
+        cups.forEach(c => { c.disabled = false; });
+      };
+      setTimeout(() => {
+        if (!arena.isConnected) return;
+        cups[gemCup].classList.remove('is-peek');
+        if (calm) {
+          // Single clean swap in calm mode so players can track without fast motion
+          const a = mg.seed % 3, b = (a + 1) % 3;
+          [order[a], order[b]] = [order[b], order[a]];
+          applySlots();
+          return setTimeout(startPick, 380);
+        }
+        status.textContent = 'Shuffling…';
+        let swaps = 0;
+        const doSwap = () => {
+          if (!arena.isConnected) return;
+          if (swaps >= 4) return setTimeout(startPick, 320);
+          const a = (mg.seed + swaps * 7) % 3;
+          const b = (a + 1 + (swaps % 2)) % 3;
+          [order[a], order[b]] = [order[b], order[a]];
+          applySlots();
+          host.sfx?.('blip', 0, swaps);
+          swaps += 1;
+          setTimeout(doSwap, 340);
+        };
+        setTimeout(doSwap, 260);
+      }, 650);
+
+      cups.forEach(btn => {
+        btn.onclick = () => {
+          if (phase !== 'pick' || btn.classList.contains('is-open')) return;
+          const id = +btn.dataset.cup;
+          btn.classList.add('is-open');
+          if (id === gemCup) {
+            phase = 'done';
+            const tier = tries === 0 ? 2 : 1;
+            status.textContent = tier === 2 ? '💎 JACKPOT! First try!' : '✨ Found it!';
+            host.sfx?.('coin');
+            setTimeout(() => {
+              if (!arena.isConnected) return;
+              X().settleMinigame(run, tier, who.id);
+              saveRun();
+              minigameScreen(who.id);
+            }, 500);
+          } else {
+            tries += 1;
+            host.sfx?.('bump');
+            if (tries >= 2) {
+              phase = 'done';
+              cups[gemCup].classList.add('is-open');
+              status.textContent = 'Empty! Better luck deeper down.';
+              setTimeout(() => {
+                if (!arena.isConnected) return;
+                X().settleMinigame(run, 0, who.id);
+                saveRun();
+                minigameScreen(who.id);
+              }, 600);
+            } else {
+              status.textContent = 'Empty — one more pick for a Solid Win!';
+            }
+          }
+        };
+      });
+    }
+  }
+
+  function shrineScreen(selChoice, targetId) {
+    const sh = X().openShrine(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const choice = selChoice || 'blood';
+    const canTribute = run.gold >= sh.tributeGold;
+    const h = hpInfo(who);
+    const hpCost = Math.max(1, Math.floor(h.hp * sh.bloodHpShare));
+
+    const opts = [
+      { id: 'blood', icon: '🩸', title: 'Blood Pact', tag: `-${hpCost} HP`, tone: 'arm', desc: `${who.name.split(' ')[0]} sacrifices ${Math.round(sh.bloodHpShare * 100)}% HP for +${sh.bloodAtk} ATK & +${sh.bloodDef} DEF permanently.`, disabled: false },
+      { id: 'tribute', icon: '🪙', title: 'Gold Tribute', tag: `${sh.tributeGold}g`, tone: 'upgrade', desc: `Pay ${sh.tributeGold}g to fully heal the party and grant ${who.name.split(' ')[0]} +${sh.tributeHp} MAX HP.`, disabled: !canTribute },
+      { id: 'leave', icon: '🚶', title: 'Walk Away', tag: 'SAFE', tone: 'heal', desc: 'Leave the altar untouched and continue down the Abyss safely.', disabled: false },
+    ];
+    const picked = opts.find(o => o.id === choice && !o.disabled) || opts[0];
+
+    shell('Abyssal Altar', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-shrine">
+          <span class="abyss-stall-npc">${host.icon(sp.portal || 'lm_portal', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyssal Altar</strong>
+            <small>Trade blood or gold for forbidden power, or walk away safely.</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Altar pacts">
+            ${opts.map(o => `<button type="button" class="abyss-stock-row is-${o.tone}${picked.id === o.id ? ' is-sel' : ''}${o.disabled ? ' is-poor' : ''}" data-pact="${o.id}"${o.disabled ? ' disabled' : ''} aria-selected="${picked.id === o.id}">
+              <span class="abyss-gear-ico">${o.icon}</span>
+              <span class="abyss-stock-meta">
+                <span class="abyss-stock-top"><small>${o.id.toUpperCase()}</small><strong>${esc(o.title)}</strong></span>
+                <em class="abyss-stock-desc">${esc(o.desc)}</em>
+              </span>
+              <span class="abyss-price-pill${o.disabled ? ' is-poor' : o.id === 'leave' ? ' is-free' : ''}">${esc(o.tag)}</span>
+            </button>`).join('')}
+          </div>
+          <section class="abyss-compare" role="status">
+            <div class="abyss-compare-head">
+              <span class="abyss-tag is-${picked.tone}">${picked.id.toUpperCase()}</span>
+              <strong>${esc(picked.title)}</strong>
+              <em class="abyss-compare-uni">${esc(who.name)}</em>
+            </div>
+            <p class="abyss-compare-full">${esc(picked.desc)}</p>
+            ${picked.id === 'blood'
+              ? `<div class="abyss-boost-line"><span>HP ${h.hp} → ${Math.max(1, h.hp - hpCost)}</span><b>+${sh.bloodAtk} ATK · +${sh.bloodDef} DEF</b></div>`
+              : picked.id === 'tribute'
+                ? `<div class="abyss-boost-line"><span>Gold ${run.gold}g → ${run.gold - sh.tributeGold}g</span><b>Full Heal · +${sh.tributeHp} MAX HP</b></div>`
+                : ''}
+          </section>
+        </div>
+      </div>`,
+      { id: 'abyss-shrine-go', label: 'Continue ▸', sub: picked.title },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => shrineScreen(picked.id, b.dataset.target));
+    app().querySelectorAll('[data-pact]').forEach(b => b.onclick = () => shrineScreen(b.dataset.pact, who.id));
+    app().querySelector('#abyss-shrine-go').onclick = () => {
+      X().useShrine(run, picked.id, who.id);
+      saveRun();
+      show();
+    };
   }
 
   function startFreshRun(previewSeed) {
@@ -2078,16 +3267,16 @@
         <p class="small">Rooms cleared: ${won ? run.rooms.length : run.cleared} · Gold left: ${run.gold}</p>
         <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div>
       </section>`,
-      `<button type="button" class="arc-go" id="abyss-again">${esc(A().words.fresh)}</button>
-       <button type="button" class="arc-back" id="abyss-done">${esc(A().words.leave)}</button>`);
-    clearRun();
+      { id: 'abyss-again', label: 'Continue ▸', sub: A().words.fresh || 'New descent' },
+      `<button type="button" class="abyss-head-pill" id="abyss-done">${esc(A().words.leave)}</button>`);
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
     app().querySelector('#abyss-again').onclick = () => startFreshRun();
-    app().querySelector('#abyss-done').onclick = () => leave(false);
-    app().querySelector('#back').onclick = () => leave(false);
+    app().querySelector('#abyss-done').onclick = () => leave(true);
   }
 
   function show() {
     unbindKeys();
+    host?.music?.();
     if (!run) return startFreshRun();
     if (run.phase === 'build') return buildScreen();
     if (run.phase === 'loot') return lootScreen();
@@ -2110,9 +3299,13 @@
 
   function leave(abandon) {
     stopAnim();
+    stopBgAnim();
     unbindKeys();
+    unbindEsc();
+    openTray = null;
+    partySel = null;
     scout = null;
-    if (abandon) { clearRun(); mapZoom = 'close'; lastCamAt = null; lastCamSeed = null; lastRevealedZone = null; }
+    if (abandon) { clearRun(); mapZoom = 'close'; lastCamSpot = null; lastCamSeed = null; lastRevealedZone = null; }
     else saveRun();
     const back = from;
     run = null;

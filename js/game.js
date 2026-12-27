@@ -180,6 +180,7 @@
     el.hidden = false; paintMuteChip(el);
   }
   function paintMuteChip(el) {
+    if (!el) return;
     const off = AU.muted, text = off ? 'Sound off - tap to unmute' : 'Mute all sound';
     document.querySelector('.sound-dial')?.classList.toggle('silent', off);
     el.textContent = AU.icon();
@@ -781,16 +782,50 @@
     abyssActive = true;
     abyssHold = { adventure: S, from };
     setView(null);
-    muteChip(true);
+    muteChip(false);
+    AU.music('abyssDescent');
     window.AVAbyssView.open({
       from, previewSeed,
       host: {
         stopWorld() { setView(null); },
+        music() { AU.music('abyssDescent'); },
+        sfx(name, delay, step) { AU.sfx(name, delay, step); },
         sprite(c) { return spriteForChar(c); },
         icon(key, size) { return pxIcon(key, size); },
         toast(msg) { toast(esc(msg)); },
         fight(run) { startAbyssFight(run); },
         leave(back) { closeAbyss(back); },
+        boombox() { jukeboxModal(); },
+        openGuide() { openGuide('battle'); },
+        settings() { return defaultSettings(); },
+        setSetting(key, val) {
+          if (key === 'sound') {
+            AU.setMode(val);
+            paintMuteChip(document.getElementById('mute-chip'));
+            return;
+          }
+          const prefs = defaultSettings();
+          prefs[key] = val;
+          saveDefaults(prefs);
+          if (key === 'effects') { window.AVEffectsMode = val; calmEffects(val); }
+          const existing = load();
+          if (existing) {
+            existing.settings = { ...existing.settings, [key]: val };
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ }
+          }
+          if (S && S.settings) { S.settings[key] = val; save(); }
+          if (abyssHold?.adventure?.settings) abyssHold.adventure.settings[key] = val;
+        },
+        soundState() {
+          const np = AU.nowPlaying && AU.nowPlaying();
+          const song = np ? D.MUSIC.songs.find(x => x.file === np.file) : null;
+          return { mode: AU.mode, icon: AU.icon(), label: AU.label(), song: song ? song.title : null };
+        },
+        cycleSound() {
+          AU.cycle();
+          paintMuteChip(document.getElementById('mute-chip'));
+          return { mode: AU.mode, icon: AU.icon(), label: AU.label() };
+        },
       },
     });
   }

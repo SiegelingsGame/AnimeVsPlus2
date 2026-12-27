@@ -1174,6 +1174,7 @@
       home:     { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },
       boss:     { synth: 'boss',   files: ['assets/music/break_the_limit.mp3', 'assets/music/never_back_down.mp3'] },
       abyss:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3', 'assets/music/iron_resolve.mp3'] },
+      abyssDescent: { synth: 'cave', files: ['assets/music/shadows_in_the_vents.mp3'] },
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
@@ -1455,40 +1456,71 @@
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
   // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
   const ABYSS = {
-    rooms: 12,                 // last room is the boss
+    rooms: 18,                 // 6 stops per stratum; Floor 18 is the Boss
     startLevel: 5,             // every move slot is open, same as a premade start
     choices: 3,                // distinct starter builds offered before locking in for the run
     rerolls: 0,                // starters are drafted from choices, then locked until win or loss
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
-    mapView: { zoomTall: 2.25, zoomWide: 2.15 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
+    mapView: { zoomTall: 2.6, zoomWide: 2.45 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
     foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
-    level: { base: 4, perRoom: 1, bossBonus: 2 },
+    level: { base: 4, perRoom: 0.75, bossBonus: 2 },
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.85 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
     upgrade: { atk: 8, def: 8, hp: 80 },
-    weights: [                 // rooms 2..11. Room 1 is always a fight; the last room is the boss.
-      ['fight', 46], ['elite', 8], ['shop', 12], ['rest', 12], ['recruit', 10], ['loot', 12],
+    predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
+    weights: [                 // flexible stops across the 18-floor unified path (1, 6, 12, 18 are guaranteed fights)
+      ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
+      ['summon', 8], ['find', 8], ['minigame', 7], ['shrine', 6],
     ],
+    minigame: {
+      games: ['timing', 'shells'],
+      rewards: [
+        { tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false },
+        { tier: 1, label: 'Solid Win!', gold: 36, heal: 0.35, boost: false },
+        { tier: 2, label: 'Jackpot!', gold: 65, heal: 0, boost: true },
+      ],
+    },
+    shrine: {
+      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
+      tributeGold: 30, tributeHp: 110,
+    },
+    find: {
+      goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,
+    },
+    summonSkipGold: 15,
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
-    zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
-      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3 },
-      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7 },
-      { id: 'rift', name: 'Rift Core', from: 8, to: 11 },
+    zones: [                   // 0-indexed depth ranges (6 stops per stratum) read by AVAbyss.zoneOf and paintAbyssCanvas
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 5, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 6, to: 11, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 12, to: 17, desc: 'High-level encounters leading to the Floor 18 Boss.' },
     ],
     sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
-      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.' },
-      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.' },
-      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.' },
-      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet room. Heal the party once.' },
-      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.' },
-      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.' },
-      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.' },
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 3-choice loot pick.' },
+      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
+      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet camp. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
+      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 3 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      summon: { name: 'Summon Shrine', short: 'Summon', cta: 'Visit shrine', icon: '🐉', sprite: 'ui_flag', line: 'Three spirits answer. Bind one summon to a fighter.', guide: 'Roll 3 Abyss summons and bind one to any party fighter (replaces current summon), or pass for gold.' },
+      find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
+      minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
+      shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 18 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
+    },
+    guide: {
+      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
+      rules: [
+        { icon: '🗺️', title: '18-Stop Unified Path', text: 'Three strata of 6 stops each. Floor 1 opens with a Fight, each stratum ends with a Fight or Elite (Floors 6 & 12), and Floor 18 is the Boss.' },
+        { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 6 and 12.' },
+        { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },
+      ],
     },
     words: {
       title: 'The Abyss',
