@@ -43,7 +43,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     if (selector.includes('trait') && !await button.count()) continue;
     await button.click();
     await page.locator('.draft-cast canvas').waitFor();
-    assert.equal(await page.locator('.abyss-fighter b:not(.draft-cast b)').first().innerText(), firstHero);
+    assert.equal(await page.locator('.abyss-stage-id b').innerText(), firstHero);
   }
   assert.match(await page.locator('#abyss-build-tip').innerText(), /—/);
   await page.locator('[data-choice="1"]').click();

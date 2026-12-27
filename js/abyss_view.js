@@ -1014,7 +1014,7 @@
               : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
             return `<button type="button" data-cast="${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
               ${host.elFlairBg(m.element || m.type)}
-              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? (d.arm.move ? ' ✦ ARM' : ' ✦ ARM+') : ''}</small>
+              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? '&nbsp;Arm' : ''}</small>
               <strong>${esc(m.name)}</strong>
               <em>${esc(badge)}</em>
             </button>`;

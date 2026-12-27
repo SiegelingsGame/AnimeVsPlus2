@@ -1,3 +1,7 @@
+Latest request (2026-12-27, ability previews)
+- Implementation: Replayable casts and summon art on the card. Element and Arm labels read together.
+- Verification: Desktop non-selected card, 390, 375 and 320 pixel phone layouts inspected.
+
 Latest request (2026-12-27, hero build cards)
 - Implementation: One colored panel with combat AP, highlighted Arm slots, summon and trait. Defensive Arms add a shield to the sprite.
 - Verification: Inspected 1366, 390, 375 and 320 pixel layouts and added a browser assertion for the Arm indicator.
