@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #165 · PC full retro arcade room (2 arcades, 3 CRT TVs & background AV-rack boombox)
+**Shipped:**
+- Turned desktop Create Your Fighter (`>= 900×640`, fine pointer) into a full-bleed retro arcade room with a neon ceiling (`ARCADE · OPEN 24H`), receding side cabinets, and a 90s cosmic arcade carpet floor.
+- Placed **2 upright arcade cabinets** on the upper-left: a live **ANIME VS+** cabinet running `startAttract()` 3D town gameplay beside a weathered **VS TURBO II** cabinet marked **OUT OF ORDER** (flickering marquee, cracked dark CRT with `NO SIGNAL`, caution tape, crooked hand-taped sign, bent joystick, and blinking amber `SVC` LED).
+- Built a full-height right-hand **retro AV rack** holding **3 independent CRT TVs** (`VS-TRON` + `VHS HI-FI` VCR deck, `VS-PVM`, and `TRINI-90`) playing 3 distinct muted Theatre clips (`AVIntro.clips`) with clickable `CH` knobs, static bursts, and poster-backed fade-in so no screen flashes black while seeking.
+- Recessed the **boombox** inside the AV rack's dark lower stereo cubby (with RCA cables, VHS/cassette tape spines, overhead shelf shadow, and dimmed ambient lighting that brightens on hover/play while pulsing the rack LED and ceiling neon to `--kick`/`--bass` and `--room-bb-trim`), keeping the 3 bright paper-arcade cards cleanly in the foreground on the lower-left. Phones and Choose Your Look are unchanged and never request `assets/video/` on this screen.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tags bumped to `crt4` (`css/style.css`, `js/data.js`, `js/game.js`).
+**Checks:** Preflight against `origin/main` plus `tools/test_menu_navigation_browser.cjs` (21/21, verifying 2 cabinets, 3 CRT TVs, 3 distinct channels, per-TV channel zapping, and AV-rack boombox containment across `1920×960`, `1440×820`, `1280×720`) and `tools/test_arcade_style_browser.cjs`. Visually checked desktop (`1920×960`, `1440×820`, `1280×720`), iPhone 13 (`390×844`), and iPhone SE (`375×667`). Not tested on a physical phone.
+**Reflect:**
+- Removing the mid-screen horizontal counter bar and tucking the boombox inside the same dark AV rack beneath the 3 CRT TVs immediately made it read as part of the background room while keeping `ArrowDown` card navigation intact.
+- Painting each clip's `.webp` poster behind the CRT tube until `seeked`+`playing` fixed dark fade-in frames, and capping `.fighter-boombox.in-room` to `calc(var(--deck-h) * 1.44)` stopped circular speaker/disc aspect ratios from overflowing on 1920px wide monitors.
+- Watch: 3 simultaneous muted MP4 streams on low-bandwidth connections (mitigated by instant `.webp` posters, `preload="metadata"`, and clean `setView` teardown).
+**Next time:** Optional interactive easter egg when clicking the Out of Order cabinet (quick arcade buzz + flicker) or selectable arcade wall themes.
+
 ## 2026-12-27 · PR #167 · Prepare terrain ahead of mobile travel
 **Shipped**
 - Start preparing the next section eight tiles earlier along the travel direction.

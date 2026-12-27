@@ -930,16 +930,156 @@
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
-    const C = D.START_CARDS, counts = rosterCounts();
-    $app.innerHTML = `<main class="setup-shell fighter-start">
+    const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
+    document.documentElement.dataset.homeTown = homeTown(existing);
+    const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+    const cardsHtml = `<div class="fighter-cards">
+      ${pathCard('create-path', 'custom-path', C.create, 0)}
+      ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
+      ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+    </div>`;
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}">
+      ${pcLounge ? `<div class="arcade-room" aria-hidden="true">
+        <div class="room-ceiling">
+          <span class="room-neon-bar"></span>
+          <span class="room-neon">${esc(L.signLeft)} · ${esc(L.signRight)}</span>
+        </div>
+        <div class="room-wall">
+          <div class="lounge-bg-cab far-left"><i></i><span></span><b></b></div>
+          <div class="lounge-bg-cab left"><i></i><span></span><b></b></div>
+          <div class="lounge-bg-cab right"><i></i><span></span><b></b></div>
+          <div class="lounge-bg-cab far-right"><i></i><span></span><b></b></div>
+        </div>
+        <div class="room-carpet"></div>
+      </div>` : ''}
       <div class="fighter-start-inner">
         ${arcHead('Title', 'Create your fighter')}
-        <div class="fighter-start-grid">
-          ${pathCard('create-path', 'custom-path', C.create, 0)}
-          ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
-          ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+        ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
+          <div class="lounge-left">
+            <div class="arcade-pair" aria-label="Arcade cabinets">
+              <div class="arc-cab live" aria-label="Live gameplay arcade cabinet">
+                <div class="arc-cab-marquee">
+                  <b class="arc-cab-logo">${esc(L.marquee)}</b>
+                  <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span> · <span id="cap-what">${esc(L.liveTag)}</span></span>
+                </div>
+                <div class="arc-cab-bezel">
+                  <div class="arc-cab-screen">
+                    <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+                    <div class="crt-fx" aria-hidden="true"></div>
+                  </div>
+                </div>
+                <div class="arc-cab-deck" aria-hidden="true">
+                  <span class="arc-stick"><i></i></span>
+                  <span class="arc-deck-mid"><span class="arc-p-btns"><b>1P</b><b>2P</b></span></span>
+                  <span class="arc-btns"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
+                </div>
+                <div class="arc-cab-base" aria-hidden="true">
+                  <span class="arc-vent"></span>
+                  <span class="arc-coins"><span class="arc-coin">${esc(L.coin)}</span><span class="arc-coin">${esc(L.coin)}</span></span>
+                  <span class="arc-vent"></span>
+                </div>
+              </div>
+              <div class="arc-cab broken" aria-label="Out of order arcade cabinet">
+                <div class="arc-cab-marquee broken-marquee">
+                  <b class="arc-cab-logo">${esc(L.brokenMarquee)}</b>
+                  <span class="arc-svc-pill"><i></i>${esc(L.serviceTag)}</span>
+                </div>
+                <div class="arc-cab-bezel">
+                  <div class="arc-cab-screen broken-screen">
+                    <div class="broken-glitch" aria-hidden="true"></div>
+                    <span class="broken-nosig" aria-hidden="true">${esc(L.noSignal)}</span>
+                    <div class="ooo-tape" aria-hidden="true"></div>
+                    <div class="ooo-note">
+                      <b>${esc(L.outOfOrder)}</b>
+                      <small>${esc(L.outSub)}</small>
+                    </div>
+                    <div class="crt-fx" aria-hidden="true"></div>
+                  </div>
+                </div>
+                <div class="arc-cab-deck" aria-hidden="true">
+                  <span class="arc-stick bent"><i></i></span>
+                  <span class="arc-btns dead"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
+                </div>
+                <div class="arc-cab-base" aria-hidden="true">
+                  <span class="arc-coins"><span class="arc-coin dead">${esc(L.coin)}</span></span>
+                  <span class="arc-svc-led"></span>
+                </div>
+              </div>
+            </div>
+            <div class="fighter-start-grid">${cardsHtml}</div>
+          </div>
+          <div class="arcade-av-rack" aria-label="Retro CRT TV and stereo rack">
+            <div class="crt-bank" aria-label="Retro CRT television wall">
+              <div class="crt-stack">
+                <div class="crt-tv main" data-crt="0" aria-label="Retro CRT television 1 playing Theatre clips">
+                  <div class="crt-ears" aria-hidden="true"><i></i><i></i></div>
+                  <div class="crt-body">
+                    <div class="crt-tube" data-crt-next="0" title="Click to change channel">
+                      <video class="crt-vid" muted playsinline preload="metadata"></video>
+                      <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+                      <div class="crt-osd" aria-hidden="true"><span class="crt-ch">CH 01</span><span class="crt-clip"></span></div>
+                      <div class="crt-static" aria-hidden="true"></div>
+                      <div class="crt-fx" aria-hidden="true"></div>
+                    </div>
+                    <div class="crt-panel">
+                      <span class="crt-brand">${esc(L.crtBrand)}</span>
+                      <div class="crt-dials">
+                        <span class="crt-dial crt-ch-dial" data-crt-next="0" title="Next Theatre clip"><i class="crt-knob"></i><small>CH</small></span>
+                        <span class="crt-dial" aria-hidden="true"><i class="crt-knob vol"></i><small>VOL</small></span>
+                      </div>
+                      <div class="crt-grille" aria-hidden="true"></div>
+                      <div class="crt-foot">
+                        <span class="crt-led" aria-hidden="true"></span>
+                        <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="crt-vcr" aria-label="VCR tape deck">
+                  <span class="vcr-slot" aria-hidden="true"><b>${esc(L.vcrLabel)}</b></span>
+                  <span class="vcr-led" aria-hidden="true">▶ PLAY · STEREO</span>
+                  <span class="vcr-keys">
+                    <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
+                    <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>
+                  </span>
+                </div>
+              </div>
+              <div class="crt-mini-col">
+                ${[1, 2].map(slot => `<div class="crt-tv mini ${slot === 1 ? 'pvm' : 'retro'}" data-crt="${slot}" aria-label="Retro CRT television ${slot + 1} playing Theatre clips">
+                  <div class="crt-mini-body">
+                    <div class="crt-tube" data-crt-next="${slot}" title="Click to change channel">
+                      <video class="crt-vid" muted playsinline preload="metadata"></video>
+                      <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+                      <div class="crt-osd" aria-hidden="true"><span class="crt-ch">CH 0${slot + 1}</span><span class="crt-clip"></span></div>
+                      <div class="crt-static" aria-hidden="true"></div>
+                      <div class="crt-fx" aria-hidden="true"></div>
+                    </div>
+                    <div class="crt-mini-bar">
+                      <span class="crt-brand">${esc((L.crtBrands && L.crtBrands[slot]) || L.crtBrand)}</span>
+                      <span class="crt-mini-vents" aria-hidden="true"></span>
+                      <span class="crt-mini-ctrl">
+                        <span class="crt-led${slot === 2 ? ' amber' : ''}" aria-hidden="true"></span>
+                        <span class="crt-mini-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i><small>CH</small></span>
+                      </span>
+                    </div>
+                  </div>
+                </div>`).join('')}
+              </div>
+            </div>
+            <div class="av-shelf" aria-hidden="true">
+              <span class="av-shelf-tag">${esc(L.rackTag)}</span>
+              <span class="av-cables"><i class="rca-r"></i><i class="rca-w"></i><i class="rca-y"></i></span>
+              <span class="av-shelf-led"></span>
+            </div>
+            <div class="av-stereo-bay">
+              <div class="av-tapes" aria-hidden="true">${(L.tapes || []).map((t, i) => `<span class="av-tape t${i}"><b>${esc(t)}</b></span>`).join('')}</div>
+              <div class="fighter-boombox in-room" id="bb-inline"></div>
+            </div>
+          </div>
+        </section>` : `<div class="fighter-start-grid">
+          ${cardsHtml}
           <div class="fighter-boombox" id="bb-inline"></div>
-        </div>
+        </div>`}
       </div>
     </main>`;
     on('#back', 'click', () => titleScreen('.lp-new'));
@@ -947,7 +1087,123 @@
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
+    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
     arrive('[data-first]', from);
+  }
+
+  /** Desktop-only retro arcade lounge: live 3D town gameplay inside the hero arcade cabinet (beside an out-of-order
+   *  second cabinet) + 3 independent CRT TVs cycling muted Theatre clips. Cleans up WebGL and all video decoders on
+   *  view exit so zero contexts or streams leak.
+   *  Godot: one SubViewport arcade cabinet + three VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
+  function mountArcadeLounge(host, existing) {
+    if (!host) return null;
+    const attract = startAttract(host.querySelector('#fighter-attract-host'), existing);
+    const clips = window.AVIntro?.clips || [];
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const baseIdx = clips.length ? Math.floor(Math.random() * clips.length) : 0;
+    const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
+    let dead = false, paused = false;
+
+    const sets = [];
+    host.querySelectorAll('.crt-tv[data-crt]').forEach((tv, slot) => {
+      const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
+      const chEl = tv.querySelector('.crt-ch'), clipEl = tv.querySelector('.crt-clip');
+      const staticEl = tv.querySelector('.crt-static'), standby = tv.querySelector('.crt-standby'), dial = tv.querySelector('.crt-knob:not(.vol)');
+      const me = { slot, idx: clips.length ? (baseIdx + slot) % clips.length : 0, zap: null, pause: null, destroy: null };
+      let zapTimer = null, cycleTimer = null, deg = 0, needSeek = false;
+
+      const flashStatic = () => {
+        if (calm() || !staticEl) return;
+        staticEl.classList.add('on');
+        clearTimeout(zapTimer);
+        zapTimer = setTimeout(() => staticEl.classList.remove('on'), 210);
+      };
+      const pickDistinct = (want, dir) => {
+        if (!clips.length) return 0;
+        let c = ((want % clips.length) + clips.length) % clips.length;
+        if (clips.length <= 3) return c;
+        const step = dir < 0 ? -1 : 1;
+        for (let tries = 0; tries < clips.length; tries++) {
+          if (!sets.some(s => s !== me && s.idx === c)) return c;
+          c = (c + step + clips.length) % clips.length;
+        }
+        return c;
+      };
+      const tune = (nextIdx, withStatic, dir = 1) => {
+        if (dead || !vid) return;
+        clearTimeout(cycleTimer);
+        if (!clips.length) {
+          vid.hidden = true; if (standby) standby.hidden = false;
+          if (chEl) chEl.textContent = `AUX ${slot + 1}`; if (clipEl) clipEl.textContent = 'THEATRE';
+          return;
+        }
+        me.idx = pickDistinct(nextIdx, dir);
+        const clip = clips[me.idx], poster = `assets/video/${clip.id}.webp`;
+        if (withStatic) flashStatic();
+        if (chEl) chEl.textContent = `CH 0${me.idx + 1}`;
+        if (clipEl) clipEl.textContent = clip.title.toUpperCase();
+        if (tube) tube.style.backgroundImage = `url("${poster}")`;
+        vid.hidden = false; vid.classList.remove('ready'); if (standby) standby.hidden = true;
+        vid.poster = poster;
+        if (calm()) {
+          vid.pause(); vid.removeAttribute('src'); vid.load();
+          return;
+        }
+        needSeek = true;
+        vid.src = `assets/video/${clip.id}.mp4`;
+        vid.muted = true;
+        vid.play().catch(() => {});
+        cycleTimer = setTimeout(() => { if (!dead && !paused) tune(me.idx + 1, true, 1); }, cadences[slot] || 22000);
+      };
+      me.zap = dir => {
+        if (!clips.length) return;
+        deg += dir * 45; if (dial) dial.style.transform = `rotate(${deg}deg)`;
+        AU.sfx('click');
+        tune(me.idx + dir, true, dir);
+      };
+      if (vid) {
+        const reveal = () => { if (!dead && !needSeek && vid.readyState >= 2) vid.classList.add('ready'); };
+        vid.addEventListener('loadedmetadata', () => {
+          if (dead) return;
+          if (vid.duration > 12) {
+            try { vid.currentTime = Math.min(vid.duration - 6, vid.duration * (offsets[slot] || 0.15)); } catch { needSeek = false; reveal(); }
+          } else { needSeek = false; reveal(); }
+        });
+        vid.addEventListener('seeked', () => { needSeek = false; reveal(); });
+        vid.addEventListener('playing', reveal);
+        vid.addEventListener('ended', () => { if (!dead && !paused) tune(me.idx + 1, true, 1); });
+        vid.addEventListener('error', () => { if (!dead && standby) { vid.hidden = true; standby.hidden = false; } });
+      }
+      me.init = () => tune(me.idx, false, 1);
+      me.pause = v => { if (vid && clips.length && !calm()) { if (v) vid.pause(); else vid.play().catch(() => {}); } };
+      me.destroy = () => { clearTimeout(zapTimer); clearTimeout(cycleTimer); if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } };
+      sets.push(me);
+    });
+    sets.forEach(s => s.init());
+
+    host.querySelectorAll('[data-crt-next]').forEach(el => el.addEventListener('click', () => {
+      const s = sets[+(el.dataset.crtNext || 0)]; if (s) s.zap(1);
+    }));
+    host.querySelectorAll('[data-crt-prev]').forEach(el => el.addEventListener('click', () => {
+      const s = sets[+(el.dataset.crtPrev || 0)]; if (s) s.zap(-1);
+    }));
+    const thBtn = host.querySelector('[data-crt-theatre]');
+    if (thBtn) {
+      if (!window.AVIntro) thBtn.hidden = true;
+      else thBtn.addEventListener('click', () => openTheatre(document.getElementById('settings-path')));
+    }
+    return {
+      destroy() {
+        dead = true;
+        attract?.destroy?.();
+        sets.forEach(s => s.destroy());
+      },
+      pause(v) {
+        paused = !!v;
+        attract?.pause?.(paused);
+        sets.forEach(s => s.pause(paused));
+      },
+    };
   }
 
   // ---------------- Boombox (music player) ----------------
@@ -1019,7 +1275,13 @@
       const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
-      const applySkin = () => { const k = skinOf(PROFILE.boombox.skin); for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v); box.dataset.pattern = k.pattern || ''; };
+      const applySkin = () => {
+        const k = skinOf(PROFILE.boombox.skin);
+        for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v);
+        box.dataset.pattern = k.pattern || '';
+        const room = box.closest('.fighter-start.has-lounge');
+        if (room) room.style.setProperty('--room-bb-trim', k.trim);
+      };
       const renderSkins = () => {
         const cur = PROFILE.boombox.skin;
         box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
@@ -1200,6 +1462,8 @@
       box.style.setProperty('--kick', lv.kick.toFixed(3));
       box.style.setProperty('--bass', lv.bass.toFixed(3));
       box.style.setProperty('--treb', lv.treb.toFixed(3));
+      const room = box.closest('.fighter-start.has-lounge');
+      if (room) { room.style.setProperty('--kick', lv.kick.toFixed(3)); room.style.setProperty('--bass', lv.bass.toFixed(3)); }
       const c = np ? `${clock(np.time)} / ${np.duration ? clock(np.duration) : '--:--'}` : '';
       if (c !== lastClock) { timeEl.textContent = c; lastClock = c; }
       // LCD waveform: ~6 s window scrolling past a playhead; played part bright, upcoming dim
