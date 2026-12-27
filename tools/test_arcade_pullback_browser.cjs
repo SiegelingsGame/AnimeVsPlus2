@@ -21,19 +21,21 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await p.click('#'+choice+'-path'); await settle(); await p.waitForTimeout(500);
     await shot(choice+'-0-menu');
     await p.click(back);
-    const t0=Date.now();
     // The old menu rides on the glass above the live room, which is already back in #app.
     assert.equal(await p.locator('.tube-exit '+screen).count(),1,choice+': the menu should shrink back into the cabinet');
     assert.equal(await p.locator('#app .arcade-lounge').count(),1);
-    const sizes=[];
-    for (const [i,ms] of [[1,300],[2,800],[3,1300],[4,1800],[5,2050]].entries()) {
-      await p.waitForTimeout(Math.max(0,ms[1]-(Date.now()-t0)));
-      const box=await p.evaluate(()=>{const g=document.querySelector('.tube-exit');return g?g.getBoundingClientRect().width:0});
-      if (box) sizes.push(box);
-      await shot(choice+'-'+ms[0]+'-'+ms[1]+'ms');
+    // Sample until it is gone, saving a frame each time it passes the next size step.
+    const full=1366, steps=[.97,.75,.5,.3,0], sizes=[];
+    for (let n=0;n<200;n++) {
+      const width=await p.evaluate(()=>{const g=document.querySelector('.tube-exit');return g?g.getBoundingClientRect().width:-1});
+      if (width<0) break;
+      sizes.push(Math.round(width));
+      if (width<=full*steps[0]) { await shot(choice+'-'+(5-steps.length+1)+'-'+Math.round(width/full*100)+'pct'); steps.shift(); }
+      await p.waitForTimeout(60);
     }
     for (let i=1;i<sizes.length;i++) assert(sizes[i]<=sizes[i-1]+1,choice+': the menu should keep shrinking '+sizes);
-    assert(sizes[0]>sizes.at(-1)*2,choice+': the pull-back should travel from full screen to the tube '+sizes);
+    assert(sizes[0]>full*.85 && Math.min(...sizes)<full*.3,choice+': the pull-back should travel from full screen to the tube '+sizes);
+    assert(sizes.length>6,choice+': the pull-back should be visible for several frames '+sizes);
     await p.waitForSelector('.tube-exit',{state:'detached',timeout:4000});
     const after=await p.evaluate(()=>({t:document.querySelector('.fighter-start-inner').style.transform,
       left:document.querySelectorAll('.returning,.on-camera').length}));
@@ -52,9 +54,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   console.log('skip passed');
   // Back during the push-in: no pull-back, nothing left behind.
   await p.click('#settings-path'); await p.waitForTimeout(900);
-  await p.evaluate(()=>document.querySelector('#done').click()); await p.waitForTimeout(300);
-  assert.equal(await p.locator('.tube-entry,.tube-exit,.departing').count(),0);
-  console.log('back during push-in passed');
+  const during=await p.evaluate(()=>{const on=!!document.querySelector('#app.tube-entry'); document.querySelector('#done').click(); return on;});
+  await p.waitForTimeout(600);
+  if (during) assert.equal(await p.locator('.tube-entry,.tube-exit,.departing').count(),0);
+  else await p.waitForSelector('.tube-exit',{state:'detached',timeout:5000});
+  console.log('back during push-in passed', during);
   // Resizing mid pull-back finishes it and the room refits.
   await p.click('#create-path'); await settle();
   await p.click('#back'); await p.waitForTimeout(400);

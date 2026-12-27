@@ -115,8 +115,9 @@ window.AVArcade = (() => {
     room.classList.add('returning');
     stage.classList.add('on-camera');
     Object.assign(stage.style,{left:'0',top:'0',transformOrigin:'0 0'});
-    const start = performance.now();
-    let raf;
+    // The new room's first frames compile shaders and decode video, which can stall
+    // the page. Count time in capped steps so the pull-back slows down rather than skipping.
+    let raf, elapsed = 0, last;
     function finish() {
       cancelAnimationFrame(raf);
       removeEventListener('resize',finish);
@@ -134,7 +135,9 @@ window.AVArcade = (() => {
     }
     function frame(now) {
       if (!room.isConnected) return finish();
-      const t = Math.min(1,(now-start)/PULL.zoom);
+      elapsed += Math.min(50,Math.max(0,now-(last ?? now)));
+      last = now;
+      const t = Math.min(1,elapsed/PULL.zoom);
       const ease = 1-t*t*(3-2*t);
       const zoom = Math.pow(Math.max(w/(325*x),h/(231*y)),ease);
       const left = (bounds.left+357*x)*(1-ease)+w*.5*ease-357*x*zoom;
@@ -149,7 +152,7 @@ window.AVArcade = (() => {
       glass.style.transform = camera.toString();
       glass.style.setProperty('--glass',1-mix);
       // Once the menu is back on the glass, let it fade into the attract picture.
-      const fade = Math.max(0,(now-start-PULL.zoom)/PULL.fade);
+      const fade = Math.max(0,(elapsed-PULL.zoom)/PULL.fade);
       glass.style.opacity = 1-Math.min(1,fade);
       if (fade>=1) return finish();
       raf=requestAnimationFrame(frame);
@@ -157,7 +160,7 @@ window.AVArcade = (() => {
     addEventListener('resize',finish);
     addEventListener('keydown',skip,true);
     addEventListener('pointerdown',finish,true);
-    frame(start);
+    frame(performance.now());
   }
 
   // WebGL previews go blank once their view is torn down, so keep each canvas's
