@@ -1450,7 +1450,8 @@
   const ABYSS = {
     rooms: 12,                 // last room is the boss
     startLevel: 5,             // every move slot is open, same as a premade start
-    rerolls: 3,
+    choices: 3,                // distinct starter builds offered before locking in for the run
+    rerolls: 0,                // starters are drafted from choices, then locked until win or loss
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
@@ -1483,9 +1484,10 @@
     },
     words: {
       title: 'The Abyss',
-      blurb: 'Play this instead of New Game. A random build, random rooms, and loot that replaces what you carry. Your adventure save stays as it is.',
+      blurb: 'Play this instead of New Game. Pick one of three rolled champions — you are locked in until you win or fall. Your adventure save stays as it is.',
       replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
-      descend: 'Descend',
+      pickTitle: 'Choose hero',
+      descend: 'Lock in & descend',
       reroll: 'Reroll build',
       continue: 'Continue descent',
       fresh: 'New descent',

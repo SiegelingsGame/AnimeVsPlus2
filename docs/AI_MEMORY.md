@@ -24,7 +24,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #163, desktop Create Your Fighter layout & anchored boombox).
+Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draft, and Shop/Loot).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -200,6 +200,7 @@ Last updated: 2026-12-26 (PR #163, desktop Create Your Fighter layout & anchored
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #159](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/159) (via /gamedeploy): The Abyss gets its own 7.4 s full-screen descent intro film (`js/abyss_intro.js`), a bottom-docked **3-champion starter draft** (`AVAbyss.rollChoices` / `selectChoice`), and **lock-in until win or loss** (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit never swaps out `heroId`), alongside the upgraded **Choose Hero** summoning showcase and **Shop/Loot** real-effect + `REPLACES → NEW` comparisons (`0px` scroll on iPhone 13, SE, and 2-column landscape). Adventure save stays v23.
 - 2026-12-26 [PR #163](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/163) (via /gamedeploy): reworked desktop (`>= 900×640`) Create Your Fighter into a wide 2-column bento (`<= 1840px`), pairing `1 · Build` and `2 · Choose` on the left with `3 · Tune` above a bottom-anchored boombox on the right; mobile and Choose Your Look unchanged.
 - 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.
 - 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
