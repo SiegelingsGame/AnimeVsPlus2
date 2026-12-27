@@ -1,5 +1,7 @@
 # Godot port plan
 
+Godot impact — Release the finished battle viewport before starting a level reward preview. Keep confirmation independent of the preview. WebGL context loss and the emergency 2D map are browser-specific. No save changes.
+
 ## The Unbound • personal quests and interludes
 
 Port companion_stories, companion_arcs and campaign_beats as Resources with pure rules reading the existing world flags. Store recruit and universe identifiers as strings. Evaluate personal goals against the final party facts once per victory. Drive memory_stage and companion_art with a paused CanvasLayer, texture layers and focusable controls. Consume queued flags on first read from either UI. Defer until traversal, results, portal scenes and dialogue finish. Preserve the Orrery exit, retry, text fallback and late answers. See UNBOUND_CAMPAIGN.md.

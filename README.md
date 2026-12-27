@@ -1,5 +1,7 @@
 # AnimeVs Adventure
 
+If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D for that visit. Reopening the world retries your saved view.
+
 ## The Unbound campaign
 
 New companions introduce themselves off the battlefield. Use **Party → Talk → Journey** for personal requests, including reserves. Reopen interludes from **Quests**, use Back or Next, or Skip to return. Check the Willowmere mailbox after coming home. See the [campaign guide](docs/UNBOUND_CAMPAIGN.md) for controls and spoilers.
