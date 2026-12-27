@@ -1,12 +1,31 @@
 Latest request (2026-12-27, Unified 18-stop Abyss path with predetermined & "?" mystery stops, 4 new specialty stops, PC 3-champion Choose Hero, living chasm backdrop & FAB dock)
-- **Implementation** — Reworked The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_view.js`, `css/style.css`, `js/game.js`) into a clean **18-stop unified path** (6 equal stops per stratum) integrated with PR #168's zoomed scrollable map, stratum mist veil, Quit Run confirmation modal, and always-play intro cutscene:
+- **Implementation** — Reworked The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_view.js`, `css/style.css`, `js/game.js`) into a clean **18-stop unified path** (6 equal stops per stratum) integrated with PR #168's zoomed scrollable map, stratum mist veil, Quit Run confirmation modal, always-play intro cutscene, and PR #173's hidden arcade cabinet entry (`previewSeed`, `← Arcade` header return):
   - **Music & Living Abyss backdrop**: added `MUSIC.slots.abyssDescent` (`assets/music/shadows_in_the_vents.mp3`) started on Abyss open and resumed after Abyss battles; added `paintAbyssBackdrop`/`startAbyssBackdrop` painting a low-glare animated Abyss chasm backdrop behind every `.abyss-shell` screen (obsidian cliffs, pulsing cyan/pink crystals, floating shards, drifting nebula plumes, twinkling stars, rising embers, blinking cavern eyes, soft rim lightning; ~30fps, calm-safe).
-  - **Signature FAB dock & 11-stop Guide**: Left Flank **Menu** tray (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide** covering all 11 stops and rules, Title Screen saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party sheet), and Right Flank **Fight / Roll Stop / Continue** CTA.
+  - **Signature FAB dock & 11-stop Guide**: Left Flank **Menu** tray (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide** covering all 11 stops and rules, Title/Arcade return saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party sheet), and Right Flank **Fight / Roll Stop / Continue** CTA.
   - **PC Choose Hero 3-champion showcase (`>= 960×600`)**: shows all 3 rolled champions side by side in calm lavender-cream cards (`max-width: 1420px`) with in-place selection and cross-card gear/move inspection; mobile keeps the single-card + bottom 3-option draft strip.
-  - **18-stop unified path & 4 new specialty stops**: Floors 1, 6, 12, and 18 Boss are guaranteed predetermined combat stops; remaining 14 stops mix ~40% predetermined medallions and ~60% glowing `?` mystery medallions that spin a live arcade roulette overlay (`rollMysteryFloor`) when stepped on. Added **Summon Shrine (`summon`)**, **Item Found (`find`)**, **Trial Mini-Game (`minigame`: Crystal Stop & Rift Shells)**, and **Abyssal Altar (`shrine`)**. Bumped `?v=abyssfab7` (`css/style.css`, `js/abyss_view.js`, `js/game.js`) and `?v=abyssfab5` (`js/data.js`, `js/abyss.js`).
-- **Verification** — Updated and passed `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, `node tools/simulate.js 1 20`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main`. Visually inspected iPhone 13, iPhone SE, `1440×860`, and `1920×1000` screenshots. Not tested on a physical phone.
+  - **18-stop unified path & 4 new specialty stops**: Floors 1, 6, 12, and 18 Boss are guaranteed predetermined combat stops; remaining 14 stops mix ~40% predetermined medallions and ~60% glowing `?` mystery medallions that spin a live arcade roulette overlay (`rollMysteryFloor`) when stepped on. Added **Summon Shrine (`summon`)**, **Item Found (`find`)**, **Trial Mini-Game (`minigame`: Crystal Stop & Rift Shells)**, and **Abyssal Altar (`shrine`)**. Bumped `?v=abyssfab8` across `index.html`.
+- **Verification** — Updated and passed `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, `node tools/simulate.js 1 20`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main` (58/59 Node tests, pre-existing `test_world_areas.js` timeout on main). Visually inspected iPhone 13, iPhone SE, `1440×860`, and `1920×1000` screenshots. Not tested on a physical phone.
 - **Notes for next change** — `ABYSS.level.perRoom` is `0.75` (rounded in `foeLevel`) for smooth 18-floor scaling (Lv 4–19). `floorSpot()` bands each stratum's 6 stops cleanly inside `0–34%`, `34–68%`, and `68–100%`. Keep `.abyss-shell` without `position: relative` so it inherits `.setup-shell`'s `position: fixed; inset: 0;`.
 - **Godot impact** — All stop tables, weights, mini-game rewards, `MUSIC.slots.abyssDescent`, and guide copy live in `js/data.js`; unified 18-stop generation, `planRevealed`/`revealFloor`, threshold reveal, and stop settlement stay pure in `js/abyss.js`; living backdrop, desktop 3-column draft, FAB dock/trays, roulette overlay, and mini-game widgets are presentation-only (`js/abyss_view.js`, `css/style.css`; updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-27, arcade controls and back row)
+- Verification: Desktop aisle, reduced motion, stereo, Abyss and paper arcade browser checks passed.
+- Implementation: Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
+
+Latest request (2026-12-27, hidden Abyss cabinet)
+- First press drops the sign, relights the marquee and previews the floor map and descent. The next press starts or resumes The Abyss. Back returns to fighter selection.
+- The preview draws anonymous floor markers without generating a party or writing a save. Use the same seed when starting a fresh descent.
+- Godot impact — reuse the map texture and cutscene in the second cabinet viewport.
+
+Latest request (2026-12-27, CRT menu zoom and animated arcade)
+- Show the selected menu in the tube for 570 ms before a 1.8 s push in. Added animated fixtures, neon and CRT glows, the crossing cat, and hidden reactions.
+- Verified the three routes, back navigation and reduced motion. Keep both projected layers tied to the same corners so the bezel stays aligned.
+- Godot impact — viewport camera tween and ambient animation tracks only.
+
+Latest request (2026-12-27, illustrated desktop arcade aisle)
+- Placed the town, combat, failed CRT, three video screens, menu and boombox on the illustrated cabinets and cart. The phone layout stays separate.
+- Verified desktop interactions at 1366×768 and inspected 900×640. Keep panel coordinates in the artwork’s design space.
+- Godot impact — project interactive viewport textures onto the painted surfaces.
 
 Latest request (2026-12-27, desktop arcade storefront)
 - Implementation: Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.

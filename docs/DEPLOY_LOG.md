@@ -10,15 +10,26 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 ## 2026-12-27 · PR #170 · The Abyss FAB navigation, Shadows in the Vents, unified 18-stop path, PC 3-champion draft & living backdrop
 **Shipped:**
 - **Shadows in the Vents & living Abyss backdrop**: Opening The Abyss starts *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) and frames every Abyss screen in a low-glare animated chasm backdrop (obsidian cliffs, pulsing crystals, floating shards, twinkling stars, embers, blinking cavern eyes, soft rim lightning).
-- **Signature FAB navigation & 11-stop Abyss Guide**: Bottom dock pairs Left Flank **Menu** (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide**, Title Screen saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party screen), and Right Flank **Fight / Roll Stop / Continue** CTA.
+- **Signature FAB navigation & 11-stop Abyss Guide**: Bottom dock pairs Left Flank **Menu** (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide**, Title/Arcade return saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party screen), and Right Flank **Fight / Roll Stop / Continue** CTA.
 - **PC Choose Hero 3-champion showcase**: Wide screens (`>= 960×600`) show all 3 rolled champions side by side in calmer lavender-cream cards with in-place selection and cross-card gear/move inspection; phones keep the single-card draft strip.
 - **Unified 18-stop path & 4 new specialty stops**: Three 6-stop strata (guaranteed fights at Floors 1, 6, 12, and Boss 18) mixing predetermined sprite medallions and glowing `?` mystery stops that spin a live roulette overlay when stepped on, plus **Summon Shrine**, **Item Found**, **Trial Mini-Games** (Crystal Stop & Rift Shells), and **Abyssal Altar**.
-**Compatibility:** Save v23 unchanged; `animevs_abyss_run_v1` adds `revealed[]` with automatic backfill for older runs in `AVAbyss.restore()`. Cache tags bumped (`css/style.css?v=abyssfab7`, `js/abyss_view.js?v=abyssfab7`, `js/game.js?v=abyssfab7`, `js/data.js?v=abyssfab5`, `js/abyss.js?v=abyssfab5`). Adventure battle balance untouched (`simulate.js 1 20` passed).
-**Checks:** `tools/test_abyss.js`, `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape, desktop `1440×860`), `tools/simulate.js 1 20`, `tools/test_arcade_style_browser.cjs`, and `preflight.sh` against `origin/main`; visually inspected mobile & `1920×1000` screenshots. Not tested on a physical iPhone.
+**Compatibility:** Save v23 unchanged; `animevs_abyss_run_v1` adds `revealed[]` with automatic backfill for older runs in `AVAbyss.restore()`. Cache tags bumped (`css/style.css?v=abyssfab8`, `js/data.js?v=abyssfab8`, `js/abyss.js?v=abyssfab8`, `js/abyss_view.js?v=abyssfab8`, `js/game.js?v=abyssfab8`). Adventure battle balance untouched (`simulate.js 1 20` passed).
+**Checks:** `tools/test_abyss.js`, `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape, desktop `1440×860`), `tools/simulate.js 1 20`, `tools/test_arcade_style_browser.cjs`, and `preflight.sh` (58/59 Node tests, pre-existing `test_world_areas.js` timeout on main); visually inspected mobile & `1920×1000` screenshots. Not tested on a physical iPhone.
 **Reflect:**
 - Replacing two-tier between-nodes with one unified 18-stop path and moving PC Choose Hero to 3 side-by-side cards both eliminated visual clutter immediately.
 - Risks to watch: 18-floor XP/gold pacing on deeper Rift Core runs and canvas frame pacing on older phones when both backdrop and zoomed chasm map run together (backdrop is throttled to ~30fps and DPR <= 1.5).
 **Next time:** Tune 18-floor Rift Core difficulty curves with playtest telemetry, and consider adding a third Abyss mini-game or boss-floor preview card.
+
+## 2026-12-27 · PR #173 · Arcade aisle and secret descent
+**Shipped**
+- Choose a menu on the cabinet and zoom into its screen.
+- Wake the broken cabinet to preview The Abyss, then press again to play.
+- Tap the background machines for combos and try the stereo on the TV cart.
+
+**Compatibility** — Save v23 and balance unchanged. Cache tags arcplay2 and riftcab1.
+**Checks** — Desktop aisle, reduced motion, Abyss resume and paper arcade passed individually. Parallel preflight failed on the aisle and two world tests. Both world checks also failed on main and passed on retry. Fetched the published branch ref for this single-branch clone and repeated checks with fewer workers.
+**Reflect** — Stable lamp targets solved missed clicks. Watch small controls on narrow desktops.
+**Next time** — Suspend complete fixtures so the casing moves with the bulbs.
 
 ## 2026-12-27 · PR #172 · A neon street behind the arcade
 **Shipped**

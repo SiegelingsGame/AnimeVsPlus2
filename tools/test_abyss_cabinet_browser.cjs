@@ -1,0 +1,46 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ try {
+  const p=await browser.newPage({viewport:{width:1366,height:768}});
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
+  p.setDefaultTimeout(50000);
+  const shot=async name=>{if(process.env.SHOTS) {fs.mkdirSync(process.env.SHOTS,{recursive:true}); await p.screenshot({path:process.env.SHOTS+'/'+name+'.jpg',quality:88})}};
+  const save=()=>p.evaluate(()=>localStorage.getItem(window.AVAbyssView.KEY));
+  await p.goto(process.env.GAME_URL || 'http://127.0.0.1:8765',{waitUntil:'domcontentloaded',timeout:60000});
+  await p.click('[data-m=new]');
+  await p.locator('.intro-skip').click({timeout:6000}).catch(()=>{});
+  await p.waitForSelector('.broken[data-power=off] .abyss-switch');
+  await p.click('.turbo-stick');
+  await shot('drop');
+  await p.waitForSelector('[data-scene=map]');
+  await p.waitForTimeout(500); await shot('map');
+  assert.equal(await save(),null);
+  assert.match(await p.innerText('.descent-prompt'),/Start run/i);
+  await p.waitForSelector('[data-scene=descent]');
+  await p.waitForTimeout(1500); await shot('fall');
+  assert.equal(await save(),null);
+  await p.click('.left-coin');
+  await p.click('.abyss-intro .xskip');
+  await p.waitForSelector('#abyss-go');
+  await p.click('[data-choice="1"]');
+  await p.click('#abyss-go');
+  await p.waitForSelector('#abyss-map');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.click('#back');
+  await p.waitForSelector('.quiet-street .abyss-switch');
+  const before=await save(); assert(before);
+  await p.press('.right-coin','Enter');
+  await p.waitForSelector('[data-scene=map]');
+  assert.equal(await save(),before);
+  assert.match(await p.innerText('.descent-prompt'),/Resume/i);
+  await p.press('.turbo-key.key-1','Enter');
+  await p.click('.abyss-intro .xskip');
+  await p.waitForSelector('#abyss-map');
+  assert.equal(JSON.parse(await save()).seed,JSON.parse(before).seed);
+  assert.deepEqual(errors,[]); console.log('Abyss cabinet preview, draft, arcade return, reduced motion and resume passed');
+ } finally {await browser.close()}
+})();
