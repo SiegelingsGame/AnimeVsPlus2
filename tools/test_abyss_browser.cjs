@@ -28,7 +28,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.equal(await page.locator('[data-choice]').count(), 3, '3 starter champion options are offered');
   assert.equal(await page.locator('#abyss-reroll').count(), 0, 'no reroll button once drafted from 3 options');
   assert.match(await page.locator('#abyss-go').innerText(), /Continue/i, 'right flank shows Continue on draft');
-  const firstHero = await page.locator('.abyss-fighter b').innerText();
+  const firstHero = await page.locator('.abyss-stage-id b').innerText();
   assert.ok(firstHero.length > 1, 'the build names a fighter');
   const stageBox = await page.locator('.abyss-stage-canvas').boundingBox();
   assert.ok(stageBox && stageBox.width > 200 && stageBox.height > 90, 'build summoning stage renders');
@@ -38,10 +38,16 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.equal(await page.locator('.draft-kit .el-sil').count(), await page.locator('.draft-kit .abyss-move-chip').count(), 'every draft move has elemental artwork');
   const buildScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   assert.ok(buildScroll <= 1, `the build screen scrolled by ${buildScroll}px`);
-  await page.locator('.abyss-gear-row.is-title').click();
+  for (const selector of ['[data-cast]', '.draft-kit .is-pet', '.draft-kit .abyss-trait-bar', '.abyss-gear-row.is-title']) {
+    const button = page.locator(selector).first();
+    if (selector.includes('trait') && !await button.count()) continue;
+    await button.click();
+    await page.locator('.draft-cast canvas').waitFor();
+    assert.equal(await page.locator('.abyss-fighter b:not(.draft-cast b)').first().innerText(), firstHero);
+  }
   assert.match(await page.locator('#abyss-build-tip').innerText(), /—/);
   await page.locator('[data-choice="1"]').click();
-  const secondHero = await page.locator('.abyss-fighter b').innerText();
+  const secondHero = await page.locator('.abyss-stage-id b').innerText();
   assert.notEqual(secondHero, firstHero, 'picking option 2 swaps the showcased champion');
   await page.locator('#abyss-go').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();

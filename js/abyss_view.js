@@ -261,10 +261,10 @@
           ${moves.map(([slot, m]) => {
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
-            const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
+            const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
             return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
               ${host.elFlairBg(m.element || m.type)}
-              <small>${esc(slot)}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
+              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </div>`;
           }).join('')}
         </div>
@@ -857,6 +857,97 @@
     frame(start);
   }
 
+  // Presentation only. Never run combat hooks, spend AP or modify the draft.
+  // Godot: play the selected fighter's clip in its card viewport.
+  const draftType = key => String(key || '').replace(/_/g,' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  function previewCast(btn, ch, d) {
+    const holder = btn.closest('.abyss-trio-card,.abyss-build')?.querySelector('.abyss-stage-hero');
+    if (!holder) return;
+    const entry = d.moves.find(([slot]) => slot === btn.dataset.cast);
+    const move = entry?.[1], summon = btn.classList.contains('is-pet'), trait = btn.classList.contains('abyss-trait-bar');
+    const title = btn.classList.contains('is-title');
+    if (!move && !summon && !trait && !title) return;
+    holder.querySelector('.draft-cast')?.remove();
+    const pet = summon && E().findPet(ch.gear.pet);
+    const partner = pet && host.summonSpriteFor({summon:{name:pet.n,type:pet.ty}});
+    const label = summon ? pet?.n : trait ? d.uTrait.name : title ? ch.gear.title : move.name;
+    const buff = title || move?.slot === 'enhancer', ultimate = move?.slot === 'ultimate';
+    const element = move?.element || pet?.ty || (title && d.titleElement) || ch.element;
+    const color = title ? D().ELEMENTS[element]?.color || '#ffdc57' : trait ? '#ff66cb' : buff ? '#74ffd1' : D().ELEMENTS[element]?.color || d.elCol;
+    const art = window.AVRender, key = spriteOf(ch), fx = 'fx_'+element;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const layer = document.createElement('span');
+    layer.className='draft-cast';
+    layer.innerHTML='<canvas aria-hidden="true"></canvas><b></b>';
+    layer.lastChild.textContent=label;
+    layer.style.setProperty('--cast',color);
+    holder.append(layer);
+    const canvas=layer.firstChild, w=canvas.width=420, h=canvas.height=180;
+    const g=canvas.getContext('2d');
+    g.imageSmoothingEnabled=false;
+    const begin=performance.now(), duration=summon||ultimate ? 1800 : 1450;
+    const clamp=x=>Math.min(1,Math.max(0,x));
+    function draw(now) {
+      if (!layer.isConnected) return;
+      if (now-begin>=duration) { layer.remove(); return; }
+      const t=calm ? .55 : (now-begin)/duration;
+      const power=Math.sin(t*Math.PI), action=clamp((t-.18)/.45);
+      const charge=Math.sin(Math.PI*action), impact=clamp((t-.54)/.42);
+      const melee=move?.slot==='basic';
+      const x=210+(buff||trait ? 0 : summon ? -62*power : -65*power+(melee?96:26)*charge);
+      const y=142-(buff||trait?19:9)*power;
+      g.clearRect(0,0,w,h);
+      g.save(); g.translate(x,y-42);
+      const glow=g.createRadialGradient(0,0,0,0,0,88);
+      glow.addColorStop(0,color);glow.addColorStop(1,'transparent');
+      g.globalAlpha=.85*power;g.fillStyle=glow;g.fillRect(-90,-90,180,180);
+      g.restore();
+      const ring=(cx,cy,r,alpha,flat=1)=>{
+        g.save();g.globalAlpha=alpha;g.strokeStyle=color;g.shadowColor=color;g.shadowBlur=9;g.lineWidth=4;
+        g.beginPath();g.ellipse(cx,cy,r,r*flat,0,0,Math.PI*2);g.stroke();g.restore();
+      };
+      if (buff||trait) {
+        ring(x,y-42,50+23*power,power);
+        ring(x,y,66*power,power,.18);
+        for(let i=0;i<14;i++){
+          const a=i*2.4+t*4, r=48+18*Math.sin(i);
+          g.fillStyle=i%2?color:'#fff';
+          g.fillRect(x+Math.cos(a)*r,y-((i*17+t*124)%120),4,7);
+        }
+        if(trait && art.has(fx)) for(let i=0;i<3;i++){
+          const a=i*2.094+t*5;
+          art.drawSprite(g,fx,x+66*Math.cos(a),y-32+46*Math.sin(a),1.6,{alpha:power});
+        }
+      }
+      art.drawSprite(g,key,x,y,5.4,{clip:melee?'slash':'cast',progress:action,time:now});
+      if (summon) {
+        const reveal=clamp((t-.14)*5)*clamp((1-t)*5);
+        ring(286,139,63*reveal,reveal,.2);
+        if(partner && reveal) art.drawSprite(g,partner,286+22*charge,138-18*charge,5*reveal,{clip:'slash',progress:action,time:now,alpha:reveal});
+      } else if (!buff && !trait) {
+        const reach=clamp((t-.26)/.32),to=321;
+        if(t>.22 && t<.65) {
+          g.save();g.strokeStyle=color;g.lineWidth=ultimate?16:7;g.shadowColor=color;g.shadowBlur=12;
+          g.beginPath();
+          if(melee) g.arc(x+22,y-45,61,-1.35, -1.35+reach*2.65);
+          else {g.moveTo(x+28,y-43);g.lineTo(x+28+(to-x-28)*reach,92);}
+          g.stroke();g.lineWidth=2;g.strokeStyle='white';g.stroke();g.restore();
+        }
+        if(t>.18 && art.has(fx)) art.drawSprite(g,fx,x+28+(to-x-28)*reach,118,ultimate?4:2.6,{alpha:1-impact});
+        if(impact>0){
+          ring(to,92,impact*(ultimate?87:54),1-impact);
+          for(let i=0;i<16;i++){
+            const a=i*Math.PI/8,r=(i%2?70:98)*impact;
+            g.fillStyle=i%2?color:'#fff';g.fillRect(to+r*Math.cos(a),92+r*Math.sin(a),5*(1-impact),5*(1-impact));
+          }
+        }
+      }
+      if(calm) setTimeout(()=>layer.remove(),duration); else requestAnimationFrame(draw);
+    }
+    draw(begin);
+  }
+
+
   function buildScreen() {
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
     let pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
@@ -880,7 +971,9 @@
       const uCols = D().universeColors ? D().universeColors(ch.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
       const uName = D().universeName(ch.universe);
       const uTrait = T()?.TRAITS?.[ch.universe] || null;
-      const tSum = formatTitleSummary(E().findTitle(ch.gear?.title));
+      const title = E().findTitle(ch.gear?.title);
+      const titleElement = title?.a?.find(a=>a[0] === 'ELEMENTAL BUFF' && D().ELEMENTS[a[2]])?.[2];
+      const tSum = formatTitleSummary(title);
       const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
       const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
       // Preview the battle loadout, including growth, replacement Arms and AP bonuses.
@@ -896,7 +989,7 @@
         const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
         effect = { guard:!!field, label:arm.k+' +'+value };
       }
-      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect };
+      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect, titleElement, petType:E().findPet(ch.gear?.pet)?.ty };
     };
 
     const stageHero = (ch,d,size) => `<div class="abyss-stage-hero">
@@ -908,20 +1001,20 @@
       <section class="abyss-panel draft-kit" aria-label="Starting build">
           <button type="button" class="abyss-gear-row is-title" data-tip="${esc(d.tSum.full)}">
             <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
+            <span class="abyss-gear-meta"><small>Title · ${esc(d.titleElement ? draftType(d.titleElement) : d.tSum.short)}</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
           </button>
         <div class="abyss-moves-grid">
           ${d.moves.map(([slot, m, armed]) => {
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
-            const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
+            const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
             const tip = m.slot === 'enhancer'
               ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
               : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
-            return `<button type="button" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+            return `<button type="button" data-cast="${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
               ${host.elFlairBg(m.element || m.type)}
-              <small>${esc(slot)}${armed ? (d.arm.move ? ' ✦ ARM' : ' ✦ ARM+') : ''}</small>
+              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? (d.arm.move ? ' ✦ ARM' : ' ✦ ARM+') : ''}</small>
               <strong>${esc(m.name)}</strong>
               <em>${esc(badge)}</em>
             </button>`;
@@ -929,7 +1022,7 @@
         </div>
           <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(d.pSum.full)}">
             <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
+            <span class="abyss-gear-meta"><small>Summon · ${esc(draftType(d.petType) || 'Assist')}</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
           </button>
         ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${d.uTrait.name} — ${d.uTrait.desc}`)}">
@@ -1002,6 +1095,8 @@
       app().querySelectorAll('[data-tip]').forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
+          const idx = Number(btn.closest('[data-choice]').dataset.choice);
+          previewCast(btn, choices[idx], details[idx]);
           if (pickedBtn === btn) {
             btn.classList.remove('is-picked');
             pickedBtn = null;
@@ -1040,6 +1135,7 @@
       app().querySelectorAll('.abyss-trio-card').forEach(cardEl => {
         cardEl.onclick = () => pickCard(+cardEl.dataset.choice);
         cardEl.onkeydown = e => {
+          if (e.target !== cardEl) return;
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCard(+cardEl.dataset.choice); }
         };
       });
@@ -1113,6 +1209,7 @@
     let pickedBtn = null;
     app().querySelectorAll('[data-tip]').forEach(btn => {
       btn.onclick = () => {
+        previewCast(btn, hero, d);
         if (pickedBtn === btn) {
           btn.classList.remove('is-picked');
           pickedBtn = null;
