@@ -965,12 +965,16 @@
       <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
   }
   function fighterStartScreen(from) {
+    const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+    // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
+    const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
+      && !$app.classList.contains('tube-entry') && $app.firstElementChild;
+    const menu = backFrom && !backFrom.classList.contains('has-lounge') ? window.AVArcade.freeze(backFrom) : null;
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
     const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
     document.documentElement.dataset.homeTown = homeTown(existing);
-    const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
     const cardsHtml = `<div class="fighter-cards">
       ${pathCard('create-path', 'custom-path', C.create, 0)}
       ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
@@ -1039,6 +1043,7 @@
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
+    if (menu) window.AVArcade.leave($app, menu);
     arrive('[data-first]', from);
   }
 

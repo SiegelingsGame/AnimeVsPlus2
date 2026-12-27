@@ -92,9 +92,95 @@ window.AVArcade = (() => {
     frame(start);
   }
 
+  // Back out of a menu: the same camera path as enter, played in reverse. The new room
+  // is live in #app from the first frame; the old menu shrinks back onto the glass and
+  // fades into the cabinet's own picture. Godot: play the push-in tween backwards.
+  const PULL = {zoom:1800, fade:380};
+  function leave(app, menu) {
+    const room = app.querySelector('.fighter-start.has-lounge');
+    if (!room || !menu || room.classList.contains('quiet-street')) return;
+    const stage = room.querySelector('.fighter-start-inner');
+    const bounds = stage.getBoundingClientRect();
+    const w = innerWidth, h = innerHeight;
+    const x = bounds.width / 1672, y = bounds.height / 941;
+    const flat = [0,0,w,0,w,h,0,h];
+    const fromGlass = new DOMMatrix(projection(w,h,tubeCorners)).inverse();
+    const rest = ['left','top','transformOrigin','transform'].map(k=>[k,stage.style[k]]);
+    const glass = document.createElement('div');
+    glass.className = 'tube-exit';
+    glass.inert = true;
+    glass.setAttribute('aria-hidden','true');
+    glass.append(menu);
+    app.after(glass);
+    room.classList.add('returning');
+    stage.classList.add('on-camera');
+    Object.assign(stage.style,{left:'0',top:'0',transformOrigin:'0 0'});
+    const start = performance.now();
+    let raf;
+    function finish() {
+      cancelAnimationFrame(raf);
+      removeEventListener('resize',finish);
+      removeEventListener('keydown',skip,true);
+      removeEventListener('pointerdown',finish,true);
+      glass.remove();
+      room.classList.remove('returning');
+      stage.classList.remove('on-camera');
+      for (const [k,v] of rest) stage.style[k] = v;
+    }
+    function skip(e) {
+      if (e.key==='Escape' || e.key==='Enter' || e.key===' ') {
+        e.preventDefault(); e.stopImmediatePropagation(); finish();
+      }
+    }
+    function frame(now) {
+      if (!room.isConnected) return finish();
+      const t = Math.min(1,(now-start)/PULL.zoom);
+      const ease = 1-t*t*(3-2*t);
+      const zoom = Math.pow(Math.max(w/(325*x),h/(231*y)),ease);
+      const left = (bounds.left+357*x)*(1-ease)+w*.5*ease-357*x*zoom;
+      const top = (bounds.top+352*y)*(1-ease)+h*.5*ease-352*y*zoom;
+      const mix = Math.min(1,Math.max(0,(ease-.28)/.72));
+      const corners = tubeCorners.map((v,i)=>{
+        const projected = i%2 ? top+v*y*zoom : left+v*x*zoom;
+        return projected*(1-mix)+flat[i]*mix;
+      });
+      const camera = new DOMMatrix(projection(w,h,corners));
+      stage.style.transform = camera.multiply(fromGlass).toString();
+      glass.style.transform = camera.toString();
+      glass.style.setProperty('--glass',1-mix);
+      // Once the menu is back on the glass, let it fade into the attract picture.
+      const fade = Math.max(0,(now-start-PULL.zoom)/PULL.fade);
+      glass.style.opacity = 1-Math.min(1,fade);
+      if (fade>=1) return finish();
+      raf=requestAnimationFrame(frame);
+    }
+    addEventListener('resize',finish);
+    addEventListener('keydown',skip,true);
+    addEventListener('pointerdown',finish,true);
+    frame(start);
+  }
+
+  // WebGL previews go blank once their view is torn down, so keep each canvas's
+  // last picture for the menu that is about to shrink back into the cabinet.
+  function freeze(menu) {
+    for (const canvas of menu.querySelectorAll('canvas')) {
+      if (!canvas.width || !canvas.height || !canvas.offsetParent) continue;
+      const still = document.createElement('canvas');
+      still.width = canvas.width; still.height = canvas.height;
+      still.className = canvas.className;
+      still.style.cssText = canvas.style.cssText;
+      const box = canvas.getBoundingClientRect();
+      if (!still.style.width) { still.style.width = box.width+'px'; still.style.height = box.height+'px'; }
+      try { still.getContext('2d').drawImage(canvas,0,0); } catch { continue; }
+      canvas.replaceWith(still);
+    }
+    return menu;
+  }
+
   function fitRoom(room, host) {
     const stage=host.parentElement;
     const fit=()=>{
+      if (stage.classList.contains('on-camera')) return;
       const x=room.clientWidth/1672, y=room.clientHeight/941;
       stage.style.transform='translate(-50%,-50%) scale('+Math.min(x,y*1.17)+','+Math.min(y,x*1.27)+')';
     };
@@ -654,5 +740,5 @@ window.AVArcade = (() => {
       destroy() { runner?.cancel(); observer.disconnect(); clearInterval(timer); abyss.destroy(); }
     };
   }
-  return {mount, enter};
+  return {mount, enter, leave, freeze};
 })();
