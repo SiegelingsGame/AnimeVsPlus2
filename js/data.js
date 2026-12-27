@@ -1456,31 +1456,26 @@
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
   // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
   const ABYSS = {
-    rooms: 12,                 // last room is the boss
+    rooms: 18,                 // 6 stops per stratum; Floor 18 is the Boss
     startLevel: 5,             // every move slot is open, same as a premade start
     choices: 3,                // distinct starter builds offered before locking in for the run
     rerolls: 0,                // starters are drafted from choices, then locked until win or loss
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
-    mapView: { zoomTall: 2.25, zoomWide: 2.15 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
+    mapView: { zoomTall: 2.6, zoomWide: 2.45 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
     foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
-    level: { base: 4, perRoom: 1, bossBonus: 2 },
+    level: { base: 4, perRoom: 0.75, bossBonus: 2 },
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.85 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
     upgrade: { atk: 8, def: 8, hp: 80 },
-    trailNodes: 2,             // stepping-stone nodes between each pair of numbered floors
-    trailPredetermined: 0.35,  // share of trail nodes revealed on the map ahead of time; rest roll "?" live
-    weights: [                 // numbered milestones 2..11 (stratum ends 4 & 8 are guaranteed fights; 12 is Boss)
-      ['fight', 30], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
-      ['summon', 8], ['find', 6], ['minigame', 6], ['shrine', 5],
-    ],
-    trailWeights: [            // stops that can appear on stepping-stone nodes between numbered milestones
-      ['fight', 24], ['find', 18], ['minigame', 14], ['summon', 10],
-      ['shop', 9], ['rest', 9], ['recruit', 8], ['shrine', 8],
+    predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
+    weights: [                 // flexible stops across the 18-floor unified path (1, 6, 12, 18 are guaranteed fights)
+      ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
+      ['summon', 8], ['find', 8], ['minigame', 7], ['shrine', 6],
     ],
     minigame: {
       games: ['timing', 'shells'],
@@ -1499,10 +1494,10 @@
     },
     summonSkipGold: 15,
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
-    zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
-      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights and early builds.' },
-      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7, desc: 'Tougher packs, Elites, and key gear upgrades.' },
-      { id: 'rift', name: 'Rift Core', from: 8, to: 11, desc: 'High-level encounters leading to the Floor 12 Boss.' },
+    zones: [                   // 0-indexed depth ranges (6 stops per stratum) read by AVAbyss.zoneOf and paintAbyssCanvas
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 5, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 6, to: 11, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 12, to: 17, desc: 'High-level encounters leading to the Floor 18 Boss.' },
     ],
     sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
@@ -1516,15 +1511,15 @@
       find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
       minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
       shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
-      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 12 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 18 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
     },
     guide: {
       stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
       rules: [
-        { icon: '🗺️', title: 'Milestones & Trail Nodes', text: '12 numbered milestones end in fights at each stratum (Floors 1, 4, 8, and Boss 12). Between every floor sit 2 trail nodes — some predetermined, most mystery "?" stops that roll live when you step on them!' },
-        { icon: '🎲', title: 'Specialty Stops & Trials', text: 'Trail nodes and milestones can trigger ambush fights, Shops, Rest camps, Recruits, Summon Shrines, Item Finds, Abyssal Altars, and arcade Mini-Games to earn extra gold and boosts.' },
-        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. Once you descend you are locked in until win or fall. New Titles, Arms, and Summons replace worn gear, and HP carries between stops.' },
-        { icon: '🔭', title: 'Scout Ahead & Party Check', text: 'Tap any milestone or trail node ahead to scout it. Tap the center PARTY button anytime to check stats, gear, and moves. Your adventure save is never touched.' },
+        { icon: '🗺️', title: '18-Stop Unified Path', text: 'Three strata of 6 stops each. Floor 1 opens with a Fight, each stratum ends with a Fight or Elite (Floors 6 & 12), and Floor 18 is the Boss.' },
+        { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 6 and 12.' },
+        { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },
       ],
     },
     words: {

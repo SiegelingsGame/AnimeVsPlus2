@@ -779,32 +779,10 @@
   }
 
   function floorState(i) {
-    const resolved = X().isCurrentResolved(run);
-    if (i < run.depth) return 'hit';
-    if (i === run.depth && (run.step >= 0 || run.room.resolved)) return 'hit';
-    if (i === run.depth && run.step < 0) return 'now';
-    const nxt = X().nextStop(run);
-    if (resolved && !nxt.isNode && nxt.depth === i) return 'next';
+    if (i < run.depth || (i === run.depth && run.room.resolved)) return 'hit';
+    if (i === run.depth) return 'now';
+    if (i === run.depth + 1 && run.room.resolved) return 'next';
     return 'ahead';
-  }
-  function nodeState(d, s) {
-    const leg = run.trail?.[d];
-    const node = leg?.[s];
-    if (!node) return 'ahead';
-    if (node.resolved) return 'hit';
-    if (d === run.depth && s === run.step) return 'now';
-    const nxt = X().nextStop(run);
-    if (nxt.isNode && nxt.depth === d && nxt.step === s) return 'next';
-    return 'ahead';
-  }
-  function bezierPercent(a, b, t, wide) {
-    const c1 = wide ? { x: (a.x + b.x) / 2, y: a.y } : { x: a.x, y: (a.y + b.y) / 2 };
-    const c2 = wide ? { x: (a.x + b.x) / 2, y: b.y } : { x: b.x, y: (a.y + b.y) / 2 };
-    const u = 1 - t;
-    return {
-      x: +(u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x).toFixed(2),
-      y: +(u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y).toFixed(2),
-    };
   }
 
   // Deterministic cosmetic hash from the run seed so cliff art & curve stay stable for a descent.
@@ -815,19 +793,26 @@
   };
 
   function floorSpot(i, n, wide, seed) {
-    const t = n < 2 ? 0 : i / (n - 1);
-    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 10;
+    const perZone = Math.max(1, Math.round(n / 3));
+    const z = Math.min(2, Math.floor(i / perZone));
+    const k = i - z * perZone;
+    const count = z === 2 ? Math.max(1, n - perZone * 2) : perZone;
+    const frac = count < 2 ? 0.5 : k / (count - 1);
+    const bands = wide ? [[6.0, 30.5], [38.5, 63.5], [72.0, 93.0]] : [[6.2, 30.2], [38.5, 63.5], [72.0, 93.0]];
+    const [b0, b1] = bands[z];
+    const along = +(b0 + frac * (b1 - b0)).toFixed(2);
+    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 9;
     if (wide) {
-      if (i === 0) return { x: 8, y: 34 };
-      if (i === n - 1) return { x: 88.5, y: 52 };
-      const y = (i % 2 ? 69 : 30) + jitter * 0.65;
-      return { x: +(8 + t * 80.5).toFixed(2), y: +Math.max(25, Math.min(75, y)).toFixed(2) };
+      if (i === 0) return { x: along, y: 34 };
+      if (i === n - 1) return { x: along, y: 52 };
+      const y = (i % 2 ? 69 : 30) + jitter * 0.6;
+      return { x: along, y: +Math.max(25, Math.min(75, y)).toFixed(2) };
     }
-    if (i === 0) return { x: 29, y: 9.5 };
-    if (i === n - 1) return { x: 56, y: 86.5 };
+    if (i === 0) return { x: 28, y: along };
+    if (i === n - 1) return { x: 54, y: along };
     const base = i % 2 ? 73 : 27;
-    const x = base + jitter * 0.85;
-    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: +(9.5 + t * 77).toFixed(2) };
+    const x = base + jitter * 0.8;
+    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: along };
   }
 
   function floorSpriteKey(preview, state) {
@@ -840,6 +825,11 @@
   function intelText(preview, state, ready, stand) {
     const info = A().kinds[preview.kind];
     const num = preview.depth + 1;
+    if (preview.mystery) {
+      if (preview.depth === stand && ready) return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · Mystery (?) — rolls live when you step on it!`;
+      const prefix = state === 'ahead' ? `<b>Scout · Floor ${num}</b>` : `<b>Floor ${num}</b>`;
+      return `${prefix} · Mystery stop (?) — rolls live when you step on it!`;
+    }
     if (preview.depth === stand && ready) {
       const lead = preview.lead ? ` · ${preview.lead.name}` : '';
       return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · ${info.name}${lead}`;
@@ -1623,16 +1613,17 @@
     traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
     traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(235, 206, 255, 0.45)'; g.lineWidth = 3; g.stroke();
 
-    // Subtle trail rivets along each segment (interactive trail nodes sit on top as real buttons)
+    // Stepping-stone pebbles along every segment of the unified path
     const clearedTo = cfg.resolved ? cfg.depth : cfg.depth - 1;
     for (let i = 0; i < pts.length - 1; i++) {
       const done = i < clearedTo;
       const isNextLeg = cfg.resolved && i === cfg.depth;
-      const count = wide ? 5 : 6;
+      const count = wide ? 5 : 5;
       for (let k = 1; k < count; k++) {
         const pt = sampleBezier(pts[i], pts[i + 1], k / count);
-        g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : 'rgba(247, 230, 255, 0.55)';
-        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 2.4 : 1.8, 0, Math.PI * 2); g.fill();
+        g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : '#f7e6ff';
+        g.strokeStyle = INK; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 4.0 : 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
       }
     }
 
@@ -1891,35 +1882,27 @@
     </div>`;
   }
 
-  function nodeIntelText(d, s, node) {
-    const label = `Trail ${d + 1}·${s + 1}`;
-    if (node.resolved) return `<b>${label}</b> · Cleared ${A().kinds[node.kind]?.name || 'stop'}`;
-    if (!node.revealed) return `<b>${label}</b> · Mystery stop (?) — rolls live when you step on it!`;
-    const info = A().kinds[node.kind] || { name: 'Stop', line: '' };
-    const pre = node.predetermined ? 'Predetermined · ' : '';
-    return `<b>${label}</b> · ${pre}${info.icon} ${info.name} · ${info.line}`;
-  }
-
-  function pointMap(previews, nxt, revDepth) {
+  function pointMap(previews, stand, revDepth) {
     const n = run.rooms.length;
     const hero = X().partyOf(run)[0];
     const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
     const sp = A().sprites || {};
-    const mv = A().mapView || { zoomTall: 2.25, zoomWide: 2.15 };
+    const mv = A().mapView || { zoomTall: 2.6, zoomWide: 2.45 };
     const zoomed = mapZoom === 'close';
     const spots = [];
-    for (let i = 0; i < n; i++) {
-      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
-      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
-    }
     const points = previews.map((pv, i) => {
       const info = A().kinds[pv.kind], state = floorState(i);
       const open = state === 'now' || state === 'next';
       const veiled = i > revDepth;
-      const tall = { x: spots[i].px, y: spots[i].py }, wide = { x: spots[i].lx, y: spots[i].ly };
-      const art = host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
+      const myst = !!pv.mystery && state !== 'hit';
+      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
+      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+      const art = myst
+        ? '<span class="abyss-qmark" aria-hidden="true">?</span>'
+        : host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
       const crest = state === 'hit'
         ? '<s class="abyss-stamp" aria-hidden="true">✓</s>'
+        : myst ? ''
         : pv.kind === 'boss'
           ? `<s class="abyss-crest is-boss" aria-hidden="true">${host.icon(sp.crown || 'ui_crown', 20)}</s>`
           : pv.kind === 'elite'
@@ -1929,14 +1912,15 @@
               : pv.kind === 'shop'
                 ? '<s class="abyss-awning" aria-hidden="true"></s>'
                 : '';
-      const isStand = !nxt.isNode && nxt.depth === i;
-      const pawn = isStand && heroFace
+      const pawn = i === stand && heroFace
         ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
         : '';
-      const label = info.short || info.name;
-      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === `f:${i}` ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
+      const label = myst ? 'Mystery' : (info.short || info.name);
+      const kindAttr = myst ? 'mystery' : pv.kind;
+      const ariaName = myst ? 'Mystery stop' : info.name;
+      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${myst ? ' is-mystery' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(kindAttr)}"
         style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
-        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${isStand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
+        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(ariaName)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
         <span class="abyss-medallion" aria-hidden="true">${art}</span>
         ${crest}
         ${pawn}
@@ -1945,48 +1929,16 @@
       </button>`;
     }).join('');
 
-    // Interactive stepping-stone trail nodes placed directly on the Bezier trail between consecutive floors.
-    const nodeSpots = {};
-    const trailNodesHtml = (run.trail || []).map((leg, d) => {
-      if (d >= n - 1) return '';
-      const veiled = d >= revDepth;
-      const aT = { x: spots[d].px, y: spots[d].py }, bT = { x: spots[d + 1].px, y: spots[d + 1].py };
-      const aW = { x: spots[d].lx, y: spots[d].ly }, bW = { x: spots[d + 1].lx, y: spots[d + 1].ly };
-      return leg.map((node, s) => {
-        const t = (s + 1) / (leg.length + 1);
-        const ptT = bezierPercent(aT, bT, t, false), ptW = bezierPercent(aW, bW, t, true);
-        const key = `${d}:${s}`;
-        nodeSpots[key] = { px: ptT.x, py: ptT.y, lx: ptW.x, ly: ptW.y };
-        const state = nodeState(d, s);
-        const isStand = nxt.isNode && nxt.depth === d && nxt.step === s;
-        const info = A().kinds[node.kind] || { name: 'Stop', icon: '?' };
-        const glyph = state === 'hit' ? '✓' : node.revealed ? info.icon : '?';
-        const kindAttr = state === 'hit' ? 'hit' : node.revealed ? node.kind : 'mystery';
-        const pawn = isStand && heroFace
-          ? `<span class="abyss-pawn is-mini${ptT.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
-          : '';
-        return `<button type="button" class="abyss-node is-${state}${veiled ? ' is-veiled' : ''}${node.revealed ? ' is-known' : ' is-mystery'}${scout === `n:${key}` ? ' is-scout' : ''}" data-node="${key}" data-kind="${esc(kindAttr)}"
-          style="--px:${ptT.x};--py:${ptT.y};--lx:${ptW.x};--ly:${ptW.y}"
-          ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${isStand ? 'step' : 'false'}" aria-label="Trail ${d + 1} step ${s + 1}, ${state === 'hit' ? 'cleared' : node.revealed ? esc(info.name) : 'mystery stop'}"`}>
-          <span class="abyss-node-dot" aria-hidden="true">${glyph}</span>
-          ${pawn}
-        </button>`;
-      }).join('');
-    }).join('');
-
-    const activeSpot = nxt.isNode ? nodeSpots[`${nxt.depth}:${nxt.step}`] : spots[nxt.depth];
     const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
-      nodeSpots,
-      activeSpot,
+      activeSpot: spots[stand],
       html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'}" id="abyss-map" style="--zoom-tall:${mv.zoomTall};--zoom-wide:${mv.zoomWide}" aria-label="Floor map">
         <div class="abyss-viewport" id="abyss-viewport">
           <div class="abyss-world" id="abyss-world">
             <canvas class="abyss-canvas" aria-hidden="true"></canvas>
             ${zones}
-            ${trailNodesHtml}
             ${points}
           </div>
         </div>
@@ -1997,16 +1949,14 @@
     };
   }
 
-  /** Live roulette roll overlay when stepping onto an unrevealed "?" mystery trail node. */
-  function rollMysteryNode(onEnter) {
-    const node = X().currentNode(run);
-    if (!node) return onEnter();
-    const res = X().revealNode(run);
+  /** Live roulette roll overlay when stepping onto a "?" mystery floor stop. */
+  function rollMysteryFloor(onEnter) {
+    const res = X().revealFloor(run, run.depth);
     saveRun();
     const finalKind = res.kind;
     const finalInfo = A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
     const isCombat = finalKind === 'fight' || finalKind === 'elite' || finalKind === 'boss';
-    const pool = (A().trailWeights || []).map(([k]) => k).filter(k => A().kinds[k]);
+    const pool = (A().weights || []).map(([k]) => k).filter(k => A().kinds[k]);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
     const shellEl = app().querySelector('.abyss-shell');
     if (!shellEl) return onEnter();
@@ -2014,7 +1964,7 @@
     const ov = document.createElement('div');
     ov.className = 'abyss-roll';
     ov.innerHTML = `<div class="abyss-roll-card" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
-      <small class="abyss-roll-kicker">TRAIL ${run.depth + 1}·${run.step + 1} · MYSTERY NODE</small>
+      <small class="abyss-roll-kicker">FLOOR ${run.depth + 1} · MYSTERY STOP</small>
       <div class="abyss-roll-reel">
         <span class="abyss-roll-ico">${host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44)}</span>
         <strong class="abyss-roll-name">${esc(finalInfo.name)}</strong>
@@ -2054,7 +2004,7 @@
     const tick = () => {
       if (!ov.isConnected || done) return;
       if (stepIdx >= delays.length) return finishRoll();
-      const k = pool[(stepIdx + run.depth + run.step) % pool.length];
+      const k = pool[(stepIdx + run.depth) % pool.length];
       const info = A().kinds[k];
       icoEl.innerHTML = host.icon(info.sprite || 'cls_SWORDSMAN', 44);
       nameEl.textContent = `${info.icon} ${info.name}`;
@@ -2134,7 +2084,7 @@
   function openQuitOverlay() {
     if (app().querySelector('.abyss-quit-bg')) return;
     const hero = X().partyOf(run)[0];
-    const nxt = X().nextStop(run);
+    const at = run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
     const sp = A().sprites || {};
     const wrap = document.createElement('div');
     wrap.className = 'abyss-quit-bg';
@@ -2147,7 +2097,7 @@
         ${host.icon(spriteOf(hero), 44)}
         <div>
           <strong>${esc(hero.name)}</strong>
-          <small>Floor ${nxt.depth + 1} / ${run.rooms.length} · ${host.icon(sp.coin || 'ui_coin', 14)} ${run.gold} gold</small>
+          <small>Floor ${at + 1} / ${run.rooms.length} · ${host.icon(sp.coin || 'ui_coin', 14)} ${run.gold} gold</small>
         </div>
       </div>` : ''}
       <p>${esc(A().words.quitAsk || 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.')}</p>
@@ -2166,16 +2116,16 @@
 
   function roomScreen() {
     const party = X().partyOf(run);
-    const resolved = X().isCurrentResolved(run);
-    const nxt = X().nextStop(run);
+    const ready = !!run.room.resolved;
+    const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
     const revZone = X().revealedZoneIdx(run);
     const revDepth = X().revealedDepth(run);
-    if (scout?.startsWith('f:') && +scout.slice(2) > revDepth) scout = null;
-    if (scout?.startsWith('n:') && +scout.slice(2).split(':')[0] >= revDepth) scout = null;
+    if (scout != null && (typeof scout !== 'number' || scout < 0 || scout > revDepth)) scout = null;
 
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
-    const activePv = previews[nxt.depth];
-    const map = pointMap(previews, nxt, revDepth);
+    const activePv = previews[at];
+    const shownPv = scout != null ? previews[scout] : activePv;
+    const map = pointMap(previews, at, revDepth);
 
     const sameRun = lastCamSeed === run.seed;
     const prevSpot = sameRun ? lastCamSpot : null;
@@ -2184,59 +2134,40 @@
     lastCamSpot = map.activeSpot;
     lastRevealedZone = revZone;
 
-    const activeKindKey = nxt.isNode ? (nxt.revealed ? nxt.kind : 'mystery') : activePv.kind;
-    const activeKindInfo = activeKindKey === 'mystery'
-      ? { name: 'Mystery ?', cta: 'Roll mystery node' }
-      : (A().kinds[activeKindKey] || A().kinds.fight);
+    const activeKindKey = activePv.mystery ? 'mystery' : activePv.kind;
+    const activeKindInfo = activePv.mystery
+      ? { name: 'Mystery ?', cta: 'Roll mystery stop' }
+      : (A().kinds[activePv.kind] || A().kinds.fight);
 
-    const isCombat = !nxt.isNext && (nxt.isNode ? (nxt.revealed && (nxt.kind === 'fight' || nxt.kind === 'elite')) : (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss'));
-    const nextIsCombat = nxt.isNext && nxt.revealed && (nxt.kind === 'fight' || nxt.kind === 'elite' || nxt.kind === 'boss');
-    const right = isCombat
-      ? {
-          id: 'abyss-act',
-          label: (!nxt.isNode && activePv.kind === 'boss') ? '👑 Fight' : '⚔️ Fight',
-          sub: nxt.isNode
-            ? `Trail ${nxt.depth + 1}·${nxt.step + 1} · Ambush`
-            : activePv.kind === 'boss' ? `Boss · Floor ${nxt.depth + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${nxt.depth + 1}` : `Floor ${nxt.depth + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
-          fight: true,
-        }
-      : {
-          id: 'abyss-act',
-          label: nxt.isNode && !nxt.revealed ? '🎲 Roll Stop' : (nextIsCombat ? '⚔️ Fight' : 'Continue ▸'),
-          sub: nxt.isNode
-            ? (!nxt.revealed ? `Trail ${nxt.depth + 1}·${nxt.step + 1} · Mystery ?` : `Trail ${nxt.depth + 1}·${nxt.step + 1} · ${activeKindInfo.name}`)
-            : (resolved ? `Floor ${nxt.depth + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`),
-          fight: nextIsCombat,
-        };
+    const isCombat = !activePv.mystery && (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss');
+    const right = activePv.mystery
+      ? { id: 'abyss-act', label: '🎲 Roll Stop', sub: `Floor ${at + 1} · Mystery ?`, fight: false }
+      : isCombat
+        ? {
+            id: 'abyss-act',
+            label: activePv.kind === 'boss' ? '👑 Fight' : '⚔️ Fight',
+            sub: activePv.kind === 'boss' ? `Boss · Floor ${at + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${at + 1}` : `Floor ${at + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
+            fight: true,
+          }
+        : {
+            id: 'abyss-act',
+            label: 'Continue ▸',
+            sub: ready ? `Floor ${at + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`,
+            fight: false,
+          };
 
-    const intelHtml = (() => {
-      if (scout?.startsWith('n:')) {
-        const [d, s] = scout.slice(2).split(':').map(Number);
-        const nd = run.trail?.[d]?.[s];
-        if (nd) return nodeIntelText(d, s, nd);
-      }
-      if (scout?.startsWith('f:')) {
-        const i = +scout.slice(2);
-        if (previews[i]) return intelText(previews[i], floorState(i), resolved && !nxt.isNode, nxt.depth);
-      }
-      if (nxt.isNode && nxt.node) return nodeIntelText(nxt.depth, nxt.step, nxt.node);
-      return intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth);
-    })();
-
-    const headTitle = nxt.isNode ? `Trail ${nxt.depth + 1}·${nxt.step + 1}` : `Floor ${nxt.depth + 1} / ${run.rooms.length}`;
-    shell(headTitle, `
+    shell(`Floor ${at + 1} / ${run.rooms.length}`, `
       ${partyHud(party, { key: activeKindKey, info: activeKindInfo })}
       ${map.html}
-      <p class="abyss-intel" id="abyss-intel" role="status">${intelHtml}</p>`,
+      <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
       right);
 
     const mapEl = app().querySelector('#abyss-map');
     const viewport = app().querySelector('#abyss-viewport');
     const canvas = app().querySelector('.abyss-canvas');
-    const scoutSpot = scout?.startsWith('n:') ? map.nodeSpots[scout.slice(2)] : scout?.startsWith('f:') ? map.spots[+scout.slice(2)] : null;
     const mapCfg = {
-      seed: run.seed, spots: map.spots, depth: run.depth, resolved, stand: nxt.depth,
-      activeSpot: map.activeSpot, scoutSpot,
+      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at,
+      activeSpot: map.activeSpot, scoutSpot: scout != null ? map.spots[scout] : null,
       revealedZone: revZone, prevRevealedZone: prevRevZone,
     };
     if (canvas) startMapCanvas(canvas, mapCfg);
@@ -2270,50 +2201,30 @@
 
     const stepIntoActive = () => {
       scout = null;
-      if (X().isCurrentResolved(run)) {
-        const res = X().advance(run);
+      if (run.room.resolved) {
+        const res = X().tryExit(run);
         saveRun();
         if (res.event === 'won') return show();
       }
-      const curNode = X().currentNode(run);
-      if (curNode && !curNode.revealed) {
-        return rollMysteryNode(() => useFeature());
+      if (X().isMystery(run, run.depth)) {
+        return rollMysteryFloor(() => useFeature());
       }
       return useFeature();
     };
 
     const hitFloor = i => {
       if (i > revDepth) return;
-      if (!nxt.isNode && i === nxt.depth) return stepIntoActive();
-      const key = `f:${i}`;
-      scout = scout === key ? null : key;
-      mapCfg.scoutSpot = scout ? map.spots[i] : null;
-      app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', `f:${el.dataset.floor}` === scout));
-      app().querySelectorAll('.abyss-node').forEach(el => el.classList.remove('is-scout'));
+      if (i === at) return stepIntoActive();
+      scout = scout === i ? null : i;
+      mapCfg.scoutSpot = scout != null ? map.spots[scout] : null;
+      app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
+      const pv = previews[scout != null ? scout : at];
       const bar = app().querySelector('#abyss-intel');
-      if (bar) bar.innerHTML = scout
-        ? intelText(previews[i], floorState(i), false, nxt.depth)
-        : (nxt.isNode && nxt.node ? nodeIntelText(nxt.depth, nxt.step, nxt.node) : intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth));
-    };
-
-    const hitNode = (d, s) => {
-      if (d >= revDepth) return;
-      if (nxt.isNode && d === nxt.depth && s === nxt.step) return stepIntoActive();
-      const key = `n:${d}:${s}`;
-      scout = scout === key ? null : key;
-      mapCfg.scoutSpot = scout ? map.nodeSpots[`${d}:${s}`] : null;
-      app().querySelectorAll('.abyss-node').forEach(el => el.classList.toggle('is-scout', `n:${el.dataset.node}` === scout));
-      app().querySelectorAll('.abyss-point').forEach(el => el.classList.remove('is-scout'));
-      const nd = run.trail?.[d]?.[s];
-      const bar = app().querySelector('#abyss-intel');
-      if (bar && nd) bar.innerHTML = scout
-        ? nodeIntelText(d, s, nd)
-        : (nxt.isNode && nxt.node ? nodeIntelText(nxt.depth, nxt.step, nxt.node) : intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth));
+      if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
     };
 
     app().querySelector('#abyss-act').onclick = () => stepIntoActive();
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hitFloor(+b.dataset.floor));
-    app().querySelectorAll('[data-node]').forEach(b => b.onclick = () => { const [d, s] = b.dataset.node.split(':').map(Number); hitNode(d, s); });
     app().querySelectorAll('[data-open-party]').forEach(b => b.onclick = () => setTray('party', b.dataset.openParty));
   }
 

@@ -85,13 +85,13 @@
   function planRooms(seed) {
     const rng = rngFrom(roomSeed(seed, 0, 7));
     const n = A().rooms, kinds = Array(n).fill(null);
-    // Floor 1, each stratum end (Floors 4 & 8), and Floor 12 Boss are guaranteed combat stops.
+    // Floor 1, each stratum end (Floors 6 & 12), and Floor 18 Boss are guaranteed predetermined fights.
     kinds[0] = 'fight';
     kinds[n - 1] = 'boss';
     const endFights = new Set([0, n - 1]);
     for (const z of (A().zones || [])) {
       if (z.to > 0 && z.to < n - 1) {
-        kinds[z.to] = rng.chance(z.to >= 7 ? 0.6 : 0.4) ? 'elite' : 'fight';
+        kinds[z.to] = z.to >= 11 ? 'elite' : (rng.chance(0.5) ? 'elite' : 'fight');
         endFights.add(z.to);
       }
     }
@@ -101,7 +101,7 @@
       kinds[i] = weighted(rng, A().weights);
       flex.push(i);
     }
-    const need = ['rest', 'shop', 'recruit', 'loot'];
+    const need = ['rest', 'shop', 'recruit', 'loot', 'summon', 'find', 'minigame'];
     for (const kind of need) {
       if (kinds.includes(kind)) continue;
       const openSlots = flex.filter(i => !need.includes(kinds[i]) || kinds.filter(k => k === kinds[i]).length > 1);
@@ -111,41 +111,41 @@
     return kinds;
   }
 
-  /** Plan stepping-stone trail nodes between every pair of numbered milestones (depth 0..n-2). */
-  function planTrail(seed) {
-    const n = A().rooms, perLeg = Math.max(1, A().trailNodes || 2);
-    const predShare = A().trailPredetermined != null ? A().trailPredetermined : 0.35;
-    const legs = [];
-    for (let d = 0; d < n - 1; d++) {
-      const leg = [];
-      for (let s = 0; s < perLeg; s++) {
-        const rng = rngFrom(roomSeed(seed, d, 701 + s * 37));
-        const predetermined = rng.chance(predShare);
-        const kind = weighted(rng, A().trailWeights || A().weights);
-        leg.push({ predetermined, kind, revealed: predetermined, resolved: false });
-      }
-      legs.push(leg);
+  /** Which stops on the unified path are shown upfront (predetermined) vs hidden as "?" mystery rolls. */
+  function planRevealed(seed, rooms) {
+    const n = rooms.length;
+    const rng = rngFrom(roomSeed(seed, 0, 709));
+    const share = A().predeterminedShare != null ? A().predeterminedShare : 0.4;
+    const fixed = new Set([0, n - 1]);
+    for (const z of (A().zones || [])) if (z.to > 0 && z.to < n - 1) fixed.add(z.to);
+    const rev = rooms.map((_, i) => fixed.has(i) ? true : rng.chance(share));
+    // Guarantee a lively mix of predetermined stops and "?" mystery stops on every descent.
+    const flex = [];
+    for (let i = 1; i < n - 1; i++) if (!fixed.has(i)) flex.push(i);
+    let shown = flex.filter(i => rev[i]).length;
+    let hiddenCount = flex.length - shown;
+    for (const i of flex) {
+      if (shown < 2 && !rev[i]) { rev[i] = true; shown++; hiddenCount--; }
     }
-    // Guarantee at least one trail ambush fight and one of each new specialty stop across the trail.
-    const flat = legs.flat();
-    const ensure = ['fight', 'minigame', 'summon', 'find'];
-    const rng = rngFrom(roomSeed(seed, 0, 991));
-    for (const want of ensure) {
-      if (flat.some(node => node.kind === want)) continue;
-      const pick = flat[rng.randInt(0, flat.length - 1)];
-      if (pick) pick.kind = want;
+    for (const i of flex) {
+      if (hiddenCount < 5 && rev[i]) { rev[i] = false; hiddenCount++; shown--; }
     }
-    return legs;
+    return rev;
   }
 
-  const stopSeed = (run, salt) => roomSeed(run.seed, run.depth, salt + (run.step >= 0 ? (run.step + 1) * 1009 : 0));
-  const currentNode = run => (run && run.step >= 0 && run.trail?.[run.depth]?.[run.step]) || null;
-  const currentKind = run => { const n = currentNode(run); return n ? n.kind : run.rooms[run.depth]; };
-  const isCurrentResolved = run => { const n = currentNode(run); return n ? !!n.resolved : !!run.room.resolved; };
+  const stopSeed = (run, salt) => roomSeed(run.seed, run.depth, salt);
+  const currentKind = run => run.rooms[run.depth];
+  const isCurrentResolved = run => !!run.room.resolved;
+  const isMystery = (run, depth) => Array.isArray(run?.revealed) ? !run.revealed[depth] : false;
+  function revealFloor(run, depth) {
+    const d = depth == null ? run.depth : depth;
+    if (Array.isArray(run.revealed) && d >= 0 && d < run.revealed.length) run.revealed[d] = true;
+    return { depth: d, kind: run.rooms[d] };
+  }
   function resolveCurrent(run) {
-    const n = currentNode(run);
-    if (n) { n.revealed = true; n.resolved = true; }
-    else { run.room.resolved = true; run.room.used = true; }
+    run.room.resolved = true;
+    run.room.used = true;
+    if (Array.isArray(run.revealed)) run.revealed[run.depth] = true;
   }
   function clearTransient(run) {
     run.shop = null; run.recruit = null; run.offers = null;
@@ -237,12 +237,11 @@
 
   function foeLevel(depth, kind) {
     const L = A().level;
-    return Math.max(1, L.base + depth * L.perRoom + (kind === 'boss' ? L.bossBonus : 0));
+    return Math.max(1, Math.round(L.base + depth * L.perRoom) + (kind === 'boss' ? L.bossBonus : 0));
   }
 
   function roomFoes(run) {
-    const node = currentNode(run);
-    const kind = node ? node.kind : run.rooms[run.depth];
+    const kind = run.rooms[run.depth];
     const rng = rngFrom(stopSeed(run, 19));
     const level = foeLevel(run.depth, kind);
     if (kind === 'boss') {
@@ -250,13 +249,11 @@
       const card = pool.length ? rng.pick(pool) : rng.pick(fighters());
       return [{ card: card.n, level, boss: true }];
     }
-    const tierHi = Math.min(10, 2 + Math.floor(run.depth * 0.7) + (kind === 'elite' ? 2 : 0));
+    const tierHi = Math.min(10, 2 + Math.floor(run.depth * 0.5) + (kind === 'elite' ? 2 : 0));
     const tierLo = Math.max(1, tierHi - 2);
     let pool = fighters().filter(c => c.t >= tierLo && c.t <= tierHi);
     if (!pool.length) pool = fighters();
-    const count = node
-      ? rng.randInt(1, Math.min(2, 1 + Math.floor(run.depth / 4)))
-      : roomMap(run).foes.length;
+    const count = roomMap(run).foes.length;
     const used = new Set();
     const out = [];
     for (let i = 0; i < count; i++) {
@@ -272,9 +269,10 @@
     seed = (seed == null ? (Date.now() ^ 0xA5A5) : seed) >>> 0;
     const choices = rollChoices(seed, A().choices || 3);
     const hero = choices[0];
+    const rooms = planRooms(seed);
     return {
       v: 1, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
-      depth: 0, step: -1, rooms: planRooms(seed), trail: planTrail(seed), choices, picked: 0, locked: false,
+      depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
       offers: null, shop: null, recruit: null, summon: null, find: null, minigame: null, shrine: null,
       cleared: 0, won: false,
@@ -310,7 +308,6 @@
     run.rerolls = 0;
     run.phase = 'room';
     run.depth = 0;
-    run.step = -1;
     const map = roomMap(run);
     run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
     return run;
@@ -418,68 +415,6 @@
     return run;
   }
 
-  /** Step forward along the chasm trail: Floor d -> Trail (d,0) -> Trail (d,1) -> Floor d+1. */
-  function advance(run) {
-    if (!isCurrentResolved(run)) return { run, event: 'locked' };
-    if (run.step < 0) {
-      if (run.depth >= run.rooms.length - 1) {
-        run.phase = 'won'; run.won = true;
-        return { run, event: 'won' };
-      }
-      const leg = run.trail?.[run.depth];
-      if (leg && leg.length) {
-        run.step = 0;
-        clearTransient(run);
-        run.phase = 'room';
-        return { run, event: 'node', node: leg[0] };
-      }
-      return tryExit(run);
-    }
-    const leg = run.trail?.[run.depth] || [];
-    if (run.step + 1 < leg.length) {
-      run.step += 1;
-      clearTransient(run);
-      run.phase = 'room';
-      return { run, event: 'node', node: leg[run.step] };
-    }
-    run.cleared = run.depth + 1;
-    run.depth += 1;
-    run.step = -1;
-    const map = roomMap(run);
-    run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
-    clearTransient(run);
-    run.phase = 'room';
-    return { run, event: 'floor' };
-  }
-
-  /** Reveal the mystery trail node the player is standing on. */
-  function revealNode(run) {
-    const n = currentNode(run);
-    if (!n) return null;
-    n.revealed = true;
-    return { kind: n.kind, node: n };
-  }
-
-  /** Pure lookahead of the next active stop (current if unresolved, else the next step on the trail). */
-  function nextStop(run) {
-    if (!isCurrentResolved(run)) {
-      const n = currentNode(run);
-      return { depth: run.depth, step: run.step, isNode: !!n, node: n, kind: n ? n.kind : run.rooms[run.depth], revealed: n ? !!n.revealed : true, isNext: false };
-    }
-    if (run.step < 0) {
-      if (run.depth >= run.rooms.length - 1) return { depth: run.depth, step: -1, isNode: false, node: null, kind: run.rooms[run.depth], revealed: true, isNext: true, final: true };
-      const leg = run.trail?.[run.depth];
-      if (leg && leg.length) return { depth: run.depth, step: 0, isNode: true, node: leg[0], kind: leg[0].kind, revealed: !!leg[0].revealed, isNext: true };
-      return { depth: run.depth + 1, step: -1, isNode: false, node: null, kind: run.rooms[run.depth + 1], revealed: true, isNext: true };
-    }
-    const leg = run.trail?.[run.depth] || [];
-    if (run.step + 1 < leg.length) {
-      const n = leg[run.step + 1];
-      return { depth: run.depth, step: run.step + 1, isNode: true, node: n, kind: n.kind, revealed: !!n.revealed, isNext: true };
-    }
-    return { depth: run.depth + 1, step: -1, isNode: false, node: null, kind: run.rooms[run.depth + 1], revealed: true, isNext: true };
-  }
-
   function tryExit(run) {
     if (!run.room.resolved) return { run, event: 'locked' };
     if (run.depth >= run.rooms.length - 1) {
@@ -488,7 +423,6 @@
     }
     run.cleared = run.depth + 1;
     run.depth += 1;
-    run.step = -1;
     const map = roomMap(run);
     run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
     clearTransient(run);
@@ -519,7 +453,7 @@
     if (item.kind === 'heal') restParty(run, 1);
     else wear(run, fighterId || run.heroId, item);
     run.phase = 'room';
-    if (run.step < 0) run.room.used = true;
+    run.room.used = true;
     return { ok: true, item };
   }
 
@@ -586,7 +520,7 @@
   function takeCache(run) {
     if (currentKind(run) !== 'loot' || isCurrentResolved(run)) return run;
     run.gold += A().gold.loot;
-    if (run.step < 0) run.room.used = true;
+    run.room.used = true;
     return offerLoot(run, false);
   }
 
@@ -738,27 +672,23 @@
     }
     const kind = currentKind(run);
     run.gold += A().gold[kind] || A().gold.fight;
-    if (run.step < 0) {
-      run.room.resolved = false;
-      run.room.used = true;
-      const map = roomMap(run);
-      if (map.foes[0]) { run.room.x = map.foes[0].x; run.room.y = map.foes[0].y; }
-    }
+    run.room.resolved = false;
+    run.room.used = true;
+    const map = roomMap(run);
+    if (map.foes[0]) { run.room.x = map.foes[0].x; run.room.y = map.foes[0].y; }
     return offerLoot(run, kind !== 'fight');
   }
 
   function encounter(run) {
-    const node = currentNode(run);
-    const kind = node ? node.kind : run.rooms[run.depth];
+    const kind = run.rooms[run.depth];
     const foes = roomFoes(run);
     const hpMult = A().hpMult[kind] || A().hpMult.fight;
-    const place = node ? `Trail ${run.depth + 1}·${run.step + 1}` : `Room ${run.depth + 1}`;
-    return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · ${place}` };
+    return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · Room ${run.depth + 1}` };
   }
 
   function zoneOf(depth) {
     const zones = A().zones || [];
-    return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'The Abyss', from: 0, to: 11 };
+    return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'The Abyss', from: 0, to: 17 };
   }
 
   /** Deepest stratum index (0..zones.length-1) unveiled so far. Crossing a stratum's last floor reveals the next area. */
@@ -766,12 +696,12 @@
     const zones = A().zones || [];
     if (!zones.length || !run) return 0;
     const maxIdx = Math.max(0, (run.rooms?.length || A().rooms) - 1);
-    const reached = Math.min(maxIdx, (run.depth || 0) + ((run.step >= 0 || run.room?.resolved) ? 1 : 0));
+    const reached = Math.min(maxIdx, (run.depth || 0) + (run.room?.resolved ? 1 : 0));
     const idx = zones.findIndex(z => reached >= z.from && reached <= z.to);
     return idx >= 0 ? idx : zones.length - 1;
   }
 
-  /** Highest 0-based floor depth currently revealed (3 -> 7 -> 11 as strata unlock). */
+  /** Highest 0-based floor depth currently revealed (5 -> 11 -> 17 as strata unlock). */
   function revealedDepth(run) {
     const zones = A().zones || [];
     const z = zones[revealedZoneIdx(run)];
@@ -785,15 +715,16 @@
   /** Pure preview of any floor so the point map can show real foes, allies and boss sprites. */
   function floorPreview(run, depth) {
     const kind = run.rooms[depth];
+    const mystery = isMystery(run, depth);
     const level = foeLevel(depth, kind);
     const zone = zoneOf(depth);
     let foes = [], lead = null;
-    if (kind === 'fight' || kind === 'elite' || kind === 'boss') {
-      foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth, step: -1 });
+    if (!mystery && (kind === 'fight' || kind === 'elite' || kind === 'boss')) {
+      foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth });
       const card = foes[0] && E.findCard(foes[0].card);
       if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
-    } else if (kind === 'recruit') {
-      if (depth === run.depth && run.step < 0 && run.recruit?.fighter) lead = run.recruit.fighter;
+    } else if (!mystery && kind === 'recruit') {
+      if (depth === run.depth && run.recruit?.fighter) lead = run.recruit.fighter;
       else {
         const rng = rngFrom(roomSeed(run.seed, depth, 61));
         const taken = new Set((run.fighters || []).map(c => c.card));
@@ -803,24 +734,25 @@
         if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
       }
     }
-    return { depth, kind, level, zone, foes, lead };
+    return { depth, kind, mystery, level, zone, foes, lead };
   }
 
   function restore(saved) {
     if (!saved || saved.v !== 1 || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     if (saved.locked == null) saved.locked = saved.phase !== 'build';
-    if (!Array.isArray(saved.trail)) saved.trail = planTrail(saved.seed);
-    if (typeof saved.step !== 'number') saved.step = -1;
+    if (!Array.isArray(saved.revealed) || saved.revealed.length !== saved.rooms.length) {
+      saved.revealed = saved.rooms.map(() => true);
+    }
     return saved;
   }
 
   root.AVAbyss = {
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
-    nearFeature, tryExit, advance, revealNode, nextStop, currentNode, currentKind, isCurrentResolved,
+    nearFeature, tryExit, currentKind, isCurrentResolved, isMystery, revealFloor,
     offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache,
     offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,
     finishFight, partyOf, living, restore,
-    planRooms, planTrail, rollBuild, foeLevel, tile, open, zoneOf, revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
+    planRooms, planRevealed, rollBuild, foeLevel, tile, open, zoneOf, revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

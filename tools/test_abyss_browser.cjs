@@ -86,26 +86,19 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('.abyss-intro .xskip').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), new RegExp(secondHero.split(' ')[0]));
-  assert.equal(await page.locator('.abyss-point').count(), 12, 'each floor is a point');
-  assert.equal(await page.locator('.abyss-node').count(), 22, '22 stepping-stone trail nodes sit between the 12 floors');
-  assert.ok(await page.locator('.abyss-node.is-mystery').count() >= 1, 'trail includes mystery "?" nodes');
-  assert.ok(await page.locator('.abyss-node.is-known').count() >= 1, 'trail includes predetermined nodes');
+  assert.equal(await page.locator('.abyss-point').count(), 18, 'unified path has 18 equal stops');
+  assert.equal(await page.locator('.abyss-node').count(), 0, 'no extra small between-nodes cluttering the trail');
+  assert.ok(await page.locator('.abyss-point.is-mystery').count() >= 1, 'path includes "?" mystery stops');
   assert.equal(await page.locator('.abyss-point.is-now').count(), 1);
-  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 8, 'lower strata stay veiled until thresholds are cleared');
-  assert.equal(await page.locator('.abyss-node.is-veiled').count(), 16, 'trail nodes past Floor 4 stay veiled under the mist');
-  const zoomedNodeBox = await page.locator('.abyss-node:not(.is-veiled)').first().boundingBox();
-  assert.ok(zoomedNodeBox && zoomedNodeBox.width >= 28, `zoomed trail node should be roomy (>=28px), got ${zoomedNodeBox?.width}`);
+  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 12, 'Floors 7-18 stay veiled until Floor 6 is cleared');
   const canvasBox = await page.locator('#abyss-map .abyss-canvas').boundingBox();
   assert.ok(canvasBox && canvasBox.width > 200 && canvasBox.height > 600, 'zoomed chasm canvas renders taller than viewport');
-  assert.ok(await page.locator('.abyss-medallion .pxi').count() >= 12, 'every floor medallion draws a pixel sprite');
-  await page.locator('.abyss-point[data-floor="3"]').click();
-  assert.match(await page.locator('#abyss-intel').innerText(), /Floor 4/);
-  // Toggle full-map overview (trail nodes shrink down so mysteries never crowd the overview) and back to zoomed view
+  await page.locator('.abyss-point[data-floor="5"]').click();
+  assert.match(await page.locator('#abyss-intel').innerText(), /Floor 6/);
+  // Toggle full-map overview and back to zoomed view
   await page.locator('#abyss-zoom').click();
   await page.locator('#abyss-map.is-full').waitFor();
   assert.match(await page.locator('#abyss-zoom').innerText(), /Zoom in/i);
-  const fullNodeBox = await page.locator('.abyss-node:not(.is-veiled)').first().boundingBox();
-  assert.ok(fullNodeBox && fullNodeBox.width <= 20, `full-map trail node should be compact (<=20px), got ${fullNodeBox?.width}`);
   await page.locator('#abyss-zoom').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
   assert.match(await page.locator('#abyss-zoom').innerText(), /Full map/i);
@@ -122,19 +115,18 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-act').click();
   await page.locator('.prebattle, .modal').first().waitFor({ timeout: 15000 });
   assert.match(await page.locator('.modal').innerText(), /Room 1|Fight/);
-  // Crossing the Floor 4 threshold unveils Crystal Cavern (Floors 5-8), leaving only Rift Core veiled
+  // Crossing the Floor 6 threshold unveils Crystal Cavern (Floors 7-12), leaving only Rift Core (6 floors) veiled
   await page.evaluate(() => {
     const r = AVAbyss.newRun(42);
     AVAbyss.begin(r);
-    r.depth = 4; r.cleared = 4; r.room.resolved = false;
+    r.depth = 6; r.cleared = 6; r.room.resolved = false;
     localStorage.setItem('animevs_abyss_run_v1', JSON.stringify(r));
   });
   await page.goto(URL, { waitUntil: 'load' });
   await page.evaluate(() => { window.AVIntro = null; });
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
-  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 4, 'Floor 5 reveals Crystal Cavern (4 floors remain veiled)');
-  assert.equal(await page.locator('.abyss-node.is-veiled').count(), 8, 'Floor 5 reveals Crystal Cavern trail nodes (8 remain veiled)');
+  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 6, 'Floor 7 reveals Crystal Cavern (6 floors remain veiled)');
   // Confirming Quit run from Left Flank Menu wipes the Abyss run and returns to Title without touching adventure save
   await page.locator('#abyss-menu-btn').click();
   await page.locator('#abyss-quit').click();
@@ -146,6 +138,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     const r = AVAbyss.newRun(42);
     AVAbyss.begin(r);
     r.rooms[0] = 'shop';
+    r.revealed[0] = true;
     r.gold = 58;
     localStorage.setItem('animevs_abyss_run_v1', JSON.stringify(r));
   });
@@ -161,20 +154,20 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-buy-sel').click();
   assert.match(await page.locator('#abyss-buy-sel').innerText(), /Sold out/i);
 
-  // Verify stepping onto a mystery "?" trail node plays the live roulette roll and enters the rolled stop
+  // Verify stepping onto a "?" mystery floor plays the live roulette roll and enters the rolled stop
   await page.evaluate(() => {
     const r = AVAbyss.newRun(42);
     AVAbyss.begin(r);
     r.room.resolved = true;
-    r.trail[0][0] = { predetermined: false, kind: 'summon', revealed: false, resolved: false };
-    r.trail[0][1] = { predetermined: true, kind: 'minigame', revealed: true, resolved: false };
+    r.rooms[1] = 'summon'; r.revealed[1] = false;
+    r.rooms[2] = 'minigame'; r.revealed[2] = true;
     localStorage.setItem('animevs_abyss_run_v1', JSON.stringify(r));
   });
   await page.goto(URL, { waitUntil: 'load' });
   await page.evaluate(() => { window.AVIntro = null; });
   await page.locator('[data-m="abyss"]').click();
-  await page.locator('#abyss-map').waitFor();
-  assert.match(await page.locator('#abyss-act').innerText(), /Roll Stop/i, 'right flank prompts Roll Stop for mystery trail node');
+  await page.locator('#abyss-map.is-zoomed').waitFor();
+  assert.match(await page.locator('#abyss-act').innerText(), /Roll Stop/i, 'right flank prompts Roll Stop for mystery floor');
   await page.locator('#abyss-act').click();
   await page.locator('.abyss-roll').waitFor();
   await page.locator('#abyss-roll-go:not([disabled])').waitFor({ timeout: 5000 });
@@ -185,14 +178,14 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   const sumScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   assert.ok(sumScroll <= 1, `Summon Shrine scrolled by ${sumScroll}px`);
   await page.locator('#abyss-summon-take').click();
-  await page.locator('#abyss-map').waitFor();
-  // Next stop on the trail is the predetermined Trial Mini-Game node (0:1)
+  await page.locator('#abyss-map.is-zoomed').waitFor();
+  // Next stop on the unified path is predetermined Floor 3 Trial Mini-Game
   await page.locator('#abyss-act').click();
   await page.locator('#abyss-mg-arena').waitFor();
   const mgScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   assert.ok(mgScroll <= 1, `Mini-Game screen scrolled by ${mgScroll}px`);
   await page.locator('#abyss-mg-skip').click();
-  await page.locator('#abyss-map').waitFor();
+  await page.locator('#abyss-map.is-zoomed').waitFor();
   await page.close();
 
   for (const viewport of [{ width: 375, height: 667 }, { width: 844, height: 390 }]) {

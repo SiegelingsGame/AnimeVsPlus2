@@ -4498,14 +4498,23 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-zone-tag.z-1 { top: 35.5%; background: #c5fbff; }
 .abyss-zone-tag.z-2 { top: 69.5%; background: #ffc9e6; }
 
-.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 48px; height: 48px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
+.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 38px; height: 38px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
 .abyss-point.is-veiled { opacity: 0; pointer-events: none; }
+.abyss-map.is-full .abyss-point.is-now, .abyss-map.is-full .abyss-point.is-next { width: 44px; height: 44px; }
+.abyss-map.is-full .abyss-point[data-kind="boss"] { width: 48px; height: 48px; }
+.abyss-map.is-full .abyss-point .pxi { transform: scale(.82); }
+.abyss-map.is-full .abyss-point small { font-size: 8px; padding: 0 5px; }
+.abyss-map.is-full .abyss-point b { min-width: 16px; height: 16px; font-size: 9px; }
 .abyss-map.is-zoomed .abyss-point { width: 58px; height: 58px; }
 .abyss-map.is-zoomed .abyss-point.is-now, .abyss-map.is-zoomed .abyss-point.is-next { width: 66px; height: 66px; }
 .abyss-map.is-zoomed .abyss-point[data-kind="boss"] { width: 70px; height: 70px; }
 .abyss-map.is-zoomed .abyss-point small { font-size: 11px; padding: 2px 8px; }
 .abyss-map.is-zoomed .abyss-point b { min-width: 21px; height: 21px; font-size: 11px; }
 .abyss-map.is-zoomed .abyss-pawn { width: 44px; height: 44px; }
+.abyss-point[data-kind="mystery"] { --ray-a: #9f63ff; --ray-b: #f1dcff; }
+.abyss-point[data-kind="mystery"] small { background: #f2e2ff; }
+.abyss-qmark { font: 400 26px/1 'Bebas Neue', Impact, sans-serif; color: var(--arc-yellow); text-shadow: 0 2px 0 var(--ink), 1.5px 0 0 var(--ink), -1.5px 0 0 var(--ink), 0 -1.5px 0 var(--ink); }
+.abyss-map.is-zoomed .abyss-qmark { font-size: 36px; }
 .abyss-medallion { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55) 0 38%, transparent 56%), repeating-conic-gradient(from 0deg at 50% 50%, var(--ray-a) 0 15deg, var(--ray-b) 15deg 30deg); box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.65); transition: transform .12s ease, box-shadow .12s ease; }
 .abyss-medallion .pxi { filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .65)); image-rendering: pixelated; }
 
@@ -5070,36 +5079,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-tray-card { animation: none; }
 }
 
-/* Interactive trail stepping-stone nodes between numbered floors:
-   sleek 17px tokens in Full-map overview (never crowding medallions) and spacious 30px tokens in Zoomed-in view. */
-.abyss-node { position: absolute; z-index: 3; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 17px; height: 17px; margin: 0; padding: 0; border: 0; background: transparent; transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
-.abyss-node.is-veiled { opacity: 0; pointer-events: none; }
-.abyss-node-dot { display: grid; place-items: center; width: 100%; height: 100%; border: 2px solid var(--ink); border-radius: 50%; background: linear-gradient(180deg, #fff 0, #e9d6ff 100%); color: var(--ink); font: 900 9px/1 Inter, sans-serif; box-shadow: 0 2px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; }
-.abyss-node.is-mystery .abyss-node-dot { background: linear-gradient(180deg, #fff0ad 0, #c89bff 100%); color: var(--ink); font-size: 10px; }
-.abyss-node[data-kind="fight"] .abyss-node-dot { background: #ffb8b8; }
-.abyss-node[data-kind="shop"] .abyss-node-dot { background: #ffe58a; }
-.abyss-node[data-kind="rest"] .abyss-node-dot { background: #b8f7d6; }
-.abyss-node[data-kind="recruit"] .abyss-node-dot { background: #b5ecff; }
-.abyss-node[data-kind="summon"] .abyss-node-dot { background: #a8f4ff; }
-.abyss-node[data-kind="find"] .abyss-node-dot { background: #fff0a8; }
-.abyss-node[data-kind="minigame"] .abyss-node-dot { background: #ffc9ef; }
-.abyss-node[data-kind="shrine"] .abyss-node-dot { background: #ffc0d5; }
-.abyss-node.is-hit .abyss-node-dot { background: var(--arc-mint); color: var(--ink); font-size: 9px; opacity: .92; }
-.abyss-node.is-now, .abyss-node.is-next { z-index: 6; width: 22px; height: 22px; }
-.abyss-node.is-now .abyss-node-dot, .abyss-node.is-next .abyss-node-dot { font-size: 11px; box-shadow: 0 2px 0 var(--ink), 0 0 0 2px #fff, 0 0 0 4px var(--arc-yellow), 0 0 10px rgba(255, 224, 102, .9); }
-.abyss-map.is-zoomed .abyss-node { width: 30px; height: 30px; }
-.abyss-map.is-zoomed .abyss-node-dot { border-width: 2.5px; font-size: 14px; box-shadow: 0 3px 0 var(--ink); }
-.abyss-map.is-zoomed .abyss-node.is-mystery .abyss-node-dot { font-size: 15px; }
-.abyss-map.is-zoomed .abyss-node.is-now, .abyss-map.is-zoomed .abyss-node.is-next { width: 36px; height: 36px; }
-.abyss-map.is-zoomed .abyss-node.is-now .abyss-node-dot, .abyss-map.is-zoomed .abyss-node.is-next .abyss-node-dot { font-size: 17px; box-shadow: 0 3px 0 var(--ink), 0 0 0 2.5px #fff, 0 0 0 5px var(--arc-yellow), 0 0 14px rgba(255, 224, 102, .9); }
-.abyss-node.is-scout { z-index: 7; }
-.abyss-node.is-scout .abyss-node-dot { box-shadow: 0 3px 0 var(--ink), 0 0 0 2.5px #fff, 0 0 0 5px #4ce9ff, 0 0 14px #4ce9ff; }
-.abyss-node:active .abyss-node-dot { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.abyss-pawn.is-mini { width: 32px; height: 32px; }
-.abyss-pawn.is-mini .pxi { transform: scale(.86); }
-.abyss-map.is-zoomed .abyss-pawn.is-mini { width: 38px; height: 38px; }
-
-/* Live roulette overlay when stepping onto a "?" mystery trail node */
+/* Live roulette overlay when stepping onto a "?" mystery floor stop */
 .abyss-roll { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; padding: 16px; background: rgba(20, 6, 40, .68); }
 .abyss-roll-card { width: min(330px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 16px 14px; border: 4px solid var(--ink); border-radius: 20px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--ink); text-align: center; box-shadow: 0 9px 0 var(--ink); animation: abyssRollPop .22s cubic-bezier(.2, 1.3, .35, 1); }
 @keyframes abyssRollPop { from { opacity: 0; transform: scale(.88) translateY(14px); } }
@@ -5154,20 +5134,12 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-mg-rewards li { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 11px; background: #fff; font: 800 13px/1.2 Inter, sans-serif; box-shadow: 0 3px 0 var(--ink); }
 
 @media (max-height: 700px) and (orientation: portrait) {
-  .abyss-node { width: 15px; height: 15px; }
-  .abyss-node-dot { font-size: 8.5px; border-width: 1.5px; }
-  .abyss-node.is-now, .abyss-node.is-next { width: 19px; height: 19px; }
-  .abyss-node.is-now .abyss-node-dot, .abyss-node.is-next .abyss-node-dot { font-size: 10px; }
-  .abyss-map.is-zoomed .abyss-node { width: 26px; height: 26px; }
-  .abyss-map.is-zoomed .abyss-node-dot { font-size: 12px; border-width: 2px; }
-  .abyss-map.is-zoomed .abyss-node.is-now, .abyss-map.is-zoomed .abyss-node.is-next { width: 32px; height: 32px; }
-  .abyss-map.is-zoomed .abyss-node.is-now .abyss-node-dot, .abyss-map.is-zoomed .abyss-node.is-next .abyss-node-dot { font-size: 14px; }
+  .abyss-map.is-full .abyss-point { width: 32px; height: 32px; }
+  .abyss-map.is-full .abyss-point.is-now, .abyss-map.is-full .abyss-point.is-next { width: 38px; height: 38px; }
+  .abyss-map.is-full .abyss-point[data-kind="boss"] { width: 42px; height: 42px; }
+  .abyss-map.is-full .abyss-qmark { font-size: 21px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .abyss-node { left: calc(var(--lx) * 1%); top: calc(var(--ly) * 1%); width: 16px; height: 16px; }
-  .abyss-node.is-now, .abyss-node.is-next { width: 20px; height: 20px; }
-  .abyss-map.is-zoomed .abyss-node { width: 26px; height: 26px; }
-  .abyss-map.is-zoomed .abyss-node.is-now, .abyss-map.is-zoomed .abyss-node.is-next { width: 31px; height: 31px; }
   .abyss-mg-arena { gap: 8px; padding: 8px 12px; }
   .abyss-mg-btn { min-height: 40px; font-size: 22px; }
 }

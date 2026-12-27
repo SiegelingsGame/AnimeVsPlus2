@@ -112,27 +112,27 @@ assert.equal(E.charStats(up.fighters[0]).atk, atk + A.upgrade.atk);
 assert.equal(X.restore(null), null);
 assert.equal(X.restore(a).seed, a.seed);
 
-const z0 = X.zoneOf(0), z4 = X.zoneOf(4), z11 = X.zoneOf(11);
+const z0 = X.zoneOf(0), z6 = X.zoneOf(6), z17 = X.zoneOf(17);
 assert.equal(z0.id, 'ruin');
-assert.equal(z4.id, 'crystal');
-assert.equal(z11.id, 'rift');
+assert.equal(z6.id, 'crystal');
+assert.equal(z17.id, 'rift');
 
-// Stratum threshold reveal progression
+// Stratum threshold reveal progression (6 stops per stratum: 0..5, 6..11, 12..17)
 const revRun = X.newRun(77);
 X.begin(revRun);
 assert.equal(X.revealedZoneIdx(revRun), 0);
-assert.equal(X.revealedDepth(revRun), 3);
-assert.equal(X.isFloorRevealed(revRun, 3), true);
-assert.equal(X.isFloorRevealed(revRun, 4), false);
-revRun.depth = 3; revRun.room.resolved = true; // cleared Floor 4 -> reveals Crystal Cavern
+assert.equal(X.revealedDepth(revRun), 5);
+assert.equal(X.isFloorRevealed(revRun, 5), true);
+assert.equal(X.isFloorRevealed(revRun, 6), false);
+revRun.depth = 5; revRun.room.resolved = true; // cleared Floor 6 -> reveals Crystal Cavern
 assert.equal(X.revealedZoneIdx(revRun), 1);
-assert.equal(X.revealedDepth(revRun), 7);
-assert.equal(X.isFloorRevealed(revRun, 7), true);
-assert.equal(X.isFloorRevealed(revRun, 8), false);
-revRun.depth = 7; revRun.room.resolved = true; // cleared Floor 8 -> reveals Rift Core
-assert.equal(X.revealedZoneIdx(revRun), 2);
 assert.equal(X.revealedDepth(revRun), 11);
 assert.equal(X.isFloorRevealed(revRun, 11), true);
+assert.equal(X.isFloorRevealed(revRun, 12), false);
+revRun.depth = 11; revRun.room.resolved = true; // cleared Floor 12 -> reveals Rift Core
+assert.equal(X.revealedZoneIdx(revRun), 2);
+assert.equal(X.revealedDepth(revRun), 17);
+assert.equal(X.isFloorRevealed(revRun, 17), true);
 
 const snap = JSON.stringify(a);
 const bossPrev = X.floorPreview(a, A.rooms - 1);
@@ -141,52 +141,22 @@ assert.ok(bossPrev.lead && bossPrev.lead.card && bossPrev.lead.cls);
 assert.equal(X.floorPreview(a, 0).kind, a.rooms[0]);
 assert.equal(JSON.stringify(a), snap, 'floorPreview must not mutate run');
 
-// Stratum-end fights and stepping-stone trail nodes
+// Unified 18-stop path: stratum-end fights + predetermined & "?" mystery stops
 const tr = X.newRun(42);
-assert.ok(['fight', 'elite'].includes(tr.rooms[3]), 'end of Ruin Shaft (Floor 4) is a fight');
-assert.ok(['fight', 'elite'].includes(tr.rooms[7]), 'end of Crystal Cavern (Floor 8) is a fight');
-assert.equal(tr.trail.length, A.rooms - 1, 'trail has one leg between each pair of numbered floors');
-assert.ok(tr.trail.every(leg => leg.length === A.trailNodes), 'each leg has the configured number of trail nodes');
-assert.deepEqual(tr.trail, X.newRun(42).trail, 'same seed plans identical trail nodes');
-const flatTrail = tr.trail.flat();
-assert.ok(flatTrail.some(n => n.predetermined), 'some trail nodes are predetermined');
-assert.ok(flatTrail.some(n => !n.predetermined && !n.revealed), 'some trail nodes start as mystery "?" nodes');
-assert.ok(flatTrail.some(n => n.kind === 'fight'), 'trail includes ambush fights between numbered floors');
-
-// Stepping through Floor 1 -> Trail 1.1 -> Trail 1.2 -> Floor 2
-X.begin(tr);
-assert.equal(tr.step, -1);
-tr.room.resolved = true;
-const step1 = X.advance(tr);
-assert.equal(step1.event, 'node');
-assert.equal(tr.depth, 0);
-assert.equal(tr.step, 0);
-X.revealNode(tr);
-assert.equal(tr.trail[0][0].revealed, true);
-tr.trail[0][0].resolved = true;
-const step2 = X.advance(tr);
-assert.equal(step2.event, 'node');
-assert.equal(tr.step, 1);
-tr.trail[0][1].resolved = true;
-const step3 = X.advance(tr);
-assert.equal(step3.event, 'floor');
-assert.equal(tr.depth, 1);
-assert.equal(tr.step, -1);
-
-// Trail fight encounter + resolution
-const tf = X.newRun(55);
-X.begin(tf);
-tf.room.resolved = true;
-X.advance(tf);
-tf.trail[0][0].kind = 'fight';
-tf.trail[0][0].revealed = true;
-const enc = X.encounter(tf);
-assert.match(enc.title, /Trail 1·1/);
-assert.ok(enc.foes.length >= 1);
-X.finishFight(tf, true, [{ id: tf.heroId, hp: null, level: 5, xp: 0 }]);
-assert.equal(tf.phase, 'loot');
-X.skipLoot(tf);
-assert.equal(tf.trail[0][0].resolved, true);
+assert.equal(tr.rooms.length, 18, 'unified path has 18 stops (6 per stratum)');
+assert.equal(tr.revealed.length, 18);
+assert.equal(tr.revealed[0], true, 'Floor 1 Fight is predetermined');
+assert.ok(['fight', 'elite'].includes(tr.rooms[5]) && tr.revealed[5], 'end of Ruin Shaft (Floor 6) is a predetermined fight');
+assert.ok(['fight', 'elite'].includes(tr.rooms[11]) && tr.revealed[11], 'end of Crystal Cavern (Floor 12) is a predetermined fight');
+assert.equal(tr.rooms[17], 'boss');
+assert.equal(tr.revealed[17], true, 'Floor 18 Boss is predetermined');
+assert.deepEqual(tr.revealed, X.newRun(42).revealed, 'same seed plans identical predetermined vs mystery stops');
+assert.ok(tr.revealed.filter(v => !v).length >= 5, 'path includes at least 5 mystery "?" stops');
+const mystIdx = tr.revealed.indexOf(false);
+assert.equal(X.isMystery(tr, mystIdx), true);
+assert.equal(X.floorPreview(tr, mystIdx).mystery, true);
+X.revealFloor(tr, mystIdx);
+assert.equal(X.isMystery(tr, mystIdx), false);
 
 // New specialty stop 1: Summon Shrine
 const sr = X.newRun(61);
@@ -230,11 +200,11 @@ assert.ok(E.charStats(alr.fighters[0]).atk > atkBefore);
 assert.ok(alr.fighters[0].hp > 0, 'Blood Pact never kills fighter');
 assert.equal(alr.room.resolved, true);
 
-// Legacy save without trail restores cleanly
+// Legacy save without revealed array restores cleanly
 const legacy = X.newRun(77);
-delete legacy.trail; delete legacy.step;
+delete legacy.revealed;
 const restored = X.restore(legacy);
-assert.equal(restored.step, -1);
-assert.equal(restored.trail.length, A.rooms - 1);
+assert.equal(restored.revealed.length, restored.rooms.length);
+assert.ok(restored.revealed.every(Boolean));
 
 console.log('The Abyss rules passed.');
