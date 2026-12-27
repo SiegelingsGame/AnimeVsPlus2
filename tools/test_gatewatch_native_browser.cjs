@@ -128,7 +128,7 @@ async function check(browser, width, height, view) {
     assert.equal(await page.evaluate(() => __AVX.map.id), prefix + 'gatewatch');
     const uid = await mark(); await shot('marked');
     await page.reload({ waitUntil:'domcontentloaded' });
-    await page.locator('[data-m="cont"]').tap(); await settled('gatewatch');
+    await page.locator('[data-m="cont"]').tap(); await page.click('#create-path'); await settled('gatewatch');
     assert.deepEqual(await page.evaluate(uid => {
       const s = surveyTest.state();
       return [AVGatewatch.count(s), s.ws.gone['journey:anime:hunterhq:dongsuk'], __AVX.objs.some(o => o.uid === uid), s.wins];

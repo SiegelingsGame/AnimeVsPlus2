@@ -44,7 +44,7 @@ async function enterWorldAt(page, world) {
     localStorage.setItem(key, JSON.stringify(state));
   }, world);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-m="cont"]').click();
+  await page.locator('[data-m="cont"]').click(); await page.click('#create-path');
   await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 10000 });
 }
 

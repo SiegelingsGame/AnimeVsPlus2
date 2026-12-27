@@ -640,7 +640,9 @@ window.AVArcade = (() => {
       });
       if (run) el.addEventListener('click',()=>{audio.sfx('click'); run();});
     }
-    const next = ['Next town',()=>tour(1)], prev = ['Previous town',()=>tour(-1)], duel=['Show combat',fight];
+    const next = attract.show ? ['Show saved game',()=>attract.show(false)] : ['Next town',()=>tour(1)];
+    const prev = attract.show ? next : ['Previous town',()=>tour(-1)];
+    const duel = attract.show ? ['Show party and location',()=>attract.show(true)] : ['Show combat',fight];
     live.querySelectorAll('.arc-stick:not(.second),.arc-p-btns b:first-child,.b3,.b6').forEach(el=>bind(el,...next));
     live.querySelectorAll('.b1,.b4').forEach(el=>bind(el,...prev));
     live.querySelectorAll('.arc-p-btns b:last-child,.b2,.b5,.arc-stick.second').forEach(el=>bind(el,...duel));

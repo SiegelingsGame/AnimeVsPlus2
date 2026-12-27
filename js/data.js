@@ -1319,9 +1319,8 @@
     still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
-      { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
-      { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
-      { id: 'abyss', icon: '🕳️', label: 'The Abyss', small: 'A random run instead' },
+      { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
+      { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
       { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
       { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
       { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },

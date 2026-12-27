@@ -52,7 +52,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
 
       await open(); await toStudio(); await lastStep('#go'); await page.locator('#go').click(); await inWorld('new game');
       await page.evaluate(() => window.__AVX.o.onMove?.(window.__AVX.state())); await page.waitForTimeout(300);
-      await open(); await page.locator('[data-m="cont"]').click(); await inWorld('Continue');
+      await open(); await page.locator('[data-m="cont"]').click(); await page.click('#create-path'); await inWorld('Continue');
 
       await open(true); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
       await page.locator('#newgame-go').click(); // with a save the game asks first, in a panel of its own (it was the browser's confirm box)

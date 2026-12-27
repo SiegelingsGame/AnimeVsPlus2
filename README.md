@@ -780,3 +780,8 @@ Pick **Chainsaw Man** in the Universe Rift to land at **Public Safety Tokyo HQ**
 Enter Naruto through the Universe Rift. From the Shinobi Lands arrival, walk two steps right and two up to the Fivegate post. The five north gates in the market lead to D, C, B, A and S routes from left to right. The western gate starts the story. Check the map’s area list or the market captain for orders and use Go to track a fight.
 
 Ask a local for the bell clue. Cross the flags and choose a count, walk past the end of the line, or engage the patrol. A wrong count calls backup. Speak to the informant again to clear the alert. On A and S routes, a red sheet changes the code and offers an arm for the first correct win. Use Run again in the local area list to replay a high-rank assignment or recover a missed signal. Three different solved signals earn Copy Ninja and five earn Aoda. Mission Board and field post victories share progress.
+
+
+### Continue arcade
+
+Adventure opens fighter creation for new players and the Continue menu for returning players. On desktop both live in the arcade. The cabinet cycles between your saved map or battle and the party pause panel. Use 1P for the scene or 2P for party HP and location. Choose Continue to resume, New Game to pick a fighter, or Settings to adjust options. Small and touch screens show the same choices without the arcade. Abyss opens directly from the title.

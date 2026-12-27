@@ -88,7 +88,7 @@ Last updated: 2026-12-27 (PR #175, hero ability previews).
 - **World map checks** — Wait for the minimap width transition to finish before measuring expanded pins. Pass the current location to `AVJournal.worldTarget(goal, here)` so it follows the chip’s clue.
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v23** (`ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v24** (`ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
@@ -244,3 +244,10 @@ The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) 
 The first world-area run on this branch had 55 missing routes because the fallback path could use a shortcut that required its own destination. The corrected search and independent checks passed. Preflight reported the test as flaky after the working tree changed between attempts. The arcade-style and menu-navigation browser tests honor CHROMIUM_PATH, as the expansion tests do.
 
 Final clean --quick preflight on 9575eed passed 45/45 on the first run and all three browser suites. Avoid scheduling another WebGL review during the world-area simulations on a shared machine. The placement browser test reuses each loaded map while opening its posts and waits for the panel animation and fonts.
+
+
+### Continue arcade
+
+Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
+
+Adventure selects creation or Continue from the local hero. Touch and small screens use compact cards. Abyss retains its separate entry and save.
