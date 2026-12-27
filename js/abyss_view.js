@@ -1,0 +1,1340 @@
+/* The Abyss screens: lobby, random build, floor point map, shop, rest, recruit and loot.
+ * Reads AVAbyss and draws. Rules stay in js/abyss.js. The host in js/game.js starts battles
+ * and keeps the adventure save aside.
+ * Godot: one Abyss scene with a floor point map, a build card and loot buttons.
+ */
+(function (root) {
+  'use strict';
+  const KEY = 'animevs_abyss_run_v1';
+  const A = () => root.AVData.ABYSS;
+  const X = () => root.AVAbyss;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let host = null, run = null, from = 'title', keysOn = null, rafId = 0, resizeOn = null, scout = null;
+
+  function stopAnim() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (resizeOn) { window.removeEventListener('resize', resizeOn); resizeOn = null; }
+  }
+
+  function loadRun() {
+    try { return X().restore(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return null; }
+  }
+  function saveRun() {
+    try {
+      if (!run || run.phase === 'over' || run.phase === 'won') localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, JSON.stringify(run));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function clearRun() { run = null; try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+
+  const app = () => document.getElementById('app');
+  const spriteOf = c => host.sprite(c);
+  const kindOf = () => A().kinds[run.rooms[run.depth]];
+
+  function hpInfo(c) {
+    const max = Math.max(1, root.AVEngine.charStats(c).maxHp);
+    const hp = c.hp == null ? max : Math.max(0, c.hp);
+    return { hp, max, pct: Math.round((hp / max) * 100) };
+  }
+  function hpLine(c) { const h = hpInfo(c); return `${h.hp}/${h.max}`; }
+  function gearLine(c) {
+    const g = c.gear || {};
+    return `🎖️ ${esc(g.title || '—')} · 🦾 ${esc(g.arm || '—')} · 🧬 ${esc(g.pet || '—')}`;
+  }
+  function fighterCard(c, pick) {
+    return `<button type="button" class="arc-press abyss-fighter${pick ? '' : ' still'}" ${pick ? `data-pick="${esc(c.id)}"` : 'disabled'}>
+      <span class="abyss-face">${host.icon(spriteOf(c), 42)}</span>
+      <span><b>${esc(c.name)}</b><small>Lv ${c.level} · ${esc(c.cls)} · ${esc(root.AVData.universeName(c.universe))}</small>
+      <small>${gearLine(c)}</small><small>HP ${hpLine(c)}</small></span></button>`;
+  }
+
+  function shell(title, body, foot, extraHead) {
+    stopAnim();
+    host.stopWorld();
+    app().innerHTML = `<main class="setup-shell abyss-shell">
+      <header class="arc-head"><button type="button" class="arc-back" id="back">← Title</button><h1>${esc(title)}</h1>${extraHead || ''}</header>
+      <div class="abyss-body">${body}</div>
+      <footer class="abyss-foot">${foot || ''}</footer>
+    </main>`;
+    app().querySelector('#back')?.addEventListener('click', () => leave(false));
+  }
+
+  function lobby() {
+    const saved = loadRun();
+    shell(A().words.title, `
+      <section class="arc-press abyss-hero">
+        <p>${esc(A().words.blurb)}</p>
+        <p class="small">${A().rooms} rooms. The first is a fight and the last is a boss. Shops, rest rooms, recruits and caches sit between them.</p>
+        ${saved ? `<p class="small"><b>Saved descent:</b> room ${saved.depth + 1} of ${saved.rooms.length}${saved.phase === 'build' ? ' · choosing a build' : ''}.</p>` : ''}
+      </section>`,
+      `${saved ? `<button type="button" class="arc-go" id="abyss-cont">${esc(A().words.continue)}</button>` : ''}
+       <button type="button" class="${saved ? 'arc-back' : 'arc-go'}" id="abyss-new">${esc(A().words.fresh)}</button>`);
+    app().querySelector('#abyss-new').onclick = () => {
+      if (!saved) { run = X().newRun(); saveRun(); show(); return; }
+      shell(A().words.title, `<section class="arc-press abyss-hero"><p>${esc(A().words.replace)}</p></section>`,
+        `<button type="button" class="arc-back" id="abyss-keep">Keep run</button>
+         <button type="button" class="arc-go" id="abyss-replace">New descent</button>`);
+      app().querySelector('#abyss-keep').onclick = () => lobby();
+      app().querySelector('#abyss-replace').onclick = () => { run = X().newRun(); saveRun(); show(); };
+    };
+    const cont = app().querySelector('#abyss-cont');
+    if (cont) cont.onclick = () => { run = saved; show(); };
+  }
+
+  function buildScreen() {
+    const hero = run.fighters[0];
+    shell('Your build', `
+      <section class="arc-press abyss-hero">${fighterCard(hero)}
+        <p class="small">This fighter is rolled for the run. Loot later replaces the title, arm or summon, or upgrades a stat.</p>
+        <p class="small">Rerolls left: <b>${run.rerolls}</b></p>
+      </section>`,
+      `<button type="button" class="arc-back" id="abyss-reroll" ${run.rerolls ? '' : 'disabled'}>${esc(A().words.reroll)}</button>
+       <button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`);
+    app().querySelector('#abyss-reroll').onclick = () => { X().reroll(run); saveRun(); buildScreen(); };
+    app().querySelector('#abyss-go').onclick = () => { X().begin(run); saveRun(); show(); };
+  }
+
+  function floorState(i) {
+    if (i < run.depth || (i === run.depth && run.room.resolved)) return 'hit';
+    if (i === run.depth) return 'now';
+    if (i === run.depth + 1 && run.room.resolved) return 'next';
+    return 'ahead';
+  }
+
+  // Deterministic cosmetic hash from the run seed so cliff art & curve stay stable for a descent.
+  const hash01 = (seed, n) => {
+    let x = Math.imul((seed ^ (n * 0x9E3779B9)) >>> 0, 0x85EBCA6B) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xC2B2AE35) >>> 0;
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+
+  function floorSpot(i, n, wide, seed) {
+    const t = n < 2 ? 0 : i / (n - 1);
+    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 10;
+    if (wide) {
+      if (i === 0) return { x: 8, y: 34 };
+      if (i === n - 1) return { x: 88.5, y: 52 };
+      const y = (i % 2 ? 69 : 30) + jitter * 0.65;
+      return { x: +(8 + t * 80.5).toFixed(2), y: +Math.max(25, Math.min(75, y)).toFixed(2) };
+    }
+    if (i === 0) return { x: 29, y: 9.5 };
+    if (i === n - 1) return { x: 56, y: 86.5 };
+    const base = i % 2 ? 73 : 27;
+    const x = base + jitter * 0.85;
+    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: +(9.5 + t * 77).toFixed(2) };
+  }
+
+  function floorSpriteKey(preview, state) {
+    const sp = A().sprites || {};
+    if (preview.kind === 'loot' && state === 'hit' && sp.chestOpen) return sp.chestOpen;
+    if (preview.lead) return spriteOf(preview.lead);
+    return A().kinds[preview.kind]?.sprite || 'cls_FIGHTER';
+  }
+
+  function intelText(preview, state, ready, stand) {
+    const info = A().kinds[preview.kind];
+    const num = preview.depth + 1;
+    if (preview.depth === stand && ready) {
+      const lead = preview.lead ? ` · ${preview.lead.name}` : '';
+      return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · ${info.name}${lead}`;
+    }
+    const prefix = state === 'ahead' ? `<b>Scout · Floor ${num}</b>` : `<b>Floor ${num}</b>`;
+    if (preview.kind === 'boss') {
+      return `${prefix} · Boss · Lv ${preview.level}${preview.lead ? ` · ${preview.lead.name}` : ''}`;
+    }
+    if (preview.kind === 'fight' || preview.kind === 'elite') {
+      const names = preview.foes.slice(0, 2).map(f => f.card).join(', ');
+      const more = preview.foes.length > 2 ? ` +${preview.foes.length - 2}` : '';
+      return `${prefix} · ${info.name} · Lv ${preview.level}${names ? ` · ${names}${more}` : ''}`;
+    }
+    if (preview.kind === 'recruit') {
+      return `${prefix} · Recruit${preview.lead ? ` · ${preview.lead.name}` : ''} · Join or swap party`;
+    }
+    return `${prefix} · ${info.name} · ${info.line}`;
+  }
+
+  // Godot: replace with a layered CanvasLayer / Node2D chasm scene (3 depth strata, crystals, cosmic rift, path Line2D, GPUParticles2D, AnimatedSprite2D wildlife).
+  function paintAbyssCanvas(canvas, cfg, timeSec, calm) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const g = canvas.getContext('2d');
+    g.save();
+    g.scale(dpr, dpr);
+    const wide = w > h * 1.15;
+    const seed = cfg.seed;
+    const INK = '#2a0f4a';
+
+    // Shared lightning storm timing so deep-chasm shadows can react to lightning flashes
+    let stormEnv = 0, stormId = 0, stormRift = false;
+    if (!calm) {
+      const stormCycle = 3.8;
+      stormId = Math.floor((timeSec + 1.1) / stormCycle);
+      const sAge = (timeSec + 1.1) % stormCycle;
+      const sDur = 0.68;
+      if (sAge < sDur) {
+        const u = sAge / sDur;
+        stormEnv = u < 0.18 ? u / 0.18 : u < 0.34 ? 0.38 : u < 0.56 ? 1 : Math.max(0, 1 - (u - 0.56) / 0.44);
+        stormRift = stormId % 2 === 1;
+      }
+    }
+
+    // Helper: deterministic jagged forked lightning bolt + endpoint spark burst (Godot: Line2D + GPUParticles2D)
+    const drawLightningBolt = (x1, y1, x2, y2, glowCol, coreCol, alpha, bSeed) => {
+      if (alpha <= 0.02) return;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const segs = 7;
+      const ptsBolt = [{ x: x1, y: y1 }];
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const j = (hash01(bSeed, i * 13) - 0.5) * len * 0.24;
+        ptsBolt.push({ x: x1 + dx * t + nx * j, y: y1 + dy * t + ny * j });
+      }
+      ptsBolt.push({ x: x2, y: y2 });
+      const strokePath = arr => {
+        g.beginPath();
+        g.moveTo(arr[0].x, arr[0].y);
+        for (let i = 1; i < arr.length; i++) g.lineTo(arr[i].x, arr[i].y);
+        g.stroke();
+      };
+      g.save();
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.globalAlpha = alpha * 0.42; g.strokeStyle = glowCol; g.lineWidth = 9; strokePath(ptsBolt);
+      g.globalAlpha = alpha * 0.88; g.strokeStyle = glowCol; g.lineWidth = 4; strokePath(ptsBolt);
+      g.globalAlpha = alpha; g.strokeStyle = coreCol; g.lineWidth = 1.9; strokePath(ptsBolt);
+      for (let b = 0; b < 2; b++) {
+        const idx = 2 + b * 2;
+        const p0 = ptsBolt[idx];
+        const side = b % 2 ? 1 : -1;
+        const fLen = len * (0.22 + hash01(bSeed, 90 + b) * 0.14);
+        const fAng = Math.atan2(dy, dx) + side * (0.45 + hash01(bSeed, 110 + b) * 0.35);
+        const p1 = { x: p0.x + Math.cos(fAng) * fLen * 0.55 + nx * side * 5, y: p0.y + Math.sin(fAng) * fLen * 0.55 + ny * side * 5 };
+        const p2 = { x: p0.x + Math.cos(fAng) * fLen, y: p0.y + Math.sin(fAng) * fLen };
+        g.globalAlpha = alpha * 0.72; g.strokeStyle = glowCol; g.lineWidth = 2.6; strokePath([p0, p1, p2]);
+        g.globalAlpha = alpha * 0.9; g.strokeStyle = coreCol; g.lineWidth = 1.1; strokePath([p0, p1, p2]);
+      }
+      g.fillStyle = coreCol;
+      for (let sp = 0; sp < 6; sp++) {
+        const a = hash01(bSeed, 200 + sp) * Math.PI * 2;
+        const dist = (1 - alpha * 0.4) * (8 + hash01(bSeed, 220 + sp) * 16);
+        g.globalAlpha = alpha * 0.9;
+        g.beginPath();
+        g.arc(x2 + Math.cos(a) * dist, y2 + Math.sin(a) * dist, 1.5 + (sp % 2), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    };
+
+    // 1. Stratified chasm sky: Sunlit Ruin Shaft -> Crystal Cavern -> Cosmic Rift Core
+    const bg = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#ffe07d');
+    bg.addColorStop(0.14, '#ffb56b');
+    bg.addColorStop(0.31, '#9850c8');
+    bg.addColorStop(0.50, '#4f2094');
+    bg.addColorStop(0.69, '#280f58');
+    bg.addColorStop(0.86, '#430d6e');
+    bg.addColorStop(1, '#140529');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle comic halftone dot pattern over chasm depth
+    g.fillStyle = 'rgba(255,255,255,0.065)';
+    const dotStep = wide ? 17 : 15;
+    for (let y = 8; y < h; y += dotStep) {
+      for (let x = (y % (dotStep * 2) ? 8 : 15); x < w; x += dotStep) {
+        g.beginPath(); g.arc(x, y, 1.35, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 2. Volumetric golden sunbeams pouring into Zone 1 (Ruin Shaft)
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    for (let b = 0; b < 3; b++) {
+      const sway = Math.sin(timeSec * 0.65 + b * 1.8) * 7;
+      const beam = wide ? g.createLinearGradient(0, 0, w * 0.37, 0) : g.createLinearGradient(0, 0, 0, h * 0.36);
+      beam.addColorStop(0, 'rgba(255, 251, 210, 0.5)');
+      beam.addColorStop(0.6, 'rgba(255, 230, 140, 0.16)');
+      beam.addColorStop(1, 'rgba(255, 230, 140, 0)');
+      g.fillStyle = beam;
+      g.beginPath();
+      if (wide) {
+        const y0 = h * (0.12 + b * 0.28) + sway;
+        g.moveTo(0, y0); g.lineTo(0, y0 + h * 0.17);
+        g.lineTo(w * 0.37, y0 + h * 0.27); g.lineTo(w * 0.37, y0 - h * 0.05);
+      } else {
+        const x0 = w * (0.16 + b * 0.26) + sway;
+        g.moveTo(x0, 0); g.lineTo(x0 + w * 0.17, 0);
+        g.lineTo(x0 + w * 0.29, h * 0.36); g.lineTo(x0 - w * 0.06, h * 0.36);
+      }
+      g.closePath(); g.fill();
+    }
+    g.restore();
+
+    // 3. Zone 2 shimmering mana waterfall & Zone 3 cosmic nebula + starfield
+    g.save();
+    const fallGrad = wide
+      ? g.createLinearGradient(w * 0.33, 0, w * 0.68, 0)
+      : g.createLinearGradient(0, h * 0.33, 0, h * 0.69);
+    fallGrad.addColorStop(0, 'rgba(94, 242, 255, 0)');
+    fallGrad.addColorStop(0.5, 'rgba(94, 242, 255, 0.16)');
+    fallGrad.addColorStop(1, 'rgba(255, 110, 200, 0)');
+    g.fillStyle = fallGrad;
+    for (let f = 0; f < 3; f++) {
+      if (wide) g.fillRect(w * 0.34, h * (0.28 + f * 0.2), w * 0.34, 8 + f * 2);
+      else g.fillRect(w * (0.36 + f * 0.13), h * 0.33, 9 + f * 2, h * 0.36);
+      // Animated mana waterfall droplets & foaming splash mist (Godot: GPUParticles2D)
+      for (let d = 0; d < 5; d++) {
+        const flow = (timeSec * (0.42 + f * 0.08) + d * 0.2 + f * 0.13) % 1;
+        const fx = wide ? w * (0.34 + flow * 0.34) : w * (0.36 + f * 0.13) + 4 + Math.sin(flow * 9 + d) * 2;
+        const fy = wide ? h * (0.28 + f * 0.2) + 4 + Math.sin(flow * 9 + d) * 2 : h * (0.33 + flow * 0.35);
+        g.fillStyle = `rgba(198, 253, 255, ${0.55 * Math.sin(flow * Math.PI)})`;
+        g.beginPath(); g.arc(fx, fy, 2.1 + (d % 2) * 0.9, 0, Math.PI * 2); g.fill();
+      }
+      const mistR = 7 + 4 * Math.sin(timeSec * 3.4 + f * 2.1);
+      const mx = wide ? w * 0.67 : w * (0.36 + f * 0.13) + 5;
+      const my = wide ? h * (0.28 + f * 0.2) + 5 : h * 0.68;
+      g.fillStyle = 'rgba(130, 245, 255, 0.16)';
+      g.beginPath(); g.arc(mx, my, mistR, 0, Math.PI * 2); g.fill();
+    }
+    // Periodic cosmic shooting comet streaking through Rift Core
+    {
+      const cCycle = 4.4;
+      const cId = Math.floor(timeSec / cCycle);
+      const cAge = (timeSec % cCycle) / 0.95;
+      if (!calm && cAge < 1) {
+        const startV = 0.15 + hash01(seed, 370 + cId) * 0.65;
+        const dir = cId % 2 ? 1 : -1;
+        const x0 = wide ? w * (0.72 + hash01(seed, 380 + cId) * 0.1) : w * (dir > 0 ? 0.12 : 0.88);
+        const y0 = wide ? h * startV : h * (0.71 + hash01(seed, 385 + cId) * 0.15);
+        const x1 = x0 + (wide ? w * 0.22 : dir * w * 0.72);
+        const y1 = y0 + (wide ? dir * h * 0.26 : h * 0.12);
+        const cx = x0 + (x1 - x0) * cAge, cy = y0 + (y1 - y0) * cAge;
+        const tx = cx - (x1 - x0) * 0.22, ty = cy - (y1 - y0) * 0.22;
+        const fade = Math.sin(cAge * Math.PI);
+        const cg = g.createLinearGradient(cx, cy, tx, ty);
+        cg.addColorStop(0, `rgba(255, 252, 210, ${fade})`);
+        cg.addColorStop(0.4, `rgba(255, 110, 215, ${0.78 * fade})`);
+        cg.addColorStop(1, 'rgba(130, 80, 255, 0)');
+        g.strokeStyle = cg; g.lineWidth = 4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, ty); g.stroke();
+        // 4-point comet star head
+        g.fillStyle = `rgba(255, 255, 235, ${fade})`;
+        g.beginPath();
+        g.moveTo(cx, cy - 6); g.lineTo(cx + 1.8, cy - 1.8); g.lineTo(cx + 6, cy);
+        g.lineTo(cx + 1.8, cy + 1.8); g.lineTo(cx, cy + 6); g.lineTo(cx - 1.8, cy + 1.8);
+        g.lineTo(cx - 6, cy); g.lineTo(cx - 1.8, cy - 1.8); g.closePath(); g.fill();
+      }
+    }
+    // Zone 3 nebula clouds
+    for (let n = 0; n < 3; n++) {
+      const nx = wide ? w * (0.74 + n * 0.1) : w * (0.28 + n * 0.22);
+      const ny = wide ? h * (0.28 + (n % 2) * 0.44) : h * (0.76 + n * 0.09);
+      const nr = wide ? h * 0.34 : w * 0.34;
+      const neb = g.createRadialGradient(nx, ny, 4, nx, ny, nr);
+      neb.addColorStop(0, n % 2 ? 'rgba(255, 79, 167, 0.28)' : 'rgba(116, 86, 255, 0.26)');
+      neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = neb;
+      g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
+    }
+    // Twinkling comic stars in Crystal Cavern & Rift Core
+    for (let s = 0; s < 44; s++) {
+      const u = 0.50 + hash01(seed, 300 + s) * 0.48;
+      const v = 0.08 + hash01(seed, 400 + s) * 0.84;
+      const sx = wide ? u * w : v * w;
+      const sy = wide ? v * h : u * h;
+      const twinkle = 0.4 + 0.6 * Math.sin(timeSec * (2.1 + (s % 4)) + s * 1.9);
+      const r = 1 + (s % 3) * 0.85;
+      g.fillStyle = s % 5 === 0 ? `rgba(255,224,102,${twinkle})` : s % 3 === 0 ? `rgba(130,245,255,${twinkle})` : `rgba(255,214,248,${twinkle})`;
+      if (s % 5 === 0) {
+        g.beginPath();
+        g.moveTo(sx, sy - r * 2.4); g.lineTo(sx + r * 0.6, sy - r * 0.6); g.lineTo(sx + r * 2.4, sy);
+        g.lineTo(sx + r * 0.6, sy + r * 0.6); g.lineTo(sx, sy + r * 2.4); g.lineTo(sx - r * 0.6, sy + r * 0.6);
+        g.lineTo(sx - r * 2.4, sy); g.lineTo(sx - r * 0.6, sy - r * 0.6); g.closePath(); g.fill();
+      } else {
+        g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
+
+    // 3b. Occasional colossal eldritch leviathan shadow gliding through the deep chasm behind the cliffs
+    // Godot: Parallax2D / CanvasLayer shadowy AnimatedSprite2D + ShaderMaterial rim-light on lightning
+    {
+      const eldCycle = 10.5;
+      const eldDur = 6.2;
+      const shifted = timeSec + 0.6;
+      const passId = Math.floor(shifted / eldCycle);
+      const eAge = (shifted % eldCycle) / eldDur;
+      if (!calm && eAge < 1) {
+        const dir = passId % 2 ? -1 : 1;
+        const fade = Math.pow(Math.sin(eAge * Math.PI), 0.72);
+        const S = wide ? Math.min(h * 0.25, w * 0.11) : Math.min(w * 0.27, h * 0.14);
+        const drift = (eAge - 0.5) * 2;
+        const depthBias = 0.60 + (passId % 3) * 0.055;
+        const ex = wide
+          ? w * depthBias + Math.sin(timeSec * 0.9 + passId) * 8
+          : w * 0.5 + dir * drift * w * 0.38;
+        const ey = wide
+          ? h * 0.5 + dir * drift * h * 0.38
+          : h * depthBias + Math.sin(eAge * Math.PI * 2) * 14;
+        const breathe = 1 + 0.045 * Math.sin(timeSec * 2.1 + passId);
+        const flashRim = stormEnv > 0.05
+          ? (stormRift ? `rgba(255, 118, 214, ${(0.35 + stormEnv * 0.55) * fade})` : `rgba(110, 245, 255, ${(0.35 + stormEnv * 0.55) * fade})`)
+          : `rgba(154, 78, 255, ${0.34 * fade})`;
+
+        g.save();
+        g.translate(ex, ey);
+        // Subtle tilt along travel direction
+        g.rotate(wide ? (dir > 0 ? 0.14 : -0.14) : dir * 0.12);
+
+        // Vast abyssal shadow veil that dims the stars behind the titan
+        const veil = g.createRadialGradient(0, 0, S * 0.2, 0, S * 0.2, S * 2.1);
+        veil.addColorStop(0, `rgba(6, 1, 18, ${0.62 * fade})`);
+        veil.addColorStop(0.6, `rgba(12, 2, 32, ${0.34 * fade})`);
+        veil.addColorStop(1, 'rgba(6, 1, 18, 0)');
+        g.fillStyle = veil;
+        g.beginPath(); g.arc(0, S * 0.15, S * 2.1, 0, Math.PI * 2); g.fill();
+
+        const bodyFill = `rgba(9, 2, 24, ${0.78 * fade})`;
+        g.fillStyle = bodyFill;
+        g.strokeStyle = flashRim;
+        g.lineWidth = stormEnv > 0.05 ? 2.4 : 1.5;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+
+        // 7 writhing sinuous eldritch tentacles spreading out and trailing below/behind
+        for (let k = 0; k < 7; k++) {
+          const frac = (k - 3) / 3; // -1 .. +1
+          const baseX = frac * S * 0.68;
+          const baseY = S * 0.22;
+          const tLen = S * (1.25 + (1 - Math.abs(frac)) * 0.45);
+          const wave1 = Math.sin(timeSec * 2.6 + k * 1.15 + passId) * S * 0.28;
+          const wave2 = Math.cos(timeSec * 2.1 + k * 1.45) * S * 0.36;
+          const tipX = baseX + frac * S * 0.72 + wave2 - dir * S * 0.18;
+          const tipY = baseY + tLen;
+          const c1x = baseX + frac * S * 0.3 + wave1;
+          const c1y = baseY + tLen * 0.42;
+          const c2x = baseX + frac * S * 0.58 - wave1 * 0.7;
+          const c2y = baseY + tLen * 0.78;
+          const thick = S * (0.14 - Math.abs(frac) * 0.03);
+
+          g.beginPath();
+          g.moveTo(baseX - thick, baseY);
+          g.bezierCurveTo(c1x - thick * 0.65, c1y, c2x - thick * 0.3, c2y, tipX, tipY);
+          g.bezierCurveTo(c2x + thick * 0.3, c2y, c1x + thick * 0.65, c1y, baseX + thick, baseY);
+          g.closePath();
+          g.fill();
+          if (k === 0 || k === 3 || k === 6 || stormEnv > 0.15) g.stroke();
+        }
+
+        // Sweeping crown of asymmetrical horned eldritch crests
+        for (const side of [-1, 1]) {
+          // Outer great curved horn
+          g.beginPath();
+          g.moveTo(side * S * 0.55, -S * 0.15);
+          g.quadraticCurveTo(side * S * 1.12, -S * 0.55, side * S * 0.92, -S * 1.12 * breathe);
+          g.quadraticCurveTo(side * S * 0.78, -S * 0.62, side * S * 0.32, -S * 0.55);
+          g.closePath();
+          g.fill(); g.stroke();
+          // Inner dorsal fin spine
+          g.beginPath();
+          g.moveTo(side * S * 0.24, -S * 0.58);
+          g.quadraticCurveTo(side * S * 0.52, -S * 0.95, side * S * 0.34, -S * 1.28 * breathe);
+          g.quadraticCurveTo(side * S * 0.16, -S * 0.88, side * S * 0.04, -S * 0.74);
+          g.closePath();
+          g.fill(); g.stroke();
+        }
+
+        // Colossal bulbous eldritch mantle / cranium
+        g.beginPath();
+        g.moveTo(-S * 0.74 * breathe, S * 0.26);
+        g.bezierCurveTo(-S * 0.92 * breathe, -S * 0.36, -S * 0.54, -S * 0.92 * breathe, 0, -S * 0.96 * breathe);
+        g.bezierCurveTo(S * 0.54, -S * 0.92 * breathe, S * 0.92 * breathe, -S * 0.36, S * 0.74 * breathe, S * 0.26);
+        g.quadraticCurveTo(0, S * 0.52, -S * 0.74 * breathe, S * 0.26);
+        g.closePath();
+        g.fill(); g.stroke();
+
+        // Cluster of 5 eerie glowing eldritch eyes that open, glance, and blink
+        const wake = Math.min(1, Math.max(0, (eAge - 0.1) / 0.16)) * Math.min(1, Math.max(0, (0.9 - eAge) / 0.16));
+        if (wake > 0.05) {
+          const glanceX = Math.sin(timeSec * 1.1 + passId) * 2.2;
+          const eyeSpecs = [
+            [0, -S * 0.18, S * 0.18, S * 0.105, 0],        // central great slit eye
+            [-S * 0.33, -S * 0.02, S * 0.10, S * 0.06, 0.25],
+            [S * 0.33, -S * 0.02, S * 0.10, S * 0.06, -0.25],
+            [-S * 0.22, -S * 0.42, S * 0.075, S * 0.048, -0.2],
+            [S * 0.22, -S * 0.42, S * 0.075, S * 0.048, 0.2],
+          ];
+          for (let ei = 0; ei < eyeSpecs.length; ei++) {
+            const [ox, oy, rx, ry, tilt] = eyeSpecs[ei];
+            const blinkWin = (eAge > 0.46 + ei * 0.015 && eAge < 0.53 + ei * 0.015) ? 0.12 : 1;
+            const openY = ry * wake * blinkWin;
+            g.save();
+            g.translate(ox, oy); g.rotate(tilt);
+            // Soft eerie glow halo
+            const eg = g.createRadialGradient(0, 0, 1, 0, 0, rx * 2.2);
+            eg.addColorStop(0, ei === 0 ? `rgba(255, 224, 102, ${0.72 * fade * wake})` : `rgba(255, 79, 167, ${0.65 * fade * wake})`);
+            eg.addColorStop(1, 'rgba(255, 79, 167, 0)');
+            g.fillStyle = eg;
+            g.beginPath(); g.arc(0, 0, rx * 2.2, 0, Math.PI * 2); g.fill();
+            // Glowing eye sclera
+            g.fillStyle = ei === 0 ? `rgba(255, 232, 126, ${0.95 * fade})` : `rgba(255, 110, 206, ${0.92 * fade})`;
+            g.beginPath(); g.ellipse(0, 0, rx, Math.max(0.8, openY), 0, 0, Math.PI * 2); g.fill();
+            // Sharp vertical eldritch slit pupil
+            if (openY > 1.8) {
+              g.fillStyle = `rgba(18, 4, 42, ${0.95 * fade})`;
+              g.beginPath(); g.ellipse(glanceX * (ei === 0 ? 1 : 0.6), 0, Math.max(1.2, rx * 0.2), openY * 0.9, 0, 0, Math.PI * 2); g.fill();
+            }
+            g.restore();
+          }
+        }
+        g.restore();
+      }
+    }
+
+    // 4. Layered inked chasm cliff walls & ancient ruin masonry / obsidian teeth
+    const drawWall = (side, depthScale, fill, stroke, steps, seedOff) => {
+      g.beginPath();
+      if (wide) {
+        const yEdge = side < 0 ? 0 : h;
+        g.moveTo(0, yEdge);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, x = t * w;
+          const jagged = (0.045 + hash01(seed, seedOff + side * 40 + i) * 0.085) * h * depthScale;
+          g.lineTo(x, side < 0 ? jagged : h - jagged);
+        }
+        g.lineTo(w, yEdge);
+      } else {
+        const xEdge = side < 0 ? 0 : w;
+        g.moveTo(xEdge, 0);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, y = t * h;
+          const jagged = (0.055 + hash01(seed, seedOff + side * 40 + i) * 0.085) * w * depthScale;
+          g.lineTo(side < 0 ? jagged : w - jagged, y);
+        }
+        g.lineTo(xEdge, h);
+      }
+      g.closePath();
+      g.fillStyle = fill;
+      g.fill();
+      if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); }
+    };
+    drawWall(-1, 1.55, 'rgba(42, 15, 74, 0.25)', null, 11, 500);
+    drawWall(1, 1.55, 'rgba(42, 15, 74, 0.25)', null, 11, 520);
+
+    const wallGrad = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
+    wallGrad.addColorStop(0, '#d89b5a');
+    wallGrad.addColorStop(0.29, '#9f6172');
+    wallGrad.addColorStop(0.55, '#4b2585');
+    wallGrad.addColorStop(1, '#1e093f');
+    drawWall(-1, 0.92, wallGrad, INK, 16, 560);
+    drawWall(1, 0.92, wallGrad, INK, 16, 580);
+
+    // Carved ancient ruin blocks & emerald hanging vines in Zone 1
+    g.save();
+    g.strokeStyle = 'rgba(42, 15, 74, 0.35)';
+    g.lineWidth = 1.5;
+    for (let k = 0; k < 5; k++) {
+      const u = 0.04 + k * 0.055;
+      if (wide) {
+        g.strokeRect(u * w, 0, w * 0.04, h * 0.06);
+        g.strokeRect(u * w + 8, h * 0.94, w * 0.04, h * 0.06);
+      } else {
+        g.strokeRect(0, u * h, w * 0.065, h * 0.032);
+        g.strokeRect(w * 0.935, u * h + 6, w * 0.065, h * 0.032);
+      }
+    }
+    // Emerald hanging vines near the sunlit mouth
+    if (!wide) {
+      g.strokeStyle = '#3fb874'; g.lineWidth = 3; g.lineCap = 'round';
+      for (const [vx, vh] of [[w * 0.09, h * 0.14], [w * 0.91, h * 0.17], [w * 0.12, h * 0.09]]) {
+        g.beginPath(); g.moveTo(vx, 0);
+        g.quadraticCurveTo(vx + Math.sin(timeSec + vx) * 4, vh * 0.5, vx - 3, vh);
+        g.stroke();
+        g.fillStyle = '#7be0a8';
+        for (let ly = 14; ly < vh; ly += 14) {
+          g.beginPath(); g.ellipse(vx + (ly % 28 ? 4 : -4), ly, 4.5, 2.3, ly % 28 ? 0.5 : -0.5, 0, Math.PI * 2); g.fill();
+        }
+      }
+    }
+    g.restore();
+
+    // 5. Environmental props: flame torches in sconces, multi-spire crystal clusters, floating obsidian shards
+    const drawCrystal = (cx, cy, ang, len, col, hi) => {
+      g.save();
+      g.translate(cx, cy); g.rotate(ang);
+      g.beginPath();
+      g.moveTo(-len * 0.28, 0); g.lineTo(-len * 0.18, -len * 0.72); g.lineTo(0, -len);
+      g.lineTo(len * 0.22, -len * 0.65); g.lineTo(len * 0.26, 0); g.closePath();
+      g.fillStyle = col; g.fill();
+      g.beginPath();
+      g.moveTo(-len * 0.18, -len * 0.72); g.lineTo(0, -len); g.lineTo(0, -len * 0.1); g.lineTo(-len * 0.22, 0); g.closePath();
+      g.fillStyle = hi; g.fill();
+      g.strokeStyle = INK; g.lineWidth = 2; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(-len * 0.28, 0); g.lineTo(-len * 0.18, -len * 0.72); g.lineTo(0, -len);
+      g.lineTo(len * 0.22, -len * 0.65); g.lineTo(len * 0.26, 0); g.closePath(); g.stroke();
+      g.restore();
+    };
+    const drawCrystalCluster = (cx, cy, baseAng, size, col, hi) => {
+      const glow = g.createRadialGradient(cx, cy, 2, cx, cy, size * 1.5);
+      glow.addColorStop(0, col + '66'); glow.addColorStop(1, col + '00');
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, size * 1.5, 0, Math.PI * 2); g.fill();
+      const perpX = Math.cos(baseAng + Math.PI * 0.5) * 6;
+      const perpY = Math.sin(baseAng + Math.PI * 0.5) * 6;
+      drawCrystal(cx - perpX, cy - perpY, baseAng - 0.48, size * 0.72, col, hi);
+      drawCrystal(cx + perpX, cy + perpY, baseAng + 0.46, size * 0.68, col, hi);
+      drawCrystal(cx, cy, baseAng, size * 1.05, col, hi);
+    };
+    const drawFlameTorch = (tx, ty, phase) => {
+      const flick = 0.9 + 0.14 * Math.sin(timeSec * 9 + phase);
+      const glow = g.createRadialGradient(tx, ty - 4, 2, tx, ty - 4, 30 * flick);
+      glow.addColorStop(0, 'rgba(255, 238, 128, 0.85)');
+      glow.addColorStop(0.5, 'rgba(255, 132, 62, 0.35)');
+      glow.addColorStop(1, 'rgba(255, 132, 62, 0)');
+      g.fillStyle = glow; g.beginPath(); g.arc(tx, ty - 4, 30 * flick, 0, Math.PI * 2); g.fill();
+      // Iron wall sconce cup
+      g.fillStyle = '#4e3c6b'; g.strokeStyle = INK; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(tx - 5, ty + 1); g.lineTo(tx + 5, ty + 1); g.lineTo(tx + 3, ty + 9); g.lineTo(tx - 3, ty + 9); g.closePath();
+      g.fill(); g.stroke();
+      // Outer orange flame tear
+      g.fillStyle = '#ff7a3c';
+      g.beginPath();
+      g.moveTo(tx, ty - 11 * flick);
+      g.quadraticCurveTo(tx + 7, ty - 2, tx, ty + 2);
+      g.quadraticCurveTo(tx - 7, ty - 2, tx, ty - 11 * flick);
+      g.fill(); g.stroke();
+      // Inner bright yellow core
+      g.fillStyle = '#fff18c';
+      g.beginPath();
+      g.moveTo(tx, ty - 6 * flick);
+      g.quadraticCurveTo(tx + 3.5, ty - 1, tx, ty + 1);
+      g.quadraticCurveTo(tx - 3.5, ty - 1, tx, ty - 6 * flick);
+      g.fill();
+      // Rising flickering ember sparks from each wall torch
+      for (let e = 0; e < 3; e++) {
+        const life = (timeSec * 0.85 + phase * 0.37 + e / 3) % 1;
+        const ex = tx + Math.sin(life * 7 + phase + e * 2) * 5;
+        const ey = ty - 9 - life * 24;
+        g.fillStyle = life < 0.5 ? `rgba(255, 236, 128, ${1 - life})` : `rgba(255, 118, 54, ${(1 - life) * 0.9})`;
+        g.beginPath(); g.arc(ex, ey, (1 - life) * 2.1 + 0.6, 0, Math.PI * 2); g.fill();
+      }
+    };
+
+    for (let k = 0; k < 4; k++) {
+      const u = 0.08 + k * 0.068;
+      const side = k % 2 ? 1 : -1;
+      const tx = wide ? u * w : (side < 0 ? w * 0.065 : w * 0.935);
+      const ty = wide ? (side < 0 ? h * 0.11 : h * 0.89) : u * h;
+      drawFlameTorch(tx, ty, k * 2.1);
+    }
+    const crystalNodes = [];
+    for (let k = 0; k < 8; k++) {
+      const u = 0.36 + k * 0.075;
+      const side = k % 2 ? 1 : -1;
+      const cx = wide ? u * w : (side < 0 ? w * 0.045 : w * 0.955);
+      const cy = wide ? (side < 0 ? h * 0.065 : h * 0.935) : u * h;
+      const ang = wide ? (side < 0 ? Math.PI : 0) : (side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+      const pink = k >= 5 || k % 3 === 1;
+      crystalNodes.push({ x: cx, y: cy, pink });
+      drawCrystalCluster(cx, cy, ang, wide ? 17 + (k % 3) * 3 : 20 + (k % 3) * 5, pink ? '#ff5db8' : '#4ce9ff', pink ? '#ffd1ef' : '#dcffff');
+    }
+
+    // 5b. Living background wildlife & occasional ambient chasm events (Godot: AnimatedSprite2D + GPUParticles2D)
+    // (a) Zone 1 Ruin Shaft — swooping cave bat flock every ~6.4s
+    {
+      const batCycle = 6.4;
+      const flockId = Math.floor((timeSec + 1.8) / batCycle);
+      const prog = ((timeSec + 1.8) % batCycle) / 2.6;
+      if (prog < 1) {
+        const dir = flockId % 2 ? 1 : -1;
+        const lane = 0.07 + hash01(seed, 610 + flockId) * 0.21;
+        g.save();
+        for (let b = 0; b < 3; b++) {
+          const bp = prog - b * 0.065;
+          if (bp < 0 || bp > 1) continue;
+          const bx = wide ? w * (lane + Math.sin(bp * Math.PI * 2 + b) * 0.03) : (dir > 0 ? -12 + bp * (w + 24) : w + 12 - bp * (w + 24));
+          const by = wide ? (dir > 0 ? -12 + bp * (h + 24) : h + 12 - bp * (h + 24)) : h * lane + Math.sin(bp * Math.PI * 3 + b * 1.4) * 14 + (b - 1) * 9;
+          const flap = Math.sin(timeSec * 19 + b * 2.4) * 5.5;
+          const alpha = Math.min(1, Math.sin(bp * Math.PI) * 3) * 0.92;
+          g.globalAlpha = alpha;
+          g.fillStyle = '#250b42';
+          g.beginPath();
+          g.moveTo(bx, by);
+          g.quadraticCurveTo(bx - 6, by - 5 - flap, bx - 11.5, by + flap * 0.55);
+          g.quadraticCurveTo(bx - 5, by + 2.5, bx, by + 3);
+          g.quadraticCurveTo(bx + 5, by + 2.5, bx + 11.5, by + flap * 0.55);
+          g.quadraticCurveTo(bx + 6, by - 5 - flap, bx, by);
+          g.fill();
+          // Tiny glowing yellow eyes
+          g.fillStyle = '#ffe066';
+          g.fillRect(bx - 2.3, by - 1, 1.7, 1.7);
+          g.fillRect(bx + 0.8, by - 1, 1.7, 1.7);
+        }
+        g.restore();
+      }
+    }
+
+    // (b) Zone 1 Ruin Shaft — occasional tumbling cliff pebbles & dust puff
+    {
+      const rockCycle = 5.6;
+      const rId = Math.floor((timeSec + 0.9) / rockCycle);
+      const rAge = ((timeSec + 0.9) % rockCycle) / 1.45;
+      if (!calm && rAge < 1) {
+        const side = rId % 2 ? 1 : -1;
+        const rx0 = wide ? w * (0.08 + hash01(seed, 640 + rId) * 0.2) : (side < 0 ? w * 0.1 : w * 0.9);
+        const ry0 = wide ? (side < 0 ? h * 0.12 : h * 0.88) : h * (0.05 + hash01(seed, 645 + rId) * 0.14);
+        g.save();
+        // Little dust cloud where pebbles broke loose
+        if (rAge < 0.45) {
+          g.fillStyle = `rgba(255, 232, 185, ${(0.45 - rAge) * 0.9})`;
+          g.beginPath(); g.arc(rx0, ry0, 4 + rAge * 18, 0, Math.PI * 2); g.fill();
+        }
+        for (let p = 0; p < 3; p++) {
+          const t = Math.max(0, rAge - p * 0.08);
+          const px = rx0 - side * t * (10 + p * 6);
+          const py = ry0 + t * t * 68 + p * 3;
+          g.globalAlpha = Math.max(0, 1 - t * 1.15);
+          g.fillStyle = '#5a324f'; g.strokeStyle = INK; g.lineWidth = 1.4;
+          g.beginPath(); g.arc(px, py, 2.2 + (p % 2), 0, Math.PI * 2); g.fill(); g.stroke();
+        }
+        g.restore();
+      }
+    }
+
+    // (c) Zone 2 Crystal Cavern — drifting glowing mana jelly-wisps & occasional crystal resonance wave
+    g.save();
+    for (let j = 0; j < 2; j++) {
+      const drift = (timeSec * (0.055 + j * 0.02) + j * 0.48) % 1;
+      const jx = wide ? w * (0.37 + j * 0.16 + Math.sin(timeSec * 0.9 + j * 3) * 0.06) : w * (0.2 + ((j ? 1 - drift : drift) * 0.6));
+      const jy = wide ? h * (0.2 + ((j ? 1 - drift : drift) * 0.6)) : h * (0.42 + j * 0.17) + Math.sin(timeSec * 2.1 + j * 2.7) * 10;
+      const pulse = 0.85 + 0.2 * Math.sin(timeSec * 4.2 + j * 2);
+      const col = j ? '#ff79d1' : '#5ef2ff';
+      const glow = g.createRadialGradient(jx, jy, 1, jx, jy, 16 * pulse);
+      glow.addColorStop(0, col + '99'); glow.addColorStop(1, col + '00');
+      g.fillStyle = glow; g.beginPath(); g.arc(jx, jy, 16 * pulse, 0, Math.PI * 2); g.fill();
+      // Trailing wiggly tendrils
+      g.strokeStyle = col; g.lineWidth = 1.5; g.globalAlpha = 0.72;
+      for (let t = -1; t <= 1; t++) {
+        g.beginPath();
+        g.moveTo(jx + t * 2.5, jy + 3);
+        g.quadraticCurveTo(jx + t * 4 + Math.sin(timeSec * 7 + t + j) * 3, jy + 9, jx + t * 2 - Math.sin(timeSec * 5 + j) * 3, jy + 14);
+        g.stroke();
+      }
+      // Translucent pulsing bell
+      g.globalAlpha = 0.88;
+      g.fillStyle = j ? '#ffd4f2' : '#d6feff';
+      g.strokeStyle = INK; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(jx, jy, 5.2 * pulse, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    }
+    // Crystal resonance shimmer sweeping from one crystal cluster to its neighbor
+    {
+      const resCycle = 4.6;
+      const resId = Math.floor((timeSec + 2.2) / resCycle);
+      const resAge = ((timeSec + 2.2) % resCycle) / 1.1;
+      if (!calm && resAge < 1 && crystalNodes.length >= 6) {
+        const src = crystalNodes[resId % 6];
+        g.globalAlpha = Math.sin(resAge * Math.PI) * 0.6;
+        g.strokeStyle = src.pink ? '#ff8be0' : '#7cf6ff';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.arc(src.x, src.y, 12 + resAge * 58, 0, Math.PI * 2); g.stroke();
+      }
+    }
+    // (d) Blinking cavern creature eyes peeking out of dark cliff crevices
+    {
+      const eyeCycle = 5.0;
+      const eId = Math.floor((timeSec + 0.5) / eyeCycle);
+      const eAge = ((timeSec + 0.5) % eyeCycle) / 2.6;
+      if (eAge < 1) {
+        const side = eId % 2 ? 1 : -1;
+        const u = 0.4 + hash01(seed, 670 + eId) * 0.36;
+        const ex = wide ? w * u : (side < 0 ? w * 0.042 : w * 0.958);
+        const ey = wide ? (side < 0 ? h * 0.045 : h * 0.955) : h * u;
+        const blink = (eAge > 0.42 && eAge < 0.52) ? 0.15 : 1;
+        const fade = Math.min(1, Math.sin(eAge * Math.PI) * 3.5);
+        g.globalAlpha = fade * 0.95;
+        g.fillStyle = eId % 3 === 0 ? '#67f3ff' : '#ffe066';
+        g.beginPath(); g.ellipse(ex - 3.5, ey, 2.3, 1.5 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(ex + 3.5, ey, 2.3, 1.5 * blink, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
+
+    // Floating shattered obsidian monoliths near Rift Core
+    for (let m = 0; m < 4; m++) {
+      const u = 0.72 + m * 0.065;
+      const side = m % 2 ? 1 : -1;
+      const bob = Math.sin(timeSec * 1.6 + m * 1.7) * 3;
+      const mx = wide ? u * w : (side < 0 ? w * 0.14 : w * 0.86);
+      const my = (wide ? (side < 0 ? h * 0.16 : h * 0.84) : u * h) + bob;
+      g.save(); g.translate(mx, my); g.rotate((m - 1.5) * 0.25);
+      g.fillStyle = '#31145c'; g.strokeStyle = INK; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(-7, -5); g.lineTo(5, -7); g.lineTo(8, 3); g.lineTo(-4, 7); g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = '#ff6bc8'; g.fillRect(-2, -2, 4, 4);
+      g.restore();
+    }
+
+    // Stratum horizon seams (labels are painted AFTER the path so nothing cuts across text!)
+    const zoneNames = (A().zones || []).map(z => z.name.toUpperCase());
+    for (const [idx, frac] of [[1, 0.34], [2, 0.68]]) {
+      g.save();
+      g.strokeStyle = idx === 1 ? 'rgba(103, 243, 255, 0.38)' : 'rgba(255, 110, 200, 0.4)';
+      g.lineWidth = 2;
+      g.setLineDash([6, 8]);
+      g.beginPath();
+      if (wide) { g.moveTo(w * frac, h * 0.08); g.lineTo(w * frac, h * 0.92); }
+      else { g.moveTo(w * 0.08, h * frac); g.lineTo(w * 0.92, h * frac); }
+      g.stroke();
+      g.restore();
+    }
+
+    // 6. Compute pixel coordinates of all 12 floor points
+    const pts = cfg.spots.map(p => ({ x: (wide ? p.lx : p.px) * w / 100, y: (wide ? p.ly : p.py) * h / 100 }));
+    const boss = pts[pts.length - 1];
+    const active = pts[cfg.stand];
+
+    // 7. Cosmic Abyss Rift swirling behind Floor 12 (Boss) with crackling lightning arcs!
+    if (boss) {
+      g.save();
+      const maxR = wide ? Math.min(w - boss.x - 6, h * 0.32, 54) : Math.min(h - boss.y - 8, w * 0.21, 60);
+      const rr = Math.max(36, maxR);
+      const pulse = 1 + 0.06 * Math.sin(timeSec * 3.1);
+      const aura = g.createRadialGradient(boss.x, boss.y, rr * 0.12, boss.x, boss.y, rr * 1.55 * pulse);
+      aura.addColorStop(0, 'rgba(255, 79, 167, 0.85)');
+      aura.addColorStop(0.45, 'rgba(139, 70, 255, 0.52)');
+      aura.addColorStop(1, 'rgba(139, 70, 255, 0)');
+      g.fillStyle = aura;
+      g.beginPath(); g.arc(boss.x, boss.y, rr * 1.55 * pulse, 0, Math.PI * 2); g.fill();
+
+      g.translate(boss.x, boss.y);
+      g.rotate(timeSec * 0.45);
+      g.strokeStyle = 'rgba(255, 224, 102, 0.75)';
+      g.lineWidth = 2.2;
+      g.setLineDash([7, 6]);
+      g.beginPath(); g.arc(0, 0, rr * 1.0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+
+      // Inner counter-rotating cyan rune ring
+      g.rotate(-timeSec * 0.85);
+      g.strokeStyle = 'rgba(103, 243, 255, 0.6)';
+      g.lineWidth = 1.6;
+      g.setLineDash([3, 5]);
+      g.beginPath(); g.arc(0, 0, rr * 0.76, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+
+      // Jagged cosmic rift star-tear
+      g.beginPath();
+      const spikes = 16;
+      for (let i = 0; i < spikes; i++) {
+        const a = (i / spikes) * Math.PI * 2;
+        const rad = rr * (i % 2 ? 0.54 : 0.9) * (0.94 + 0.08 * Math.sin(timeSec * 4 + i));
+        const rx = Math.cos(a) * rad, ry = Math.sin(a) * rad;
+        if (i === 0) g.moveTo(rx, ry); else g.lineTo(rx, ry);
+      }
+      g.closePath();
+      g.fillStyle = '#0e0428'; g.fill();
+      g.strokeStyle = '#ff6bc8'; g.lineWidth = 3; g.stroke();
+      // Crackling neon lightning arcs
+      g.strokeStyle = '#ffe066'; g.lineWidth = 1.8;
+      for (let z = 0; z < 3; z++) {
+        const za = timeSec * 1.1 + z * 2.1;
+        g.beginPath();
+        g.moveTo(Math.cos(za) * rr * 0.5, Math.sin(za) * rr * 0.5);
+        g.lineTo(Math.cos(za + 0.16) * rr * 0.82, Math.sin(za + 0.16) * rr * 0.82);
+        g.lineTo(Math.cos(za - 0.08) * rr * 1.08, Math.sin(za - 0.08) * rr * 1.08);
+        g.stroke();
+      }
+      // Expanding periodic gravity shockwave ring & inward-spiraling void motes
+      if (!calm) {
+        const sw = (timeSec * 0.24) % 1;
+        if (sw < 0.55) {
+          const p = sw / 0.55;
+          g.strokeStyle = `rgba(255, 110, 210, ${(1 - p) * 0.7})`;
+          g.lineWidth = 2.6 * (1 - p * 0.5);
+          g.beginPath(); g.arc(0, 0, rr * (0.65 + p * 1.15), 0, Math.PI * 2); g.stroke();
+        }
+        for (let v = 0; v < 5; v++) {
+          const pull = (timeSec * 0.45 + v * 0.2) % 1;
+          const dist = rr * (1.55 - pull * 1.2);
+          const ang = v * 1.26 + pull * 2.8 + timeSec * 0.6;
+          g.fillStyle = v % 2 ? `rgba(255, 224, 102, ${Math.sin(pull * Math.PI) * 0.9})` : `rgba(110, 245, 255, ${Math.sin(pull * Math.PI) * 0.85})`;
+          g.beginPath(); g.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 1.8 + (1 - pull) * 1.4, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.restore();
+
+      // Orbiting shadow rift phantoms (blinking neon eyes floating in the deep Rift Core)
+      g.save();
+      for (let ph = 0; ph < 2; ph++) {
+        const orbitA = timeSec * (ph ? -0.45 : 0.38) + ph * 3.1;
+        const ox = boss.x + Math.cos(orbitA) * (wide ? rr * 1.45 : Math.min(w * 0.34, rr * 1.9));
+        const oy = boss.y + Math.sin(orbitA) * (wide ? Math.min(h * 0.36, rr * 1.1) : rr * 0.85);
+        if (ox < 14 || ox > w - 14 || oy < 14 || oy > h - 14) continue;
+        const blink = Math.sin(timeSec * 1.7 + ph * 4) > 0.93 ? 0.15 : 1;
+        g.fillStyle = 'rgba(26, 8, 56, 0.72)';
+        g.beginPath(); g.ellipse(ox, oy, 8, 5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = ph ? '#ff6bc8' : '#67f3ff';
+        g.beginPath(); g.ellipse(ox, oy, 4.5, 2.2 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(ox, oy, 1.1 * blink, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+
+    // 8. Smooth winding stepping-stone & glowing energy path through all floor points
+    const sampleBezier = (a, b, t) => {
+      const c1 = wide ? { x: (a.x + b.x) / 2, y: a.y } : { x: a.x, y: (a.y + b.y) / 2 };
+      const c2 = wide ? { x: (a.x + b.x) / 2, y: b.y } : { x: b.x, y: (a.y + b.y) / 2 };
+      const u = 1 - t;
+      return {
+        x: u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x,
+        y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y,
+      };
+    };
+    const traceSeg = (a, b) => {
+      if (wide) { const cx = (a.x + b.x) / 2; g.bezierCurveTo(cx, a.y, cx, b.y, b.x, b.y); }
+      else { const cy = (a.y + b.y) / 2; g.bezierCurveTo(a.x, cy, b.x, cy, b.x, b.y); }
+    };
+    const traceAll = (fromIdx, toIdx) => {
+      if (toIdx <= fromIdx) return;
+      g.beginPath();
+      g.moveTo(pts[fromIdx].x, pts[fromIdx].y);
+      for (let i = fromIdx; i < toIdx; i++) traceSeg(pts[i], pts[i + 1]);
+    };
+
+    // Chasm shadow + inked rune rail
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.translate(0, 4); traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(18, 5, 42, 0.42)'; g.lineWidth = 11; g.stroke(); g.restore();
+    traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
+    traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(235, 206, 255, 0.45)'; g.lineWidth = 3; g.stroke();
+
+    // Stepping-stone pebbles along every segment
+    const clearedTo = cfg.resolved ? cfg.depth : cfg.depth - 1;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const done = i < clearedTo;
+      const isNextLeg = cfg.resolved && i === cfg.depth;
+      const count = wide ? 5 : 6;
+      for (let k = 1; k < count; k++) {
+        const pt = sampleBezier(pts[i], pts[i + 1], k / count);
+        g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : '#f7e6ff';
+        g.strokeStyle = INK; g.lineWidth = 2;
+        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 4.4 : 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
+
+    // Cleared trail: glowing electric mint-gold energy stream + traveling light orbs
+    if (clearedTo >= 1) {
+      traceAll(0, clearedTo); g.strokeStyle = '#7be0a8'; g.lineWidth = 5; g.stroke();
+      for (let i = 0; i < clearedTo; i++) {
+        const orbT = (timeSec * 0.7 + i * 0.31) % 1;
+        const op = sampleBezier(pts[i], pts[i + 1], orbT);
+        g.fillStyle = '#fff9c4';
+        g.beginPath(); g.arc(op.x, op.y, 3.8, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // Active next leg beacon when current floor is resolved
+    if (cfg.resolved && cfg.depth < pts.length - 1) {
+      traceAll(cfg.depth, cfg.depth + 1); g.strokeStyle = '#ff4fa7'; g.lineWidth = 6; g.stroke();
+      for (let b = 0; b < 3; b++) {
+        const bt = (timeSec * 0.9 + b / 3) % 1;
+        const bp = sampleBezier(pts[cfg.depth], pts[cfg.depth + 1], bt);
+        g.fillStyle = '#ffe066'; g.strokeStyle = INK; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(bp.x, bp.y, 4.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
+    g.restore();
+
+    // 8b. Stratum plaques painted ABOVE the path so no line ever slices across text
+    for (const [idx, frac] of [[1, 0.34], [2, 0.68]]) {
+      if (!zoneNames[idx]) continue;
+      g.save();
+      g.font = "400 12px 'Bebas Neue', Impact, sans-serif";
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const txt = wide ? zoneNames[idx] : `▼ ${zoneNames[idx]} ▼`;
+      const tw = g.measureText(txt).width + 14;
+      const bx = wide ? w * (frac + 0.015) + tw / 2 : w * 0.5;
+      const by = wide ? 14 : h * frac;
+      g.fillStyle = idx === 1 ? '#113063' : '#4a0d6e';
+      g.strokeStyle = idx === 1 ? '#67f3ff' : '#ff82d6';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(bx - tw / 2, by - 9, tw, 18, 9);
+      g.fill(); g.stroke();
+      g.fillStyle = '#fff';
+      g.fillText(txt, bx, by + 0.5);
+      g.restore();
+    }
+
+    // 9. Rotating comic sunburst halo & pulsing sonar ring behind active floor!
+    if (active) {
+      g.save();
+      g.translate(active.x, active.y);
+      const r0 = wide ? 44 : 48;
+      g.save();
+      g.rotate(timeSec * 0.65);
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        const a1 = ((i + 0.45) / 12) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, r0, a0, a1);
+        g.closePath();
+        g.fillStyle = i % 2 ? 'rgba(255, 79, 167, 0.36)' : 'rgba(255, 224, 102, 0.48)';
+        g.fill();
+      }
+      g.restore();
+      const wave = (timeSec * 0.85) % 1;
+      g.strokeStyle = `rgba(255, 224, 102, ${(1 - wave) * 0.85})`;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(0, 0, 24 + wave * 28, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+
+    // 10. Floating ambient dust motes, glowing crystal fireflies, and rift embers
+    g.save();
+    for (let p = 0; p < 28; p++) {
+      const baseU = hash01(seed, 800 + p);
+      const baseV = 0.12 + hash01(seed, 900 + p) * 0.76;
+      const drift = (baseU + timeSec * (0.018 + (p % 4) * 0.007) * (baseU > 0.66 ? -1 : 1) + 10) % 1;
+      const wob = Math.sin(timeSec * (1.7 + (p % 3) * 0.4) + p * 2.3) * 0.028;
+      const px = wide ? drift * w : (baseV + wob) * w;
+      const py = wide ? (baseV + wob) * h : drift * h;
+      const shimmer = 0.55 + 0.45 * Math.sin(timeSec * 4.5 + p * 1.7);
+      const col = drift < 0.34
+        ? `rgba(255, 244, 170, ${0.85 * shimmer})`
+        : drift < 0.68
+          ? `rgba(110, 245, 255, ${0.88 * shimmer})`
+          : `rgba(255, 118, 206, ${0.9 * shimmer})`;
+      const pr = 1.6 + (p % 3) * 0.75;
+      if (p % 4 === 0) {
+        g.fillStyle = drift < 0.68 ? `rgba(110, 245, 255, ${0.22 * shimmer})` : `rgba(255, 110, 210, ${0.24 * shimmer})`;
+        g.beginPath(); g.arc(px, py, pr * 2.6, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = col;
+      g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+
+    // 11. Occasional dramatic forked chasm lightning storms (skipped in calm/reduced-motion)
+    // Godot: AnimationPlayer + Line2D lightning + WorldEnvironment flash
+    if (!calm && stormEnv > 0) {
+      const env = stormEnv;
+      const isRiftBolt = stormRift && boss;
+      // Subtle atmospheric sky wash over the struck stratum
+      g.save();
+      g.fillStyle = isRiftBolt ? `rgba(255, 130, 224, ${env * 0.2})` : `rgba(128, 246, 255, ${env * 0.18})`;
+      if (isRiftBolt) {
+        if (wide) g.fillRect(w * 0.62, 0, w * 0.38, h); else g.fillRect(0, h * 0.62, w, h * 0.38);
+      } else {
+        if (wide) g.fillRect(w * 0.32, 0, w * 0.38, h); else g.fillRect(0, h * 0.32, w, h * 0.38);
+      }
+      g.restore();
+
+      if (isRiftBolt) {
+        // Twin dramatic forked bolts exploding outward from the Boss Rift into both chasm walls!
+        const txL = wide ? w * (0.64 + hash01(seed, 950 + stormId) * 0.16) : w * 0.06;
+        const tyL = wide ? h * 0.07 : h * (0.63 + hash01(seed, 960 + stormId) * 0.14);
+        const txR = wide ? w * (0.72 + hash01(seed, 970 + stormId) * 0.18) : w * 0.94;
+        const tyR = wide ? h * 0.93 : h * (0.66 + hash01(seed, 980 + stormId) * 0.14);
+        drawLightningBolt(boss.x, boss.y, txL, tyL, '#ff4fa7', '#fff8d6', env, seed + stormId * 97);
+        drawLightningBolt(boss.x, boss.y, txR, tyR, '#ffe066', '#ffffff', env * 0.92, seed + stormId * 131);
+      } else if (crystalNodes.length >= 6) {
+        const aNode = crystalNodes[(stormId * 2) % 6];
+        const bNode = crystalNodes[(stormId * 2 + 1) % 6];
+        drawLightningBolt(aNode.x, aNode.y, bNode.x, bNode.y, '#5ef2ff', '#ffffff', env, seed + stormId * 71);
+      }
+    }
+
+    // 12. Interactive cyan radar ping when scouting any floor ahead
+    if (cfg.scout != null && pts[cfg.scout]) {
+      const sp = pts[cfg.scout];
+      const ping = (timeSec * 1.15) % 1;
+      g.save();
+      g.strokeStyle = `rgba(76, 233, 255, ${(1 - ping) * 0.9})`;
+      g.lineWidth = 2.6;
+      g.beginPath(); g.arc(sp.x, sp.y, 22 + ping * 26, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    g.restore();
+  }
+
+  function startMapCanvas(canvas, cfg) {
+    stopAnim();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const start = performance.now();
+    const frame = now => {
+      if (!canvas.isConnected) { stopAnim(); return; }
+      paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (now - start) / 1000, calm);
+      if (!calm) rafId = requestAnimationFrame(frame);
+    };
+    resizeOn = () => { if (canvas.isConnected) paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (performance.now() - start) / 1000, calm); };
+    window.addEventListener('resize', resizeOn);
+    frame(start);
+  }
+
+  function partyHud(party, activeKind) {
+    const coin = host.icon((A().sprites || {}).coin || 'ui_coin', 18);
+    const heroes = party.map(c => {
+      const h = hpInfo(c);
+      const tone = h.pct <= 30 ? 'low' : h.pct <= 65 ? 'mid' : 'hi';
+      return `<span class="abyss-mate">
+        ${host.icon(spriteOf(c), 24)}
+        <span class="abyss-mate-info">
+          <b>${esc(c.name.split(' ')[0])}</b>
+          <span class="abyss-hp is-${tone}"><i style="width:${h.pct}%"></i><em>${h.hp}/${h.max}</em></span>
+        </span>
+      </span>`;
+    }).join('');
+    return `<div class="abyss-hud" aria-label="Party and gold">
+      <span class="abyss-kind-pill" data-kind="${esc(activeKind.key)}">${esc(activeKind.info.name)}</span>
+      <div class="abyss-party">${heroes}</div>
+      <span class="abyss-gold" aria-label="${run.gold} gold">${coin}<b>${run.gold}</b></span>
+    </div>`;
+  }
+
+  function pointMap(previews, stand) {
+    const n = run.rooms.length;
+    const hero = X().partyOf(run)[0];
+    const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
+    const sp = A().sprites || {};
+    const spots = [];
+    const points = previews.map((pv, i) => {
+      const info = A().kinds[pv.kind], state = floorState(i);
+      const open = state === 'now' || state === 'next';
+      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
+      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+      const art = host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
+      const crest = state === 'hit'
+        ? '<s class="abyss-stamp" aria-hidden="true">✓</s>'
+        : pv.kind === 'boss'
+          ? `<s class="abyss-crest is-boss" aria-hidden="true">${host.icon(sp.crown || 'ui_crown', 20)}</s>`
+          : pv.kind === 'elite'
+            ? `<s class="abyss-crest is-elite" aria-hidden="true">${host.icon(sp.skull || 'ui_skull', 18)}</s>`
+            : pv.kind === 'recruit'
+              ? '<s class="abyss-crest is-ally" aria-hidden="true">★</s>'
+              : pv.kind === 'shop'
+                ? '<s class="abyss-awning" aria-hidden="true"></s>'
+                : '';
+      const pawn = i === stand && heroFace
+        ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
+        : '';
+      const label = info.short || info.name;
+      return `<button type="button" class="abyss-point is-${state}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
+        style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
+        aria-current="${i === stand ? 'step' : 'false'}"
+        aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}">
+        <span class="abyss-medallion" aria-hidden="true">${art}</span>
+        ${crest}
+        ${pawn}
+        <b>${i + 1}</b>
+        <small>${esc(label)}</small>
+      </button>`;
+    }).join('');
+    const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
+    return {
+      spots,
+      html: `<div class="abyss-map" id="abyss-map" aria-label="Floor map">
+        <canvas class="abyss-canvas" aria-hidden="true"></canvas>
+        ${zones}
+        ${points}
+      </div>`,
+    };
+  }
+
+  function roomScreen() {
+    const party = X().partyOf(run);
+    const ready = run.room.resolved;
+    const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    if (scout != null && (scout < 0 || scout >= run.rooms.length)) scout = null;
+    const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
+    const activePv = previews[at];
+    const shownPv = scout != null ? previews[scout] : activePv;
+    const k = A().kinds[activePv.kind];
+    const map = pointMap(previews, at);
+    const cta = ready ? `Next · Floor ${at + 1}` : `${k.cta || 'Hit floor'} ${at + 1}`;
+    shell(`Floor ${at + 1} / ${run.rooms.length}`, `
+      ${partyHud(party, { key: activePv.kind, info: k })}
+      ${map.html}
+      <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
+      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>
+       <button type="button" class="arc-back abyss-quit" id="abyss-quit">${esc(A().words.abandon)}</button>`);
+
+    const canvas = app().querySelector('.abyss-canvas');
+    const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout };
+    if (canvas) startMapCanvas(canvas, mapCfg);
+
+    const hit = i => {
+      if (i === run.depth && !run.room.resolved) { scout = null; return useFeature(); }
+      if (run.room.resolved && (i === run.depth || i === run.depth + 1)) {
+        scout = null;
+        X().tryExit(run);
+        saveRun();
+        return show();
+      }
+      scout = scout === i ? null : i;
+      mapCfg.scout = scout;
+      const pv = previews[scout != null ? scout : at];
+      app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
+      const bar = app().querySelector('#abyss-intel');
+      if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
+    };
+    app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
+    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
+    app().querySelector('#abyss-quit').onclick = () => leave(true);
+  }
+
+  function useFeature() {
+    const kind = run.rooms[run.depth];
+    if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !run.room.resolved) return host.fight(run);
+    if (kind === 'shop') return shopScreen();
+    if (kind === 'rest') return restScreen();
+    if (kind === 'recruit') return recruitScreen();
+    if (kind === 'loot') { X().takeCache(run); saveRun(); return show(); }
+    roomScreen();
+  }
+
+  function pickFighter(then) {
+    const party = X().partyOf(run);
+    if (party.length === 1) return then(party[0].id);
+    shell('Who takes it?', `<div class="abyss-list">${party.map(c => fighterCard(c, true)).join('')}</div>`,
+      `<button type="button" class="arc-back" id="abyss-cancel">Back</button>`);
+    app().querySelector('#abyss-cancel').onclick = () => show();
+    app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => then(b.dataset.pick));
+  }
+
+  function lootScreen() {
+    shell('Loot', `<p class="abyss-line">Take one piece. It replaces what that fighter already carries.</p>
+      <div class="abyss-list">${(run.offers || []).map((o, i) => `<button type="button" class="arc-press abyss-offer" data-offer="${i}">
+        <b>${o.kind === 'upgrade' ? `Upgrade · +${o.amount} ${esc(o.stat.toUpperCase())}` : `${o.kind === 'pet' ? 'Summon' : o.kind === 'arm' ? 'Arm' : 'Title'} · ${esc(o.name)}`}</b>
+        <small>${o.kind === 'upgrade' ? 'Adds to one fighter.' : 'Replaces the current one.'}</small></button>`).join('')}</div>`,
+      `<button type="button" class="arc-back" id="abyss-skip">Leave it</button>`);
+    app().querySelector('#abyss-skip').onclick = () => { X().skipLoot(run); saveRun(); show(); };
+    app().querySelectorAll('[data-offer]').forEach(b => b.onclick = () => {
+      const offer = run.offers[+b.dataset.offer];
+      pickFighter(id => { X().applyOffer(run, id, offer); saveRun(); show(); });
+    });
+  }
+
+  function shopScreen() {
+    const stock = X().openShop(run);
+    saveRun();
+    shell('Shop', `<p class="abyss-line">🪙 ${run.gold} gold. Buying gear replaces what a fighter wears.</p>
+      <div class="abyss-list">${stock.map(item => `<button type="button" class="arc-press abyss-offer" data-buy="${esc(item.id)}" ${item.sold || run.gold < item.price ? 'disabled' : ''}>
+        <b>${esc(item.kind === 'heal' || item.kind === 'upgrade' ? item.name : item.name)}</b>
+        <small>${esc(item.line)} · ${item.price} gold${item.sold ? ' · sold' : ''}</small></button>`).join('')}</div>`,
+      `<button type="button" class="arc-go" id="abyss-leave-shop">Leave shop</button>`);
+    app().querySelector('#abyss-leave-shop').onclick = () => { X().leaveShop(run); saveRun(); show(); };
+    app().querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const item = stock.find(x => x.id === b.dataset.buy);
+      const pay = id => { const r = X().buy(run, item.id, id); if (!r.ok) host.toast(r.why); saveRun(); shopScreen(); };
+      if (item.kind === 'heal') pay(run.heroId);
+      else pickFighter(pay);
+    });
+  }
+
+  function restScreen() {
+    shell('Rest', `<section class="arc-press abyss-hero"><p>${run.room.used ? 'You already rested here.' : 'The party can recover here once.'}</p>
+      <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div></section>`,
+      `${run.room.used ? '' : '<button type="button" class="arc-go" id="abyss-rest">Rest</button>'}
+       <button type="button" class="arc-back" id="abyss-rest-back">Back to the room</button>`);
+    app().querySelector('#abyss-rest-back').onclick = () => show(); // back to the floor map
+    const rest = app().querySelector('#abyss-rest');
+    if (rest) rest.onclick = () => { X().useRest(run); saveRun(); show(); };
+  }
+
+  function recruitScreen() {
+    const offer = X().offerRecruit(run);
+    saveRun();
+    const full = run.party.length >= A().partyMax;
+    shell('Recruit', `<section class="arc-press abyss-hero">${fighterCard(offer.fighter)}
+      <p class="small">${full ? 'The party is full. Choose who steps aside.' : 'They will join the party.'}</p></section>
+      ${full ? `<div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c, true)).join('')}</div>` : ''}`,
+      `${full ? '' : '<button type="button" class="arc-go" id="abyss-join">Recruit</button>'}
+       <button type="button" class="arc-back" id="abyss-skip-ally">Leave them</button>`);
+    app().querySelector('#abyss-skip-ally').onclick = () => { X().skipRecruit(run); saveRun(); show(); };
+    const join = app().querySelector('#abyss-join');
+    if (join) join.onclick = () => { X().takeRecruit(run); saveRun(); show(); };
+    app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { X().takeRecruit(run, b.dataset.pick); saveRun(); show(); });
+  }
+
+  function endScreen(won) {
+    shell(won ? 'Descent cleared' : 'The run ended', `
+      <section class="arc-press abyss-hero">
+        <p>${won ? 'You reached the bottom of this Abyss.' : 'The party fell. This descent is over.'}</p>
+        <p class="small">Rooms cleared: ${won ? run.rooms.length : run.cleared} · Gold left: ${run.gold}</p>
+        <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div>
+      </section>`,
+      `<button type="button" class="arc-go" id="abyss-again">${esc(A().words.fresh)}</button>
+       <button type="button" class="arc-back" id="abyss-done">${esc(A().words.leave)}</button>`);
+    clearRun();
+    app().querySelector('#abyss-again').onclick = () => { run = X().newRun(); saveRun(); show(); };
+    app().querySelector('#abyss-done').onclick = () => leave(false);
+    app().querySelector('#back').onclick = () => leave(false);
+  }
+
+  function show() {
+    unbindKeys();
+    if (!run) return lobby();
+    if (run.phase === 'build') return buildScreen();
+    if (run.phase === 'loot') return lootScreen();
+    if (run.phase === 'won') return endScreen(true);
+    if (run.phase === 'over') return endScreen(false);
+    return roomScreen();
+  }
+
+  function bindKeys(go) {
+    unbindKeys();
+    keysOn = e => {
+      const way = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
+      if (!way || !run || run.phase !== 'room') return;
+      e.preventDefault();
+      go(way[0], way[1]);
+    };
+    window.addEventListener('keydown', keysOn);
+  }
+  function unbindKeys() { if (keysOn) window.removeEventListener('keydown', keysOn); keysOn = null; }
+
+  function leave(abandon) {
+    stopAnim();
+    unbindKeys();
+    scout = null;
+    if (abandon) clearRun();
+    else saveRun();
+    const back = from;
+    run = null;
+    host.leave(back);
+  }
+
+  function open(opts) {
+    host = opts.host;
+    from = opts.from || 'title';
+    run = null;
+    const saved = loadRun();
+    if (saved) lobby();
+    else { run = X().newRun(); saveRun(); show(); }
+  }
+
+  /** Called by the host after an Abyss battle. */
+  function afterBattle(win, snapshot) {
+    if (!run) run = loadRun();
+    if (!run) return lobby();
+    X().finishFight(run, win, snapshot);
+    saveRun();
+    show();
+  }
+
+  function current() { return run; }
+
+  root.AVAbyssView = { open, afterBattle, current, loadRun, KEY };
+})(typeof window !== 'undefined' ? window : globalThis);

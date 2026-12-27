@@ -1,9 +1,81 @@
 Latest request (2026-12-26, investigate and fix mobile crashes in caves and battle summaries)
 - **Cause** — Overlapping WebGL contexts and canvas/texture leaks pushed mobile browsers over their GPU/canvas memory limit: `enterWorld()` and `buildBattleLayout()` built the next 3D view before calling `setView(null)` on the previous one; `showBattleResults()` kept `Battle3D` rendering at 60 fps behind a `backdrop-filter: blur(7px)` modal while `mountLevelChoice` spawned a third `WebGLRenderer`; `Battle3D.destroy()` leaked 40–70 battle-local textures and a 5.1 MB 2D overlay canvas per battle; `Explorer` allocated an unused 11.6 MB hidden 2D canvas in 3D mode and kept rendering 3D behind full-screen modals like How to Play; `World3D` kept its parked framebuffer full-sized, missed `preventDefault()` on `webglcontextlost`, and leaked landmark/skyline materials and per-chunk rock textures.
 - **Implementation** — Destroy old views before creating new ones (`enterWorld`, `buildBattleLayout`, `showBattleResults`); halt `VIEW` while modals cover it (`modal`/`closeModal`, `Battle3D.halt`); dispose all non-shared textures/geometries/pools and zero canvases in `Battle3D.destroy()` and `Explorer.destroy()`; keep hidden 2D canvases at `1×1` in 3D (`Explorer.size2D()`); shrink parked `World3D` renderer to `1×1`, recover from `webglcontextlost`/`webglcontextrestored`, cache `strata`/`crackle` textures, and dispose `sharedGeo` materials and replaced actors; remove `backdrop-filter: blur(7px)` from `.battle-results-backdrop`.
-- **Verification** — New `tools/test_webgl_lifecycle_browser.cjs` on iPhone 13 (390×844 @ 3x) and iPhone SE (375×667 @ 2x), plus `test_title_never_empty_browser.cjs`, `test_level_result_browser.cjs`, `test_view_modes_browser.cjs`, `test_world_air_browser.cjs`, `test_world_hud_browser.cjs`, `test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`. No physical iPhone test.
+- **Verification** — New `tools/test_webgl_lifecycle_browser.cjs` on iPhone 13 (390×844 @ 3x) and iPhone SE (375×667 @ 2x), plus `test_reward_recovery_browser.cjs`, `test_title_never_empty_browser.cjs`, `test_level_result_browser.cjs`, `test_view_modes_browser.cjs`, `test_world_air_browser.cjs`, `test_world_hud_browser.cjs`, `test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`. No physical iPhone test.
 - **Notes for next change** — Any new 3D view transition must call `setView(null)` first; any texture cached across scenes must set `isSharedSprite = true`.
 - **Godot impact** — Presentation / WebGL memory management only; Godot uses one rendering device with no HTMLCanvasElement or WebGL context caps. Pure modules and saves are unchanged.
+
+Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
+- Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
+- Verification — Run the deployment preflight and compare live script tags with the merge.
+- Notes for next change — Test app switching during a preview on a physical iPhone.
+
+Original prompt: Game crashed on the scene where I got my second companion it also crashed when my son picked his subclass check those
+
+2026-12-26 · Mobile battle rewards and world recovery
+- Reproduced a missing previewStrike in subclass rewards followed by a second preview on an invalid canvas. Shared the studio helper, saved before cleanup, and released finished battle graphics before the report.
+- Verified Kaede and a level 3 subclass at Boar Den, Brakk at Viper Dunes, and the portrait and map fallbacks under forced WebGL loss in Chromium at 390x844 and 375x667. The enhancer and paper-arcade checks passed.
+- Godot impact — Free finished battle viewports before previews. No progression or save changes.
+- Follow up on physical iPhone Safari. The original device crash and partial black terrain were not reproduced directly.
+
+The Unbound campaign • companion and memory pass
+- **Implementation** — Nine interactive recruit cards, personal requests and council decisions. Six Aurelion memories, four milestones, class and trait reactions, world-specific door and mailbox callbacks. Keeps the existing campaigns, battle math and save shape.
+- **Verification** — Five Node suites. Chromium mobile emulation for Party, first viewing, both postmark layouts, loss and retry, reunion and text mode. Browser fixtures seed progress and settle battles. See docs/UNBOUND_CAMPAIGN.md for commands.
+- **Next check** — Time the late-save Orrery path on physical phones. A player arriving with both reveals unread can still see fourteen pages before the council. Both scenes have Skip and an exit before continuing.
+- **Godot impact** — Story Resources, battle settlement facts and a paused CanvasLayer. Preserve the world and recruit string keys alongside boolean flags. See docs/GODOT_PORT.md.
+Latest request (2026-12-26, PR #160) — Smooth pauses while moving through the 3D world.
+- **Implementation** — Queue terrain nearest first. Build and retire at most one chunk each per travel frame. Preserve the full initial view and existing rock and landmark cleanup.
+- **Verification** — An 80-tile camera sweep and return kept the player tile resident at 390×844 and 375×667. At 390×844 peak builds fell from five to one. Checked both screenshots and the world air browser suite.
+- **Notes for next change** — Profile a physical phone for memory and frame times during sharp turns. A single heavy chunk can still stall a frame.
+
+Optional Party conversations from #135
+- Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
+Latest request (2026-12-26, deep-chasm colossal eldritch creature shadow)
+- **Implementation** — Added Layer 3b in `paintAbyssCanvas` (`js/abyss_view.js`) behind the chasm cliff walls: every ~10.5s, a colossal shadowy eldritch leviathan (horned/crowned breathing mantle, 7 undulating sinuous tentacles, 5 glowing vertical-slit eyes that open, glance and blink, plus a star-dimming abyssal shadow veil) glides smoothly across the deep Crystal Cavern / Rift Core from alternating sides and gets dramatically rim-lit whenever a chasm lightning storm flashes. Disabled under `prefers-reduced-motion` / `[data-fx="calm"]`. Bumped `js/abyss_view.js?v=abyss19`.
+- **Verification** — Recorded an 8.4s live MP4 on iPhone 13 (`390×844`, 0 errors, 0px overflow), inspected 4 keyframes and verified with `videoReview`. Ran `node tools/test_abyss.js` and `node tools/test_abyss_browser.cjs`.
+- **Notes for next change** — `stormEnv` / `stormRift` is computed once at the top of `paintAbyssCanvas` so deep-chasm layers and foreground lightning stay synchronized.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`, maps to a deep `Parallax2D` shadowy `AnimatedSprite2D` + rim-light shader); pure rules and data untouched.
+
+Latest request (2026-12-26, lightning, background animations, creatures & particles on The Abyss map)
+- **Implementation** — Expanded `paintAbyssCanvas` in `js/abyss_view.js` with deterministic living-chasm animation layers behind the medallions: alternating forked chasm lightning storms (cyan spire-to-spire Crystal Cavern arcs and twin magenta-and-gold Boss Rift strikes with double-flicker flash and impact sparks), stratum wildlife (swooping cave bats with glowing eyes in Ruin Shaft, pulsing cyan/pink mana jelly-wisps and blinking cliff-crevice eyes in Crystal Cavern, orbiting Rift Core phantom eyes and 4-point star comets in Rift Core), rising torch embers, tumbling cliff pebbles, flowing mana waterfall droplets/mist, crystal resonance ripples, Boss Rift gravity shockwaves + inward-spiraling void motes, and an interactive cyan scout radar ping. All flashes and motion freeze cleanly under `prefers-reduced-motion` / `[data-fx="calm"]`. Bumped `js/abyss_view.js?v=abyss18`.
+- **Verification** — Recorded a 9.8s live Playwright MP4 on iPhone 13 (`390×844`) with 0 page errors and 0px overflow, inspected peak Crystal and Rift lightning frames and reviewed the clip with `videoReview`. Ran `node tools/test_abyss.js` and `node tools/test_abyss_browser.cjs`.
+- **Notes for next change** — `paintAbyssCanvas` takes `(canvas, cfg, timeSec, calm)` and reads mutable `cfg.scout` so scouting triggers the cyan canvas ping without restarting the animation loop.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`); pure rules and data untouched. Maps to `Line2D` lightning + `GPUParticles2D` + `AnimatedSprite2D` wildlife in Godot.
+
+Latest request (2026-12-26, go crazy with visuals on The Abyss map)
+- **Implementation** — Replaced the plain clip-path backdrop and system emojis with an animated 3-stratum illustrated chasm canvas (`Ruin Shaft` with sunbeams, hanging vines and flame torches; `Crystal Cavern` with multi-spire glowing cyan/pink crystals and mana waterfall; `Rift Core` with starfield, floating obsidian shards and a crackling cosmic Abyss Rift behind the Boss), a curved stepping-stone trail that lights up mint-gold as floors are cleared and pulses pink toward the next floor, real pixel-art sprite medallions (actual seeded enemy/boss/recruit sprites via pure `AVAbyss.floorPreview`, striped-awning merchant shop, hearth fireplace, opening treasure chests), a bouncing hero pawn (`YOU`), party HP-bar HUD, and tap-to-scout intel ticker.
+- **Verification** — Second-grader visual grader loop improved the redesign from 8.5/10 to 9.5/10 on visuals and 10/10 on tapping clarity across iPhone 13, iPhone SE, landscape, mid-descent and Boss-scout views. Ran `node tools/simulate.js 1 20`, `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, and `node tools/test_arcade_style_browser.cjs`. No physical phone test.
+- **Notes for next change** — `paintAbyssCanvas` honors `prefers-reduced-motion` and `[data-fx="calm"]` and cancels its animation loop in `shell()` / `leave()`. Pure `AVAbyss.floorPreview(run, depth)` does not mutate `run`.
+- **Godot impact** — `floorPreview`, `zoneOf`, and `ABYSS.zones`/`ABYSS.sprites` are pure and data-driven; the chasm canvas and medallions are presentation (updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-25, Abyss map a second grader would play)
+- **Implementation** — The floor list is now a winding cave path of points. Floor 1 starts at the top and the Boss is at the bottom. Each point shows its room picture and name. The current point glows and says who is there. A hit floor is checked, and the header moves to the next floor.
+- **Verification** — A second-grader grader scored the map across four rounds: fun 4, 6, 7, then 8, and tapping 6, 8, 8, then 9. Abyss rule and browser checks passed on iPhone 13, iPhone SE and landscape. No physical phone test.
+- **Notes for next change** — On iPhone SE the "you are here" tag is hidden, because it covered the next floor. Room names stay. Recruit uses 🙋 so the point is easier to read than a handshake.
+- **Godot impact** — The zigzag point map is presentation. Run rules are unchanged.
+
+Latest request (2026-12-25, Abyss floor map as points)
+- **Implementation** — Each floor is a point on the Abyss map. Hit the current point to play that floor. A hit floor is marked, and the next point opens. The tile room is no longer walked.
+- **Verification** — Abyss browser check and phone screenshots of the point map. No physical phone test.
+- **Godot impact** — The map is a list of floor points. Room tile generation remains in the rules and is unused by the screen.
+
+Latest request (2026-12-25, The Abyss as an alternative to New Game)
+- **Implementation** — The Abyss is a title start, beside New Game, and is no longer opened from a Guild Hall. With no saved descent, the title goes straight to the random build. A saved descent offers Continue or a new run. New Game still starts the adventure.
+- **Verification** — Abyss rule and browser checks, plus title screenshots on phone portrait and landscape. No physical phone test.
+- **Notes for next change** — The adventure save is still separate. Starting The Abyss does not replace it.
+- **Godot impact** — Title choice only. The Abyss rules are unchanged.
+
+Latest request (2026-12-25, start The Abyss roguelike)
+- **Implementation** — The Abyss is a separate descent from the title and the Guild Hall. A seed rolls a card build. Twelve small rooms follow: fights, shops, rest, recruits and caches, with a boss last. Loot replaces the worn title, arm or summon, or upgrades a stat. The adventure save is not used. Abyss Tower is unchanged.
+- **Verification** — `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, the simulator (1–20) and the arcade style check passed. A first fight was played through to loot. Shop, rest, recruit, cache and the next room were opened from a saved run. Menu arrow order was updated. The menu safe-area checks failed in this Playwright build (`setSafeAreaInsetsOverride` missing), including checks unrelated to this change. No physical phone test.
+- **Notes for next change** — The run lives in `animevs_abyss_run_v1`. `abyssActive` stops that party being written into the adventure save. Room maps are rebuilt from the seed. Balance is a first pass: start level 5, foe HP multipliers in `ABYSS`.
+- **Godot impact** — Rules and `ABYSS` data port as they are. The room canvas and paper screens need a scene. See the Abyss line in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, gun attacks swap the weapon): whenever a character uses a gun attack it changes its weapon sprite briefly and plays the gun animation, for single and dual wielding.
+- **Implementation** — `js/attack_styles.js`: every weapon (bows and crossbows too) is put away for a GUN move; `guns` (2 with a two-weapon set), `shots` (1/2/3 per pistol), `gunPose()` with the frame table `GUN_POSE`. `js/battle3d.js` `gunDraw`/`gunShots`: the pistols come out, kick on each shot, fire in turn and go back; the sprite aims from empty hands meanwhile. Every LPC fighter sheet got a `gun` row (the shoot motion without weapon or shield): `tools/build_lpc.js` and `tools/build_lpc_cast.py` append it below the older rows, and `js/lpc_custom.js` composes it for custom looks. The training room and the 2D fallback do the same.
+- **Verification** — New `tools/test_gun_attacks.js` (every LPC sheet); `test_attack_fx_browser.cjs` and `test_sprite_builder_browser.cjs` extended. No physical phone test.
+- **Notes for next change** — The first version aimed class sheets from their spellcast row, which the owner saw as casting; the `gun` row replaced it. Sheets were rebuilt from the LPC generator at 505d947 (Dec 23); the older rows came out pixel for pixel.
+- **Godot impact** — Presentation only, see [the port notes](docs/GODOT_PORT.md).
 
 Latest request (2026-12-26, pay to join the guild)
 - **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.

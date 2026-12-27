@@ -7,6 +7,68 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
+
+- Players can preview subclass attacks and confirm their choice even if only the portrait loads.
+- A lost 3D context during exploration switches the map to 2D and keeps the saved view preference.
+- The game releases the finished battle before starting a reward preview.
+
+**Compatibility** — Save v23 and balance are unchanged. Four scripts use rewardfix1.
+**Checks** — Mobile Chromium covered Boar Den, Viper Dunes and forced context loss. The enhancer and paper-arcade checks passed.
+**Reflection** — Switching choices exposed a second error because the preview reused a closed canvas. The phone screenshots alone could not establish why the terrain went black.
+**Next time** — Check repeated fights and app switching on physical iPhone Safari.
+
+## 2026-12-26 · PR #161 · The Unbound companion journeys
+
+**Shipped** — Nine personal requests, 36 paired exchanges, six Aurelion dreams and a postgame watch linked to the most recent of 27 world memories.
+
+**Compatibility** — Existing save version and battle balance retained. New flags live in ws.keys. Existing recruits stay opt-in. Cache tag camp1.
+
+**Checks** — Five focused Node suites passed after integrating Party Talk. The reviewed browser fixtures covered both orientations, text mode and a 3D retry. Watch the two late revelations on older saves. Time this route on a physical phone next.
+## 2026-12-26 · PR #160 · Smoother 3D travel
+- Load nearby terrain first and spread work across frames while walking.
+- Keep scenery ready for short reversals and discard stale requests after turns.
+- Save v23, controls and balance stay unchanged. The renderer uses `stream1`.
+- In a 390×844 Chromium camera sweep, peak builds and removals each fell from five to one per frame. The player tile stayed resident there and at 375×667. The world air test passed.
+- The existing rock and landmark cleanup handled queued removals. The wider margin retained 15 chunks at the end of the route, up from 10.
+- Next check memory, sudden turns and heavy individual chunks on a physical phone. Initial map loads remain synchronous.
+
+## 2026-12-26 · PR #157 · Party conversations
+**Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
+
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tags party1 and party2.
+
+**Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
+## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
+**Shipped:**
+- **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.
+- Twelve floors descend through three animated underground strata (**Ruin Shaft**, **Crystal Cavern**, **Rift Core**) with alternating forked lightning storms, an occasional colossal shadowy eldritch leviathan gliding behind the deep cliff walls, stratum wildlife (bats, mana jelly-wisps, blinking cliff eyes, orbiting void eyes, comets), rising torch embers, and waterfall droplets.
+- Every floor medallion shows its real seeded pixel-art enemy, ally, boss, merchant, hearth, or chest (which pops open when cleared), alongside a bouncing `YOU` hero pawn, party HP-bar HUD, and tap-to-scout intel bar.
+- Loot caches, shops, rest rooms, recruits, and post-fight rewards replace worn titles, arms, or summons or boost stats for that descent.
+
+**Compatibility:** save v23, no migration (runs live in `animevs_abyss_run_v1`); cache tags bumped to `abyss18` (`css/style.css`), `abyss8` (`js/data.js`), `abyss4` (`js/game.js`), plus new `abyss2` (`js/abyss.js`) and `abyss19` (`js/abyss_view.js`). Added `ABYSS` tuning table in `js/data.js`; no adventure combat or balance change.
+**Checks:** full preflight against `origin/main` passed (`READY TO MERGE`): 56/57 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape), `tools/test_arcade_style_browser.cjs`, and `tools/test_menu_navigation_browser.cjs` (18/18 including safe areas with system Chrome) all passed, plus live MP4 reviews. No physical phone test.
+**Reflect:**
+- Keeping `AVAbyss.floorPreview` and `zoneOf` pure and data-driven let the chasm canvas go all-out on visuals while staying trivial to port to Godot.
+- Iterating with visual reviews caught cliff-path/text overlaps, Boss rift clipping on SE, and a short lightning window before release.
+- Watch: balance of 12-floor foe HP multipliers (`ABYSS.hpMult`) and canvas animation battery/FPS on older phones (calm / reduced-motion freezes it cleanly).
+
+**Next time:** optional thunder crackle SFX on lightning strikes, a hero-pawn hop animation between cleared floors, and a victory summary / run seed share code.
+
+## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
+**Shipped:**
+- A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
+- Fighters holding two weapons draw two pistols and fire them in turn; 1 / 2 / 3 shots per pistol for basic / special / ultimate.
+- Every LPC fighter sheet (142 class, 32 cast) has a new empty-handed `gun` row; custom looks compose one too. Same in the training room and the 2D fallback.
+
+**Compatibility:** save v23, no migration; no engine or balance change (shots are visual). Cache tags `guns2` for lpc_data, lpc_cast_data, lpc_sprites, lpc_custom, attack_styles, render, battle3d, training_room. Sheets rebuilt from the LPC generator at 505d947: old rows identical pixel for pixel, gun rows appended below; `AVLpc.holds()` falls back to spellcast while a phone still has an older picture cached.
+**Checks:** `tools/test_gun_attacks.js` (new) and the other node tests pass (`test_world_areas.js` skipped locally, slow); 9 browser tests passed on GitHub Actions on a scratch branch (no Chromium in the cloud container): attack fx, sprite builder, arcade style, training room, LPC moves, LPC, move arms, premade card, battle format. No physical phone test.
+**Reflect:**
+- The first version aimed class sheets from their spellcast row; the owner saw it as casting at once. A real shoot row was the fix.
+- Risk: phones holding the old sheet pictures for a while show the spellcast pose until they refresh.
+
+**Next time:** a pistol option in the sprite builder, if the owner wants a gun as a held weapon; delete the scratch branch `claude/scratch-gun-weapon-tests`.
+
 ## 2026-12-26 · PR #153 · Guild Hall membership and gem trade
 **Shipped:**
 - Joining the Guild Hall now costs 1,000 gold once, opening every town's hall. Under 1,000 gold, Join stays disabled and shows how much more is needed.

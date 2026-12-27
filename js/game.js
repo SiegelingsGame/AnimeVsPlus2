@@ -440,8 +440,10 @@
   // ------------------------------------------------------------------
   let S = null; // game state
   let practiceActive = false;
+  let abyssActive = false; // The Abyss keeps its own run; never write that party over the adventure.
+  let abyssHold = null; // adventure state set aside while an Abyss battle uses S
   function save() {
-    if (practiceActive) return false; // Never write the borrowed fighter into the adventure.
+    if (practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
@@ -751,6 +753,92 @@
   const soundWords = () => settingTile('sound').options.find(([v]) => v === AU.mode)[1];
   /** The town of a save, 0 to 5. Anything else counts as the first town. */
   const homeTown = save => WD.TOWNS[save?.lastInn] ? save.lastInn : 0;
+
+  // ---- The Abyss: a separate descent. The adventure save stays in abyssHold during a fight. ----
+  function abyssBattleState(run) {
+    return {
+      roster: run.fighters, party: run.party.slice(), heroId: run.heroId,
+      settings: (S && S.settings) || defaultSettings(),
+      affinityLog: {}, chickMode: 'heal', moveArms: [], cardSummons: [], wins: 1, gold: run.gold,
+      gear: { titles: [], arms: [], pets: [], talismans: [] },
+      world: { map: 'abyss', x: 1, y: 1, dir: 'up' }, items: {}, essence: 0, lastInn: 0,
+      progress: {}, quests: {}, recruited: [],
+      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: [], mapSeen: {} },
+      universeProgress: P.restore(),
+    };
+  }
+  function openAbyss(from) {
+    abyssActive = true;
+    abyssHold = { adventure: S, from };
+    setView(null);
+    muteChip(true);
+    window.AVAbyssView.open({
+      from,
+      host: {
+        stopWorld() { setView(null); },
+        sprite(c) { return spriteForChar(c); },
+        icon(key, size) { return pxIcon(key, size); },
+        toast(msg) { toast(esc(msg)); },
+        fight(run) { startAbyssFight(run); },
+        leave(back) { closeAbyss(back); },
+      },
+    });
+  }
+  function closeAbyss(back) {
+    abyssActive = false;
+    if (abyssHold) { S = abyssHold.adventure; abyssHold = null; }
+    closeModal();
+    if (back === 'guild' && S) withWorld(() => enterWorld(true));
+    else titleScreen();
+  }
+  function startAbyssFight(run) {
+    S = abyssBattleState(run);
+    preBattle({ type: 'abyssRoom', depth: run.depth, biome: 'abyss' });
+  }
+  const runPartyHas = row => {
+    const run = window.AVAbyssView.current();
+    return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
+  };
+  function finishAbyssBattle() {
+    BT.ended = true; clearTimeout(BT.timer);
+    const { B, enc } = BT;
+    const win = B.winner === 'party';
+    writeBackHp(B);
+    let xp = 0, gold = 0;
+    for (const e of enc.enemies) { xp += E.foeXp(e.level, e.isBoss); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
+    if (!win) xp = Math.round(xp * 0.25);
+    const xpRows = [];
+    for (const c of S.roster) {
+      const active = S.party.includes(c.id);
+      const share = active ? xp : Math.round(xp / 2);
+      const beforeLevel = c.level, beforeXp = c.xp;
+      const r = E.gainXp(c, share);
+      while (c.pendingChoices?.length) {
+        const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
+        if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
+      }
+      if (r.levels) c.hp = null;
+      xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
+    }
+    const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
+    AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
+    const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    showBattleResults({
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
+      lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
+      notes: [win ? 'Take one piece of loot. It replaces what that fighter carries.' : 'The descent ends here. Your adventure save is unchanged.'],
+      story: null, storyNote: null, spin: null,
+      continueLabel: win ? 'Take loot' : 'End run',
+      onContinue: () => {
+        const standing = snapshot.some(row => runPartyHas(row));
+        BT = null; closeModal();
+        if (abyssHold) S = abyssHold.adventure;
+        window.AVAbyssView.afterBattle(win && standing, snapshot);
+      },
+      menuLabel: null, openMenu: null,
+    });
+  }
+
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
     setView(null);
@@ -761,8 +849,10 @@
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
@@ -777,7 +867,7 @@
         <div class="lp-band">
           <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
-            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
+            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
         </div>
       </div>`;
@@ -793,6 +883,9 @@
         AU.sfx('start');
         setView(null);  // Stop rendering the title tour while the video plays.
         if (window.AVIntro) window.AVIntro.play(() => fighterStartScreen()); else fighterStartScreen();
+      } else if (m === 'abyss') {
+        AU.sfx('start');
+        openAbyss('title');
       } else if (m === 'rules') {
         openGuide('start'); modalOpener = b;
         if (viaKeys) $modal.querySelector('#start-go')?.focus({ preventScroll: true });
@@ -1556,6 +1649,38 @@
     arrive('#sb-tabs .sel');
   }
 
+  function previewStrike(scene, element, actor, target, now, options = {}) {
+    if (element === 'DRACONIC' && options.comboElements) {
+      options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
+      return now + (options.delay || 0) + 1200;
+    }
+    const effect = scene.elFx(element);
+    const start = now + (options.delay || 0);
+    // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
+    // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
+    const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
+    const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
+    const { melee, hit, projStart } = W;
+    if (effect) {
+      if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
+      // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
+      if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
+        const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
+        for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
+      }
+      const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
+      if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
+      if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
+      if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
+    } else {
+      if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
+      scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
+    }
+    // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
+    scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
+    return hit;
+  }
+
   function previewEnhancer(scene, type, actor, target, now) {
     const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
@@ -1706,42 +1831,6 @@
       else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
       keepingFocus(renderCustom);
-    }
-    function previewStrike(scene, element, actor, target, now, options = {}) {
-      if (element === 'DRACONIC' && options.comboElements) {
-        options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
-        return now + (options.delay || 0) + 1200;
-      }
-      const effect = scene.elFx(element);
-      const start = now + (options.delay || 0);
-      // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
-      // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
-      const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
-      const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
-      const { melee, hit, projStart } = W;
-      if (effect) {
-        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
-        // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
-        if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
-          const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
-        }
-        const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
-        if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
-        if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
-        if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
-      } else {
-        if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
-        scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
-      }
-      // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
-      scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
-      return hit;
-    }
-    function previewEnhancer(scene, type, actor, target, now) {
-      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
-      if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
-      scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
@@ -2249,12 +2338,12 @@
     return `<button class="grow-arrow${free ? ' has' : ''}" data-grow-open="${c.id}" title="Growth points${free ? `: ${free} to spend` : ''}" aria-label="Growth points${free ? `, ${free} to spend` : ''}">
       <svg viewBox="-4 -4 40 44" aria-hidden="true"><path class="burst" d="M16 -2 L20 7 L30 3 L27 13 L36 17 L27 22 L31 32 L21 29 L16 38 L11 29 L1 32 L5 22 L-4 17 L5 13 L2 3 L12 7 Z" /><path class="arrow" d="M16 4 L28 17 L21 17 L21 31 L11 31 L11 17 L4 17 Z" /><path class="shine" d="M16 8 L24 15.5 L19 15.5 L19 28 L16 28 Z" /></svg>${free ? `<span class="ga-n">${free > 99 ? '99+' : free}</span>` : ''}</button>`;
   }
-  function charCard(c, extra = '') {
+  function charCard(c, extra = '', talk = false) {
     const s = E.charStats(c);
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}${growArrow(c)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${talk ? '<button type="button" class="companion-talk">Talk</button>' : ''}${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -2426,11 +2515,141 @@
       }, m);
     });
   }
+  const Beats = window.AVBeats, Arcs = window.AVArcs;
+  const introKey = id => 'beat:companion:' + id + ':pending';
+  const queuedKey = id => 'beat:interlude:' + id;
+  // Queue only freshly crossed milestones. Older saves can replay what they already earned.
+  function queueBeats(before) {
+    if (UB.isHome(S) || UB.seen(S, 'table')) return;
+    for (const b of Beats.scenes(S)) if (!before.some(old => old.id === b.id)) S.ws.keys[queuedKey(b.id)] = 1;
+  }
+  function showMemory(scene, opener, done, replay = false) {
+    if (!replay || S.ws.keys[queuedKey(scene.id)] || !UB.seen(S, "campaign:" + scene.id)) {
+      Beats.mark(S, scene.id);
+      delete S.ws.keys[queuedKey(scene.id)];
+      save();
+    }
+    window.AVMemoryStage.play(scene, html => {
+      menuPanel(html, opener, '.next');
+      $modal.firstChild.dataset.dismiss = 'no';
+      $modal.querySelector('.modal').classList.add('memory-stage');
+    }, closeModal, done, cutsceneMode() === 'off');
+  }
+  // Leave the explorer in charge until dialogue, site aftermath and portal formation are over.
+  function waitForStory(exp) {
+    if (exp.waitingForStory) return;
+    const recruit = () => S.roster.find(c => c.recruitId && S.ws.keys[introKey(c.recruitId)]);
+    const next = () => !UB.isHome(S) && !UB.seen(S, 'table') && Beats.scenes(S).find(b => S.ws.keys[queuedKey(b.id)]);
+    if (!recruit() && !next()) return;
+    exp.waitingForStory = true;
+    let map = exp.map, since = performance.now();
+    function check() {
+      if (VIEW !== exp) return;
+      if (map !== exp.map || exp.dialog || exp.paused || exp.switchingView || exp.arriving || exp.sceneFocus ||
+          exp.wildWarningMs > 0 || exp.mapExpanded || exp.p.mv || $modal.firstChild || BT || walking || openingDue ||
+          (P.portalOpen(S) && !P.portalFormed(S)) || document.querySelector('.cine')) {
+        map = exp.map; since = performance.now();
+      }
+      if (performance.now() - since < 1250) return setTimeout(check, 300);
+      exp.waitingForStory = false;
+      const c = recruit(), b = next();
+      if (c) {
+        delete S.ws.keys[introKey(c.recruitId)];
+        save();
+        companionCard(c, window.AVCompanionStories[c.recruitId]);
+      } else if (b) showMemory(b);
+    }
+    setTimeout(check, 300);
+  }
+
+  function arcPanel(id, opener, back) {
+    const a = Arcs.view(S, id);
+    if (!a) return;
+    const late = UB.seen(S, 'campaign:chair') || UB.seen(S, 'table') || UB.isHome(S);
+    const options = [];
+    if (!a.started) options.push(['Take the request', () => { Arcs.start(S, id); save(); arcPanel(id, opener, back); }]);
+    if (late && a.done && a.response === null) a.choices.forEach(({label}, i) => options.push([label, () => {
+      Arcs.respond(S, id, i); save(); arcPanel(id, opener, back);
+    }]));
+    options.push([back ? 'Back to the others' : 'Close', () => { closeModal(); back?.(); }]);
+    const paragraphs = [...a.lines];
+    if (!a.done) paragraphs.push(a.objective);
+    if (late && !UB.isHome(S)) paragraphs.push(a.temptation);
+    if (UB.isHome(S) && a.response !== null) paragraphs.push(a.postgame);
+    if (late && a.done && a.response === null) paragraphs.push(a.offer);
+    menuPanel(`<h2>${esc(a.name)} · ${esc(a.title)}</h2>
+      <small>${a.done ? 'Complete' : a.started ? 'In progress' : 'Personal request'}</small>
+      ${paragraphs.filter(Boolean).map(line => '<p>' + esc(line) + '</p>').join('')}
+      ${options.map(([label],i) => `<button class="btn" data-reply="${i}">${esc(label)}</button>`).join('')}`, opener, '[data-reply]');
+    const panel = $modal.querySelector('.modal');
+    panel.classList.add('arc-panel');
+    on('[data-reply]', 'click', b => options[b.dataset.reply][1](), panel);
+  }
+
+  function council(exp, proceed) {
+    const all = Arcs.list(S);
+    if (!all.length) return proceed();
+    function onward() {
+      const line = Arcs.echo(S);
+      if (line) exp.say('You', [line], proceed);
+      else proceed();
+    }
+    const lines = Arcs.council(all);
+    exp.choose('At the Orrery', lines, [
+      { label: 'Listen to the others', next: () => roster() },
+      { label: 'Go to her', next: onward },
+      { label: 'Come back later', next: () => {} }
+    ]);
+    function roster() {
+      const rows = Arcs.list(S);
+      menuPanel(`<h2>Aurelion’s offer</h2>${rows.map(a => `<button class="btn" data-voice="${a.id}">${esc(a.name)} · ${esc(a.title)}${a.response !== null ? ' ✓' : ''}</button>`).join('')}
+        <button class="btn primary" data-leave>Go to her</button><button class="btn" data-rest>Come back later</button>`, null, '[data-voice]');
+      const panel = $modal.querySelector('.modal');
+      panel.classList.add('arc-panel');
+      on('[data-voice]', 'click', b => arcPanel(b.dataset.voice, null, roster), panel);
+      on('[data-leave]', 'click', () => { closeModal(); onward(); }, panel);
+      on('[data-rest]', 'click', () => closeModal(), panel);
+    }
+  }
+  function beforeTable(exp, proceed) {
+    const next = Beats.scenes(S).find(b => ['boy', 'chair'].includes(b.id) && !UB.seen(S, 'campaign:' + b.id));
+    if (next) return showMemory(next, null, () => exp.choose('The Orrery', ['Your hand is still on the ring. You can let go.'], [
+      { label: 'Keep going', next: () => beforeTable(exp, proceed) },
+      { label: 'Step away', next: () => {} }
+    ]));
+    council(exp, proceed);
+  }
+
+  function companionCard(c, story, opener) {
+    if (S.ws.keys[introKey(c.recruitId)]) { delete S.ws.keys[introKey(c.recruitId)]; save(); }
+    const def = D.RECRUITS[c.recruitId];
+    menuPanel(`<header><button class="btn arc-talk">Journey</button><button class="story-skip">Close ×</button></header>
+      <div class="story-art">${window.AVCompanionArt(c.recruitId)}${pxIcon(spriteForChar(c), 112)}
+        <span>${esc(def.cls)} · ${esc(def.universe || 'Unbound')}</span></div>
+      <section><h2>${esc(c.name)}</h2><b>${esc(story.title)}</b>
+        <p aria-live="polite">${esc(story.intro)}</p></section>
+      <footer>${story.questions.map(([q], i) => `<button class="btn" data-ask="${i}" aria-pressed="false">${esc(q)}</button>`).join('')}
+        <button class="btn primary story-done">Let’s go ›</button></footer>`, opener, '[data-ask]');
+    const panel = $modal.querySelector('.menu-panel');
+    panel.classList.add('companion-card');
+    on('.arc-talk', 'click', () => arcPanel(c.recruitId, opener), panel);
+    on('.story-skip, .story-done', 'click', closeModal, panel);
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeModal(); }
+    });
+    on('[data-ask]', 'click', button => {
+      const ask = button.getAttribute('aria-pressed') !== 'true';
+      for (const b of panel.querySelectorAll('[data-ask]')) b.setAttribute('aria-pressed', String(ask && b === button));
+      panel.querySelector('p').textContent = ask ? story.questions[button.dataset.ask][1] : story.intro;
+    }, panel);
+  }
+
   function partyTab(t) {
     if (UI.partyView !== 'detail') return partyList(t);
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const inParty = S.party.includes(c.id);
+    const story = c.recruitId && D.RECRUITS[c.recruitId] && window.AVCompanionStories?.[c.recruitId];
     t.innerHTML = `
       ${rosterChips(c)}
       ${charCard(c, `<div class="row card-actions">
@@ -2438,7 +2657,8 @@
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
-        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`)}`;
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!story)}`;
+    if (story) on('.companion-talk', 'click', button => companionCard(c, story, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
@@ -2718,7 +2938,7 @@
       ultimate: ['Choose your specialty', `Choose an Ultimate from your ${fighter.subclass?.name || fighter.cls} path.`],
     }[slot];
     let selected = choices.find(choice => choice.type && choice.type === fighter._preferredEnhancer) || choices[0];
-    let preview = null, previewTimer = null;
+    let preview = null, previewTimer = null, previewFailed = false;
     const stopPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
       if (preview) { preview.destroy(); preview = null; }
@@ -2751,12 +2971,18 @@
       const sprite = spriteOf(selected);
       section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
       const canvas = section.querySelector('#level-choice-arena');
-      if (!R.Battle3D?.supported()) return;
+      if (previewFailed || !R.Battle3D?.supported()) return;
+      const fallback = () => {
+        previewFailed = true;
+        canvas.style.display = '';
+        stopPreview();
+      };
       try {
         const hero = { uid: 'level-hero', side: 'party', name: fighter.name, cls: fighter.cls, hp: 1000, maxHp: 1000, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 };
         const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
         if (!preview) {
           canvas.style.display = 'block';
+          canvas.addEventListener('webglcontextlost', fallback, { once: true });
           preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
           const V3 = window.THREE.Vector3;
           preview.shots.length = 0; preview.shot = null;
@@ -2782,7 +3008,7 @@
           }
         };
         pulse(); previewTimer = setInterval(pulse, 2800);
-      } catch (error) { canvas.style.display = ''; console.warn('Level preview unavailable', error); stopPreview(); }
+      } catch (error) { console.warn('Level preview unavailable', error); fallback(); }
     };
     on('[data-choice]', 'click', button => {
       selected = choices.find(choice => keyOf(choice) === button.dataset.choice);
@@ -2795,8 +3021,8 @@
     confirm.addEventListener('click', () => {
       const move = E.chooseStandardMove(fighter, slot, keyOf(selected), unlocked);
       if (!move) return;
-      stopPreview();
       save();
+      stopPreview();
       onConfirm(move);
     });
     showPreview();
@@ -3595,10 +3821,11 @@
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     const trail = UB.journal(S);
+    const scenes = Beats.scenes(S);
     const main = [
       trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
         body: `${trail.trail ? `<p class="cord-trail">🧵 She’s remembered in <b>${trail.trail.total}</b> worlds past the rift. You’ve found <b>${trail.trail.found}</b>.</p>` : ''}<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
-          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
+          <div class="cord-again">${scenes.map(b => `<button class="btn" data-memory="${b.id}">${esc(b.title)}</button>`).join('')}${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3607,6 +3834,10 @@
       P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
         status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
     ].filter(Boolean);
+    for (const a of Arcs.list(S).filter(a => a.started)) main.push(questRow('personal:' + a.id, {
+      icon: '✦', name: a.title, where: a.name, state: a.done ? 'done' : 'active',
+      status: esc(a.done ? a.postgame || (a.response === null && UB.seen(S, 'campaign:chair') ? 'Aurelion made an offer. Talk before you go.' : a.lines[0]) : a.objective),
+      body: `<button class="btn" data-personal="${a.id}">Talk to ${esc(a.name)}</button>` }));
     const side = WD.overworld().sideQuests.map((quest, ri) => {
       const st = S.quests[ri];
       if (!st) return '';
@@ -3641,6 +3872,8 @@
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
+    on('[data-personal]', 'click', b => arcPanel(b.dataset.personal, b), t);
+    on('[data-memory]', 'click', b => showMemory(scenes.find(m => m.id === b.dataset.memory), b, null, true), t);
     on('[data-cord="letter"]', 'click', b => readLetter(() => b.focus()), t);
     if (cutsceneMode() === 'off') t.querySelectorAll('[data-cord="table"],[data-cord="home"]').forEach(b => b.remove()); // nothing to watch
     for (const key of Object.keys(RU.films)) on(`[data-cord="${key}"]`, 'click', () => playReunion(key, ({ leave }) => { setView(null); leave(); hub('quests'); }), t);
@@ -3753,6 +3986,13 @@
   }
   /** The mailbox in Willowmere: the letter first, the answer once every postmark is found, and otherwise just post. */
   function mailbox(exp, name, ordinary) {
+    if (UB.isHome(S)) {
+      const mail = Beats.relief(S);
+      if (mail.answered) return exp.say(name, [...ordinary, ...mail.answered.reply]);
+      return exp.choose(name, mail.lines, [...mail.choices.map(c => ({ label: c.label, next: () => {
+        UB.remember(S, 'relief:' + c.key); save(); exp.say(name, c.reply);
+      } })), { label: 'Leave it for now', next: () => exp.say(name, ordinary) }]);
+    }
     if (!UB.seen(S, 'origin')) { // a save from before the prologue: the letter brings that night back
       if (cutsceneMode() !== 'off') return playPrologue(({ leave }) => { leave(); enterWorld(true); if (VIEW.map.id === 'town:0') mailbox(VIEW, name, ordinary); });
       UB.remember(S, 'origin'); save();
@@ -3764,7 +4004,7 @@
     }
     if (UB.answer(S) || UB.missing(S).length) return exp.say(name, ordinary);
     exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({ label: choice.label, next: () => {
-      UB.remember(S, part); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      const before = Beats.scenes(S); UB.remember(S, part); queueBeats(before); waitForStory(exp); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
       exp.updateGoal(); exp.say('Red cord', [...choice.lines, UB.closing]);
     } })));
   }
@@ -3796,12 +4036,12 @@
   /** The way to her: the smallest ring of the Orrery. The film plays the first time, then the fight. */
   function orreryDoor(exp, name) {
     const again = UB.seen(S, 'table'), ask = again ? RU.ask.again : RU.ask.first;
-    exp.choose(name, ask.lines, [
+    exp.choose(name, again ? ask.lines : [ask.lines[0], ...Beats.approach(S)], [
       { label: ask.go, next: () => {
         if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
         const fight = () => { const spec = { type: 'sister', ri: RU.fight.ri, biome: RU.fight.biome }; startBattle(spec, buildEncounter(spec)); };
         if (again) return dressFamily().then(() => { if (VIEW === exp) fight(); });
-        playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); });
+        beforeTable(exp, () => playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); }));
       } },
       { label: RU.ask.stay, next: () => {} }]);
   }
@@ -3843,7 +4083,12 @@
     return [{ id, name, key: kin?.keys?.[0] || SISTER_LOOK, x, y, home: { x, y }, wander: 1, lines: [] }];
   }
   /** She says the next thing each time, then starts over. */
-  function sisterTalks() { const L = [...RU.person.lines, ...UB.homeLines(S)], i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
+  function sisterTalks() {
+    const mail = Beats.relief(S);
+    const L = [RU.person.lines[0], [mail.answered?.later || 'Check the mailbox with me? There’s a letter in there addressed to both of us.'], ...RU.person.lines.slice(1), ...Arcs.sister(S).map(line => [line]), ...UB.homeLines(S)];
+    UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length;
+    return L[UI.sisterLine].slice();
+  }
 
   /** Something to look at. Two of them can belong to the search for the hero's sister. */
   function examine(o, exp) {
@@ -3870,10 +4115,13 @@
       });
     });
   }
-  function keepMemory(universe, gifts = []) { UB.meet(S, universe); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
+  function keepMemory(universe, gifts = []) { const before = Beats.scenes(S); UB.meet(S, universe);
+    if (!UB.seen(S, 'relief:watch') && !UB.seen(S, 'relief:ask')) S.ws.keys['beat:relief:source'] = universe;
+    if (universe === 'Naruto' && gifts.some(([item]) => item === 'potion')) UB.remember(S, 'held-pass');
+    queueBeats(before); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
   /** The memory is safe. `left`: how many postmarks were missing before it; the last one leads back to the mailbox. */
   function memoryFound(exp, universe, left, found) {
-    exp.updateGoal(); const { trail } = UB.journal(S);
+    exp.updateGoal(); waitForStory(exp); const { trail } = UB.journal(S);
     toast([`🧵 ${esc(portalName(universe))} remembers her · ${trail.found} of ${trail.total} worlds`, foundLine(found)].filter(Boolean).join('<br>'));
     if (left && !UB.missing(S).length) exp.say('Red cord', [UB.returnLine]);
   }
@@ -4026,7 +4274,10 @@
         if (npc.id === RU.person.id) return sisterTalks();
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
-        if (!op) return lines;
+        if (!op) {
+          const hint = Beats.hint(S, npc);
+          return hint ? [...lines, hint] : lines;
+        }
         const reset = OPS.scout(S,key); save(); VIEW.updateGoal();
         if (reset) return ['The alarm is off. Cross the watch again and use this signal.',op.clue];
         const words = lines.includes(op.clue) ? lines : [...lines, 'Signal clue · ' + op.clue];
@@ -4077,6 +4328,8 @@
       seen: seenMap,
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
+        if (VIEW?.p && !VIEW.arriving && !VIEW.waitingForStory && (S.roster.some(c => S.ws.keys[introKey(c.recruitId)]) ||
+            Object.keys(S.ws.keys).some(k => k.startsWith('beat:interlude:')))) waitForStory(VIEW);
         if (!lesson || VIEW?.arriving) return;
         const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
         if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
@@ -4156,6 +4409,7 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
+    if (!stage) waitForStory(ex);
     const begin = met => {
       if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
       if (!lesson) setTimeout(() => playOpening(ex), stage ? 500 : 1200);
@@ -5755,6 +6009,12 @@
       const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
       return { title: sitePoint(spec.id, spec.index).label, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
+    if (spec.type === 'abyssRoom') {
+      const run = window.AVAbyssView.current();
+      const enc = window.AVAbyss.encounter(run);
+      const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card }, f.level, { isBoss: !!f.boss, hpMult: enc.hpMult, gear: { title: null, arm: null, pet: null } }));
+      return { title: enc.title, enemies, level: enc.level, boss: enc.kind === 'boss', abyss: true };
+    }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
       const names = fl.en.filter(n => E.findCard(n));
@@ -6573,7 +6833,7 @@
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
       const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? null;
-      BT.scene.hoverUnit?.(uid, 'card');
+      BT?.scene?.hoverUnit?.(uid, 'card');
       const foe = uid && E.byUid(BT.B, uid);
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
       if (BT.hoverUid !== next) {
@@ -6585,7 +6845,7 @@
     field.addEventListener('pointermove', hoverCard);
     field.addEventListener('pointerout', e => {
       if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
-        BT.scene.hoverUnit?.(null, 'card');
+        BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
     });
@@ -6672,7 +6932,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
 
   function renderBattle() {
-    if (!BT || !document.getElementById('arena')) return;
+    if (!BT?.scene || !document.getElementById('arena')) return;
     const B = BT.B;
     BT.scene.setSpeed?.(S.settings.speed);
     const impact = BT.entering ? null : BT.scene.consume();
@@ -6788,12 +7048,19 @@
     ch.classTier = D.tierForLevel(ch.level);
     S.roster.push(ch);
     S.recruited.push(id);
+    if (window.AVCompanionStories[id]) S.ws.keys[introKey(id)] = 1;
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
     return { ch, def };
   }
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.practice) return finishPractice(BT.B.winner === 'party');
+    if (BT.spec.type === 'abyssRoom' && BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
+      BT.victoryShown = true;
+      const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
+    }
+    if (BT.spec.type === 'abyssRoom') return finishAbyssBattle();
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
@@ -6938,6 +7205,7 @@
       xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
       if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
+    const beforeBeats = Beats.scenes(S);
     const traitAward = win && spec.type === 'traitBoss' && hero ? P.clearBoss(progress, hero, spec.universe) : null;
 
     // Move Arm drops
@@ -7019,6 +7287,8 @@
     }
     const chickAward = unlockChick(S);
     const memories = UB.battleMemories(S, B.units), found = win && spec.type === 'sister';
+    const personalNotes = Arcs.battle(S, B.units, win);
+    queueBeats(beforeBeats);
     if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
     save();
 
@@ -7043,7 +7313,7 @@
     ];
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
-    const notes = [];
+    const notes = personalNotes.map(esc);
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
@@ -7134,7 +7404,7 @@
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.fight.won : story || memories.at(-1), storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.victory(S, B.units) : story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
@@ -7247,7 +7517,8 @@
   }
 
   function showBattleResults(report) {
-    if (BT?.ended && VIEW === BT.scene) { setView(null); BT.scene = null; } // battle is over: free Battle3D before the summary and any level-up preview
+    // The report owns the screen. Release the arena before allocating a reward preview.
+    if (BT?.scene && VIEW === BT.scene) { setView(null); BT.scene = null; }
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
     const stages = ['Battle results', 'Party XP', ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];

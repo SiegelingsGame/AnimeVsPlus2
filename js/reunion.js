@@ -14,8 +14,8 @@
       [3300, 6300, null, 'Past the scar in the sky, somebody had set a table for two.'],
       [6900, 9300, 'Your sister', '“I wondered how tall you’d gotten.”'], [9600, 11600, 'you', '“I’ve been looking for you.”'], [11900, 13300, 'Your sister', '“I know.”'],
       [13700, 16000, 'you', '“Then why didn’t you come home?”'], [16400, 19600, 'Your sister', '“Because every time I tried, somebody else needed me.”'],
-      [19700, 23800, null, 'That night, in another world, a little boy held his dying mother. He wished for anybody at all.'],
-      [24000, 27200, null, 'It was your sister who came. She saved them both.'],
+      [19700, 23800, 'Your sister', '“That boy with his mother. Do you know what he asked me when she opened her eyes?”'],
+      [24000, 27200, 'Your sister', '“Who’s looking after your little one?”'],
       [27400, 31200, 'Your sister', '“Four hundred calls since then. Every time, I left somebody behind. Somebody like you.”'],
       [31500, 35300, 'Your sister', '“Aurelion promised me one world where nobody is ever taken away. No more calls.”'],
       [35700, 38900, 'you', '“And nobody could ever leave. Or choose. Or come home.”'],
@@ -43,8 +43,8 @@
     tugs: [15000, 15900, 16800, 31900, 32500], end: 35200,
     captions: [[700, 3200, 'Your sister', '“When did you get so strong?”'], [3500, 6000, 'you', '“I had a good teacher.”'],
       [7700, 10200, 'Your sister', '“No. Not again. Not now!”'],
-      [10600, 13900, null, 'It was the same light, and the same circle. Last time, you were eight.'],
-      [14500, 17800, null, 'This time you held on. One. Two. Three.'],
+      [10600, 13900, null, 'Focus. Beneath the call, you hear her own breath.'],
+      [14500, 17800, null, 'Your Resolve holds the circle open. Hers lets her say no.'],
       [19300, 22100, 'Your sister', '“It let go. It’s never let go before.”'], [22500, 25500, 'Your sister', '“Whoever called still needs somebody.”'],
       [25900, 29300, 'you', '“Then we’ll go together. And afterward we’ll come home.”'],
       [29700, 31600, 'Your sister', '“Two tugs?”'], [31900, 34500, 'you', '“Two tugs.”']],
@@ -68,8 +68,16 @@
   // The last fight. The level follows the party the way every boss does (D.ZONE_SCALE). ALMIGHTY_WILL: she gets up once with her Resolve back.
   const fight = { name: 'Your sister', title: 'Your sister', cls: 'SWORDSMAN', element: 'SWORD', enhancer: 'ATK', level: 33, hpMult: 1.3, mechanics: ['OVERWHELMING_POWER', 'ALMIGHTY_WILL'], ri: 5, biome: 'rift',
     won: 'She lowers the sword first. “You kept breathing,” she says. “I was counting.”', next: 'Go to her' };
+  function victory(state, units) {
+    const hero = units.find(u => u.side === 'party' && u.charId === state.heroId);
+    if (hero?.stats?.summons) return 'She lowers her sword. “When you called, I watched the circle. I was afraid someone else would disappear.”';
+    if (hero?.resolveGains) return '“I saw your Resolve flare. For a moment I thought I was watching myself get up.” She lowers her sword.';
+    if (hero?.focusGains) return fight.won;
+    if (units.some(u => u.side === 'party' && u !== hero && u.stats?.dealt)) return '“You let someone else strike while I watched you. I never learnt to share a fight.” Her sword dips.';
+    return 'Her sword touches the ground. “You could have called for someone. You stayed here with me.”';
+  }
   const ask = {
-    first: { lines: ['The cord points straight up, at the scar Oracle Lys calls the Traveler. The smallest ring of the Orrery has stopped, and there’s a door in it just your size.', 'She’s on the other side. Whatever you’ve got ready, you’ll want it.'], go: 'Go to her' },
+    first: { lines: ['The cord points straight up, at the scar Oracle Lys calls the Traveler. The smallest ring of the Orrery has stopped, and there’s a door in it just your size.'], go: 'Go to her' },
     again: { lines: ['The door is still open, and the second chair is still empty. She’s waiting for you to get up.'], go: 'Face her again' }, stay: 'Not yet' };
   // Willowmere, after the walk in: Guard Holt gets to fill in the line he left empty (js/town_life.js).
   const arrival = { from: [15, 24], to: [15, 20], sister: [16, 24], words: ['That evening', 'Home'],
@@ -78,7 +86,7 @@
   const person = { id: 'sister', name: 'Your sister', home: [17, 20], lines: [
     ['I slept until noon. Nobody called. I kept waiting for the floor to light up, and it was only the baker.'],
     ['Holt asked what I do. I said I answer people. He said he’d put “postal service”.'],
-    ['Somebody will call again. When they do, I’ll tug twice and we’ll go look at it together.'],
+    ['I heard a call while I was kneading bread. I asked who else could go. Three voices answered. I got to finish the loaf.'],
     ['You still breathe out too early before a Resolve. I’m not saying it cost you anything. I’m saying I noticed.']] };
 
   /** What is happening `t` ms into a film. */
@@ -107,5 +115,5 @@
     put(32, 12, 'f_bed'); put(29, 12, 'f_lamp');
     return map = m;
   }
-  root.AVReunion = { MAP, films, boy, mother, fight, ask, arrival, person, at, told, build };
+  root.AVReunion = { MAP, films, boy, mother, fight, victory, ask, arrival, person, at, told, build };
 })(typeof window !== 'undefined' ? window : globalThis);

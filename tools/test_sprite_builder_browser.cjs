@@ -123,6 +123,22 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     if (r.fists !== 'hands') problems.push(`bare fists fight with ${r.fists}`);
     if (r.shield !== 'heater') problems.push(`the knight's shield is ${r.shield}`);
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');
+    // a GUN move puts the weapon away: every look has an empty-handed 'gun' row (the shoot motion without weapon layers),
+    // the same pixels whatever the weapon; two weapons draw two pistols
+    const gun = await page.evaluate(async () => {
+      const CU = AVLpcCustom, D = AVLpcKit.defaults, rows = {};
+      for (const w of ['none', 'longsword', 'bow', 'dualkatana']) {
+        const { canvas, record } = await CU.compose({ ...D, weapon: w }), c = record.clips.gun && record.clips.gun.right;
+        rows[w] = c ? { n: c.n, px: Array.from(canvas.getContext('2d').getImageData(0, c.y, c.n * c.f, c.f).data).join() } : null;
+      }
+      const solo = AVAttackStyle.of(await CU.register('t_gun1', { ...D, weapon: 'katana' }, { cls: 'RANGER' }), 'GUN', 'special', 'RANGER');
+      const duo = AVAttackStyle.of(await CU.register('t_gun2', { ...D, weapon: 'dualkatana' }, { cls: 'RANGER' }), 'GUN', 'special', 'RANGER');
+      const pose = AVAttackStyle.gunPose(AVLpcData.sheets[AVLpc.resolve('cu_t_gun2')], 2, 0.5);
+      return { n: Object.values(rows).map(r => r && r.n).join(), same: Object.values(rows).every(r => r && r.px === rows.none.px), solo: [solo.guns, solo.shots, solo.holster].join(), duo: [duo.guns, duo.shots, duo.holster].join(), pose: pose && pose.clip };
+    });
+    if (gun.n !== '13,13,13,13') problems.push(`gun rows: ${gun.n}`);
+    if (!gun.same) problems.push('a weapon shows in the empty-handed gun row');
+    if (gun.solo !== '1,2,true' || gun.duo !== '2,4,true' || gun.pose !== 'gun') problems.push(`gun attacks: one weapon ${gun.solo}, two ${gun.duo}, pose ${gun.pose}`);
     // builds and heights reshape the fighter with everything on, and an average one is drawn exactly as before
     const fig = await page.evaluate(async () => {
       const CU = AVLpcCustom, base = { ...AVLpcKit.defaults, weapon: 'none' }, out = {};

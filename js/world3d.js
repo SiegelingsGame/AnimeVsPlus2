@@ -360,7 +360,8 @@
   }
   const held = new WeakSet();
   function giveBack(renderer) {
-    if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
+    if (renderer.getContext().isContextLost()) { renderer.dispose(); return; }
+    if (parked) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
     renderer.setRenderTarget(null); renderer.renderLists.dispose();
     renderer.setPixelRatio(1); renderer.setSize(1, 1, false); // keep shader programs warm while freeing the full-screen framebuffer
     parked = renderer;
@@ -1072,7 +1073,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
+      return { cx, cy, group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
     }
 
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
@@ -1124,21 +1125,41 @@
       const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
       const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
       const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
-      const windowKey = `${minX},${maxX},${minY},${maxY}`;
-      if (this.chunkWindow === windowKey) return;
-      this.chunkWindow = windowKey;
-      const keep = new Set();
-      for (let cy = minY; cy <= maxY; cy++) {
-        for (let cx = minX; cx <= maxX; cx++) {
+      // A wider exit threshold keeps small reversals from rebuilding the same strip.
+      const exit = margin + 4;
+      const left = Math.floor((bounds.min.x - exit) / CHUNK), right = Math.floor((bounds.max.x + exit) / CHUNK);
+      const back = Math.floor((bounds.min.z - exit) / CHUNK), front = Math.floor((bounds.max.z + exit) / CHUNK);
+      const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
+      const initial = !this.chunks.size;
+      if (this.chunkWindow !== windowKey) {
+        this.chunkWindow = windowKey;
+        // Replace stale requests when the camera turns, even mid-load.
+        this.pendingChunks = [];
+        this.retiringChunks = [];
+        for (let cy = minY; cy <= maxY; cy++) for (let cx = minX; cx <= maxX; cx++) {
           const key = W.key(cx, cy);
-          keep.add(key);
-          if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+          if (this.chunks.has(key)) continue;
+          const dx = (cx + 0.5) * CHUNK - camera.position.x;
+          const dz = (cy + 0.5) * CHUNK - camera.position.z;
+          this.pendingChunks.push({ key, cx, cy, distance: dx * dx + dz * dz });
+        }
+        this.pendingChunks.sort((a, b) => b.distance - a.distance);
+        for (const [key, { cx, cy }] of this.chunks) {
+          if (cx < left || cx > right || cy < back || cy > front) this.retiringChunks.push(key);
         }
       }
-      for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
+      // Godot: drain the same queues in _process before submitting MultiMeshes.
+      // Fill the first view immediately. During travel the six-tile lead gives us
+      // several frames to build a strip, including its GPU uploads, one chunk at a time.
+      while (this.pendingChunks.length) {
+        const { key, cx, cy } = this.pendingChunks.pop();
+        this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+        if (!initial) break;
+      }
+      if (this.retiringChunks.length) {
+        const key = this.retiringChunks.pop(), chunk = this.chunks.get(key);
         this.dropChunk(key, chunk);
       }
-      this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
     }
 
     faceScenery(first) {
@@ -1237,6 +1258,7 @@
       this.disposeObjects(chunk.group);
       chunk.group.removeFromParent();
       this.chunks.delete(key);
+      if (chunk.buildings.length) this.buildings = [...this.chunks.values()].flatMap(c => c.buildings);
     }
     /** An object's `key` changed (a landmark after its quest): build its part of the map again on the next frame. */
     refreshObject(o) {
@@ -1969,7 +1991,7 @@
       for (const material of this.propMaterials?.values() || []) material.dispose();
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
-      this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
+      this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.actors?.clear(); this.warningRings = []; this.cutouts = []; this.buildings = [];
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;

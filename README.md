@@ -1,5 +1,13 @@
 # AnimeVs Adventure
 
+If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D for that visit. Reopening the world retries your saved view.
+
+## The Unbound campaign
+
+New companions introduce themselves off the battlefield. Use **Party → Talk → Journey** for personal requests, including reserves. Reopen interludes from **Quests**, use Back or Next, or Skip to return. Check the Willowmere mailbox after coming home. See the [campaign guide](docs/UNBOUND_CAMPAIGN.md) for controls and spoilers.
+
+In Party, open a campaign recruit from the active lineup or use Bench → View. Choose Talk to hear their story. Tap a question to hear the answer and tap it again to return to the introduction. Close or Escape returns to the fighter.
+
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
 ### Seoul Crossing and the Gate survey
@@ -37,6 +45,8 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 **Play as an app on phones:** the first time the game opens in a phone browser tab (not from the Home Screen), a one-time sheet explains how to add it to the Home Screen so it runs full screen: Share → Add to Home Screen on iPhone/iPad, the browser menu → Install app on Android (or a one-tap **Install app** button when the browser offers one). It never shows on desktop or when already launched from the Home Screen; **Settings → Play as an app** shows the steps again. Code: `js/install-guide.js` + `css/install-guide.css`, ported from Siegelings TCG.
 
 ## 3D exploration (HD-2D)
+
+During travel, the renderer loads nearby terrain first and keeps it around for quick turns. The first view of each map still loads together.
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
 
@@ -78,6 +88,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
   - A slanted magenta-to-violet band with three counted chips (universes, fighters, regions) and **New Game**, **How to Play** (a tabbed visual guide that opens on **Start** — a one-page pitch for new players: the game in three steps (make a fighter → explore → win battles), six "what's cool" tiles and a big Let's go! button, counts taken from the card data; then **Battle** — stamina bar, Focus/Blitz/Resolve/Block cards, d20 strip, matchups; **Engage** — the engagement curve chart, its bands and worked examples; **Vs Guide** — every creation choice: overview, classes, elements, enhancers, traits and styles; **Codex** — the world side by category: World (controls, map, encounters, regions), Towns, Quests, Items, Gear, Bosses and Progress). Codex cards come from `GUIDE_CODEX` in `js/data.js` plus the regions, boss tactics, items, buildings and recruits tables; the in-game Codex page has a **📚 Full guide** button. Nothing in the guide scrolls: content is split into pages that fit the screen (◀ ▶, page dots, swipe or arrow keys), a section split across pages repeats its title, and Vs Guide and Codex lists are tap-to-expand rows (one open at a time). The in-game Codex › Rules page links into the four guide tabs. The band also has **Settings**, **Theatre** and **Sound**. Continue appears when a save exists.
 - The title and every setup screen work with the mouse, touch, or the arrow keys and Enter. **Esc** goes back one screen, and Back returns to the button you came from.
 - The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
+- **The Abyss** is the other way to start, beside **New Game**. It does not create an adventure fighter. You get a random card build, with a few rerolls, then hit 12 floors on an illustrated point map that descends through three zones (Ruin Shaft, Crystal Cavern, and Rift Core). Each floor medallion shows its pixel-art enemy, ally, merchant, hearth, chest, or boss; the current floor glows with your hero beside it, hit floors get a check and open their chests, and tapping any future floor scouts it in the intel bar. The first room is a fight and the last is a boss. Between them the rooms can be fights, shops, rest rooms, recruits or caches. Fight loot, caches and shop gear replace the title, arm or summon you are wearing, or upgrade one stat. A loss ends the run. The adventure save is left alone. A descent in progress can be continued from the title. This is not the Guild Hall's Abyss Tower.
 
 **New Game** plays one opening before fighter selection. In landscape, the game shuffles six wide openings and plays each once before repeating during the same session. Held upright, it shuffles five portrait cuts (Fighter vs Strategist, Healer vs Monstrosity, Tank vs Assassin, Mage vs Summoner and Boss Fight) the same way. In New Game and Theatre, wide openings fill landscape screens and portrait cuts fill upright phones. The picture keeps its proportions, so extra-wide screens crop the top and bottom and tall phones crop the sides. Turning the device during New Game swaps to the other cut of the same fight and carries on from the same moment. Swordsman vs Ranger has no portrait cut yet, so held upright it shows the whole wide frame. The skip controls stay clear of the status bar and home indicator. Double-tap, double-click, press **Esc** or choose **Skip** to continue.
 
@@ -216,6 +227,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **Stat numbers:** every ATK, DEF, SPD and AP change floats over the fighter it hits, next to the damage numbers: **▲ 73 ATK** in the stat's colour for a gain, **▼ 73 ATK** in purple for a loss. A FLOG shows ▼ on the victim and ▲ on the thief; Block, FEAR, Confuse, Stance, Focus gains, intimidation and trait effects show the same way.
 - **Summons on the field:** after a fighter's first summon, the creature stays beside them for the rest of the battle (bobbing, facing the foes) and hops forward to fire its later summon attacks, including a Summoner's familiar shots. It uses its own sprite when the atlas has one; otherwise a stand-in monster chosen by name keyword, then by element (`D.SUMMON_LOOKS`). It leaves when its fighter is knocked out. 3D arena only.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
+- **Gun attacks:** a fighter using a Gun move puts its own weapon away, draws a pistol, aims and fires, then holsters it and takes its weapon back. Fighters holding two weapons draw two pistols and fire them in turn. Basics fire one shot per pistol, Specials two and Ultimates three; damage is the engine's as before. Every LPC fighter has an empty-handed aim pose for this, the shoot motion drawn without weapon or shield.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
 - **Draconic:** An Ultimate-only element available from signature cards or Dojo stock. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
 

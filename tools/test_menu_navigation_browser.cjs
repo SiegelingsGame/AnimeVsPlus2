@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--disable-webgl', '--disable-gpu'] });
   const failed = [];
   async function visit(name, opts, run) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, ...opts });
@@ -48,7 +48,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
   });
   await visit('arrows walk the title and wrap round', {}, async (page, at) => {
     await key(page, 'ArrowRight'); assert.equal(await at(), 'new');
-    for (const id of ['rules', 'settings', 'theatre', 'sound', 'new']) {
+    for (const id of ['abyss', 'rules', 'settings', 'theatre', 'sound', 'new']) {
       await key(page, 'ArrowRight'); assert.equal(await at(), id);
     }
     assert.equal(await page.locator('.lp-menu .on').getAttribute('data-m'), 'new', 'the highlight is the focus');
