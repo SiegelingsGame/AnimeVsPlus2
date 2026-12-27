@@ -1,0 +1,86 @@
+[
+ {
+  "name": "iphone",
+  "shot": "hero",
+  "top": 483,
+  "bottom": 762,
+  "left": 8,
+  "right": 385,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 393,
+  "vh": 852
+ },
+ {
+  "name": "iphone",
+  "shot": "foe",
+  "top": 468,
+  "bottom": 762,
+  "left": 8,
+  "right": 385,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 393,
+  "vh": 852
+ },
+ {
+  "name": "iphone",
+  "errors": []
+ },
+ {
+  "name": "small",
+  "shot": "hero",
+  "top": 304,
+  "bottom": 583,
+  "left": 8,
+  "right": 367,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 375,
+  "vh": 667
+ },
+ {
+  "name": "small",
+  "shot": "foe",
+  "top": 289,
+  "bottom": 583,
+  "left": 8,
+  "right": 367,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 375,
+  "vh": 667
+ },
+ {
+  "name": "small",
+  "errors": []
+ },
+ {
+  "name": "sideways",
+  "shot": "hero",
+  "top": 71,
+  "bottom": 324,
+  "left": 8,
+  "right": 308,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 852,
+  "vh": 393
+ },
+ {
+  "name": "sideways",
+  "shot": "foe",
+  "top": 71,
+  "bottom": 345,
+  "left": 8,
+  "right": 308,
+  "scroll": false,
+  "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
+  "vw": 852,
+  "vh": 393
+ },
+ {
+  "name": "sideways",
+  "errors": []
+ }
+]
