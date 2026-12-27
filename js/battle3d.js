@@ -1995,7 +1995,7 @@
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
       this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
+      this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
       if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
     }
   }

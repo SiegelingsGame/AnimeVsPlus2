@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
+
 ## The Unbound • companion stories
 
 Preserve the 27 sister scenes and existing reunion gate. Only grantRecruit queues new introductions. Party Talk and Journey work on reserves. First viewing in Quests consumes pending scenes. Campaign flags, last companion and last world IDs live in existing ws.keys. Preserve string values. See docs/UNBOUND_CAMPAIGN.md and docs/CAMPAIGN_REVIEW.md.
@@ -22,7 +24,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #160, 3D travel).
+Last updated: 2026-12-26 (PR #162, mobile reward recovery).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -198,6 +200,7 @@ Last updated: 2026-12-26 (PR #160, 3D travel).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.
 - 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
 - 2026-12-26 [PR #160](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/160) Spread terrain builds and removals across frames during travel.
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
@@ -207,8 +210,6 @@ Last updated: 2026-12-26 (PR #160, 3D travel).
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
-- 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
-- 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
 
 ### Naruto expansion
 

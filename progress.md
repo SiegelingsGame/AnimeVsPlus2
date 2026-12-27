@@ -4,6 +4,19 @@ Latest request (2026-12-26, PC Create Your Fighter screen margins and boombox pl
 - **Notes for next change** — On desktop (`>= 900×640`), `#settings-path` sits in column 2 row 2 above `.fighter-boombox` in column 2 row 3, so keyboard arrow order from `#premade-path` to `#settings-path` is `ArrowUp` then `ArrowRight`.
 - **Godot impact** — Presentation-only (`css/style.css`); maps to a 2-column `GridContainer` on desktop viewports with the boombox anchored in the bottom-right cell. Pure rules, data and saves untouched.
 
+Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
+- Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
+- Verification — Run the deployment preflight and compare live script tags with the merge.
+- Notes for next change — Test app switching during a preview on a physical iPhone.
+
+Original prompt: Game crashed on the scene where I got my second companion it also crashed when my son picked his subclass check those
+
+2026-12-26 · Mobile battle rewards and world recovery
+- Reproduced a missing previewStrike in subclass rewards followed by a second preview on an invalid canvas. Shared the studio helper, saved before cleanup, and released finished battle graphics before the report.
+- Verified Kaede and a level 3 subclass at Boar Den, Brakk at Viper Dunes, and the portrait and map fallbacks under forced WebGL loss in Chromium at 390x844 and 375x667. The enhancer and paper-arcade checks passed.
+- Godot impact — Free finished battle viewports before previews. No progression or save changes.
+- Follow up on physical iPhone Safari. The original device crash and partial black terrain were not reproduced directly.
+
 The Unbound campaign • companion and memory pass
 - **Implementation** — Nine interactive recruit cards, personal requests and council decisions. Six Aurelion memories, four milestones, class and trait reactions, world-specific door and mailbox callbacks. Keeps the existing campaigns, battle math and save shape.
 - **Verification** — Five Node suites. Chromium mobile emulation for Party, first viewing, both postmark layouts, loss and retry, reunion and text mode. Browser fixtures seed progress and settle battles. See docs/UNBOUND_CAMPAIGN.md for commands.

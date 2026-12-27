@@ -1646,6 +1646,38 @@
     arrive('#sb-tabs .sel');
   }
 
+  function previewStrike(scene, element, actor, target, now, options = {}) {
+    if (element === 'DRACONIC' && options.comboElements) {
+      options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
+      return now + (options.delay || 0) + 1200;
+    }
+    const effect = scene.elFx(element);
+    const start = now + (options.delay || 0);
+    // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
+    // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
+    const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
+    const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
+    const { melee, hit, projStart } = W;
+    if (effect) {
+      if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
+      // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
+      if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
+        const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
+        for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
+      }
+      const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
+      if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
+      if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
+      if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
+    } else {
+      if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
+      scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
+    }
+    // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
+    scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
+    return hit;
+  }
+
   function previewEnhancer(scene, type, actor, target, now) {
     const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
@@ -1796,42 +1828,6 @@
       else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
       keepingFocus(renderCustom);
-    }
-    function previewStrike(scene, element, actor, target, now, options = {}) {
-      if (element === 'DRACONIC' && options.comboElements) {
-        options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
-        return now + (options.delay || 0) + 1200;
-      }
-      const effect = scene.elFx(element);
-      const start = now + (options.delay || 0);
-      // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
-      // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
-      const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
-      const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
-      const { melee, hit, projStart } = W;
-      if (effect) {
-        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
-        // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
-        if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
-          const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
-        }
-        const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
-        if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
-        if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
-        if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
-      } else {
-        if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
-        scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
-      }
-      // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
-      scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
-      return hit;
-    }
-    function previewEnhancer(scene, type, actor, target, now) {
-      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
-      if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
-      scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
@@ -2939,7 +2935,7 @@
       ultimate: ['Choose your specialty', `Choose an Ultimate from your ${fighter.subclass?.name || fighter.cls} path.`],
     }[slot];
     let selected = choices.find(choice => choice.type && choice.type === fighter._preferredEnhancer) || choices[0];
-    let preview = null, previewTimer = null;
+    let preview = null, previewTimer = null, previewFailed = false;
     const stopPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
       if (preview) { preview.destroy(); preview = null; }
@@ -2972,12 +2968,18 @@
       const sprite = spriteOf(selected);
       section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
       const canvas = section.querySelector('#level-choice-arena');
-      if (!R.Battle3D?.supported()) return;
+      if (previewFailed || !R.Battle3D?.supported()) return;
+      const fallback = () => {
+        previewFailed = true;
+        canvas.style.display = '';
+        stopPreview();
+      };
       try {
         const hero = { uid: 'level-hero', side: 'party', name: fighter.name, cls: fighter.cls, hp: 1000, maxHp: 1000, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 };
         const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
         if (!preview) {
           canvas.style.display = 'block';
+          canvas.addEventListener('webglcontextlost', fallback, { once: true });
           preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
           const V3 = window.THREE.Vector3;
           preview.shots.length = 0; preview.shot = null;
@@ -3003,7 +3005,7 @@
           }
         };
         pulse(); previewTimer = setInterval(pulse, 2800);
-      } catch (error) { canvas.style.display = ''; console.warn('Level preview unavailable', error); stopPreview(); }
+      } catch (error) { console.warn('Level preview unavailable', error); fallback(); }
     };
     on('[data-choice]', 'click', button => {
       selected = choices.find(choice => keyOf(choice) === button.dataset.choice);
@@ -3016,8 +3018,8 @@
     confirm.addEventListener('click', () => {
       const move = E.chooseStandardMove(fighter, slot, keyOf(selected), unlocked);
       if (!move) return;
-      stopPreview();
       save();
+      stopPreview();
       onConfirm(move);
     });
     showPreview();
@@ -6826,7 +6828,7 @@
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
       const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? null;
-      BT.scene.hoverUnit?.(uid, 'card');
+      BT?.scene?.hoverUnit?.(uid, 'card');
       const foe = uid && E.byUid(BT.B, uid);
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
       if (BT.hoverUid !== next) {
@@ -6838,7 +6840,7 @@
     field.addEventListener('pointermove', hoverCard);
     field.addEventListener('pointerout', e => {
       if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
-        BT.scene.hoverUnit?.(null, 'card');
+        BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
     });
@@ -6925,7 +6927,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
 
   function renderBattle() {
-    if (!BT || !document.getElementById('arena')) return;
+    if (!BT?.scene || !document.getElementById('arena')) return;
     const B = BT.B;
     BT.scene.setSpeed?.(S.settings.speed);
     const impact = BT.entering ? null : BT.scene.consume();
@@ -7510,6 +7512,8 @@
   }
 
   function showBattleResults(report) {
+    // The report owns the screen. Release the arena before allocating a reward preview.
+    if (BT?.scene && VIEW === BT.scene) { setView(null); BT.scene = null; }
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
     const stages = ['Battle results', 'Party XP', ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
