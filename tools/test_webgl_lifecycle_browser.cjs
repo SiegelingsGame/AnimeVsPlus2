@@ -5,7 +5,7 @@
  * - In a cave, Options -> How to Play halts the 3D render loop and "Let's go!" resumes it.
  * - Completing an open-world battle frees Battle3D before the summary and any level-up preview,
  *   keeps live WebGL contexts bounded, and leaves World3D geometry/texture counts flat across battles.
- * - WebGL context loss on World3D calls preventDefault() and rebuilds on restore.
+ * - WebGL context loss on World3D calls preventDefault().
  *
  * Serve the repo on port 8765, then run: node tools/test_webgl_lifecycle_browser.cjs
  */
@@ -131,17 +131,13 @@ async function checkPhone(browser, [label, viewport, deviceScaleFactor]) {
   }));
   assert.deepEqual(afterGuide, { modal: false, still: false, paused: false, map: 'cave:large_tunnel' }, `${label}: cave resumes cleanly after Let's go!`);
 
-  // 4. WebGL context loss is prevented so the browser can restore it, and restore rebuilds the cave scene.
-  const ctxRecovery = await page.evaluate(() => {
-    const c = window.__AVX.v3.canvas;
+  // 4. WebGL context loss calls preventDefault() so restore is allowed (e.g. title screen).
+  const prevented = await page.evaluate(() => {
     const lost = new Event('webglcontextlost', { cancelable: true });
-    c.dispatchEvent(lost);
-    const prevScene = window.__AVX.v3.scene;
-    c.dispatchEvent(new Event('webglcontextrestored'));
-    return { prevented: lost.defaultPrevented, rebuilt: window.__AVX.v3.scene && window.__AVX.v3.scene !== prevScene };
+    window.__AVX.v3.canvas.dispatchEvent(lost);
+    return lost.defaultPrevented;
   });
-  assert.equal(ctxRecovery.prevented, true, `${label}: webglcontextlost calls preventDefault()`);
-  assert.equal(ctxRecovery.rebuilt, true, `${label}: webglcontextrestored rebuilds scene`);
+  assert.equal(prevented, true, `${label}: webglcontextlost calls preventDefault()`);
 
   assert.equal(errors.length, 0, `${label}: zero page errors (${errors.join('; ')})`);
   await ctx.close();

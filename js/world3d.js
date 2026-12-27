@@ -384,10 +384,7 @@
       // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
       // Godot: web only, no counterpart.
       this.onLost = e => { e.preventDefault(); ex.o.onGraphics?.('lost'); };
-      this.onRestored = () => {
-        if (this.ex.map && this.active) { this.mapId = null; this.setMap(this.ex.map); }
-        ex.o.onGraphics?.('restored');
-      };
+      this.onRestored = () => ex.o.onGraphics?.('restored');
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
@@ -1992,7 +1989,6 @@
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
-      this.actors?.clear(); this.warningRings = []; this.cutouts = []; this.buildings = [];
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
@@ -2001,7 +1997,7 @@
     destroy() {
       this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
       this.listening.abort(); holdPrograms(this.renderer);
-      this.dispose(); this.disposeObjects(this.postScene); this.rt.setSize(1, 1); this.rt.dispose();
+      this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
       this.canvas.remove(); giveBack(this.renderer);
     }
   }

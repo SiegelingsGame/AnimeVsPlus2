@@ -193,8 +193,6 @@
       this.P = R.BIOMES[this.biome];
       this.box = canvas.parentElement;
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-      this._onLost = e => e.preventDefault();
-      canvas.addEventListener('webglcontextlost', this._onLost);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -2002,7 +2000,6 @@
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
-      this.canvas.removeEventListener('webglcontextlost', this._onLost);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
       const disposeMat = m => {
         if (!m) return;
@@ -2017,7 +2014,6 @@
       for (const m of this.spritePool) { if (m.geometry) m.geometry.dispose(); disposeMat(m.material); }
       this.fx = []; this.spritePool = [];
       for (const g of [this.shadowGeo, this.ringGeo, this.barrierGeo]) g?.dispose();
-      this.shadowTex?.dispose(); this.waterTex?.dispose();
       this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
       this.canvas.width = this.canvas.height = 0;
       this.ov.width = this.ov.height = 0;
