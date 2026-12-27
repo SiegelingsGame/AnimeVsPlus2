@@ -41,21 +41,31 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   const later=await sign();
   assert(Math.abs(later.x-landed.x)<1 && Math.abs(later.y-landed.y)<1 && later.opacity===1,'and it stays put');
   await shot('rest');
-  // Start the run: the sign is pulled into the opening before the camera falls.
-  await p.click('.left-coin');
-  const t1=Date.now(), path=[];
-  for (const ms of [120,350,550,750,950]) {
-    await p.waitForTimeout(Math.max(0,ms-(Date.now()-t1)));
-    path.push(await sign());
-    await shot('suck-'+ms+'ms');
-  }
-  console.log(path.map(s=>s&&[Math.round(s.x),Math.round(s.y),Math.round(s.w)].join(',')).join(' | '));
-  // Each frame is in the room's own coordinates, but the room starts zooming at 1.03 s, so
-  // only compare the frames before it.
+  // Start the run: the sign is pulled into the opening before the camera falls (t=1.03 s).
+  // Press and read the sign's animation in one step, seeking it, so a slow test machine
+  // can't skip frames. The room only starts zooming after these frames.
+  const path=await p.evaluate(()=>{
+    document.querySelector('.left-coin').click();
+    const el=document.querySelector('.broken > .ooo-note'), stage=document.querySelector('.fighter-start-inner');
+    const anim=el.getAnimations().find(a=>a.effect?.getTiming().duration===1000);
+    if (!anim) return null;
+    anim.pause();
+    const out=[];
+    for (const at of [0,300,460,760,999]) {
+      anim.currentTime=at;
+      const r=el.getBoundingClientRect(), s=stage.getBoundingClientRect();
+      out.push({at,x:(r.left+r.width/2-s.left)*1672/s.width,y:(r.top+r.height/2-s.top)*941/s.height,w:r.width*1672/s.width});
+    }
+    anim.play();
+    return out;
+  });
+  assert(path,'pressing the cabinet should start the sign\'s pull-in');
+  console.log(path.map(s=>s.at+':'+[s.x,s.y,s.w].map(Math.round).join(',')).join(' | '));
   const hole={x:885,y:733}, far=s=>Math.hypot(s.x-hole.x,s.y-hole.y);
+  assert(Math.abs(path[0].y-landed.y)<3,'it starts where it lay');
   assert(path[1].y<landed.y-15,'it lifts off the carpet first');
-  assert(far(path[4])<far(path[1])*.5,'then it heads into the hole');
-  assert(path[4].w<landed.w*.35,'and shrinks away');
+  assert(far(path[3])<far(path[2]) && far(path[4])<12,'then it spirals into the hole');
+  assert(path[4].w<4,'and is gone before the camera follows');
   await p.waitForSelector('.abyss-intro',{timeout:6000});
   // Reduced motion: no tumble, the sign is simply on the floor.
   const q=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
