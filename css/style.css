@@ -5144,6 +5144,36 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-mg-btn { min-height: 40px; font-size: 22px; }
 }
 
+/* Desktop Choose Hero: all 3 champions side by side in calm, balanced, easy-on-the-eyes paper cards.
+   Godot: HBoxContainer of 3 ChampionDraftCard scenes centered with a max width. */
+@media (min-width: 960px) and (min-height: 600px) {
+  .abyss-shell:has(.abyss-build.is-trio) {
+    background: radial-gradient(circle at 50% 0%, #3d216e 0%, #241345 55%, #160a2d 100%);
+    padding: 12px 24px 12px;
+    gap: 10px;
+  }
+  .abyss-shell:has(.abyss-build.is-trio) .arc-head,
+  .abyss-build.is-trio { width: min(100%, 1420px); margin: 0 auto; }
+  .abyss-build.is-trio { gap: 10px; }
+  .abyss-trio-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+  .abyss-trio-card { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 9px; border: 3px solid var(--ink); border-radius: 18px; background: linear-gradient(180deg, #ede6f8 0%, #e4dbf4 100%); box-shadow: 0 6px 0 var(--ink); cursor: pointer; opacity: .86; transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease, border-color .16s ease, background .16s ease; }
+  .abyss-trio-card:hover { opacity: .97; transform: translateY(-2px); }
+  .abyss-trio-card.is-on { opacity: 1; background: linear-gradient(180deg, #f8f3ff 0%, #eee4ff 100%); border-color: var(--arc-yellow); box-shadow: 0 7px 0 var(--ink), 0 0 0 3px var(--ink), 0 0 24px rgba(255, 224, 102, .28); transform: translateY(-3px); }
+  .abyss-trio-card:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
+  .abyss-trio-card .abyss-stage-card.abyss-fighter { flex: 1 1 0; min-height: 170px; box-shadow: 0 3px 0 var(--ink); }
+  .abyss-trio-card .abyss-stage-badges { flex-wrap: nowrap; gap: 5px; }
+  .abyss-choice-pill { flex: none; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 999px; background: rgba(24, 10, 48, .86); color: #efe4ff; font: 900 10px/1.2 Inter, sans-serif; letter-spacing: .05em; box-shadow: 0 2px 0 var(--ink); }
+  .abyss-trio-card.is-on .abyss-choice-pill { background: var(--arc-mint); color: var(--ink); }
+  .abyss-trio-card .abyss-stage-id b { font-size: clamp(22px, 2vw, 30px); }
+  .abyss-trio-card .abyss-stats { background: linear-gradient(180deg, #f5f0fc 0%, #ece4f8 100%); padding: 6px 8px; }
+  .abyss-trio-panels { flex: none; display: flex; flex-direction: column; gap: 7px; }
+  .abyss-trio-card .abyss-panel { background: linear-gradient(180deg, #f7f3fd 0%, #efe9fa 100%); padding: 7px 8px; box-shadow: 0 3px 0 var(--ink); }
+  .abyss-trio-card .abyss-gear-row,
+  .abyss-trio-card .abyss-move-chip { background: #fbf9ff; }
+  .abyss-trio-card .abyss-gear-fx { max-width: 112px; }
+  .abyss-build.is-trio .abyss-build-tip { padding: 7px 14px; font-size: 12.5px; min-height: 0; display: block; white-space: nowrap; }
+}
+
 /* ---- The sister's letter (js/unbound.js) and the search in the Quests tab. Godot: a paper NinePatchRect with a red Line2D around it. */
 .modal.letter-modal { width: min(440px, 100%); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; background: none; border: 0; box-shadow: none; }
 .letter { position: relative; margin: 6px 6px 14px; padding: 26px 22px 20px; background: var(--paper); color: var(--arc-text); border: 4px solid var(--ink); border-radius: 6px; box-shadow: 0 7px 0 var(--ink); transform: rotate(-.6deg); overflow: hidden; }

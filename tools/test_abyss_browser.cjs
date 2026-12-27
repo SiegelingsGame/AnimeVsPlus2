@@ -199,6 +199,21 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     assert.ok(overflow <= 2, `${viewport.width}×${viewport.height} overflow ${overflow}`);
     await p.close();
   }
+
+  // Desktop PC Choose Hero: all 3 champions displayed side by side on one screen with zero scroll
+  {
+    const pc = await open({ width: 1440, height: 860 });
+    await pc.locator('[data-m="abyss"]').click();
+    await pc.locator('.abyss-trio-grid').waitFor();
+    assert.equal(await pc.locator('.abyss-trio-card').count(), 3, 'PC Choose Hero shows all 3 champion cards side by side');
+    const boxes = await pc.locator('.abyss-trio-card').evaluateAll(els => els.map(el => el.getBoundingClientRect()));
+    assert.ok(boxes[0].right <= boxes[1].left + 2 && boxes[1].right <= boxes[2].left + 2, 'all 3 champion cards sit in one horizontal row');
+    await pc.locator('.abyss-trio-card[data-choice="2"]').click();
+    assert.equal(await pc.locator('.abyss-trio-card[data-choice="2"]').getAttribute('aria-checked'), 'true', 'clicking card 3 selects option 3 in place');
+    const pcOverflow = await pc.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    assert.ok(pcOverflow <= 1, `PC Choose Hero overflow ${pcOverflow}px`);
+    await pc.close();
+  }
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('The Abyss browser check passed.');
