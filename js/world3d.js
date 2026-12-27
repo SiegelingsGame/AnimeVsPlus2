@@ -1118,6 +1118,10 @@
       const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
       const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
       const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
+      // A wider exit threshold keeps small reversals from rebuilding the same strip.
+      const exit = margin + 4;
+      const left = Math.floor((bounds.min.x - exit) / CHUNK), right = Math.floor((bounds.max.x + exit) / CHUNK);
+      const back = Math.floor((bounds.min.z - exit) / CHUNK), front = Math.floor((bounds.max.z + exit) / CHUNK);
       const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
       const initial = !this.chunks.size;
       if (this.chunkWindow !== windowKey) {
