@@ -28,7 +28,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (Abyss zoomed scrollable chasm map, stratum threshold mist reveal, Full map toggle & Quit Run confirmation).
+Last updated: 2026-12-27 (PR #168, Abyss zoomed scrollable chasm map, stratum threshold mist reveal, Full map toggle & Quit Run confirmation).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -208,6 +208,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 [PR #164](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/164) (via /gamedeploy): the battle Fighter Scan is an opaque paper card in the HUD style; the term pop-up matches only in battle (`scan1`). The owner wants to explore fighter details as floating bubbles by the fighter.
 - 2026-12-27 [PR #165](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/165) (via /gamedeploy): turned desktop (`>= 900×640`, fine pointer) Create Your Fighter into a full-bleed retro arcade room with 2 upright arcade cabinets (live `ANIME VS+` town demo + weathered `OUT OF ORDER` `VS TURBO II`) beside a full-height right-hand AV rack holding 3 independent retro CRT TVs (`VS-TRON` + VCR, `VS-PVM`, `TRINI-90`) playing distinct muted Theatre clips above the boombox recessed inside the dark stereo bay (`crt4`, mobile untouched).
 - 2026-12-27 [PR #167](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/167) Prepare nearby terrain in short batches as the camera moves.
 - 2026-12-26 [PR #166](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/166) Checkpoint wins before films and release the arena before Summary.
@@ -219,9 +220,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
 - 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
 - 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).
-- 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Weather, sparkles, names and the rival `!` came to 3D with it. The preflight runs its tests side by side.
-- 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
-- 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 
 ### Naruto expansion
 

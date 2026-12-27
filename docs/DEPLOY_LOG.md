@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #164 · Fighter Scan as a paper-arcade card
+**Shipped:**
+- The battle Fighter Scan is a white paper card with the HUD's ink outline and hard shadow, not the old dark navy scanner.
+- It is opaque, so party cards and the "Enemy turn" banner no longer show through it.
+- HP bar like the fighter plates (red under 30%), tinted stat tiles, chip effects, small move cards; the term pop-up matches in battle.
+**Compatibility:** save v23 unchanged; cache tags `scan1` on battle-hud.css and game.js; no data or balance change.
+**Checks:** phone pictures at 393x852, 375x667 and 852x393 plus the paper-arcade style test, run in GitHub Actions (the cloud container has no browser). Preflight below.
+**Reflect:**
+- The card is about 30 px taller than the old panel on an upright phone; spacing was tightened so a sideways phone still fits.
+- Risk: long names or many effects on a sideways phone can make it scroll.
+**Next time:** the owner wants to try fighter details as floating bubbles beside the fighter in the arena so the big window is needed less (mockup requested).
+
 ## 2026-12-27 · PR #165 · PC full retro arcade room (2 arcades, 3 CRT TVs & background AV-rack boombox)
 **Shipped:**
 - Turned desktop Create Your Fighter (`>= 900×640`, fine pointer) into a full-bleed retro arcade room with a neon ceiling (`ARCADE · OPEN 24H`), receding side cabinets, and a 90s cosmic arcade carpet floor.
