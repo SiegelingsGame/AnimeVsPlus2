@@ -14,7 +14,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Tap the background machines for combos and try the stereo on the TV cart.
 
 **Compatibility** — Save v23 and balance unchanged. Cache tags arcplay2 and riftcab1.
-**Checks** — Desktop aisle, reduced motion, Abyss resume and paper arcade checks passed.
+**Checks** — Desktop aisle, reduced motion, Abyss resume and paper arcade passed individually. Parallel preflight failed on the aisle and two world tests. Both world checks also failed on main and passed on retry. Fetched the published branch ref for this single-branch clone and repeated checks with fewer workers.
 **Reflect** — Stable lamp targets solved missed clicks. Watch small controls on narrow desktops.
 **Next time** — Suspend complete fixtures so the casing moves with the bulbs.
 

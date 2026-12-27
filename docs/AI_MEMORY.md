@@ -187,6 +187,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
 - 2026-12-26: `tools/test_towns_browser.cjs` stopped at "nine-wells missed 0" on 3a226c2 (before PR #145) as well as with it; its later checks did not run.
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
 - Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. `tools/test_place_chip_browser.cjs` (about 4 min) checks two screen sizes at a time to stay under it. Rerun them alone with a longer limit before believing a failure.
