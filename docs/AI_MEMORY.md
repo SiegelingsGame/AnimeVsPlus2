@@ -1,5 +1,9 @@
 # Shared AI memory
 
+nightStreet draws the exterior in window coordinates. Cat visits share the aisle run clock. floorDrop hands the original seed to the regular Abyss intro after the second cabinet press.
+
+The four desktop lights in hangingLights use SVG groups at the mount origin. Keep the cable, case and emitter together. The ceiling insert hides the original painted lights while the scene is animated.
+
 Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
 
 The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.

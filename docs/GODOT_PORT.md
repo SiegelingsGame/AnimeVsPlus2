@@ -1,5 +1,9 @@
 # Godot port plan
 
+Clip aircraft, pedestrians and animated windows behind the glass. Attach the cat to the lamp pivot during its perch. Center the camera on the cracked floor and dissolve into the initial descent frame.
+
+Use a ceiling plate behind four hanging scenes. Rotate each cable, housing and emissive strip as a unit about its ceiling pin. Separate the slow idle sway from the tap impulse so a second tap can redirect a moving light.
+
 Keep fixed input areas around the swinging lights and cabinet controls. Use transient pixel sprites for rapid taps and stagger the neon glow. Place the interactive stereo face on a solid cart-mounted case.
 
 Godot impact — Use a falling sign animation and a scrolling map texture alternating with the descent preview. The second press enters the same Abyss scene as the title and sets the return screen to the arcade.

@@ -4482,13 +4482,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .sea-zoom { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .sea-sheet [hidden] { display: none; }
 
-.passer { position:absolute; bottom:28px; width:15px; height:41px; background:#100d23; border-radius:50% 50% 10% 10%; animation:streetWalk 17s linear infinite; }
-.passer::before { content:''; position:absolute; top:-21%; left:16%; width:70%; height:26%; background:inherit; border-radius:44% 55% 46% 50%; }
-.passer i,.passer b { position:absolute; top:85%; left:20%; width:41%; height:72%; background:inherit; border-radius:40%; transform-origin:top; animation:stride .5s ease-in-out alternate infinite; }
-.passer b { left:45%; animation-delay:-.5s; }
-.passer.returning { animation:streetWalk 23s -9s linear reverse infinite; height:36px; }
-@keyframes stride { from {transform:rotate(-28deg)} to {transform:rotate(28deg)} }
-.quiet-street .passer { display:none; }
+
 .has-lounge {
   .machine-key { cursor:pointer; touch-action:manipulation; }
   .machine-key:focus-visible { outline:2px solid #61ffff; outline-offset:1px; }
@@ -4528,10 +4522,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   96%,100% {opacity:0;transform:scale(.01)}
 }
 
-.passer::after {
-  content:''; position:absolute; top:12%; left:33%; width:36%; height:86%;
-  background:inherit; border-radius:40%; transform-origin:top; animation:stride .5s -.5s ease-in-out alternate infinite;
-}
+
 
 /* The illustration and its interactive surfaces share a 1672 × 941 design space.
    Godot: anchor Control nodes to the cabinet faces in a stretched ArcadeRoom viewport. */
@@ -4596,9 +4587,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .has-lounge .fighter-boombox.in-room { margin:0; max-width:none; padding:0; }
 .has-lounge .fighter-boombox.in-room .bb-handle { display:none; }
 .has-lounge .fighter-boombox.in-room .bb-body { padding:8px; }
-.shop-window { position:absolute; left:804px; top:316px; width:168px; height:151px; overflow:hidden; pointer-events:none; clip-path:polygon(0 0,100% 0,100% 34%,82% 74%,79% 100%,33% 100%,25% 61%,0 36%); }
-.shop-window::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent 24%,#151433 25% 27%,transparent 28% 48%,#151433 49% 51%,transparent 52% 72%,#151433 73% 75%,transparent 76%); }
-@keyframes streetWalk { 0% {left:-12%} 26%,100% {left:112%} }
+
 
 .has-lounge .duel .arc-cab-live-pill { top:auto; bottom:6px; }
 .has-lounge .fighter-cards .custom-path { background:linear-gradient(100deg,#ffcae9,#fff2f9 65%,#ec67a0); }
@@ -4627,13 +4616,16 @@ body:has(.tube-entry) .mute-chip { visibility:hidden; }
 .aisle-life > * { position:absolute; }
 .aisle-life [role=button] { cursor:pointer; pointer-events:auto; }
 .aisle-life [role=button]:focus-visible { outline:3px dashed #ffeb95; }
-.tube-lamp i { position:absolute; inset:0; pointer-events:none; transform-origin:50% var(--pivot,-70px); animation:lamp-sway 5.7s ease-in-out infinite alternate; }
-.tube-lamp i::after { content:''; position:absolute; inset:0; transform:skewX(var(--lean)); background:var(--tube); box-shadow:0 0 8px 3px var(--light),0 0 36px 12px var(--light); animation:neon-current 9.7s infinite; }
-.tube-lamp.ice { left:724px; top:87px; width:39px; height:66px; --light:#2cffff85; --tube:repeating-linear-gradient(90deg,#eaffff 0 7px,#27e8fc 8px 12px); --lean:30deg; }
-.tube-lamp.rose { left:993px; top:148px; width:145px; height:9px; --light:#ff208e99; --tube:linear-gradient(#ff54da,white,#ff018e); --lean:-23deg; }
-.tube-lamp.rose i { animation-duration:4.3s; animation-delay:-3s; }
-.tube-lamp.rose i::after { animation-delay:-4s; }
-@keyframes lamp-sway { from{transform:rotate(-1.65deg)} to{transform:rotate(1.65deg)} }
+.aisle-ceiling { top:0; left:0; }
+.aisle-life .tube-lamp { overflow:visible; color:#30faff; }
+.aisle-life .tube-lamp.rose { color:#ff2384; }
+.tube-lamp svg { display:block; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.tube-lamp :is(.lamp-sway,.fixture) { transform-origin:0 0; transform-box:view-box; }
+.tube-lamp .lamp-sway { animation:lamp-sway var(--period) ease-in-out infinite alternate; }
+
+.tube-lamp .bulbs { filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 9px currentColor); }
+.tube-lamp:hover .bulbs { filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 14px currentColor); }
+@keyframes lamp-sway { from{transform:rotate(-2deg)} to{transform:rotate(2deg)} }
 @keyframes neon-current { 0%,39%,42%,81%,85%,100%{opacity:.82} 40%,83%{opacity:.22} 41%,84%{opacity:1} 65%{opacity:.62} }
 .open-sign { left:936px; top:240px; width:84px; height:47px; transform:rotate(-7deg); border-radius:6px; box-shadow:0 0 20px 5px #ff008eb0,inset 0 0 12px #fc188e; animation:sign-twitch 11s infinite; }
 .open-sign:hover { outline:2px solid #ffd1ed; }
@@ -4661,11 +4653,11 @@ body:has(.tube-entry) .mute-chip { visibility:hidden; }
 .cat-bounce,.cat-tail,.paw { transform-box:fill-box; transform-origin:50% 0; }
 .cat-bounce { animation:cat-hop .32s ease-in-out infinite alternate; }
 .cat-tail { transform-origin:100% 90%; animation:tail-flick .42s infinite alternate ease-in-out; }
-.paw { animation:cat-step .32s ease-in-out infinite alternate; }
+.paw { transform-origin:42% 18%; animation:cat-step .32s ease-in-out infinite alternate; }
 .paw.back { animation-delay:-.32s; }
 @keyframes cat-hop { from{transform:translateY(1px) rotate(-2deg)} to{transform:translateY(-5px) rotate(2deg)} }
 @keyframes tail-flick { to{transform:rotate(23deg)} }
-@keyframes cat-step { from{transform:rotate(-34deg)} to{transform:rotate(34deg)} }
+@keyframes cat-step { from{transform:rotate(-27deg)} to{transform:rotate(27deg)} }
 
 /* The cabinet silhouette remains clickable behind the individual controls. */
 .has-lounge .abyss-switch {
@@ -4753,10 +4745,6 @@ body:has(.tube-entry) .mute-chip { visibility:hidden; }
 [data-power=ready] .turbo-coin i { box-shadow:0 0 10px #ff438e, inset 0 0 0 2px #ff5082; }
 .aisle-life button { pointer-events:auto; padding:0; border:0; cursor:pointer; background:transparent; }
 .aisle-life button:focus-visible { outline:2px solid #ffec8e; }
-.aisle-life .tube-lamp:hover i::after { filter:brightness(1.25); }
-.tube-lamp.ice.far { left:777px; top:197px; width:27px; height:23px; --pivot:-34px; }
-.tube-lamp.rose.far { left:966px; top:197px; width:93px; height:6px; --pivot:-42px; }
-.tube-lamp::before { content:''; position:absolute; inset:-11px -8px; }
 .aisle-life .wall-neon { left:1437px; top:31px; width:176px; height:23px; transform:rotate(-33deg); }
 .aisle-life .wall-neon:hover { box-shadow:0 0 15px 5px #ff59a9; }
 .aisle-life .back-screen { border-radius:4px; }

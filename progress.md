@@ -1,4 +1,12 @@
 
+Latest request (2026-12-27, arcade night and floor drop)
+- Implementation: Animated the skyline and pedestrians, revised the running paws, added five cat perches and a floor opening before the Abyss intro.
+- Verification: Inspected street and perch frames and exercised the cabinet launch and reduced-motion resume.
+
+Latest request (2026-12-27, suspended fixtures)
+- Implementation: Replaced moving glow overlays with four complete suspended lights and a ceiling insert. Independent brackets anchor the idle swing and tap impulse.
+- Verification: Checked both swing extremes in Chromium and measured zero movement at all four pivots.
+
 Latest request (2026-12-27, arcade controls and back row)
 - Verification: Desktop aisle, reduced motion, stereo, Abyss and paper arcade browser checks passed.
 - Implementation: Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
