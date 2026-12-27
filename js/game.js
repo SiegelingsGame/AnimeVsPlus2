@@ -787,7 +787,7 @@
     window.AVAbyssView.open({
       from, previewSeed,
       host: {
-        elFlairBg, elFlairStyle,
+        elFlairBg, elFlairStyle, summonSpriteFor,
         stopWorld() { setView(null); },
         music() { AU.music('abyssDescent'); },
         sfx(name, delay, step) { AU.sfx(name, delay, step); },

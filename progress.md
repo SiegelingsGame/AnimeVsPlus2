@@ -3,6 +3,10 @@ Latest request (2026-12-27, Select A Universe main-character costume sprites)
 - **Verification** — Passed `node tools/build_universe_faces.js --check`, `node tools/test_universe_select.js`, `node tools/test_lpc_kit.js` (8256 checks), `node tools/test_gun_attacks.js`, `node tools/simulate.js 1 20`, and `node tools/test_arcade_style_browser.cjs`. Visually inspected Select A Universe screenshots on desktop (`1280×1080`), iPhone 13 (`390×844`), and iPhone SE (`375×667`). Mobile checks in `test_menu_navigation_browser.cjs` passed; desktop lounge checks in that test have pre-existing failures from PR #173's arcade aisle redesign. Not tested on a physical phone.
 - **Godot impact** — `UNIVERSE_SELECT` remains plain data (`js/data.js`); `assets/lpc/universe_faces.png` imports directly as an `AtlasTexture` / `SpriteFrames` under the same `uni_*` keys with no runtime composition needed (documented in `docs/GODOT_PORT.md`). No save version change.
 
+Latest request (2026-12-27, ability previews)
+- Implementation: Replayable casts and summon art on the card. Element and Arm labels read together.
+- Verification: Desktop non-selected card, 390, 375 and 320 pixel phone layouts inspected.
+
 Latest request (2026-12-27, hero build cards)
 - Implementation: One colored panel with combat AP, highlighted Arm slots, summon and trait. Defensive Arms add a shield to the sprite.
 - Verification: Inspected 1366, 390, 375 and 320 pixel layouts and added a browser assertion for the Arm indicator.
