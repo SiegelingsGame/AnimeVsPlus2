@@ -56,10 +56,13 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await page.waitForTimeout(900);
       assert(await page.locator('#battle-inspect').isHidden(), `${at}: the big panel stays closed`);
       const fit = await page.evaluate(() => {
-        const band = document.querySelector('.ahud .ah-spacer').getBoundingClientRect(), out = [];
+        const spacer = document.querySelector('.ahud .ah-spacer').getBoundingClientRect(), out = [];
+        // the open arena: the band between the title and the HUD, ending above any party card raised into it
+        const band = { left: spacer.left, right: spacer.right, top: spacer.top, bottom: spacer.bottom };
+        for (const card of document.querySelectorAll('.ahud .ah-party .bp')) { const r = card.getBoundingClientRect(); if (r.left < band.right && r.right > band.left && r.top > band.top + 120) band.bottom = Math.min(band.bottom, r.top - 10); }
         for (const el of document.querySelectorAll('#ah-orbit .ao-b, #ah-orbit .ao-btn, #ah-orbit .ao-name')) {
           const r = el.getBoundingClientRect();
-          if (r.left < band.left - 1 || r.right > band.right + 1 || r.top < band.top - 1 || r.bottom > band.bottom + 4) out.push(`${el.className} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)} band ${Math.round(band.left)},${Math.round(band.top)}-${Math.round(band.right)},${Math.round(band.bottom)}`);
+          if (r.left < band.left - 1 || r.right > band.right + 1 || r.top < band.top - 1 || r.bottom > band.bottom) out.push(`${el.className} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)} band ${Math.round(band.left)},${Math.round(band.top)}-${Math.round(band.right)},${Math.round(band.bottom)}`);
         }
         return { out, stats: document.querySelectorAll('#ah-orbit .ao-col.l .ao-b').length, fx: document.querySelectorAll('#ah-orbit .ao-col.r .ao-b.fx').length, visible: getComputedStyle(document.querySelector('#ah-orbit .ao-ring')).visibility };
       });

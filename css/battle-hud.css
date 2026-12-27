@@ -326,7 +326,7 @@
    Only the bubbles and buttons take taps, so the arena behind stays tappable. Godot: a Control follows unproject_position. */
 .ahud .ah-orbit { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .ahud .ah-orbit[hidden] { display: none; }
-.ahud .ao-ring { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: 52px minmax(120px, 1fr) 52px; grid-template-areas: "top top top" "l mid r" "btns btns btns"; row-gap: 8px; width: min(300px, calc(100vw - 16px)); pointer-events: none; will-change: transform; color: var(--arc-text); }
+.ahud .ao-ring { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; grid-template-columns: 52px minmax(120px, 1fr) 52px; grid-template-areas: "top top top" "l mid r" "btns btns btns"; row-gap: 8px; width: min(300px, calc(100vw - 16px)); pointer-events: none; will-change: transform; color: var(--arc-text); }
 .ahud .ao-ring button { pointer-events: auto; cursor: pointer; font-family: inherit; color: var(--ink); -webkit-tap-highlight-color: transparent; }
 .ahud .ao-top { grid-area: top; display: grid; justify-items: center; gap: 4px; }
 .ahud .ao-name { display: flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; padding: 2px 3px 2px 4px; border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); pointer-events: auto; }

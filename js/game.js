@@ -7002,10 +7002,17 @@
     if (!box || box.hidden || !ring || !BT?.inspectUid) return;
     const a = BT.scene?.screenAnchor?.(BT.inspectUid), band = document.querySelector('.ahud .ah-spacer')?.getBoundingClientRect(), hud = box.getBoundingClientRect();
     if (a && band) {
-      const w = ring.offsetWidth, h = ring.offsetHeight, mid = (a.head + a.feet) / 2;
-      const x = Math.max(band.left + w / 2 + 4, Math.min(band.right - w / 2 - 4, a.x));
-      const y = Math.max(band.top + h / 2 + 4, Math.min(band.bottom - h / 2 - 4, mid));
-      ring.style.transform = `translate(${Math.round(x - hud.left - w / 2)}px, ${Math.round(y - hud.top - h / 2)}px)`;
+      // A party card raised over the arena (its turn, a target) ends the band early on short phones.
+      let bottom = band.bottom;
+      for (const card of document.querySelectorAll('.ahud .ah-party .bp')) {
+        const r = card.getBoundingClientRect();
+        if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
+      }
+      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
+      const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
+      ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
       ring.style.visibility = '';
     } else ring.style.visibility = 'hidden';
     BT.orbitFrame = requestAnimationFrame(placeOrbit);
