@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
+
 The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
 
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.

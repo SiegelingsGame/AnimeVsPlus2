@@ -1,5 +1,7 @@
 # AnimeVs Adventure
 
+If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D for that visit. Reopening the world retries your saved view.
+
 In Party, open a campaign recruit from the active lineup or use Bench → View. Choose Talk to hear their story. Tap a question to hear the answer and tap it again to return to the introduction. Close or Escape returns to the fighter.
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.

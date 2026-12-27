@@ -1953,9 +1953,9 @@
 
     /** Use the 3D renderer for this map. The 2D one is the fallback without WebGL, and a choice while HUD.flatView is on.
      *  Godot: port the 3D views only. */
-    sync3D() {
+    sync3D(forceFlat = false) {
       const V = root.AVWorld3D;
-      const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
+      const can = !!(!forceFlat && V && V.supported() && V.handles(this.map) && this.o.viewMode);
       const previous = this.viewMode;
       this.viewMode = can ? this.o.viewMode(this.map) : '2d';
       if (can && this.viewMode === '2d' && !HUD.flatView) this.viewMode = 'centered'; // chosen in an older save
@@ -1990,6 +1990,18 @@
       if (this.map.club) this.updateClubVisuals();
       const markers = this.o.questMarkers?.(this.map) || [];
       if (this.v3?.active) {
+        // The title manages its own recovery. In play, keep the same Explorer and save
+        // while the browser has taken away the drawing surface.
+        if (!this.o.onGraphics && !this.v3.drawing) {
+          this.v3.endViewMove();
+          this.switchingView = false; this.viewTarget = null;
+          this.$('.xview').disabled = false;
+          this.v3.destroy(); this.v3 = null;
+          this.sync3D(true);
+          this._miniKey = null;
+          this.draw2D(markers);
+          return;
+        }
         const done = this.v3.render();
         if (done) { this.finishView(done); return; }
         this.tickMinimap(markers); this.drawMapMarkers(markers); return;

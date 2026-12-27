@@ -1,3 +1,11 @@
+Original prompt: Game crashed on the scene where I got my second companion it also crashed when my son picked his subclass check those
+
+2026-12-26 · Mobile battle rewards and world recovery
+- Reproduced a missing previewStrike in subclass rewards followed by a second preview on an invalid canvas. Shared the studio helper, saved before cleanup, and released finished battle graphics before the report.
+- Verified Kaede and a level 3 subclass at Boar Den, Brakk at Viper Dunes, and the portrait and map fallbacks under forced WebGL loss in Chromium at 390x844 and 375x667. The enhancer and paper-arcade checks passed.
+- Godot impact — Free finished battle viewports before previews. No progression or save changes.
+- Follow up on physical iPhone Safari. The original device crash and partial black terrain were not reproduced directly.
+
 Optional Party conversations from #135
 - Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
 Latest request (2026-12-26, deep-chasm colossal eldritch creature shadow)

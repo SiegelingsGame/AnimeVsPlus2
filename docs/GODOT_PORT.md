@@ -1,5 +1,7 @@
 # Godot port plan
 
+Godot impact — Release the finished battle viewport before starting a level reward preview. Keep confirmation independent of the preview. WebGL context loss and the emergency 2D map are browser-specific. No save changes.
+
 Party conversations use dialogue resources keyed by recruitId, with two questions and a static portrait. Open a modal Control from a recruited fighter’s details and restore focus when it closes. No save fields or event triggers change.
 
 In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.

@@ -360,7 +360,8 @@
   }
   const held = new WeakSet();
   function giveBack(renderer) {
-    if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
+    if (renderer.getContext().isContextLost()) { renderer.dispose(); return; }
+    if (parked) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
     renderer.setRenderTarget(null); renderer.renderLists.dispose(); parked = renderer;
   }
   const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
