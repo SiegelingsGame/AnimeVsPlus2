@@ -1,5 +1,14 @@
 # Shared AI memory
 
+Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
+
+The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
+
+AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
+
+The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art.
+
+
 
 Run tools/test_world_streaming_browser.cjs on a quiet machine for CPU time in syncChunks. BASELINE_JS can point to a directory containing the previous world3d.js and world3d_land.js. This synthetic camera route excludes GPU rendering. Keep the final terrain publication atomic so dropped jobs cannot leak rock entries. Also run test_world_rock_browser.cjs for teleports and seams.
 

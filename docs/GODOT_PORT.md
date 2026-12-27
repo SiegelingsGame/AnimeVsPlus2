@@ -1,5 +1,14 @@
 # Godot port plan
 
+Keep fixed input areas around the swinging lights and cabinet controls. Use transient pixel sprites for rapid taps and stagger the neon glow. Place the interactive stereo face on a solid cart-mounted case.
+
+Godot impact — Use a falling sign animation and a scrolling map texture alternating with the descent preview. The second press enters the same Abyss scene as the title and sets the return screen to the arcade.
+
+Godot impact — Tween the cabinet camera into the real destination viewport, then remove the glass overlay. Animate the cat and room lighting on separate tracks. Respect reduced motion.
+
+Godot impact — Recreate the illustrated desktop aisle with a background TextureRect and projected SubViewport textures. Map clicks through each panel’s inverse transform.
+
+
 Godot impact — Layer a static skyline, walking silhouettes and glass behind the desktop cabinets. Switch the live SubViewport between town and sparring. Use AnimationPlayer for the faulty CRT bars and collapsing beam. No save changes.
 
 Godot impact — Predict the next strip from camera movement. Build terrain in small batches, then publish each finished mesh and its rock entries together. Discard unfinished work on map changes. After a teleport prioritize filling the new view.

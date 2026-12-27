@@ -1,3 +1,22 @@
+
+Latest request (2026-12-27, arcade controls and back row)
+- Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
+
+Latest request (2026-12-27, hidden Abyss cabinet)
+- First press drops the sign, relights the marquee and previews the floor map and descent. The next press starts or resumes The Abyss. Back returns to fighter selection.
+- The preview draws anonymous floor markers without generating a party or writing a save. Use the same seed when starting a fresh descent.
+- Godot impact — reuse the map texture and cutscene in the second cabinet viewport.
+
+Latest request (2026-12-27, CRT menu zoom and animated arcade)
+- Show the selected menu in the tube for 570 ms before a 1.8 s push in. Added animated fixtures, neon and CRT glows, the crossing cat, and hidden reactions.
+- Verified the three routes, back navigation and reduced motion. Keep both projected layers tied to the same corners so the bezel stays aligned.
+- Godot impact — viewport camera tween and ambient animation tracks only.
+
+Latest request (2026-12-27, illustrated desktop arcade aisle)
+- Placed the town, combat, failed CRT, three video screens, menu and boombox on the illustrated cabinets and cart. The phone layout stays separate.
+- Verified desktop interactions at 1366×768 and inspected 900×640. Keep panel coordinates in the artwork’s design space.
+- Godot impact — project interactive viewport textures onto the painted surfaces.
+
 Latest request (2026-12-27, desktop arcade storefront)
 - Implementation: Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.
 - Verification: Checked at 1366×768 and 900×640, including return to town, color bars, white shutdown line, channel change and navigation. Paper-arcade browser tests passed.
