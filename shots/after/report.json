@@ -2,7 +2,7 @@
  {
   "name": "iphone",
   "shot": "hero",
-  "top": 448,
+  "top": 463,
   "bottom": 762,
   "left": 8,
   "right": 385,
@@ -14,7 +14,7 @@
  {
   "name": "iphone",
   "shot": "foe",
-  "top": 418,
+  "top": 436,
   "bottom": 762,
   "left": 8,
   "right": 385,
@@ -30,7 +30,7 @@
  {
   "name": "small",
   "shot": "hero",
-  "top": 269,
+  "top": 284,
   "bottom": 583,
   "left": 8,
   "right": 367,
@@ -42,7 +42,7 @@
  {
   "name": "small",
   "shot": "foe",
-  "top": 239,
+  "top": 257,
   "bottom": 583,
   "left": 8,
   "right": 367,
@@ -59,7 +59,7 @@
   "name": "sideways",
   "shot": "hero",
   "top": 71,
-  "bottom": 377,
+  "bottom": 362,
   "left": 8,
   "right": 308,
   "scroll": false,
@@ -71,7 +71,7 @@
   "name": "sideways",
   "shot": "foe",
   "top": 71,
-  "bottom": 377,
+  "bottom": 385,
   "left": 8,
   "right": 308,
   "scroll": true,
