@@ -40,6 +40,8 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 
 ## 3D exploration (HD-2D)
 
+During travel, the renderer loads nearby terrain first and keeps it around for quick turns. The first view of each map still loads together.
+
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
 
 - **Goal chip:** the button under your party shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest, read why the current region matters, or show the goal on the map (★). When several clues are open, the star follows the same clue as the chip. For a clue inside a town, look for the star at that town on the World map.
