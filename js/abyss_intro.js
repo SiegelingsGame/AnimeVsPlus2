@@ -63,8 +63,8 @@
     g.restore();
   }
 
-  function paintIntro(canvas, t, calm, seed) {
-    const rect = canvas.getBoundingClientRect();
+  function paintIntro(canvas, t, calm, seed, previewSize) {
+    const rect = previewSize || canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const dpr = Math.min(2, root.devicePixelRatio || 1);
     const w = Math.round(rect.width), h = Math.round(rect.height);
@@ -418,5 +418,5 @@
     };
   }
 
-  root.AVAbyssIntro = { play, DURATION };
+  root.AVAbyssIntro = { play, DURATION, paintIntro };
 })(typeof window !== 'undefined' ? window : globalThis);

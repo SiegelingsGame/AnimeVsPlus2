@@ -1,0 +1,62 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ try {
+  const p=await browser.newPage({viewport:{width:1366,height:768}});
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+  await p.goto(process.env.GAME_URL || 'http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+  await p.click('[data-m=new]');
+  await p.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
+  const shot=async name=>{if(process.env.SHOTS) {fs.mkdirSync(process.env.SHOTS,{recursive:true}); await p.screenshot({path:process.env.SHOTS+'/'+name+'.jpg',quality:87})}};
+  await p.waitForSelector('.tiny-game');
+  await shot('stereo');
+  for (const el of await p.locator('.back-screen').all()) {
+    await el.click();
+    assert(await p.locator('.pixel-pop').count());
+  }
+  await p.evaluate(()=>{
+    const screen=document.querySelector('.back-screen');
+    for(let i=0;i<5;i++) screen.click();
+    const lamp=document.querySelector('.tube-lamp');
+    if (!lamp.pendulum || !document.querySelector('.pixel-pop:last-child').textContent.includes('×'))
+      throw Error('Rapid taps should trigger a combo and swing the lights');
+  });
+  await shot('pop');
+  for (const el of await p.locator('.tube-lamp,.wall-neon').all()) await el.click();
+  await p.click('.bb-skin-key');
+  await p.waitForSelector('.bb-skins [data-back]');
+  await p.click('.bb-skins [data-back]');
+  await p.click('.bb-deck[data-deck="A"]');
+  await p.click('.bb-pick [data-back]');
+  await p.click('[data-play="B"]');
+  await p.click('.bb-stop');
+  await p.click('.open-sign');
+  await p.click('.tiny-game');
+  await p.waitForTimeout(1700);
+  await shot('cat');
+  await p.locator('.alley-cat').press('Enter');
+  await p.waitForSelector('.cat-heart',{state:'attached'});
+  for(const [choice,screen,back] of [['create','.look-choice','#back'],['premade','.premade-universe','#back'],['settings','.settings-shell','#done']]){
+    await p.click('#'+choice+'-path');
+    await p.waitForSelector('#app.tube-entry '+screen,{timeout:5000});
+    await shot(choice+'-crt');
+    await p.waitForTimeout(1050);
+    await shot(choice+'-zoom');
+    await p.waitForSelector('.departing',{state:'detached',timeout:6000});
+    assert(await p.locator(screen).isVisible());
+    await shot(choice+'-full');
+    await p.click(back);await p.waitForSelector('.arcade-lounge');
+    console.log(choice,'passed');
+  }
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.click('#back'); await p.click('[data-m=new]');
+  await p.locator('.intro-skip').click({timeout:3000}).catch(()=>{});
+  await p.waitForSelector('.quiet-street');
+  assert.equal(await p.locator('.alley-cat').count(),0);
+  await p.click('#settings-path');assert.equal(await p.locator('.tube-entry').count(),0);
+  assert.deepEqual(errors,[]);console.log('Reduced motion passed');
+ }finally{await browser.close()}
+})();

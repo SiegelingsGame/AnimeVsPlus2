@@ -1,5 +1,14 @@
 # Shared AI memory
 
+Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
+
+The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
+
+AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
+
+The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art.
+
+
 
 Run tools/test_world_streaming_browser.cjs on a quiet machine for CPU time in syncChunks. BASELINE_JS can point to a directory containing the previous world3d.js and world3d_land.js. This synthetic camera route excludes GPU rendering. Keep the final terrain publication atomic so dropped jobs cannot leak rock entries. Also run test_world_rock_browser.cjs for teleports and seams.
 
@@ -29,7 +38,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #172, interactive desktop arcade).
+Last updated: 2026-12-27 (PR #173, arcade aisle and hidden descent).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -178,6 +187,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
 - 2026-12-26: `tools/test_towns_browser.cjs` stopped at "nine-wells missed 0" on 3a226c2 (before PR #145) as well as with it; its later checks did not run.
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
 - Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. `tools/test_place_chip_browser.cjs` (about 4 min) checks two screen sizes at a time to stay under it. Rerun them alone with a longer limit before believing a failure.
@@ -210,6 +220,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 [PR #173](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/173) · Projected menus, interactive aisle and two-stage Abyss entry. The owner wants physical fixtures to swing with the light.
 - 2026-12-27 [PR #172](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/172) · Desktop cabinet demos, failed boot and neon storefront. Save v23 unchanged.
 - 2026-12-27 [PR #171](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/171) (via /gamedeploy): tapping a fighter floats its scan as bubbles around it (`orbitHtml`/`placeOrbit`, `Battle3D.screenAnchor`); Full scan opens the panel (`bubbles1`). The owner chose it from a mockup on the real battle screen.
 - 2026-12-27 [PR #168](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/168) (via /gamedeploy): The Abyss floor map opens zoomed in (`2.25×` portrait / `2.15×` landscape, scrollable/draggable with smooth downward camera descent) with a **Full map / Zoom in** toggle, pure stratum threshold reveals (`AVAbyss.revealedZoneIdx`/`revealedDepth`/`isFloorRevealed`) behind an animated Abyssal Mist Veil (Floor 4 unveils Crystal Cavern, Floor 8 unveils Rift Core), a centered **Quit run** confirmation overlay, and always-play `AVAbyssIntro.play` on clicking The Abyss (`abyss24`/`abyss25`). Adventure save stays v23.

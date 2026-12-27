@@ -777,13 +777,13 @@
       universeProgress: P.restore(),
     };
   }
-  function openAbyss(from) {
+  function openAbyss(from, previewSeed) {
     abyssActive = true;
     abyssHold = { adventure: S, from };
     setView(null);
     muteChip(true);
     window.AVAbyssView.open({
-      from,
+      from, previewSeed,
       host: {
         stopWorld() { setView(null); },
         sprite(c) { return spriteForChar(c); },
@@ -798,7 +798,8 @@
     abyssActive = false;
     if (abyssHold) { S = abyssHold.adventure; abyssHold = null; }
     closeModal();
-    if (back === 'guild' && S) withWorld(() => enterWorld(true));
+    if (back === 'arcade') fighterStartScreen('.abyss-switch');
+    else if (back === 'guild' && S) withWorld(() => enterWorld(true));
     else titleScreen();
   }
   function startAbyssFight(run) {
@@ -940,142 +941,53 @@
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
     $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}">
-      ${pcLounge ? `<div class="arcade-room" aria-hidden="true">
-        <div class="room-ceiling">
-          <span class="room-neon-bar"></span>
-          <span class="room-neon">${esc(L.signLeft)} · ${esc(L.signRight)}</span>
-        </div>
-        <div class="room-wall">
-          <canvas class="street"></canvas>
-          <div class="passer"><i></i><b></b></div><div class="passer returning"><i></i><b></b></div>
-          <div class="shop-glass"></div><div class="shop-door"><i>OPEN</i></div>
-        </div>
-        <div class="room-carpet"></div>
-      </div>` : ''}
       <div class="fighter-start-inner">
-        ${arcHead('Title', 'Create your fighter')}
+        ${arcHead('Title', pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
-          <div class="lounge-left">
-            <div class="arcade-pair" aria-label="Arcade cabinets">
-              <div class="arc-cab live" aria-label="Live gameplay arcade cabinet">
-                <div class="arc-cab-marquee">
-                  <b class="arc-cab-logo">${esc(L.marquee)}</b>
-                  <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span> · <span id="cap-what">${esc(L.liveTag)}</span></span>
-                </div>
-                <div class="arc-cab-bezel">
-                  <div class="arc-cab-screen">
-                    <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
-                    <div class="crt-fx" aria-hidden="true"></div>
-                  </div>
-                </div>
-                <div class="arc-cab-deck">
-                  <span class="arc-stick"><i></i></span>
-                  <span class="arc-deck-mid"><span class="arc-p-btns"><b>1P</b><b>2P</b></span></span>
-                  <span class="arc-btns"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
-                </div>
-                <div class="arc-cab-base">
-                  <span class="arc-vent"></span>
-                  <span class="arc-coins"><span class="arc-coin">${esc(L.coin)}</span><span class="arc-coin">${esc(L.coin)}</span></span>
-                  <span class="arc-vent"></span>
-                </div>
-              </div>
-              <div class="arc-cab broken" aria-label="Out of order arcade cabinet">
-                <div class="arc-cab-marquee broken-marquee">
-                  <b class="arc-cab-logo">${esc(L.brokenMarquee)}</b>
-                  <span class="arc-svc-pill"><i></i>${esc(L.serviceTag)}</span>
-                </div>
-                <div class="arc-cab-bezel">
-                  <div class="arc-cab-screen broken-screen">
-                    <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch" aria-hidden="true"></div>
-                    <span class="broken-nosig" aria-hidden="true">${esc(L.noSignal)}</span>
-                    <div class="ooo-tape" aria-hidden="true"></div>
-                    <div class="ooo-note">
-                      <b>${esc(L.outOfOrder)}</b>
-                      <small>${esc(L.outSub)}</small>
-                    </div>
-                    <div class="crt-fx" aria-hidden="true"></div>
-                  </div>
-                </div>
-                <div class="arc-cab-deck">
-                  <span class="arc-stick bent"><i></i></span>
-                  <span class="arc-btns dead"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
-                </div>
-                <div class="arc-cab-base">
-                  <span class="arc-coins"><span class="arc-coin dead">${esc(L.coin)}</span></span>
-                  <span class="arc-svc-led"></span>
-                </div>
-              </div>
+          <div class="shop-window" aria-hidden="true"><div class="passer"><i></i><b></b></div><div class="passer returning"><i></i><b></b></div></div>
+          <div class="arc-cab live" aria-label="Anime VS+">
+            <div class="arc-cab-screen">
+              <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+              <div class="crt-fx" aria-hidden="true"></div>
+              <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
             </div>
-            <div class="fighter-start-grid">${cardsHtml}</div>
+            <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
+            <span class="arc-stick"></span><span class="arc-stick second"></span>
+            <span class="arc-btns">${[1,2,3,4,5,6].map(i=>`<i class="b${i}"></i>`).join('')}</span>
           </div>
-          <div class="arcade-av-rack" aria-label="Retro CRT TV and stereo rack">
-            <div class="crt-bank" aria-label="Retro CRT television wall">
-              <div class="crt-stack">
-                <div class="crt-tv main" data-crt="0" aria-label="Retro CRT television 1 playing Theatre clips">
-                  <div class="crt-ears" aria-hidden="true"><i></i><i></i></div>
-                  <div class="crt-body">
-                    <div class="crt-tube" data-crt-next="0" title="Click to change channel">
-                      <video class="crt-vid" muted playsinline preload="metadata"></video>
-                      <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
-                      <div class="crt-osd" aria-hidden="true"><span class="crt-ch">CH 01</span><span class="crt-clip"></span></div>
-                      <div class="crt-static" aria-hidden="true"></div>
-                      <div class="crt-fx" aria-hidden="true"></div>
-                    </div>
-                    <div class="crt-panel">
-                      <span class="crt-brand">${esc(L.crtBrand)}</span>
-                      <div class="crt-dials">
-                        <span class="crt-dial crt-ch-dial" data-crt-next="0" title="Next Theatre clip"><i class="crt-knob"></i><small>CH</small></span>
-                        <span class="crt-dial sound-dial"><i class="crt-knob vol"></i><small>VOL</small></span>
-                      </div>
-                      <div class="crt-grille" aria-hidden="true"></div>
-                      <div class="crt-foot">
-                        <span class="crt-led" aria-hidden="true"></span>
-                        <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="crt-vcr" aria-label="VCR tape deck">
-                  <span class="vcr-slot" aria-hidden="true"><b>${esc(L.vcrLabel)}</b></span>
-                  <span class="vcr-led" aria-hidden="true">▶ PLAY · STEREO</span>
-                  <span class="vcr-keys">
-                    <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
-                    <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>
-                  </span>
-                </div>
-              </div>
-              <div class="crt-mini-col">
-                ${[1, 2].map(slot => `<div class="crt-tv mini ${slot === 1 ? 'pvm' : 'retro'}" data-crt="${slot}" aria-label="Retro CRT television ${slot + 1} playing Theatre clips">
-                  <div class="crt-mini-body">
-                    <div class="crt-tube" data-crt-next="${slot}" title="Click to change channel">
-                      <video class="crt-vid" muted playsinline preload="metadata"></video>
-                      <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
-                      <div class="crt-osd" aria-hidden="true"><span class="crt-ch">CH 0${slot + 1}</span><span class="crt-clip"></span></div>
-                      <div class="crt-static" aria-hidden="true"></div>
-                      <div class="crt-fx" aria-hidden="true"></div>
-                    </div>
-                    <div class="crt-mini-bar">
-                      <span class="crt-brand">${esc((L.crtBrands && L.crtBrands[slot]) || L.crtBrand)}</span>
-                      <span class="crt-mini-vents" aria-hidden="true"></span>
-                      <span class="crt-mini-ctrl">
-                        <span class="crt-led${slot === 2 ? ' amber' : ''}" aria-hidden="true"></span>
-                        <span class="crt-mini-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i><small>CH</small></span>
-                      </span>
-                    </div>
-                  </div>
-                </div>`).join('')}
-              </div>
+          <div class="arc-cab broken" data-power="off">
+            <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
+            <div class="arc-cab-screen broken-screen">
+              <canvas class="descent-preview" width="268" height="308" aria-hidden="true"></canvas>
+              <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch"></div>
+              <span class="descent-prompt" aria-live="polite"></span>
+              <span class="broken-nosig">${esc(L.noSignal)}</span>
+              <div class="ooo-note"><b>${esc(L.outOfOrder)}</b><small>${esc(L.outSub)}</small></div>
+              <div class="crt-fx" aria-hidden="true"></div>
             </div>
-            <div class="av-shelf" aria-hidden="true">
-              <span class="av-shelf-tag">${esc(L.rackTag)}</span>
-              <span class="av-cables"><i class="rca-r"></i><i class="rca-w"></i><i class="rca-y"></i></span>
-              <span class="av-shelf-led"></span>
-            </div>
-            <div class="av-stereo-bay">
-              <div class="av-tapes" aria-hidden="true">${(L.tapes || []).map((t, i) => `<span class="av-tape t${i}"><b>${esc(t)}</b></span>`).join('')}</div>
-              <div class="fighter-boombox in-room" id="bb-inline"></div>
-            </div>
+            <button type="button" class="abyss-part turbo-stick" data-part="Joystick"><i></i></button>
+            <button type="button" class="abyss-part turbo-coin left-coin" data-part="Left coin slot"><i></i></button>
+            <button type="button" class="abyss-part turbo-coin right-coin" data-part="Right coin slot"><i></i></button>
+            ${['Yellow','Pink','Blue'].map((color,i)=>`<button type="button" class="abyss-part turbo-key key-${i}" data-part="${color} button"><i></i></button>`).join('')}
+            <button type="button" class="abyss-switch" aria-label="Try powering on VS Turbo II" title="Try powering on VS Turbo II"></button>
           </div>
+          ${cardsHtml}
+          ${[0,1,2].map(slot=>`<div class="crt-tv ${['main','mini pvm','mini retro'][slot]}" data-crt="${slot}" aria-label="Television ${slot+1}">
+            <div class="crt-tube" data-crt-next="${slot}" title="Click to change channel">
+              <video class="crt-vid" muted playsinline preload="metadata"></video>
+              <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+              <div class="crt-osd" aria-hidden="true"><span class="crt-ch"></span><span class="crt-clip"></span></div>
+              <div class="crt-static" aria-hidden="true"></div><div class="crt-fx" aria-hidden="true"></div>
+            </div>
+            <div class="tv-controls">
+              <span class="crt-dial crt-ch-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i>CH</span>
+              ${slot ? '' : `<span class="crt-dial sound-dial"><i class="crt-knob sm vol"></i>VOL</span>
+              <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
+              <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
+              <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>`}
+            </div>
+          </div>`).join('')}
+          <div class="fighter-boombox in-room" id="bb-inline"></div>
         </section>` : `<div class="fighter-start-grid">
           ${cardsHtml}
           <div class="fighter-boombox" id="bb-inline"></div>
@@ -1083,9 +995,13 @@
       </div>
     </main>`;
     on('#back', 'click', () => titleScreen('.lp-new'));
-    on('#create-path', 'click', () => lookChoiceScreen());
-    on('#premade-path', 'click', () => createScreen('card'));
-    on('#settings-path', 'click', () => settingsScreen(() => fighterStartScreen('#settings-path')));
+    const choose = (id, open) => on(id, 'click', button => {
+      if (pcLounge) window.AVArcade.enter($app, button, open);
+      else open();
+    });
+    choose('#create-path', () => lookChoiceScreen());
+    choose('#premade-path', () => createScreen('card'));
+    choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
     arrive('[data-first]', from);
@@ -1104,7 +1020,10 @@
     const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
     let dead = false, paused = false;
 
-    const cabinets = window.AVArcade.mount(host, attract, AU, R, calm);
+    const cabinets = window.AVArcade.mount(host, attract, AU, R, calm, seed => {
+      AU.sfx('start');
+      openAbyss('arcade', seed);
+    });
     const sets = [];
     host.querySelectorAll('.crt-tv[data-crt]').forEach((tv, slot) => {
       const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
@@ -8039,7 +7958,7 @@
     arcade: document.querySelector('#arcade-lounge') ? {
       demo: document.querySelector('.arc-cab.duel') ? 'combat' : 'town',
       town: document.getElementById('cap-town')?.textContent,
-      faultCycle: !!document.querySelector('.broken.booting'),
+      abyssCabinet: document.querySelector('.arc-cab.broken')?.dataset.power,
     } : undefined,
     selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-studio') ? 'fighter' : null,
     studioStep: document.querySelector('.custom-studio')?.dataset.stage || null,

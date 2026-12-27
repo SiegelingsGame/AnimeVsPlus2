@@ -58,7 +58,7 @@
     stopAnim();
     host.stopWorld();
     app().innerHTML = `<main class="setup-shell abyss-shell">
-      <header class="arc-head"><button type="button" class="arc-back" id="back">← Title</button><h1>${esc(title)}</h1>${extraHead || ''}</header>
+      <header class="arc-head"><button type="button" class="arc-back" id="back">← ${from === 'arcade' ? 'Arcade' : 'Title'}</button><h1>${esc(title)}</h1>${extraHead || ''}</header>
       <div class="abyss-body">${body}</div>
       <footer class="abyss-foot">${foot || ''}</footer>
     </main>`;
@@ -510,7 +510,7 @@
 
   // Godot: replace with a layered CanvasLayer / Node2D chasm scene (3 depth strata, crystals, cosmic rift, path Line2D, GPUParticles2D, AnimatedSprite2D wildlife).
   function paintAbyssCanvas(canvas, cfg, timeSec, calm) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = cfg.previewSize || canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const w = Math.round(rect.width), h = Math.round(rect.height);
     // Cap pixel dimension at 2800px so 2.25x zoomed chasm stays razor-sharp without straining mobile GPU memory.
@@ -1503,6 +1503,31 @@
     g.restore();
   }
 
+  // Render the attract strip once. Never mount the live map, roll champions or
+  // write a save from the cabinet. Unexplored rooms have anonymous markers.
+  function previewMap(seed, depth) {
+    const canvas = document.createElement('canvas');
+    const previewSize = { width: 268, height: 1050 };
+    const n = A().rooms;
+    const spots = Array.from({length:n}, (_,i) => {
+      const {x,y} = floorSpot(i,n,false,seed);
+      return {px:x,py:y};
+    });
+    paintAbyssCanvas(canvas, {seed, depth, stand:depth, spots, previewSize}, 0.6, true);
+    const g = canvas.getContext('2d');
+    g.scale(canvas.width / previewSize.width, canvas.height / previewSize.height);
+    spots.forEach(({px,py},i) => {
+      const x=px*previewSize.width/100, y=py*previewSize.height/100;
+      g.fillStyle='#140c35';
+      g.strokeStyle=i===depth ? '#fff48f' : i<depth ? '#74ffbb' : '#ff91e0';
+      g.lineWidth=4;
+      g.beginPath(); g.arc(x,y,21,0,Math.PI*2); g.fill(); g.stroke();
+      g.font='900 24px monospace'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillStyle='#fff9dc'; g.fillText(i===n-1 ? '♛' : String(i+1),x,y+1);
+    });
+    return canvas;
+  }
+
   function startMapCanvas(canvas, cfg) {
     stopAnim();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
@@ -2030,9 +2055,9 @@
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { X().takeRecruit(run, b.dataset.pick); saveRun(); show(); });
   }
 
-  function startFreshRun() {
+  function startFreshRun(previewSeed) {
     const beginDraft = () => {
-      run = X().newRun();
+      run = X().newRun(previewSeed);
       saveRun();
       rerollFlash = 1;
       show();
@@ -2040,7 +2065,7 @@
     if (root.AVAbyssIntro?.play) {
       stopAnim();
       host.stopWorld();
-      root.AVAbyssIntro.play(beginDraft, { seed: Date.now() });
+      root.AVAbyssIntro.play(beginDraft, { seed: previewSeed ?? Date.now() });
     } else {
       beginDraft();
     }
@@ -2111,7 +2136,7 @@
         enterSaved();
       }
     } else {
-      startFreshRun();
+      startFreshRun(opts.previewSeed);
     }
   }
 
@@ -2126,5 +2151,5 @@
 
   function current() { return run; }
 
-  root.AVAbyssView = { open, afterBattle, current, loadRun, KEY };
+  root.AVAbyssView = { open, afterBattle, current, loadRun, previewMap, KEY };
 })(typeof window !== 'undefined' ? window : globalThis);
