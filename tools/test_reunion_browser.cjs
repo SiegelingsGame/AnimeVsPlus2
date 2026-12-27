@@ -6,7 +6,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS, ONLY = process.env.ONLY;
 const HOOK = `window.ruTest = { start(cutscenes) {
-    S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 35 })); for (const r of ['kaede', 'brakk']) grantRecruit(r); S.settings.cutscenes = cutscenes; openingDue = false;
+    S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 35 })); for (const r of ['kaede', 'brakk']) grantRecruit(r); for (const id of S.recruited) delete S.ws.keys[introKey(id)]; S.settings.cutscenes = cutscenes; if (${!!process.env.FLAT}) { AVData.WORLD_HUD.flatView = true; S.settings.viewMode = '2d'; } openingDue = false;
     for (const r of D.REGIONS) S.progress[r.id] = r.stages.length; S.finished = true;
     for (const p of ['origin', 'letter', 'pull', 'come', 'focus', 'resolve', 'summon', ...UB.postmarks]) UB.remember(S, p);
     for (const b of TL.beats) S.ws.keys[TL.beatKey(b.id)] = 1; S.ws.keys[P.PORTAL_SCENE.key] = 1; S.gold = 1000; S.wins = 9;
@@ -15,7 +15,7 @@ const HOOK = `window.ruTest = { start(cutscenes) {
   go(map, x, y) { S.world = { map, x, y, dir: 'up' }; S.roster.forEach(c => { c.hp = null; }); enterWorld(true); }, quests() { UI.qopen = { unbound: true }; hub('quests'); }, state: () => S }`;
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: process.env.FLAT ? ['--disable-webgl'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const open = async (width, height) => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true }), errors = page.errors = [];
     page.setDefaultTimeout(45000); page.on('pageerror', e => errors.push(e.message));
@@ -34,6 +34,22 @@ const HOOK = `window.ruTest = { start(cutscenes) {
       await page.waitForFunction(() => window.__AVX?.map.id === 'town:5' && !__AVX.switchingView); await page.evaluate(() => { const o = __AVX.map.objs.find(o => o.examine === '5:landmark'); __AVX.interact({ x: o.x, y: o.y }); }); await page.speech();
       const said = await page.says(); await page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 20 && document.querySelector('.xreplies').hidden; i++) { d.shown = 1e4; __AVX.advanceDialog(); } });
       await page.waitForSelector('.xreplies button'); if (label) { if (label !== 'Not yet') await page.shot(label.replace(/ /g, '_')); await page.locator('.xreplies button', { hasText: label }).click(); } return said;
+    };
+    page.reveal = async () => {
+      const choose = async label => {
+        await page.speech();
+        await page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 20 && document.querySelector('.xreplies').hidden; i++) { d.shown = 1e4; __AVX.advanceDialog(); } });
+        await page.locator('.xreplies button', { hasText: label }).click();
+      };
+      for (const title of [/one who called/i, /empty chair/i]) {
+        assert.match(await page.locator('.memory-stage h2').textContent(), title);
+        await page.locator('.memory-skip').click();
+        await choose('Keep going');
+      }
+      await choose('Listen to the others');
+      await page.locator('[data-voice="kaede"]').click();
+      await page.getByText('Back to the others', {exact:true}).click();
+      await page.locator('[data-leave]').click();
     };
     page.fight = async () => { await page.waitForFunction(() => ruTest.battle()?.type === 'sister'); await page.waitForFunction(() => { document.querySelector('.cutscene')?.click(); return !document.querySelector('.cutscene'); }); return page.evaluate(() => ruTest.battle()); };
     page.film = async at => { await page.waitForFunction(() => AVFilm.run.now?.t > 0); if (at) await page.shot(at); await page.locator('.cine > .xskip').click(); await page.evaluate(() => { AVFilm.run.now = null; }); };
@@ -57,7 +73,7 @@ const HOOK = `window.ruTest = { start(cutscenes) {
       const page = await open(w, h); await page.evaluate(() => ruTest.start('all'));
       await page.waitForFunction(() => window.__AVX && !__AVX.switchingView); await page.waitForTimeout(400); assert.match(await page.evaluate(() => { __AVX.updateGoal(); return document.querySelector('.xgoal').innerText; }), /sister/i);
       assert.match((await page.orrery('Not yet')).lines[0], /Traveler/); assert(!await page.has('table')); await page.waitForFunction(() => !__AVX.dialog);
-      await page.evaluate(() => { AVFilm.run.now = null; }); await page.orrery('Go to her'); await page.film();
+      await page.evaluate(() => { AVFilm.run.now = null; }); await page.orrery('Go to her'); await page.reveal(); await page.film();
       const { foe, units } = await page.fight(); assert.equal(foe.name, 'Your sister'); assert.equal(foe.sprite, 'cu_prologue_sister'); assert.equal(foe.level, 36); assert(units >= 2); assert(await page.has('table'));
       await page.waitForFunction(() => !document.querySelector('.cine')); await page.waitForTimeout(2500); await page.shot('fight');
       // lost: the inn, and then straight back to the fight without the film
@@ -65,7 +81,7 @@ const HOOK = `window.ruTest = { start(cutscenes) {
       await page.evaluate(() => { ruTest.go('town:5', 15, 11); }); await page.evaluate(() => { AVFilm.run.now = null; });
       assert.match((await page.orrery('Face her again')).lines[0], /still open/); await page.fight(); assert.equal(await page.evaluate(() => AVFilm.run.now), null, 'no film the second time');
       // won: saved at once, then the film, then the road into Willowmere with her
-      await page.evaluate(() => ruTest.end(true)); assert(await page.has('home')); await page.waitForSelector('.result-story'); assert.match(await page.locator('.result-story').first().innerText(), /kept breathing/); await page.waitForTimeout(700); await page.shot('won');
+      await page.evaluate(() => ruTest.end(true)); assert(await page.has('home')); await page.waitForSelector('.result-story'); assert.match(await page.locator('.result-story').first().innerText(), /You stayed here with me/); await page.waitForTimeout(700); await page.shot('won');
       await page.results(/Go to her/);
       await page.film(); await page.waitForFunction(() => window.__AVX?.arriving && __AVX.npcs.some(n => n.id === 'sister')); await page.waitForSelector('.cine-black.off', { state: 'attached' }); await page.waitForTimeout(3200); await page.shot('walk'); if (await page.evaluate(() => __AVX.arriving)) await page.locator('.cine > .xskip').click();
       await page.speech(); const holt = await page.says(); assert.equal(holt.name, 'Guard Holt'); assert.match(holt.lines[1], /Two names/); await page.waitForTimeout(700); await page.shot('tally');
@@ -77,10 +93,10 @@ const HOOK = `window.ruTest = { start(cutscenes) {
     if (!ONLY || ONLY === 'quiet') { // cutscenes off: every word of both films is said instead
       const page = await open(390, 844); await page.evaluate(() => ruTest.start('off')); await page.waitForFunction(() => window.__AVX && !__AVX.switchingView); await page.waitForTimeout(400);
       const talk = async stop => { const all = []; for (let i = 0; i < 40; i++) { if (await page.evaluate(stop)) return all; const d = await page.says(); if (d) { all.push(d.lines.join(' ')); await page.read(); } await page.waitForTimeout(80); } throw Error('no end: ' + all.at(-1)); };
-      await page.orrery('Go to her'); const first = await talk(() => ruTest.battle()?.type === 'sister'); assert(first.length >= 14 && first.some(l => /how tall/.test(l)));
+      await page.orrery('Go to her'); await page.reveal(); const first = await talk(() => ruTest.battle()?.type === 'sister'); assert(first.length >= 14 && first.some(l => /how tall/.test(l)));
       await page.evaluate(() => ruTest.end(true)); await page.waitForSelector('.result-story');
       await page.results(/Go to her/);
-      const second = await talk(() => window.__AVX?.map.id === 'town:0' && __AVX.dialog?.name === 'Guard Holt'); assert(second.some(l => /held on/.test(l))); await page.read(); await afterwards(page);
+      const second = await talk(() => window.__AVX?.map.id === 'town:0' && __AVX.dialog?.name === 'Guard Holt'); assert(second.some(l => /Hers lets her say no/.test(l))); await page.read(); await afterwards(page);
       assert.equal(await page.locator('.cine').count(), 0); assert.deepEqual(page.errors, []); await page.close(); console.log('ok    cutscenes off: told in words');
     }
     console.log('The reunion passed.');

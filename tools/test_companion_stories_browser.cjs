@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--disable-webgl'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true, args: ['--disable-webgl'] });
   try {
     const page = await browser.newPage({ isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const errors = [];
@@ -15,6 +15,8 @@ const fs = require('node:fs'), path = require('node:path');
           prepare() {
             S = newState(E.createCharacter({name:'Hero',cls:'FIGHTER',element:'FIRE',isHero:true}));
             for (const id of Object.keys(D.RECRUITS)) grantRecruit(id);
+            // Simulate a roster from before introductions were added.
+            for (const id of S.recruited) delete S.ws.keys[introKey(id)];
             save(); S = load(); migrate(S); UI.partyView = 'list'; hub('party');
             return Object.fromEntries(S.roster.map(c=>[c.recruitId || 'hero', c.id]));
           },

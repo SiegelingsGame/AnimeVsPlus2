@@ -1,3 +1,9 @@
+The Unbound campaign • companion and memory pass
+- **Implementation** — Nine interactive recruit cards, personal requests and council decisions. Six Aurelion memories, four milestones, class and trait reactions, world-specific door and mailbox callbacks. Keeps the existing campaigns, battle math and save shape.
+- **Verification** — Five Node suites. Chromium mobile emulation for Party, first viewing, both postmark layouts, loss and retry, reunion and text mode. Browser fixtures seed progress and settle battles. See docs/UNBOUND_CAMPAIGN.md for commands.
+- **Next check** — Time the late-save Orrery path on physical phones. A player arriving with both reveals unread can still see fourteen pages before the council. Both scenes have Skip and an exit before continuing.
+- **Godot impact** — Story Resources, battle settlement facts and a paused CanvasLayer. Preserve the world and recruit string keys alongside boolean flags. See docs/GODOT_PORT.md.
+
 Optional Party conversations from #135
 - Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
 Latest request (2026-12-26, deep-chasm colossal eldritch creature shadow)

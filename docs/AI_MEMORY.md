@@ -1,6 +1,8 @@
 # Shared AI memory
 
-The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
+## The Unbound • companion stories
+
+Preserve the 27 sister scenes and existing reunion gate. Only grantRecruit queues new introductions. Party Talk and Journey work on reserves. First viewing in Quests consumes pending scenes. Campaign flags, last companion and last world IDs live in existing ws.keys. Preserve string values. See docs/UNBOUND_CAMPAIGN.md and docs/CAMPAIGN_REVIEW.md.
 
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
