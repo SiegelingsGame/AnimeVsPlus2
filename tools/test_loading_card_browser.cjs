@@ -47,7 +47,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
         assert.equal(await page.locator('.world-loading').count(), 0, `${at}: the card is gone`);
         console.log(`  ${at}: card, then ${builds[0].ms.toFixed(0)} ms of building`);
       };
-      const toStudio = async () => { await page.locator('[data-m="new"]').click(); await page.locator('#create-path').click(); await page.locator('#look-class').click(); };
+      const toStudio = async () => {
+        const returning = await page.locator('[data-m="cont"]').count();
+        await page.locator('.lp-adventure').click();
+        if (returning) await page.click('#premade-path');
+        await page.locator('#create-path').click(); await page.locator('#look-class').click(); };
       const lastStep = async button => { for (let i = 0; i < 12 && !(await page.locator(button).count()); i++) await page.locator('#step-next').click(); };
 
       await open(); await toStudio(); await lastStep('#go'); await page.locator('#go').click(); await inWorld('new game');
@@ -71,7 +75,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       }
       await page.locator('#practice-finish').click(); await inWorld('after the tutorial', true);
       if (SHOTS) {   // hold the card on screen: no next frame, so no world
-        await open(); await page.evaluate(() => { window.requestAnimationFrame = () => 0; document.querySelector('[data-m="cont"]').click(); });
+        await open(); await page.click('.lp-adventure'); await page.waitForSelector('#create-path');
+        await page.evaluate(() => { window.requestAnimationFrame = () => 0; document.querySelector('#create-path').click(); });
         await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, `loading-card-${width}x${height}.png`) });
       }
       assert.deepEqual(errors, []); await context.close();
