@@ -787,6 +787,7 @@
     window.AVAbyssView.open({
       from, previewSeed,
       host: {
+        elFlairBg, elFlairStyle,
         stopWorld() { setView(null); },
         music() { AU.music('abyssDescent'); },
         sfx(name, delay, step) { AU.sfx(name, delay, step); },
@@ -979,7 +980,6 @@
       <div class="fighter-start-inner">
         ${arcHead('Title', pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
-          <div class="shop-window" aria-hidden="true"><div class="passer"><i></i><b></b></div><div class="passer returning"><i></i><b></b></div></div>
           <div class="arc-cab live" aria-label="Anime VS+">
             <div class="arc-cab-screen">
               <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
@@ -1302,7 +1302,8 @@
           : `<button class="jb-song locked" data-locked="${i}" type="button" aria-disabled="true" title="Hear it in: ${esc(x.where)}"><span class="jb-code">🔒</span><span class="jb-title"><b>???</b><small>${esc(x.where)}</small></span></button>`).join('');
         box.querySelectorAll('[data-song]').forEach(b => b.classList.toggle('on', songs[+b.dataset.song].file === DECKS[d]));
         box.dataset.view = 'pick'; w.classList.remove('eject');
-        await wait(360); busy = false;
+        // Back is clickable as soon as the picker appears, even mid-transition.
+        busy = false;
       };
       const backToBox = async load => {
         if (busy) return; busy = true;

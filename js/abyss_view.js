@@ -262,7 +262,8 @@
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
-            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)}">
+            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+              ${host.elFlairBg(m.element || m.type)}
               <small>${esc(slot)}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </div>`;
           }).join('')}
@@ -882,59 +883,55 @@
       const tSum = formatTitleSummary(E().findTitle(ch.gear?.title));
       const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
       const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
-      const moves = [
-        ['Basic', E().equippedMove(ch, 'basic')],
-        ['Special', E().equippedMove(ch, 'special')],
-        ['Ultimate', E().equippedMove(ch, 'ultimate')],
-        ['Enhancer', E().equippedMove(ch, 'enhancer')],
-      ].filter(([, m]) => m);
-      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves };
+      // Preview the battle loadout, including growth, replacement Arms and AP bonuses.
+      const unit = E().makeUnit(ch, 'ally');
+      const arm = unit.arm;
+      const armSlot = arm?.move?.slot || arm?.k?.toLowerCase();
+      const moves = ['basic','special','ultimate','enhancer'].filter(k => unit.moves[k])
+        .map(k => [k[0].toUpperCase()+k.slice(1), unit.moves[k], k === armSlot]);
+      let effect = null;
+      if (arm && !moves.some(m => m[2])) {
+        const field = {SHIELD:'shield', BARRIER:'barrier', PARRY:'parry'}[arm.k];
+        const base = field && E().makeUnit(ch, 'ally', {gear:{...ch.gear,arm:null}});
+        const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
+        effect = { guard:!!field, label:arm.k+' +'+value };
+      }
+      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect };
     };
 
+    const stageHero = (ch,d,size) => `<div class="abyss-stage-hero">
+      <span class="draft-avatar${d.effect?.guard ? ' guarded' : ''}">${host.icon(spriteOf(ch),size)}</span>
+      ${d.effect ? `<button type="button" class="abyss-gear-row is-arm draft-effect" data-tip="${esc(d.aSum.full)}">${d.effect.guard ? '⬟' : '✦'} ${esc(d.effect.label)}</button>` : ''}
+    </div>`;
+
     const gearAndMovesHtml = (ch, d, compact) => `
-      <section class="abyss-panel abyss-gear-card" aria-label="Starting gear">
-        <div class="abyss-panel-head">
-          <h2>Starting gear</h2>
-          <span>${compact ? 'Tap to inspect' : 'Loot replaces these'}</span>
-        </div>
-        <div class="abyss-gear-list">
+      <section class="abyss-panel draft-kit" aria-label="Starting build">
           <button type="button" class="abyss-gear-row is-title" data-tip="${esc(d.tSum.full)}">
             <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
             <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
           </button>
-          <button type="button" class="abyss-gear-row is-arm" data-tip="${esc(d.aSum.full)}">
-            <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(ch.gear?.arm || 'None')}</strong></span>
-            <em class="abyss-gear-fx">${esc(d.aSum.short)}</em>
-          </button>
-          <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(d.pSum.full)}">
-            <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
-            <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
-          </button>
-        </div>
-      </section>
-      <section class="abyss-panel abyss-kit-card" aria-label="Moves and trait">
-        <div class="abyss-panel-head">
-          <h2>Move deck</h2>
-          <span>Lv ${ch.level} unlocked</span>
-        </div>
         <div class="abyss-moves-grid">
-          ${d.moves.map(([slot, m]) => {
+          ${d.moves.map(([slot, m, armed]) => {
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
             const tip = m.slot === 'enhancer'
               ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
               : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
-            return `<button type="button" class="abyss-move-chip" data-tip="${esc(tip)}" style="--mc:${esc(dot)}">
-              <small>${esc(slot)}</small>
+            return `<button type="button" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+              ${host.elFlairBg(m.element || m.type)}
+              <small>${esc(slot)}${armed ? (d.arm.move ? ' ✦ ARM' : ' ✦ ARM+') : ''}</small>
               <strong>${esc(m.name)}</strong>
               <em>${esc(badge)}</em>
             </button>`;
           }).join('')}
         </div>
+          <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(d.pSum.full)}">
+            <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
+            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
+            <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
+          </button>
         ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${d.uTrait.name} — ${d.uTrait.desc}`)}">
           <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
         </button>` : ''}
@@ -959,7 +956,7 @@
                 <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
                 <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${ch.level}</span>
               </div>
-              <div class="abyss-stage-hero">${host.icon(spriteOf(ch), 78)}</div>
+              ${stageHero(ch,d,78)}
               <div class="abyss-stage-id">
                 <b>${esc(ch.name)}</b>
                 <div class="abyss-stage-tags">
@@ -1076,7 +1073,7 @@
               <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
               <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${hero.level}</span>
             </div>
-            <div class="abyss-stage-hero">${host.icon(spriteOf(hero), 84)}</div>
+            ${stageHero(hero,d,84)}
             <div class="abyss-stage-id">
               <b>${esc(hero.name)}</b>
               <div class="abyss-stage-tags">

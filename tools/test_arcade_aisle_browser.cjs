@@ -12,6 +12,8 @@ const fs = require('node:fs');
   await p.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
   const shot=async name=>{if(process.env.SHOTS) {fs.mkdirSync(process.env.SHOTS,{recursive:true}); await p.screenshot({path:process.env.SHOTS+'/'+name+'.jpg',quality:87})}};
   await p.waitForSelector('.tiny-game');
+  assert.equal(await p.locator('.night-street').count(),1);
+  assert.equal(await p.locator('.fixture svg').count(),1);
   await shot('stereo');
   for (const el of await p.locator('.back-screen').all()) {
     await el.click();
@@ -26,6 +28,26 @@ const fs = require('node:fs');
   });
   await shot('pop');
   for (const el of await p.locator('.tube-lamp,.wall-neon').all()) await el.click();
+  assert.equal(await p.locator('.tube-lamp .fixture').count(),4);
+  await p.evaluate(()=>{
+    for (const lamp of document.querySelectorAll('.tube-lamp')) {
+      lamp.click();
+      const motion=lamp.pendulum;
+      motion.pause();
+      const frame=lamp.querySelector('.fixture');
+      const mount=new DOMPoint(0,0).matrixTransform(lamp.querySelector('svg').getScreenCTM());
+      const sample=phase=>{
+        motion.currentTime=phase*motion.effect.getTiming().duration;
+        const matrix=frame.getScreenCTM();
+        if (Math.hypot(matrix.e-mount.x,matrix.f-mount.y)>.1)
+          throw Error('Ceiling anchor moved');
+        return new DOMPoint(0,60).matrixTransform(matrix).x;
+      };
+      if (Math.abs(sample(.5/6.5)-sample(1.5/6.5))<4)
+        throw Error('Lamp housing did not swing');
+      motion.play();
+    }
+  });
   await p.click('.bb-skin-key');
   await p.waitForSelector('.bb-skins [data-back]');
   await p.click('.bb-skins [data-back]');

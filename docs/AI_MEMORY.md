@@ -1,5 +1,9 @@
 # Shared AI memory
 
+nightStreet draws the exterior in window coordinates. Cat visits share the aisle run clock. floorDrop hands the original seed to the regular Abyss intro after the second cabinet press.
+
+The four desktop lights in hangingLights use SVG groups at the mount origin. Keep the cable, case and emitter together. The ceiling insert hides the original painted lights while the scene is animated.
+
 Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
 
 The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
@@ -38,7 +42,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #170, The Abyss FAB navigation, Shadows in the Vents, unified 18-stop path, PC 3-champion draft & living backdrop).
+Last updated: 2026-12-27 (PR #174, night arcade and hero builds).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -220,6 +224,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.
 - 2026-12-27 [PR #170](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/170) (via /gamedeploy): The Abyss plays *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) over a living animated chasm backdrop, switches to the Signature FAB dock (Left Flank Menu + 11-stop Abyss Guide + Quit Run, Middle HP-ringed slimmed-down Party FAB, Right Flank Fight/Roll Stop/Continue), shows all 3 rolled champions side by side on PC (`>= 960×600`), and uses a unified 18-stop path (6 per stratum, predetermined & live-rolling `?` mystery stops, plus Summon Shrine, Item Found, Trial Mini-Games, and Abyssal Altar; `abyssfab8`). Save v23 unchanged.
 - 2026-12-27 [PR #173](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/173) · Projected menus, interactive aisle and two-stage Abyss entry. The owner wants physical fixtures to swing with the light.
 - 2026-12-27 [PR #172](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/172) · Desktop cabinet demos, failed boot and neon storefront. Save v23 unchanged.

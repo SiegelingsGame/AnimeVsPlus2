@@ -1,3 +1,7 @@
+Latest request (2026-12-27, hero build cards)
+- Implementation: One colored panel with combat AP, highlighted Arm slots, summon and trait. Defensive Arms add a shield to the sprite.
+- Verification: Inspected 1366, 390, 375 and 320 pixel layouts and added a browser assertion for the Arm indicator.
+
 Latest request (2026-12-27, Unified 18-stop Abyss path with predetermined & "?" mystery stops, 4 new specialty stops, PC 3-champion Choose Hero, living chasm backdrop & FAB dock)
 - **Implementation** — Reworked The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_view.js`, `css/style.css`, `js/game.js`) into a clean **18-stop unified path** (6 equal stops per stratum) integrated with PR #168's zoomed scrollable map, stratum mist veil, Quit Run confirmation modal, always-play intro cutscene, and PR #173's hidden arcade cabinet entry (`previewSeed`, `← Arcade` header return):
   - **Music & Living Abyss backdrop**: added `MUSIC.slots.abyssDescent` (`assets/music/shadows_in_the_vents.mp3`) started on Abyss open and resumed after Abyss battles; added `paintAbyssBackdrop`/`startAbyssBackdrop` painting a low-glare animated Abyss chasm backdrop behind every `.abyss-shell` screen (obsidian cliffs, pulsing cyan/pink crystals, floating shards, drifting nebula plumes, twinkling stars, rising embers, blinking cavern eyes, soft rim lightning; ~30fps, calm-safe).
@@ -7,6 +11,14 @@ Latest request (2026-12-27, Unified 18-stop Abyss path with predetermined & "?" 
 - **Verification** — Updated and passed `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, `node tools/simulate.js 1 20`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main` (58/59 Node tests, pre-existing `test_world_areas.js` timeout on main). Visually inspected iPhone 13, iPhone SE, `1440×860`, and `1920×1000` screenshots. Not tested on a physical phone.
 - **Notes for next change** — `ABYSS.level.perRoom` is `0.75` (rounded in `foeLevel`) for smooth 18-floor scaling (Lv 4–19). `floorSpot()` bands each stratum's 6 stops cleanly inside `0–34%`, `34–68%`, and `68–100%`. Keep `.abyss-shell` without `position: relative` so it inherits `.setup-shell`'s `position: fixed; inset: 0;`.
 - **Godot impact** — All stop tables, weights, mini-game rewards, `MUSIC.slots.abyssDescent`, and guide copy live in `js/data.js`; unified 18-stop generation, `planRevealed`/`revealFloor`, threshold reveal, and stop settlement stay pure in `js/abyss.js`; living backdrop, desktop 3-column draft, FAB dock/trays, roulette overlay, and mini-game widgets are presentation-only (`js/abyss_view.js`, `css/style.css`; updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-27, arcade night and floor drop)
+- Implementation: Animated the skyline and pedestrians, revised the running paws, added five cat perches and a floor opening before the Abyss intro.
+- Verification: Inspected street and perch frames and exercised the cabinet launch and reduced-motion resume.
+
+Latest request (2026-12-27, suspended fixtures)
+- Implementation: Replaced moving glow overlays with four complete suspended lights and a ceiling insert. Independent brackets anchor the idle swing and tap impulse.
+- Verification: Checked both swing extremes in Chromium and measured zero movement at all four pivots.
 
 Latest request (2026-12-27, arcade controls and back row)
 - Verification: Desktop aisle, reduced motion, stereo, Abyss and paper arcade browser checks passed.

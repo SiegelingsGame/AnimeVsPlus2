@@ -145,6 +145,62 @@ window.AVArcade = (() => {
     }
   }
 
+  // Godot: put the cables, shell and emissive tubes under one pivot per lamp.
+  // The ceiling insert hides the painted fixtures even at maximum deflection.
+  function hangingLights(scene) {
+    scene.insertAdjacentHTML('afterbegin', `
+      <svg aria-hidden="true" class="aisle-ceiling" width="1672" height="230" viewBox="0 0 1672 230">
+        <defs>
+          <linearGradient id="aisle-steel" x2="0" y2="1">
+            <stop stop-color="#332148"/><stop offset=".28" stop-color="#19102d"/>
+            <stop offset="1" stop-color="#0d0b1e"/>
+          </linearGradient>
+          <pattern id="rafters" width="78" height="32" patternUnits="userSpaceOnUse">
+            <path fill="#120e26" d="M0 0H78V32H0Z"/>
+            <path stroke="#09091b" stroke-width="5" d="M0 0H78M3 0V32"/>
+            <path stroke="#31204b" d="M0 3H78M6 4V32"/>
+          </pattern>
+        </defs>
+        <path fill="url(#rafters)" d="M665 0H830V78H1170V168L1080 208H836V223H773L746 165H693Z"/>
+
+        <g fill="url(#aisle-steel)" stroke="#08071a" stroke-width="2">
+          <path d="M671 9H837V21H671ZM675 75H1173V90H675Z"/>
+          <path d="M688 0H707L813 208H802ZM1133 88H1151L1059 208H1049Z"/>
+          <path d="M721 129H1169V141H721ZM750 149H1100V158H750ZM754 174H1096V180H754ZM803 201H1081L1076 209H805Z"/>
+        </g>
+        <path fill="none" stroke="#844074" stroke-width="2" d="M699 88H1144M769 156H1080"/>
+        <path fill="none" stroke="#080619" stroke-width="3" d="M685 19Q743 98 818 20M981 89Q1087 154 1152 89M825 140Q887 196 965 140"/>
+      </svg>`);
+    const lamps=[];
+    for (const [x,y,pink,scale] of [[786,155,false,.51],[1011,154,true,.63],[728,18,false,1],[1067,88,true,1]]) {
+      const lamp=document.createElement('button');
+      lamp.type='button';
+      lamp.className='tube-lamp '+(pink?'rose':'ice');
+      const left=pink?-90:-36, top=39, width=pink?180:106, height=pink?46:107;
+      lamp.style.cssText=`left:${x+left*scale}px;top:${y+top*scale}px;width:${width*scale}px;height:${height*scale}px;--period:${4*scale+(pink?1:1.7)}s`;
+      const cable=pink?'M-62 47L0 3L62 47':'M-19 51L0 3L20 51';
+      lamp.innerHTML=`<svg aria-hidden="true" viewBox="${left} ${top} ${width} ${height}">
+        <path fill="#372953" stroke="#090717" stroke-width="2" d="M-9 -4H9V3L3 7H-3L-9 3Z"/>
+        <g class="lamp-sway"><g class="fixture">
+          <path d="${cable}" stroke="#080718" stroke-width="5" fill="none"/>
+          <path d="${cable}" stroke="#726088" stroke-width="1.5" fill="none"/>
+          <path fill="url(#aisle-steel)" stroke="#080719" stroke-width="3" stroke-linejoin="round"
+            d="${pink?'M-75 44H85V57L74 72H-86V60Z':'M-28 47H27L69 121V136H13L-28 63Z'}"/>
+          <path fill="currentColor" opacity=".42" d="${pink?'M-75 55H85L74 72H-86Z':'M-28 61H27L69 136H13Z'}"/>
+          <path fill="none" stroke="currentColor" stroke-width="2" d="${pink?'M-73 46H83M-75 55H85':'M-26 49H26L66 120M-27 61H26'}"/>
+          <path class="bulbs" stroke="white" stroke-width="5" stroke-linecap="round"
+            d="${pink?'M-73 60H74M-77 67H70':'M-20 66L16 130M-7 66L29 130M6 66L42 130M19 66L55 130'}"/>
+          <path stroke="#ac9cce" stroke-width="3" stroke-linecap="round" d="${pink?'M-70 50h1M76 50h1':'M-22 55h1M21 55h1'}"/>
+        </g></g>
+        <circle r="3" cy="2" fill="#aea3bf" stroke="#161025"/>
+      </svg>`;
+      scene.append(lamp);
+      lamps.push(lamp);
+    }
+    return lamps;
+  }
+
+
   // Each back-row machine has its own little toy. Keep the counters local to
   // this visit, and let repeated presses overlap without starting game timers.
   function backRow(scene, audio) {
@@ -196,21 +252,31 @@ window.AVArcade = (() => {
       });
       screen.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:skewX(${-lean}deg);--pixel:${glyphs[kind][2]}`;
     });
-    const lamps=[...scene.querySelectorAll('.tube-lamp')];
+    const lamps=hangingLights(scene);
     function swing(lamp,delay=0) {
+      const frame=lamp.querySelector('.fixture');
+      const current=new DOMMatrix(getComputedStyle(frame).transform);
+      const angle=Math.atan2(current.b,current.a)*180/Math.PI;
+      const direction=angle>0 ? -1 : 1;
       lamp.pendulum?.cancel();
-      lamp.pendulum=lamp.firstElementChild.animate([0,8,-6,4,-2.5,1,0].map((angle,i)=>({
-        rotate:angle+'deg',filter:'brightness('+(i===1?1.48:i===2?.78:1)+')'
-      })),{duration:1450,delay,easing:'ease-in-out'});
+      // A new tap redirects the moving fixture without resetting its position.
+      const angles=[angle,...[11,-7.5,4.8,-3,1.6,-.7,0].map(a=>a*direction)];
+      lamp.pendulum=frame.animate(angles.map((a,i)=>({
+        transform:'rotate('+a+'deg)', offset:i ? (i-.5)/6.5 : 0,
+        easing:i ? 'ease-in-out' : 'ease-out'
+      })),{duration:lamp.classList.contains('rose') ? 2840 : 3230,delay});
     }
     lamps.forEach((lamp,i)=>{
-      lamp.append(document.createElement('i'));
       lamp.setAttribute('aria-label','Swing ceiling light '+(i+1));
       lamp.onclick=()=>{audio.sfx('blip'); swing(lamp);};
     });
     const strip=toy('wall-neon','Send a neon ripple down the aisle',()=>{
       audio.sfx('coin');
       [strip,...lamps,...scene.querySelectorAll('.back-screen')].forEach((el,i)=>{
+        if (el.classList.contains('tube-lamp')) {
+          el.querySelector('.bulbs').animate([{opacity:.22},{opacity:1},{opacity:.72},{opacity:1}],{duration:520,delay:i*65});
+          return;
+        }
         el.animate([{boxShadow:'0 0 22px 8px #ff58b7',background:'#ff9adb99'},
           {boxShadow:'0 0 14px #59fcff',background:'#43f8ff33'},{boxShadow:'none',background:'transparent'}],
           {duration:600,delay:i*65});
@@ -218,14 +284,180 @@ window.AVArcade = (() => {
     });
   }
 
+  // Street coordinates follow the painted panes. Draw behind the mullions.
+  function nightStreet(scene) {
+    const canvas=document.createElement('canvas');
+    canvas.className='night-street';
+    canvas.width=320; canvas.height=260;
+    canvas.style.cssText='left:748px;top:210px';
+    scene.prepend(canvas);
+    const g=canvas.getContext('2d');
+    const lights=[];
+    for(const [x,y,w] of [[795,304,4],[818,276,3],[864,267,5],[916,314,3],[955,331,4],[997,306,5],[1026,283,3]]) {
+      for(let j=0;j<10;j++) lights.push([x+(j*7%w)*6,y+Math.floor(j/2)*10]);
+    }
+    function walker(t,x,h,dir) {
+      const a=t*5.7,step=Math.sin(a),bob=Math.abs(Math.cos(a))*2;
+      g.save();g.translate(x,459);g.scale(dir*h,h);
+      g.lineCap='round';g.lineJoin='round';
+      function limb(x,y,m,n,u,v,width,color) {
+        g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(m,n);g.lineTo(u,v);g.stroke();
+      }
+      for(const side of [-1,1]) {
+        const stride=step*side, lift=Math.max(0,side*Math.cos(a));
+        const ink=side<0?'#24183e':'#100e26';
+        const foot=14*stride-4*lift;
+        limb(0,-30-bob,7*stride+6*lift,-16-2*lift,foot,-3-6*lift,6,ink);
+        limb(foot-1,-3-6*lift,foot+2,-3-6*lift,foot+5,-2-6*lift,4,ink);
+        limb(2,-49-bob,-7*stride,-37-bob,4-13*stride,-27-bob-3*Math.abs(step),5,ink);
+      }
+      limb(0,-32-bob,1,-43-bob,2,-49-bob,15,'#12102a');
+      g.fillStyle='#100c23';g.beginPath();g.ellipse(4,-61-bob,6.7,8,.12,0,7);g.fill();
+      limb(-5,-49-bob,-3,-52-bob,0,-53-bob,1.3,'#bd70bc');
+      g.restore();
+    }
+    return t=>{
+      g.clearRect(0,0,320,260);g.save();g.translate(-748,-210);
+      g.beginPath();g.rect(768,216,284,34);g.rect(766,255,286,45);g.rect(794,308,226,65);
+      g.moveTo(838,374);g.lineTo(957,374);g.lineTo(942,462);g.lineTo(857,462);g.closePath();g.clip();
+      for(let i=0;i<42;i++) {
+        const x=774+i*73%268,y=220+i*17%39;
+        g.globalAlpha=.52+.46*Math.sin(i*3+t*(1+i%4*.4));
+        g.fillStyle=i%3?'#fffaff':'#7afaff';g.fillRect(x,y,1.7,1.7);
+        if(i%8===0){g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5);}
+      }
+      const plane=(t+8)%43;
+      g.globalAlpha=.88;g.save();g.translate(762+plane*10,242-plane*.56);
+      g.fillStyle='#bee8ff';g.fill(new Path2D('M-7 -3L-4 0H0L-3 -5H-1L4 0L9 1L4 2L-1 5H-3L0 2H-6Z'));
+      if(t%1.4<.28){g.fillStyle='#ff527f';g.fillRect(-7,-3,3,2);}
+      g.restore();
+      const meteor=(t+17)%29;
+      if(meteor<1.1) {
+        g.save();g.translate(996-149*meteor,210+54*meteor);g.rotate(-.35);
+        const trail=g.createLinearGradient(0,0,58,0);trail.addColorStop(0,'white');trail.addColorStop(1,'#74ffff00');
+        g.fillStyle=trail;g.fillRect(0,0,58,1.7);g.restore();
+      }
+      lights.forEach(([x,y],i)=>{
+        g.globalAlpha=.76;g.fillStyle=Math.sin(i*13+Math.floor(t/(3+i%6)))>.24 ? (i%2?'#ff9cc8':'#ffeaba'):'#181641';
+        g.fillRect(x,y,3.5,3);
+      });
+      g.globalAlpha=1;
+      for(const [period,offset,dir,h] of [[17,2,1,1],[23,13,-1,.86]]) {
+        const phase=(t+offset)%period;
+        if(phase<5) walker(phase,dir>0?781+phase*47:1016-phase*47,h,dir);
+      }
+      for(const x of [780,845,924,1000]) g.clearRect(x-3,210,8,255);
+      g.clearRect(900,370,7,96);g.clearRect(887,415,29,24);
+      g.restore();
+    };
+  }
+
+  function catVisits(scene,run) {
+    const places=[[573,389,1.15,-19],[493,122,1.12,7],[1037,383,.93,17],[809,347,.63,0],[0,44,.73,0]];
+    const peeks=places.map(([x,y,size,angle],i)=>{
+      const light=i===4;
+      const parent=light ? scene.querySelectorAll('.tube-lamp.rose .fixture')[1] : scene;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 60 48');svg.setAttribute('width',60*size);svg.setAttribute('height',48*size);
+      svg.setAttribute('x',x-30*size);svg.setAttribute('y',y-48*size);
+      svg.style.cssText='overflow:hidden;pointer-events:none;left:'+(x-30*size)+'px;top:'+(y-48*size)+'px;transform:rotate('+angle+'deg)';
+      svg.innerHTML='<g><path fill="#17132c" stroke="#c65d9e" stroke-width="1.5" d="M7 44L8 7 22 18Q30 15 38 18L52 6 53 42Q33 57 7 44Z"/><path fill="#fc87b9" d="M11 13L18 20 11 22M48 13L42 20 49 23"/><path fill="#ffdbc8" d="M16 39Q30 33 45 39Q31 52 16 39"/><path stroke="#62fffd" stroke-width="4" stroke-linecap="round" d="M16 29l7 2M37 31l7 -2"/><path stroke="#ff7fa7" stroke-width="3" d="M28 37h4"/><path stroke="#221735" stroke-width="9" stroke-linecap="round" d="M9 47h7M44 47h7"/></g>';
+      parent.append(svg);svg.style.display='none';return svg;
+    });
+    let last=-1;
+    return ()=>{
+      const time=run.currentTime||0,phase=time%17000;
+      const slot=phase>6100&&phase<9800 ? 0 : phase>11700&&phase<15100 ? 1 : -1;
+      const index=slot<0 ? -1 : (Math.floor(time/17000)*2+slot)%peeks.length;
+      if(index===last) return;
+      if(last>=0) peeks[last].style.display='none';
+      last=index;
+      if(index<0) return;
+      const svg=peeks[index];svg.style.display='block';
+      svg.firstElementChild.animate([48,3,0,5,3,48].map((y,i)=>({transform:'translateY('+y+'px)',offset:[0,.18,.33,.65,.82,1][i]})),{duration:3200,fill:'both',easing:'ease-in-out'});
+    };
+  }
+
+
+  // Godot: crack the floor in room coordinates, then drive the camera through
+  // the opening. Keep the existing intro responsible for the actual descent.
+  function floorDrop(cab,seed,launch,audio) {
+    const room=cab.closest('.fighter-start'),stage=room.querySelector('.fighter-start-inner');
+    room.inert=true;
+    const intro=document.createElement('canvas');
+    intro.style.cssText='position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:1000';
+    room.after(intro);
+    window.AVAbyssIntro.paintIntro(intro,0,false,seed);
+    room.style.willChange='transform';
+    const floor=document.createElement('canvas');
+    floor.width=1672;floor.height=941;floor.className='floor-break';
+    floor.style.cssText='position:absolute;inset:0;z-index:14;pointer-events:none;clip-path:polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)';
+    room.querySelector('.cat-lane')?.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
+    stage.append(floor);
+    const g=floor.getContext('2d'),start=performance.now();
+    const bounds=stage.getBoundingClientRect();
+    const focusX=bounds.left+885*bounds.width/1672,focusY=bounds.top+733*bounds.height/941;
+    room.style.transformOrigin=focusX+'px '+focusY+'px';
+    const clamp=n=>Math.min(1,Math.max(0,n));
+    const rays=Array.from({length:14},(_,i)=>Array.from({length:13},(_,j)=>{
+      const a=i*Math.PI/7+.11*Math.sin(i*17+j*7),r=j*(13+4*Math.sin(i*3));
+      return [r*Math.cos(a),r*Math.sin(a)*.71];
+    }));
+    const rim=Array.from({length:64},(_,i)=>{
+      const a=i*Math.PI/32,r=1+.067*Math.sin(i*13.7)+.05*Math.sin(i*4.1)+.035*Math.cos(i*2.57);
+      return [131*r*Math.cos(a),84*r*Math.sin(a)];
+    });
+    function ring(size,y,color,edge) {
+      g.beginPath();rim.forEach(([x,h])=>g.lineTo(x*size,h*size+y));g.closePath();
+      g.fillStyle=color;g.fill();g.strokeStyle=edge;g.lineWidth=2;g.stroke();
+    }
+    let impact=false;
+    function frame(now) {
+      if(!room.isConnected) {intro.remove();return;}
+      const t=(now-start)/1000;
+      if(t>=2.28) {intro.remove();launch(seed);return;}
+      const open=clamp((t-.43)/.83),fall=clamp((t-1.03)/1.25);
+      const zoom=1+17*fall**3,shake=Math.sin(t*86)*4*Math.sin(open*Math.PI);
+      // Center only as fast as the magnified carpet fills the viewport.
+      const center=Math.min(fall,(zoom-1)*.62);
+      room.style.transform='translate('+((innerWidth/2-focusX)*center+shake)+'px,'+((innerHeight/2-focusY)*center+shake*.6)+'px) scale('+zoom+')';
+      g.clearRect(0,0,1672,941);g.save();g.translate(885,733);
+      g.shadowBlur=10;g.shadowColor='#bd27ff';
+      rays.forEach((points,i)=>{
+        g.beginPath();points.slice(0,1+Math.floor(12*clamp(t*1.8-i*.015))).forEach(([x,y])=>g.lineTo(x,y));
+        g.strokeStyle='#160822';g.lineWidth=5+6*open;g.stroke();
+        g.lineWidth=1.7;g.strokeStyle='#ffd7ff';g.stroke();
+      });
+      if(open>0) {
+        if(!impact){impact=true;audio.sfx('bump');}
+        const r=1-(1-open)**2;
+        ring(r,0,'#471752','#ffe1ff');g.shadowBlur=0;g.save();g.clip();
+        for(let i=1;i<10;i++) ring(r*(1-i*.087),r*i*3.2,i<3?'#240d3d':'#09051b',i<4?'#8b318f':'#281146');
+        const haze=g.createRadialGradient(0,0,0,0,0,92);
+        haze.addColorStop(0,'#03020e');haze.addColorStop(1,'#10031d00');
+        g.fillStyle=haze;g.fillRect(-165,-110,330,220);g.restore();
+        for(let i=0;i<54;i++) {
+          const [x,y]=rim[i],p=clamp((t-.48-(i%11)*.061)/.98);
+          if(!p||p>=1) continue;
+          g.save();g.translate(x*r*(1-p),y*r*(1-p)-Math.sin(p*Math.PI)*36+22*p);
+          g.rotate(p*9+i);g.scale(1-p,1-p);g.fillStyle=i%3?'#411943':'#ff8ddc';
+          g.beginPath();g.moveTo(-6,-5);g.lineTo(8,-3);g.lineTo(3,8);g.lineTo(-5,3);g.fill();g.restore();
+        }
+      }
+      g.restore();
+      intro.style.opacity=clamp((fall-.65)/.34);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+
   // Ambient effects share the painted room's coordinates. The runner is clipped
   // at the two foreground silhouettes so it disappears behind the equipment.
   function animateAisle(host, audio) {
     const scene = document.createElement('div');
     scene.className = 'aisle-life';
     scene.innerHTML = `
-      <button type="button" class="tube-lamp ice"></button><button type="button" class="tube-lamp rose"></button>
-      <button type="button" class="tube-lamp ice far"></button><button type="button" class="tube-lamp rose far"></button>
       <i class="floor-spill"></i><i class="marquee-shine"></i>
       <span class="open-sign" role="button" tabindex="0" aria-label="Tap the neon OPEN sign"></span>
       <span class="tiny-game" role="button" tabindex="0" aria-label="Try the distant arcade machine"></span>
@@ -238,11 +470,11 @@ window.AVArcade = (() => {
             <path class="cat-tail" d="M45 40 Q23 46 19 24 Q16 10 6 16" fill="none" stroke-width="9"/>
             <path class="cat-tail" d="M43 37 Q23 42 21 23 Q18 8 6 13" fill="none" stroke="#b35ea1" stroke-width="2"/>
             <g fill="#201735">
-              <path class="paw back" d="M49 42 L60 47 40 64 31 64 30 60 38 58Z"/>
-              <path class="paw front" d="M72 43 L82 42 97 58 104 58 106 64 91 64Z"/>
+              <path class="paw back" d="M40 40 Q34 51 42 56 L40 64 Q52 68 52 62 L47 60 L52 45Z"/>
+              <path class="paw front" d="M73 41 L83 42 81 60 Q91 61 88 65 L76 65Z"/>
               <path d="M33 45 C33 22 64 30 75 30 L87 26 Q98 48 80 51 L57 49 Q30 63 33 45Z"/>
-              <path class="paw front" d="M48 42 Q41 52 49 58 L59 61 58 66 43 65 34 52Z"/>
-              <path class="paw back" d="M74 44 L86 46 72 65 61 65 62 60 67 59Z"/>
+              <path class="paw front" d="M42 39 Q34 50 44 56 L41 64 Q53 68 53 63 L48 60 L54 44Z"/>
+              <path class="paw back" d="M74 42 L84 43 81 60 Q91 61 89 65 L76 65Z"/>
               <path d="M78 32 L76 10 88 18 Q94 15 101 17 L111 8 110 28 115 35 Q109 49 88 44 L79 39Z"/>
             </g>
             <path d="M37 35 Q46 25 76 31 M78 24 L77 11 88 19 100 18 110 9" fill="none" stroke="#ff86cc" stroke-width="2"/>
@@ -289,7 +521,9 @@ window.AVArcade = (() => {
       heart.style.left=cat.offsetLeft+new DOMMatrix(getComputedStyle(cat).transform).m41+820+'px';
       scene.append(heart); bonus(heart); heart.getAnimations()[0].onfinish=()=>heart.remove();
     });
-    return run;
+    const street=nightStreet(scene),visit=catVisits(scene,run);
+    const tick=setInterval(()=>{if(!document.hidden && run.playState==='running'){street(run.currentTime/1000);visit();}},50);
+    return {pause:()=>run.pause(),play:()=>run.play(),cancel(){clearInterval(tick);run.cancel();}};
   }
 
   // The cabinet owns only an attract loop. The second press delegates to the
@@ -344,7 +578,7 @@ window.AVArcade = (() => {
 
       if (cab.dataset.power==='ready') {
         cab.dataset.power='starting';
-        launch(seed);
+        if(calm()) launch(seed); else floorDrop(cab,seed,launch,audio);
         return;
       }
       if (cab.dataset.power!=='off') return;
