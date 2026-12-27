@@ -644,7 +644,7 @@
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
       if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrain
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.chunkJob = this.streamPosition = null; this.catchUp = false; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrainSteps
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -1012,11 +1012,10 @@
       return this.terrainMaterials.get(key);
     }
 
-    buildChunk(m, cx, cy, indexed) {
+    buildChunk(m, cx, cy, indexed, land) {
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      const land = this.land ? Land.terrain(m, cx, cy, this.rocks) : null;
       if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
       else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
@@ -1150,17 +1149,31 @@
           bounds.expandByPoint(V3(dx, dy, -depth).applyMatrix4(camera.matrixWorld));
         }
       }
-      const margin = 6;
-      const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
-      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
-      const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
-      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
-      // A wider exit threshold keeps small reversals from rebuilding the same strip.
-      const exit = margin + 4;
-      const left = Math.floor((bounds.min.x - exit) / CHUNK), right = Math.floor((bounds.max.x + exit) / CHUNK);
-      const back = Math.floor((bounds.min.z - exit) / CHUNK), front = Math.floor((bounds.max.z + exit) / CHUNK);
-      const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
+      // Predict one half-section ahead without loading a full extra ring. Keep
+      // the last heading at rest so stopping does not discard a partly painted strip.
       const initial = !this.chunks.size;
+      const pos = camera.position, last = this.streamPosition;
+      if (!last) this.streamPosition = { x: pos.x, z: pos.z, dx: 0, dz: 0 };
+      else if (Math.abs(pos.x - last.x) + Math.abs(pos.z - last.z) > 0.08) {
+        const dx = pos.x - last.x, dz = pos.z - last.z;
+        // A teleport has no travel time to hide painting. Catch up at the
+        // original one-section-per-frame rate until the new view is complete.
+        if (Math.max(Math.abs(dx), Math.abs(dz)) > CHUNK / 2) this.catchUp = true;
+        last.dx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0;
+        last.dz = last.dx ? 0 : Math.sign(dz);
+        last.x = pos.x; last.z = pos.z;
+      }
+      const margin = 6, lead = this.land && !initial && !this.catchUp ? CHUNK / 2 : 0;
+      const aheadX = lead * this.streamPosition.dx, aheadZ = lead * this.streamPosition.dz;
+      const minX = Math.max(0, Math.floor((bounds.min.x - margin + Math.min(0, aheadX)) / CHUNK));
+      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin + Math.max(0, aheadX)) / CHUNK));
+      const minY = Math.max(0, Math.floor((bounds.min.z - margin + Math.min(0, aheadZ)) / CHUNK));
+      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin + Math.max(0, aheadZ)) / CHUNK));
+      // Keep four tiles of hysteresis behind the camera when reversing.
+      const exit = margin + 4;
+      const left = Math.min(minX, Math.floor((bounds.min.x - exit) / CHUNK)), right = Math.max(maxX, Math.floor((bounds.max.x + exit) / CHUNK));
+      const back = Math.min(minY, Math.floor((bounds.min.z - exit) / CHUNK)), front = Math.max(maxY, Math.floor((bounds.max.z + exit) / CHUNK));
+      const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
       if (this.chunkWindow !== windowKey) {
         this.chunkWindow = windowKey;
         // Replace stale requests when the camera turns, even mid-load.
@@ -1178,18 +1191,36 @@
           if (cx < left || cx > right || cy < back || cy > front) this.retiringChunks.push(key);
         }
       }
-      // Godot: drain the same queues in _process before submitting MultiMeshes.
-      // Fill the first view immediately. During travel the six-tile lead gives us
-      // several frames to build a strip, including its GPU uploads, one chunk at a time.
-      while (this.pendingChunks.length) {
-        const { key, cx, cy } = this.pendingChunks.pop();
-        this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
-        if (!initial) break;
-      }
+      // Godot: build terrain in slices, then attach the complete MultiMesh.
+      // On travel frames limit CPU work, including expensive shoreline painting.
+      // Preserve a complete first view. Never interleave two unfinished sections.
+      const sliced = this.land && !initial && !this.catchUp;
+      const deadline = sliced ? performance.now() + 3 : Infinity;
+      // Keep retirement moving even on an uninterrupted sprint.
       if (this.retiringChunks.length) {
-        const key = this.retiringChunks.pop(), chunk = this.chunks.get(key);
-        this.dropChunk(key, chunk);
+        const key = this.retiringChunks.pop();
+        this.dropChunk(key, this.chunks.get(key));
       }
+      while (this.pendingChunks.length) {
+        const next = this.pendingChunks.at(-1);
+        const { key, cx, cy } = next;
+        let land = null;
+        if (this.land) {
+          if (this.chunkJob?.key !== key) this.chunkJob = { key, steps: Land.terrainSteps(m, cx, cy, this.rocks) };
+          let part;
+          do {
+            part = this.chunkJob.steps.next();
+            if (!part.done && sliced && performance.now() >= deadline) return;
+          } while (!part.done);
+          land = part.value;
+          this.chunkJob = null;
+        }
+        this.pendingChunks.pop();
+        this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key), land));
+        if (!initial) return;
+      }
+      this.chunkJob = null;
+      this.catchUp = false;
     }
 
     faceScenery(first) {
@@ -2021,7 +2052,7 @@
       for (const material of this.propMaterials?.values() || []) material.dispose();
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
-      this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
+      this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }

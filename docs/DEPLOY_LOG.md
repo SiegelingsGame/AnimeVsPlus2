@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #167 · Prepare terrain ahead of mobile travel
+**Shipped**
+- Start preparing the next section eight tiles earlier along the travel direction.
+- Spread painting across frames and keep the first view complete.
+- Catch up after long jumps so terrain fits together around rocks.
+
+**Compatibility** — Save v23, no migration or balance change. Both world renderer scripts use stream2.
+**Checks** — Streaming, rock, style and map checks passed. Map reopening missed its timing limit under concurrent load and passed in isolation.
+**Reflection** — Active terrain preparation at the 95th percentile fell from 31.5 ms to 3.6–3.7 ms on two Chromium phone layouts. The teleport test caught gaps during early trials. Some steps still took 22–24 ms.
+**Next time** — Profile sharp turns and shoreline travel on a physical iPhone, including GPU time and memory.
+
 ## 2026-12-26 · PR #166 · Protect mobile battle rewards
 **Shipped**
 - Save adventure wins before victory playback and warn if storage fails.
