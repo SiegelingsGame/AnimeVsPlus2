@@ -1785,36 +1785,135 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .fighter-start-grid { display: contents; }
   .fighter-boombox { grid-column: 2; grid-row: 1 / 5; align-self: center; margin-top: 48px; width: min(560px, 44vw, calc((100dvh - 110px) * 1.45)); }
 }
-/* Desktop / wide screens: full-width arcade lounge showcase above a tight 2-column controls deck — Build, Choose &
-   Settings stacked on the left beside a height-matched boombox on the right — with zero wasted side margins.
-   Godot: a VBoxContainer holding a 2-screen arcade lounge diorama (SubViewport + VideoStreamPlayer with CRT shader)
-   above an HBoxContainer of the three PathCards and the Boombox scene. */
+/* Desktop / wide screens: one full-bleed retro arcade room scene — ceiling neon, receding side cabinets, 90s arcade
+   carpet, upright live-gameplay arcade cabinet, 90s CRT TV + VCR deck, and a full-width foreground arcade counter
+   holding the three paper-arcade cards beside a beat-reactive boombox resting directly on the tabletop.
+   Godot: a full-rect ArcadeRoom scene (ambient room CanvasLayer + SubViewport cabinet + VideoStreamPlayer CRT with
+   scanline shader) behind the foreground counter HBoxContainer of PathCards and the Boombox scene. */
 .fighter-cards { display: contents; }
-.arcade-lounge { display: none; }
+.arcade-room, .arcade-lounge { display: none; }
 @media (min-width: 900px) and (min-height: 640px) {
-  .fighter-start:not(.look-choice) {
-    padding: max(12px, calc(env(safe-area-inset-top) + 4px)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-left));
-  }
-  .fighter-start:not(.look-choice) .fighter-start-inner {
+  .fighter-start.has-lounge:not(.look-choice) {
     --deck-h: clamp(288px, 40dvh, 404px);
+    --room-bb-trim: #ff4fa7;
+    background: #090516;
+    padding: max(10px, calc(env(safe-area-inset-top) + 4px)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-left));
+  }
+
+  /* ---- Full-viewport retro arcade room environment (ceiling, walls, side cabinets, 90s carpet, foreground counter) ---- */
+  .fighter-start.has-lounge:not(.look-choice) .arcade-room {
+    display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, #080414 0%, #14092b 24%, #1e0e3e 54%, #120826 100%);
+  }
+  .room-ceiling {
+    position: absolute; inset: 0 0 auto 0; height: 15%;
+    display: flex; align-items: flex-start; justify-content: flex-end; padding: 14px 76px 0;
+    background:
+      repeating-linear-gradient(90deg, #ffffff06 0 2px, transparent 2px 72px),
+      linear-gradient(180deg, #06030f 0%, #100724 72%, transparent 100%);
+  }
+  .room-neon-bar {
+    position: absolute; left: 4%; right: 4%; top: 58px; height: 3px; border-radius: 999px;
+    background: linear-gradient(90deg, #3be8ff, #ff4fa7 50%, #ffe066 78%, #3be8ff);
+    opacity: calc(.65 + var(--bass, 0) * .35);
+    box-shadow: 0 0 calc(14px + var(--kick, 0) * 18px) #ff4fa7aa, 0 0 28px #3be8ff77;
+  }
+  .room-neon {
+    padding: 4px 12px; border-radius: 7px; border: 2px solid #ff4fa7;
+    color: #ff7cc2; font: 400 clamp(15px, 1.35vw, 20px)/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .2em;
+    opacity: calc(.78 + var(--bass, 0) * .22);
+    text-shadow: 0 0 10px #ff4fa7, 0 0 22px #ff4fa788;
+    box-shadow: 0 0 14px #ff4fa755, inset 0 0 10px #ff4fa733;
+  }
+
+  .room-wall {
+    position: absolute; left: 0; right: 0; top: 10%; bottom: calc(var(--deck-h) + 26px);
+    background:
+      radial-gradient(ellipse 38% 72% at 30% 48%, #3be8ff28, transparent 70%),
+      radial-gradient(ellipse 38% 72% at 70% 48%, #ff4fa72e, transparent 70%),
+      radial-gradient(#ffffff12 1px, transparent 1.5px) 0 0 / 16px 16px,
+      repeating-linear-gradient(90deg, transparent 0 88px, #ffffff05 88px 90px);
+  }
+  .lounge-bg-cab {
+    position: absolute; bottom: 0; width: clamp(68px, 7.6vw, 128px); height: 82%;
+    border: 2px solid #090514; border-radius: 10px 10px 2px 2px;
+    background: linear-gradient(180deg, #25154d 0%, #170c33 56%, #0d061f 100%);
+    box-shadow: inset 0 2px 0 #ffffff18, 0 12px 28px #000c;
+  }
+  .lounge-bg-cab i {
+    display: block; height: 13%; margin: 7px 7px 6px; border-radius: 4px;
+    background: linear-gradient(90deg, #ff4fa7, #ffe066, #3be8ff); box-shadow: 0 0 16px #ff4fa788;
+  }
+  .lounge-bg-cab span {
+    display: block; height: 35%; margin: 0 9px 7px; border-radius: 6px; border: 2px solid #080412;
+    background: repeating-linear-gradient(0deg, #3be8ff24 0 2px, #090e1c 2px 4px);
+    box-shadow: inset 0 0 14px #3be8ff44, 0 0 12px #3be8ff28;
+  }
+  .lounge-bg-cab b {
+    display: block; height: 10%; margin: 0 6px; border-radius: 4px; border-top: 2px solid #ff4fa788;
+    background: linear-gradient(180deg, #342162, #180d33);
+  }
+  .lounge-bg-cab.left { left: 1%; opacity: .78; transform: perspective(500px) rotateY(22deg); }
+  .lounge-bg-cab.far-left { left: 7.4%; height: 68%; opacity: .42; transform: perspective(500px) rotateY(16deg); }
+  .lounge-bg-cab.right { right: 1%; opacity: .78; transform: perspective(500px) rotateY(-22deg); }
+  .lounge-bg-cab.right i { background: linear-gradient(90deg, #3be8ff, #7be0a8, #ffe066); box-shadow: 0 0 16px #3be8ff88; }
+  .lounge-bg-cab.right span { box-shadow: inset 0 0 14px #ff4fa744, 0 0 12px #ff4fa728; }
+  .lounge-bg-cab.right b { border-top-color: #3be8ff88; }
+  .lounge-bg-cab.far-right { right: 7.4%; height: 68%; opacity: .42; transform: perspective(500px) rotateY(-16deg); }
+
+  /* 1990s cosmic arcade carpet strip behind the foreground counter */
+  .room-carpet {
+    position: absolute; left: -6%; right: -6%; bottom: calc(var(--deck-h) + 12px); height: 74px;
+    border-top: 2px solid #ff4fa799;
+    background:
+      radial-gradient(circle at 18% 45%, #ff4fa7 0 2px, transparent 2.5px) 0 0 / 56px 28px,
+      radial-gradient(circle at 64% 70%, #3be8ff 0 2px, transparent 2.5px) 0 0 / 64px 32px,
+      radial-gradient(circle at 82% 30%, #ffe066 0 1.8px, transparent 2.3px) 0 0 / 72px 30px,
+      repeating-linear-gradient(90deg, #ff4fa730 0 1.5px, transparent 1.5px 68px),
+      repeating-linear-gradient(180deg, #3be8ff26 0 1.5px, transparent 1.5px 18px),
+      linear-gradient(180deg, #270e4a 0%, #15082a 100%);
+    transform: perspective(300px) rotateX(34deg); transform-origin: 50% 100%;
+    box-shadow: 0 -10px 26px #ff4fa733;
+  }
+
+  /* Physical foreground arcade counter where the 3 cards and boombox rest together */
+  .room-counter {
+    position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--deck-h) + 28px);
+    border-top: 3px solid #0b0718;
+    background:
+      radial-gradient(ellipse 38% 58% at 78% 55%, color-mix(in srgb, var(--room-bb-trim) 32%, transparent), transparent 72%),
+      radial-gradient(ellipse 42% 50% at 28% 35%, #3be8ff1c, transparent 70%),
+      repeating-linear-gradient(90deg, transparent 0 120px, #ffffff06 120px 122px),
+      linear-gradient(180deg, #2b224b 0%, #1e1738 14%, #15102b 62%, #0e0a1f 100%);
+    box-shadow:
+      inset 0 2px 0 #ffffff2a,
+      0 -12px 36px #000000aa;
+  }
+  .counter-lip {
+    position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: linear-gradient(90deg, #3be8ff 0%, #ff4fa7 48%, var(--room-bb-trim) 80%, #ffe066 100%);
+    opacity: calc(.75 + var(--kick, 0) * .25);
+    box-shadow: 0 0 calc(12px + var(--kick, 0) * 16px) color-mix(in srgb, var(--room-bb-trim) 75%, transparent), 0 2px 14px #3be8ff55;
+  }
+
+  /* ---- Foreground grid aligned cleanly over the room & counter ---- */
+  .fighter-start:not(.look-choice) .fighter-start-inner {
+    z-index: 1;
     width: min(1840px, 100%); max-height: 1020px; margin-block: auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) var(--deck-h);
-    gap: clamp(10px, 1.5vh, 18px);
+    gap: clamp(10px, 1.4vh, 18px);
   }
   .fighter-start:not(.look-choice) .arc-head { grid-column: 1 / -1; grid-row: 1; padding-right: 54px; }
   .fighter-start:not(.look-choice) .arc-head h1 { font-size: clamp(32px, 2.5vw, 42px); }
+
+  /* Upper arcade stage: completely borderless so the cabinet & CRT TV stand directly inside the room */
   .fighter-start.has-lounge:not(.look-choice) .arcade-lounge {
-    display: flex; grid-column: 1 / -1; grid-row: 2; position: relative; min-height: 0; overflow: hidden;
-    border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink);
-    background:
-      radial-gradient(ellipse 46% 78% at 28% 36%, #3be8ff26, transparent 70%),
-      radial-gradient(ellipse 46% 78% at 72% 38%, #ff4fa72e, transparent 70%),
-      linear-gradient(180deg, #100822 0%, #1c103b 62%, #291248 100%);
+    display: flex; grid-column: 1 / -1; grid-row: 2; position: relative; min-height: 0; overflow: visible;
   }
   .fighter-start:not(.look-choice) .fighter-start-grid {
-    display: grid; grid-column: 1 / -1; grid-row: 3; min-height: 0;
-    grid-template-columns: minmax(0, 1fr) clamp(390px, min(42vw, calc(var(--deck-h) * 1.48)), 620px);
+    display: grid; grid-column: 1 / -1; grid-row: 3; min-height: 0; align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) clamp(390px, min(42vw, calc(var(--deck-h) * 1.44)), 610px);
     grid-template-rows: minmax(0, 1fr);
     gap: clamp(14px, 1.8vw, 24px);
   }
@@ -1824,74 +1923,39 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
     gap: clamp(8px, 1.1vh, 13px);
   }
   .fighter-start:not(.look-choice) .fighter-boombox {
-    grid-column: 2; grid-row: 1; width: 100%; height: 100%; margin-top: 0; padding-top: 2px; padding-bottom: 3px;
+    position: relative; grid-column: 2; grid-row: 1; width: 100%; height: 100%; margin-top: 0; padding-top: 2px; padding-bottom: 3px;
     align-self: stretch; display: flex; flex-direction: column; min-height: 0;
+  }
+  /* Subtle colored reflection pool cast onto the arcade counter right beneath the boombox */
+  .fighter-start.has-lounge:not(.look-choice) .fighter-boombox::after {
+    content: ''; position: absolute; left: 6%; right: 6%; bottom: -8px; height: 16px; z-index: -1; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--room-bb-trim) 65%, transparent) 0%, transparent 72%);
+    opacity: calc(.55 + var(--kick, 0) * .45); filter: blur(6px); pointer-events: none;
   }
   .fighter-start:not(.look-choice) .fighter-boombox :is(.boombox, .bb-stage, .bb-main, .bb-pick, .bb-skins) { height: 100%; min-height: 0; }
   .fighter-start:not(.look-choice) .fighter-boombox .bb-deck-wrap { justify-content: center; }
   .fighter-start:not(.look-choice) .fighter-boombox .jb-list { grid-template-rows: repeat(var(--rows, 6), minmax(0, 1fr)); }
   .fighter-start:not(.look-choice) .fighter-boombox .bb-skin-list { grid-template-rows: none; grid-auto-rows: minmax(40px, auto); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; }
 
-  /* Retro arcade lounge room: ambient neon floor grid & flanking background cabinets behind the two live hero machines */
-  .lounge-wall { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .lounge-wall::before {
-    content: ''; position: absolute; inset: 0;
-    background:
-      radial-gradient(#ffffff16 1px, transparent 1.4px) 0 0 / 14px 14px,
-      repeating-linear-gradient(90deg, transparent 0 96px, #ffffff06 96px 98px);
-  }
-  .lounge-floor {
-    position: absolute; left: -12%; right: -12%; bottom: 0; height: 28%;
-    border-top: 2px solid #ff4fa788;
-    background:
-      repeating-linear-gradient(90deg, #ff4fa738 0 1.5px, transparent 1.5px 68px),
-      repeating-linear-gradient(180deg, #3be8ff36 0 1.5px, transparent 1.5px 18px),
-      linear-gradient(180deg, #2b0f4d 0%, #140826 100%);
-    transform: perspective(320px) rotateX(38deg); transform-origin: 50% 100%;
-    box-shadow: 0 -10px 30px #ff4fa738;
-  }
-  .lounge-bg-cab {
-    position: absolute; bottom: 16%; width: clamp(64px, 7.5vw, 118px); height: 74%;
-    border: 2px solid #0d071d; border-radius: 10px 10px 4px 4px;
-    background: linear-gradient(180deg, #23134a 0%, #160c30 58%, #0e0720 100%);
-    box-shadow: inset 0 2px 0 #ffffff14, 0 8px 24px #000a;
-    opacity: .62;
-  }
-  .lounge-bg-cab i {
-    display: block; height: 14%; margin: 7px 7px 6px; border-radius: 4px;
-    background: linear-gradient(90deg, #ff4fa7, #ffe066, #3be8ff); box-shadow: 0 0 14px #ff4fa788;
-  }
-  .lounge-bg-cab span {
-    display: block; height: 38%; margin: 0 9px; border-radius: 6px; border: 2px solid #0b0618;
-    background: repeating-linear-gradient(0deg, #3be8ff22 0 2px, #090e1c 2px 4px);
-    box-shadow: inset 0 0 14px #3be8ff44, 0 0 12px #3be8ff28;
-  }
-  .lounge-bg-cab.left { left: 1.5%; transform: perspective(480px) rotateY(16deg); }
-  .lounge-bg-cab.far-left { left: 9.2%; height: 64%; opacity: .34; }
-  .lounge-bg-cab.right { right: 1.5%; transform: perspective(480px) rotateY(-16deg); }
-  .lounge-bg-cab.right i { background: linear-gradient(90deg, #3be8ff, #7be0a8, #ffe066); box-shadow: 0 0 14px #3be8ff88; }
-  .lounge-bg-cab.right span { box-shadow: inset 0 0 14px #ff4fa744, 0 0 12px #ff4fa728; }
-  .lounge-bg-cab.far-right { right: 9.2%; height: 64%; opacity: .34; }
-
   .lounge-stage {
     position: relative; z-index: 1; flex: 1; min-width: 0; min-height: 0;
     display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); align-items: stretch;
-    gap: clamp(18px, 2.8vw, 48px);
-    padding: clamp(10px, 1.5vh, 18px) clamp(24px, 5vw, 96px) clamp(12px, 1.8vh, 20px);
+    gap: clamp(20px, 3vw, 52px);
+    padding: clamp(2px, .6vh, 8px) clamp(26px, 5.2vw, 98px) clamp(4px, .9vh, 10px);
   }
 
-  /* Left hero unit: Retro upright arcade cabinet with live 3D town gameplay inside a scanlined CRT screen */
+  /* Left hero unit: Full-body upright retro arcade cabinet standing on the arcade floor behind the counter */
   .arc-cab {
     min-width: 0; min-height: 0; display: flex; flex-direction: column;
-    border: 3px solid #0d0f1c; border-radius: 16px 16px 10px 10px; overflow: hidden;
+    border: 3px solid #090614; border-radius: 16px 16px 8px 8px; overflow: hidden;
     background: linear-gradient(180deg, #2d2654 0%, #1b1736 100%);
-    box-shadow: inset 3px 0 0 #ff4fa7, inset -3px 0 0 #3be8ff, 0 0 28px #3be8ff33, 0 10px 26px #000a;
+    box-shadow: inset 4px 0 0 #ff4fa7, inset -4px 0 0 #3be8ff, 0 0 34px #3be8ff33, 0 14px 32px #000c;
   }
   .arc-cab-marquee {
     flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 5px 12px; border-bottom: 3px solid #0d0f1c;
+    padding: 5px 14px; border-bottom: 3px solid #090614;
     background: linear-gradient(90deg, #331059 0%, #6a1d8a 48%, #b31c6c 100%);
-    box-shadow: inset 0 2px 10px #ffffff2e, 0 0 18px #ff4fa755;
+    box-shadow: inset 0 2px 12px #ffffff33, 0 0 22px #ff4fa766;
   }
   .arc-cab-logo {
     font: 400 clamp(17px, 1.6vw, 24px)/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .09em;
@@ -1901,7 +1965,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   }
   .arc-cab-live-pill {
     display: inline-flex; align-items: center; gap: 6px; min-width: 0;
-    padding: 3px 9px; border-radius: 999px; border: 2px solid #0d0f1c; background: #0e1a14e6;
+    padding: 3px 9px; border-radius: 999px; border: 2px solid #090614; background: #0e1a14e6;
     color: #7bffca; font: 800 10.5px/1 'Courier New', monospace; letter-spacing: .04em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
@@ -1910,7 +1974,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
     box-shadow: 0 0 8px #4bffb0; animation: crtPulse 1.6s ease-in-out infinite;
   }
   .arc-cab-bezel {
-    flex: 1; min-height: 0; padding: 7px 10px; display: flex;
+    flex: 1; min-height: 0; padding: 7px 11px; display: flex;
     background: linear-gradient(180deg, #16182c, #0f1120);
   }
   .arc-cab-screen {
@@ -1921,48 +1985,61 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .arc-cab-host { position: absolute; inset: 0; }
   .arc-cab-deck {
     flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 6px 16px 7px; border-top: 3px solid #0d0f1c;
-    background: linear-gradient(180deg, #3c3568 0%, #241f46 58%, #181432 100%);
-    box-shadow: inset 0 2px 0 #ffffff22;
+    padding: 5px 18px 6px; border-top: 3px solid #090614;
+    background: linear-gradient(180deg, #433a75 0%, #27204d 58%, #181432 100%);
+    box-shadow: inset 0 2px 0 #ffffff2a;
   }
   .arc-stick {
-    position: relative; width: 32px; height: 18px; border-radius: 50%;
+    position: relative; width: 32px; height: 16px; border-radius: 50%;
     background: #101222; border: 2px solid #070810; box-shadow: inset 0 2px 4px #000;
   }
   .arc-stick::before {
-    content: ''; position: absolute; left: 50%; bottom: 8px; width: 5px; height: 12px;
+    content: ''; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 12px;
     transform: translateX(-50%); border-radius: 3px; background: linear-gradient(90deg, #8b90ad, #fff, #757b99);
   }
   .arc-stick i {
-    position: absolute; left: 50%; bottom: 14px; width: 16px; height: 16px; transform: translateX(-50%);
-    border-radius: 50%; border: 2px solid #0d0f1c;
+    position: absolute; left: 50%; bottom: 13px; width: 16px; height: 16px; transform: translateX(-50%);
+    border-radius: 50%; border: 2px solid #090614;
     background: radial-gradient(circle at 34% 30%, #ffd0e6, #ff4fa7 48%, #9e1455 100%);
     box-shadow: 0 3px 6px #0008;
   }
   .arc-deck-mid { display: flex; align-items: center; gap: 10px; }
   .arc-p-btns { display: inline-flex; gap: 6px; }
   .arc-p-btns b {
-    padding: 2px 6px; border-radius: 999px; border: 2px solid #0d0f1c; background: #fff; color: var(--ink);
-    font: 900 9px/1 Inter, sans-serif; box-shadow: 0 2px 0 #0d0f1c;
-  }
-  .arc-coin {
-    padding: 2px 8px; border-radius: 5px; border: 2px solid #0d0f1c;
-    background: linear-gradient(180deg, #ff5d8f, #c4184d); color: #fff7d6;
-    font: 900 9.5px/1.1 'Courier New', monospace; letter-spacing: .05em;
-    box-shadow: 0 0 10px #ff3d7f88, inset 0 1px 0 #ffffff55;
+    padding: 2px 6px; border-radius: 999px; border: 2px solid #090614; background: #fff; color: var(--ink);
+    font: 900 9px/1 Inter, sans-serif; box-shadow: 0 2px 0 #090614;
   }
   .arc-btns { display: grid; grid-template-columns: repeat(3, 14px); gap: 3px 6px; }
   .arc-btns i {
-    display: block; width: 14px; height: 10px; border-radius: 50%; border: 2px solid #0d0f1c;
-    box-shadow: 0 2px 0 #0d0f1c, inset 0 2px 0 #ffffff66;
+    display: block; width: 14px; height: 9px; border-radius: 50%; border: 2px solid #090614;
+    box-shadow: 0 2px 0 #090614, inset 0 2px 0 #ffffff66;
   }
   .arc-btns .b1, .arc-btns .b4 { background: #ffe066; }
   .arc-btns .b2, .arc-btns .b5 { background: #ff4fa7; }
   .arc-btns .b3, .arc-btns .b6 { background: #3be8ff; }
 
-  /* Right hero unit: Chunky 1990s CRT television playing muted Theatre opening clips in scanline CRT glow */
+  /* Lower coin-door strip grounding the arcade cabinet */
+  .arc-cab-base {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 4px 18px 5px; border-top: 2px solid #090614;
+    background: linear-gradient(180deg, #17142b 0%, #0e0c1c 100%);
+  }
+  .arc-vent {
+    width: 68px; height: 10px; border-radius: 3px;
+    background: repeating-linear-gradient(90deg, #05050b 0 4px, #2b2747 4px 8px);
+  }
+  .arc-coins { display: inline-flex; gap: 8px; }
+  .arc-coin {
+    padding: 1px 7px; border-radius: 4px; border: 2px solid #070510;
+    background: linear-gradient(180deg, #ff5d8f, #b51548); color: #fff7d6;
+    font: 900 9px/1.15 'Courier New', monospace; letter-spacing: .04em;
+    box-shadow: 0 0 10px #ff3d7f88, inset 0 1px 0 #ffffff55;
+  }
+
+  /* Right hero unit: 1990s CRT TV stacked on a matching Hi-Fi VCR deck resting on the counter */
+  .crt-stack { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .crt-tv {
-    min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; padding-top: 12px;
+    flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; padding-top: 11px;
   }
   .crt-ears {
     position: absolute; top: 0; left: 50%; width: 92px; height: 14px; transform: translateX(-50%);
@@ -1976,9 +2053,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .crt-ears i:last-child { right: 32px; transform: rotate(34deg); transform-origin: 50% 100%; }
   .crt-body {
     flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(76px, 7.5vw, 102px); gap: 8px;
-    padding: 9px 10px 9px 9px; border: 3px solid #0d0f1c; border-radius: 20px;
-    background: linear-gradient(180deg, #525775 0%, #353954 16%, #23263d 100%);
-    box-shadow: inset 0 3px 0 #ffffff30, inset 0 -4px 0 #00000066, 0 0 0 2px #ff4fa780, 0 0 28px #ff4fa738, 0 10px 26px #000a;
+    padding: 9px 10px 9px 9px; border: 3px solid #090614; border-radius: 20px 20px 14px 14px;
+    background: linear-gradient(180deg, #555a7a 0%, #363b57 16%, #23263d 100%);
+    box-shadow: inset 0 3px 0 #ffffff30, inset 0 -4px 0 #00000066, 0 0 0 2px #ff4fa780, 0 0 30px #ff4fa738, 0 12px 28px #000c;
   }
   .crt-tube {
     position: relative; min-width: 0; min-height: 0; overflow: hidden; cursor: pointer;
@@ -2032,7 +2109,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 
   .crt-panel {
     display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 6px 5px; border-radius: 12px; border: 2px solid #0d0f1c;
+    padding: 6px 5px; border-radius: 12px; border: 2px solid #090614;
     background: linear-gradient(180deg, #1a1d32 0%, #111324 100%);
     box-shadow: inset 0 2px 6px #0008;
   }
@@ -2071,6 +2148,32 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   }
   .crt-theatre-btn:hover { background: #fff3a1; }
   .crt-theatre-btn:active { transform: translateY(2px); box-shadow: none; }
+
+  /* Matching slim Hi-Fi VCR deck tucked right under the CRT TV on the arcade counter */
+  .crt-vcr {
+    flex: none; margin: -2px 10px 0; padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 3px solid #090614; border-top-width: 2px; border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg, #2b2f4a 0%, #191c30 60%, #111322 100%);
+    box-shadow: inset 0 1px 0 #ffffff22, 0 8px 20px #000a;
+  }
+  .vcr-slot {
+    flex: 1; max-width: 160px; padding: 2px 8px; border-radius: 4px; border: 2px solid #070810; background: #0c0e1a;
+    color: #9ba3c9; font: 800 9px/1.1 Inter, sans-serif; letter-spacing: .12em; text-align: center;
+    box-shadow: inset 0 2px 4px #000;
+  }
+  .vcr-led {
+    padding: 2px 8px; border-radius: 4px; border: 1px solid #070810; background: #091811;
+    color: #4bffb0; font: 700 10px/1 'Courier New', monospace; letter-spacing: .08em;
+    text-shadow: 0 0 6px #4bffb0;
+  }
+  .vcr-keys { display: inline-flex; gap: 5px; }
+  .vcr-key {
+    padding: 2px 7px; border-radius: 4px; border: 2px solid #070810; cursor: pointer;
+    background: linear-gradient(180deg, #d8dcf0, #9da3bf); color: #16182c;
+    font: 900 9px/1 Inter, sans-serif; box-shadow: 0 2px 0 #070810;
+  }
+  .vcr-key:hover { background: #fff; }
+  .vcr-key:active { transform: translateY(1px); box-shadow: none; }
 }
 @media (min-width: 900px) and (min-height: 640px) and (max-height: 850px) {
   .fighter-start:not(.look-choice) .fighter-boombox .bb-body { padding: 8px 10px; }
@@ -2078,9 +2181,11 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .fighter-start:not(.look-choice) .fighter-boombox .bb-deck-wrap { gap: 3px; padding: 4px; }
   .fighter-start:not(.look-choice) .fighter-boombox .bb-play { min-height: 24px; }
   .fighter-start:not(.look-choice) .fighter-boombox .bb-handle { height: 18px; margin-bottom: -13px; border-width: 6px; }
-  .lounge-stage { padding-block: 8px 10px; gap: 18px; }
-  .arc-cab-deck { padding: 4px 12px 5px; }
-  .crt-tv { padding-top: 8px; }
+  .lounge-stage { padding-block: 2px 6px; gap: 20px; }
+  .arc-cab-deck { padding: 4px 14px 5px; }
+  .arc-cab-base { padding: 3px 14px 4px; }
+  .crt-tv { padding-top: 7px; }
+  .crt-vcr { padding: 3px 10px; }
 }
 @keyframes crtPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes crtNoise { 0% { background-position: 0 0, 0 0; } 100% { background-position: 9px -6px, 0 2px; } }

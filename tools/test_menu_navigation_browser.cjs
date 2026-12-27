@@ -229,7 +229,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('#premade-path').tap(); await check('universes', '.uni-tile');
   });
   for (const [w, h] of [[1920, 960], [1440, 820], [1280, 720]]) await visit(`${w}×${h}: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox`, { viewport: { width: w, height: h } }, async (page, at, on) => {
-    await page.locator('[data-m="new"]').click(); await on('#create-path'); await page.waitForTimeout(450);
+    await page.locator('[data-m="new"]').click(); await on('#create-path'); await page.waitForTimeout(800);
     const m = await page.evaluate(() => {
       const box = s => document.querySelector(s)?.getBoundingClientRect();
       const inner = box('.fighter-start-inner'), lounge = box('.arcade-lounge'), cab = box('.arc-cab'), tv = box('.crt-tv');
