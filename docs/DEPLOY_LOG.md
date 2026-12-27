@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #184 · One Adventure button and a saved-game cabinet
+
+**Shipped**
+- Adventure opens creation or Continue based on the local hero. Abyss still opens directly.
+- The cabinet alternates the saved scene with party HP and location. Adventure battles resume at turn boundaries.
+
+**Compatibility** Save v24 adds an optional checkpoint. Older saves reopen on their map. Refreshed game, data, arcade and stylesheet cache tags. No balance edits.
+
+**Checks** Local browser checks covered creation, settings, save integrity, battle reload, retreat and Abyss entry. See the PR for final preflight results.
+
+**Reflection** The 2D map keeps the player visible on the small CRT. Watch for issues resuming unusual encounters and rotating phones.
+
+**Next time** Account-based routing remains future work.
+
 ## 2026-12-27 · PR #178 · The arcade room on sideways phones
 **Shipped:**
 - Phones and tablets held sideways now get the same Create Your Fighter arcade room as desktop (cabinets, three CRT TVs, boombox) in place of the stacked cards.
