@@ -1,3 +1,8 @@
+Latest request (2026-12-27, out-of-order sign falls flat and goes into the Abyss)
+- Implementation: The VS Turbo II sign now tumbles off the glass and lies flat on the carpet in front of the cabinet (`drop-notice` ends on the resting transform, which is also the base style), and it stays there. The second press calls `suckSign` from `floorDrop`: the sign lifts, hovers while the floor cracks, then spirals into the opening and is gone by 1 s, before the camera falls at 1.03 s.
+- Verification: `tools/test_arcade_sign_browser.cjs` (resting spot and flatness, staying put, pull-in seeked frame by frame, reduced motion) plus the Abyss cabinet, aisle and paper-arcade browser tests, run on GitHub Actions.
+- Godot impact: presentation only. A Tween on the sign sprite.
+
 Latest request (2026-12-27, pull back out on Back)
 - Implementation: Back from Create, Choose and Settings on desktop plays the CRT push-in in reverse (`AVArcade.leave`). The old menu shrinks onto the cabinet glass over 1.8 s, then fades into the attract picture; the room is live in `#app` from the start. `AVArcade.freeze` keeps canvas pictures before the old view is torn down.
 - Verification: `tools/test_arcade_pullback_browser.cjs` (frame sizes shrink, room returns to its fitted transform, click, Enter and resize skips, Back during the push-in, reduced motion, phones) plus the aisle, paper-arcade and menu-navigation browser tests, run on GitHub Actions.

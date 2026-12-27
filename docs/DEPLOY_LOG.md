@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #180 · The OUT OF ORDER sign lands on the floor and falls into the Abyss
+**Shipped:**
+- On desktop, pressing VS Turbo II makes its taped OUT OF ORDER sign tumble off the glass and land flat on the carpet in front of the cabinet, where it stays.
+- Starting the run lifts the sign off the floor, lets it hover while the floor cracks, then spirals it into the opening; it is gone by 1 s, just before the camera dives at 1.03 s.
+- Reduced motion shows the sign lying on the floor, with no tumble.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=signfall2` on `css/style.css` and `js/arcade.js` (after PR #179's `pullback1`).
+**Checks:** New `test_arcade_sign_browser.cjs`, plus `test_abyss_cabinet_browser.cjs`, `test_arcade_aisle_browser.cjs` and `test_arcade_style_browser.cjs`, on GitHub Actions (headless Chromium, software WebGL). The merging container has no browser. Not tried on a real desktop GPU.
+**Reflect:**
+- Seeking the sign's own animation made the test steady on a slow runner, where wall-clock samples missed the whole pull-in.
+- Risk to watch: the resting spot is in the painting's design space; new aisle art means moving it (base style, last `drop-notice` frame and first `suckSign` frame must match).
+**Next time:** A small dust puff or shadow where the sign lands could sell the impact.
+
 ## 2026-12-27 · PR #179 · Pull back out of the arcade menus on Back
 **Shipped:**
 - On desktop, Back from Create, Choose or Settings now shrinks the menu back into the ANIME VS+ cabinet screen while the room pulls out, the push-in played in reverse (1.8 s, then a short fade).
