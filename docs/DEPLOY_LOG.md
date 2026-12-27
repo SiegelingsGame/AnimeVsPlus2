@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #175 · Try abilities before choosing a hero
+**Shipped**
+- Tap a move, summon, trait or title to preview it on the card.
+- Read the move element, summon type and title bonus directly. Sword Arm stays together.
+
+**Compatibility** — Save v23 unchanged. Cache tag cast1. No combat or balance changes.
+**Checks** — Desktop and 390, 375 and 320 pixel phone previews checked. Selection remained unchanged.
+**Reflect** — Reusing the battle renderer kept summon art consistent. Passive effects use representative visuals.
+**Next time** — Watch long element and ability names on small displays.
+
+
 ## 2026-12-27 · PR #174 · Hero builds and the night arcade
 **Shipped**
 - Compare starting builds with elemental artwork, inspect highlighted Arm moves and see protections beside each fighter.

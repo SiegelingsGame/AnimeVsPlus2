@@ -5143,3 +5143,25 @@ body:has(.tube-entry) .mute-chip { visibility:hidden; }
 
 .abyss-move-chip > :is(small,strong,em) { position:relative; z-index:1; text-shadow:0 1px 2px #fff; }
 .abyss-move-chip > .el-flair-bg > .el-sil { opacity:.39; }
+
+/* Previews stay within the selected card and leave its controls clickable. */
+.abyss-stage-hero:has(.draft-cast) .draft-avatar,
+.abyss-stage-hero:has(.draft-cast) .draft-effect { visibility:hidden; }
+.draft-cast { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+.draft-cast canvas { position:absolute; width:100%; height:100%; object-fit:contain; }
+.draft-cast b { position:absolute; bottom:0; max-width:94%; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+  padding:2px 9px; border-radius:8px; background:#170a33ed; color:white; border:2px solid var(--cast); font:900 11px/1.2 Inter,sans-serif; }
+
+.draft-kit .abyss-move-chip small,.abyss-p-moves .abyss-move-chip small { font-size:clamp(9px,.77vw,11px); letter-spacing:0; color:#422557; }
+.draft-kit .abyss-move-chip.is-arm small { color:#861352; }
+.draft-kit .abyss-gear-meta small { color:#47205b; font-weight:900; }
+@media (max-width:430px),(min-width:960px) and (max-width:1199px) {
+  .draft-kit .abyss-move-chip small { font-size:8px; }
+}
+.draft-kit .abyss-move-chip.is-arm small { grid-column:1/-1; text-transform:none; }
+  .draft-kit .abyss-move-chip.is-arm strong { grid-column:1; }
+.draft-kit .abyss-move-chip.is-arm em { grid-row:2; }
+@media (max-height:600px) {
+  .draft-cast canvas { min-height:106px; }
+  .draft-cast b { display:none; }
+}
