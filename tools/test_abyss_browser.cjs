@@ -40,21 +40,34 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   const secondHero = await page.locator('.abyss-fighter b').innerText();
   assert.notEqual(secondHero, firstHero, 'picking option 2 swaps the showcased champion');
   await page.locator('#abyss-go').click();
-  await page.locator('#abyss-map').waitFor();
-  assert.equal(await page.locator('#abyss-quit').count(), 0, 'locked run has no abandon button');
+  await page.locator('#abyss-map.is-zoomed').waitFor();
+  assert.equal(await page.locator('#abyss-quit').count(), 1, 'active run exposes Quit run button');
   assert.match(await page.locator('.abyss-hud').innerText(), /Fight/i);
-  // Backing out to Title and re-entering The Abyss resumes the locked run directly without resetting
+  // Backing out to Title and re-entering The Abyss resumes the run directly without resetting
   await page.locator('#back').click();
   await page.locator('[data-m="abyss"]').click();
-  await page.locator('#abyss-map').waitFor();
+  await page.locator('#abyss-map.is-zoomed').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), new RegExp(secondHero.split(' ')[0]));
   assert.equal(await page.locator('.abyss-point').count(), 12, 'each floor is a point');
   assert.equal(await page.locator('.abyss-point.is-now').count(), 1);
+  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 8, 'lower strata stay veiled until thresholds are cleared');
   const canvasBox = await page.locator('#abyss-map .abyss-canvas').boundingBox();
-  assert.ok(canvasBox && canvasBox.width > 200 && canvasBox.height > 200, 'chasm canvas renders');
+  assert.ok(canvasBox && canvasBox.width > 200 && canvasBox.height > 600, 'zoomed chasm canvas renders taller than viewport');
   assert.ok(await page.locator('.abyss-medallion .pxi').count() >= 12, 'every floor medallion draws a pixel sprite');
-  await page.locator('.abyss-point[data-floor="11"]').click();
-  assert.match(await page.locator('#abyss-intel').innerText(), /Floor 12.*Boss/);
+  await page.locator('.abyss-point[data-floor="3"]').click();
+  assert.match(await page.locator('#abyss-intel').innerText(), /Floor 4/);
+  // Toggle full-map overview and back to zoomed view
+  await page.locator('#abyss-zoom').click();
+  await page.locator('#abyss-map.is-full').waitFor();
+  assert.match(await page.locator('#abyss-zoom').innerText(), /Zoom in/i);
+  await page.locator('#abyss-zoom').click();
+  await page.locator('#abyss-map.is-zoomed').waitFor();
+  assert.match(await page.locator('#abyss-zoom').innerText(), /Full map/i);
+  // Quit run opens confirmation modal; Keep going cancels cleanly
+  await page.locator('#abyss-quit').click();
+  await page.locator('.abyss-quit-modal').waitFor();
+  await page.locator('#abyss-quit-stay').click();
+  assert.equal(await page.locator('.abyss-quit-modal').count(), 0, 'Keep going closes Quit modal');
   const box = await page.locator('#abyss-map').boundingBox();
   assert.ok(box.height > 160, 'the floor map has room for its points');
   const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
@@ -62,6 +75,23 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-act').click();
   await page.locator('.prebattle, .modal').first().waitFor({ timeout: 15000 });
   assert.match(await page.locator('.modal').innerText(), /Room 1|Fight/);
+  // Crossing the Floor 4 threshold unveils Crystal Cavern (Floors 5-8), leaving only Rift Core veiled
+  await page.evaluate(() => {
+    const r = AVAbyss.newRun(42);
+    AVAbyss.begin(r);
+    r.depth = 4; r.cleared = 4; r.room.resolved = false;
+    localStorage.setItem('animevs_abyss_run_v1', JSON.stringify(r));
+  });
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.evaluate(() => { window.AVIntro = null; });
+  await page.locator('[data-m="abyss"]').click();
+  await page.locator('#abyss-map.is-zoomed').waitFor();
+  assert.equal(await page.locator('.abyss-point.is-veiled').count(), 4, 'Floor 5 reveals Crystal Cavern (4 floors remain veiled)');
+  // Confirming Quit run wipes the Abyss run and returns to Title without touching adventure save
+  await page.locator('#abyss-quit').click();
+  await page.locator('#abyss-quit-yes').click();
+  await page.locator('[data-m="abyss"]').waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('animevs_abyss_run_v1')), null, 'Quit run clears active run');
   // Also check the Shop screen shows real item details + gear comparison with zero overflow
   await page.evaluate(() => {
     const r = AVAbyss.newRun(42);

@@ -28,7 +28,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #165, PC full retro arcade room with 2 arcades, 3 CRT TVs & background AV-rack boombox).
+Last updated: 2026-12-27 (Abyss zoomed scrollable chasm map, stratum threshold mist reveal, Full map toggle & Quit Run confirmation).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.

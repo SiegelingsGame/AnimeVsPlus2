@@ -4468,15 +4468,34 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-gold { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 5px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--ink); font: 900 13px/1 Inter, sans-serif; box-shadow: 0 2px 0 var(--ink); }
 .abyss-gold b { color: var(--ink); }
 
-/* Illustrated chasm canvas & point medallions */
+/* Illustrated chasm canvas, scrollable zoom viewport & point medallions.
+   Godot: a Camera2D + SubViewport with zoom lerp and a mist ShaderMaterial over unrevealed strata. */
 .abyss-map { position: relative; flex: 1; min-height: 0; overflow: hidden; border: 3px solid var(--ink); border-radius: 16px; background: #2a0f4a; box-shadow: 0 5px 0 var(--ink), inset 0 0 0 2px rgba(255, 255, 255, .18); }
+.abyss-viewport { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
+.abyss-viewport::-webkit-scrollbar { display: none; }
+.abyss-map.is-full .abyss-viewport { overflow: hidden; }
+.abyss-world { position: relative; width: 100%; height: 100%; }
+.abyss-map.is-zoomed .abyss-world { height: calc(var(--zoom-tall, 2.25) * 100%); }
+.abyss-map.is-zoomed .abyss-viewport { cursor: grab; }
+.abyss-map.is-zoomed .abyss-viewport:active { cursor: grabbing; }
 .abyss-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.abyss-map-tools { position: absolute; left: 8px; top: 7px; z-index: 9; display: flex; gap: 6px; pointer-events: none; }
+.abyss-zoom-btn { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 2.5px solid var(--ink); border-radius: 999px; background: rgba(255, 255, 255, .95); color: var(--ink); font: 900 11px/1.15 Inter, sans-serif; box-shadow: 0 3px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
+.abyss-zoom-btn[aria-pressed="true"] { background: var(--arc-yellow); }
+.abyss-zoom-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .abyss-zone-tag { position: absolute; right: 7px; z-index: 1; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 7px; background: rgba(255, 255, 255, .9); color: var(--ink); font: 400 13px/1.15 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; box-shadow: 0 2px 0 var(--ink); pointer-events: none; }
 .abyss-zone-tag.z-0 { top: 6px; background: #fff0ad; }
 .abyss-zone-tag.z-1 { top: 35.5%; background: #c5fbff; }
 .abyss-zone-tag.z-2 { top: 69.5%; background: #ffc9e6; }
 
-.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 48px; height: 48px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; }
+.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 48px; height: 48px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
+.abyss-point.is-veiled { opacity: 0; pointer-events: none; }
+.abyss-map.is-zoomed .abyss-point { width: 58px; height: 58px; }
+.abyss-map.is-zoomed .abyss-point.is-now, .abyss-map.is-zoomed .abyss-point.is-next { width: 66px; height: 66px; }
+.abyss-map.is-zoomed .abyss-point[data-kind="boss"] { width: 70px; height: 70px; }
+.abyss-map.is-zoomed .abyss-point small { font-size: 11px; padding: 2px 8px; }
+.abyss-map.is-zoomed .abyss-point b { min-width: 21px; height: 21px; font-size: 11px; }
+.abyss-map.is-zoomed .abyss-pawn { width: 44px; height: 44px; }
 .abyss-medallion { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55) 0 38%, transparent 56%), repeating-conic-gradient(from 0deg at 50% 50%, var(--ray-a) 0 15deg, var(--ray-b) 15deg 30deg); box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.65); transition: transform .12s ease, box-shadow .12s ease; }
 .abyss-medallion .pxi { filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .65)); image-rendering: pixelated; }
 
@@ -4818,10 +4837,25 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-compare { justify-content: center; padding: 7px 9px; }
 }
 
+/* Centered paper-arcade Quit Run overlay right over the live chasm map */
+.abyss-quit-bg { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(18, 6, 40, .68); backdrop-filter: blur(3px); }
+.abyss-quit-modal { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 4px solid var(--ink); border-radius: 18px; background: linear-gradient(180deg, #fff 0, var(--paper) 100%); color: var(--ink); box-shadow: 0 8px 0 var(--ink); }
+.abyss-quit-modal h2 { margin: 0; font: 400 30px/.95 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; color: var(--ink); text-shadow: 0 2px 0 var(--arc-pink); }
+.abyss-quit-modal p { margin: 0; font: 600 13.5px/1.4 Inter, sans-serif; color: var(--arc-text); }
+.abyss-quit-who { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper-2); box-shadow: 0 3px 0 var(--ink); }
+.abyss-quit-who strong { display: block; font: 900 15px/1.15 Inter, sans-serif; color: var(--ink); }
+.abyss-quit-who small { display: inline-flex; align-items: center; gap: 4px; font: 700 12px/1.2 Inter, sans-serif; color: var(--arc-muted); }
+.abyss-quit-actions { display: flex; gap: 8px; }
+.abyss-quit-actions .arc-go { flex: 1.5; min-height: 44px; font-size: 20px; }
+.abyss-quit-actions .abyss-quit-danger { flex: 1; min-height: 44px; background: #ffd4e6 !important; color: #5b092b !important; }
+
 @media (orientation: landscape) and (max-height: 520px) {
   .abyss-shell { padding-block: 5px; gap: 4px; }
   .abyss-body { gap: 4px; }
   .abyss-hud { padding: 3px 8px; }
+  .abyss-viewport { overflow-x: auto; overflow-y: hidden; }
+  .abyss-map.is-zoomed .abyss-world { width: calc(var(--zoom-wide, 2.15) * 100%); height: 100%; }
+  .abyss-map-tools { left: auto; top: 6px; right: 8px; bottom: auto; }
   .abyss-zone-tag { top: 5px; bottom: auto; right: auto; font-size: 12px; }
   .abyss-zone-tag.z-0 { left: 8px; }
   .abyss-zone-tag.z-1 { left: 36%; top: 5px; }
