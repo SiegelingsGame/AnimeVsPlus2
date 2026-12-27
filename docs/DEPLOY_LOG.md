@@ -22,6 +22,28 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Watch: 3 simultaneous muted MP4 streams on low-bandwidth connections (mitigated by instant `.webp` posters, `preload="metadata"`, and clean `setView` teardown).
 **Next time:** Optional interactive easter egg when clicking the Out of Order cabinet (quick arcade buzz + flicker) or selectable arcade wall themes.
 
+## 2026-12-27 · PR #167 · Prepare terrain ahead of mobile travel
+**Shipped**
+- Start preparing the next section eight tiles earlier along the travel direction.
+- Spread painting across frames and keep the first view complete.
+- Catch up after long jumps so terrain fits together around rocks.
+
+**Compatibility** — Save v23, no migration or balance change. Both world renderer scripts use stream2.
+**Checks** — Streaming, rock, style and map checks passed. Map reopening missed its timing limit under concurrent load and passed in isolation.
+**Reflection** — Active terrain preparation at the 95th percentile fell from 31.5 ms to 3.6–3.7 ms on two Chromium phone layouts. The teleport test caught gaps during early trials. Some steps still took 22–24 ms.
+**Next time** — Profile sharp turns and shoreline travel on a physical iPhone, including GPU time and memory.
+
+## 2026-12-26 · PR #166 · Protect mobile battle rewards
+**Shipped**
+- Save adventure wins before victory playback and warn if storage fails.
+- Release the arena before Summary and stop drawing scenes behind menus.
+- Restore the saved camera after graphics recovery.
+
+**Compatibility** — Save v23, no migration or tuning changes. Seven scripts and the stylesheet use summary1.
+**Checks** — Chromium passed Resolve through Summary and Continue at 390×844 and 375×667, interrupted wins, cave menus and paper-arcade styling. A separate auto-battle timed out. Deterministic victories now check canvas cleanup.
+**Reflection** — Testing caught a race between frame drawing and graphics loss. The world must retain its restoration listener.
+**Next time** — Check a level 4 win and app switching on a physical iPhone. The reported Safari termination remains unconfirmed.
+
 ## 2026-12-26 · PR #159 · The Abyss intro film, 3-champion lock-in draft, and detailed Shop/Loot
 **Shipped:**
 - Starting a fresh Abyss descent now opens with its own 7.4 s full-screen animated plunge (`js/abyss_intro.js`: Ruin Shaft → Crystal Cavern lightning → colossal eldritch leviathan eyes → 3 summoning portals, with SFX cues and `Skip ▸▸`).
