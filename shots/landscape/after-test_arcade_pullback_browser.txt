@@ -1,0 +1,20 @@
+create pull-back passed
+premade pull-back passed
+settings pull-back passed
+skip passed
+back during push-in passed true
+resize passed
+reduced motion passed
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 0
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:89:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+exit 1
