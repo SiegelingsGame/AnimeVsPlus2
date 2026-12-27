@@ -1,3 +1,7 @@
+Latest request (2026-12-27, PR #167) — Merge and deploy terrain streaming.
+- Implementation — Release the directional loading and incremental painting changes together.
+- Verification — Compare both live renderer scripts with the merge and check their stream2 cache tags.
+
 Original prompt: Review the load between sections it still stutters on mobile load more sections around or research gaming techniques
 
 2026-12-27 · Stream terrain ahead of the camera
