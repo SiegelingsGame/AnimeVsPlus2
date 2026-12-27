@@ -1,4 +1,4 @@
-# Temporary (run 6, after merging main): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
+# Temporary (run 7, after merging PR 179): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
 name: Scratch landscape arcade pictures
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
           mkdir -p shots/landscape
           (SHOTS="$GITHUB_WORKSPACE/shots/landscape" node scratch/.github/scratch/landscape_shots.cjs 2>&1 && echo "exit 0" || echo "exit $?") | tee shots/landscape/shots.txt
           cd after
-          for t in test_arcade_aisle_browser test_arcade_style_browser test_menu_navigation_browser test_landing_settings_browser test_abyss_cabinet_browser; do
+          for t in test_arcade_pullback_browser test_arcade_aisle_browser test_arcade_style_browser test_menu_navigation_browser test_landing_settings_browser test_abyss_cabinet_browser; do
             (GAME_URL=http://127.0.0.1:8765 timeout 900 node tools/$t.cjs 2>&1 && echo "exit 0" || echo "exit $?") > ../shots/landscape/after-$t.txt
             tail -3 ../shots/landscape/after-$t.txt
           done
