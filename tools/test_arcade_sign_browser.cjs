@@ -24,7 +24,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await p.click('[data-m=new]');
   await p.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
   await p.waitForSelector('.broken[data-power=off] .abyss-switch');
-  await p.click('.abyss-switch');
+  await p.click('.turbo-stick');
   const t0=Date.now();
   for (const ms of [150,400,700,950,1150,1400]) {
     await p.waitForTimeout(Math.max(0,ms-(Date.now()-t0)));
@@ -42,7 +42,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert(Math.abs(later.x-landed.x)<1 && Math.abs(later.y-landed.y)<1 && later.opacity===1,'and it stays put');
   await shot('rest');
   // Start the run: the sign is pulled into the opening before the camera falls.
-  await p.click('.turbo-key.key-0');
+  await p.click('.left-coin');
   const t1=Date.now(), path=[];
   for (const ms of [120,350,550,750,950]) {
     await p.waitForTimeout(Math.max(0,ms-(Date.now()-t1)));
@@ -64,7 +64,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await q.click('[data-m=new]');
   await q.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
   await q.waitForSelector('.quiet-street .broken[data-power=off]');
-  await q.click('.abyss-switch'); await q.waitForTimeout(100);
+  await q.click('.turbo-stick'); await q.waitForTimeout(100);
   const calm=await q.evaluate(()=>{const el=document.querySelector('.broken > .ooo-note'),s=document.querySelector('.fighter-start-inner').getBoundingClientRect(),r=el.getBoundingClientRect();
     return {y:(r.top+r.height/2-s.top)*941/s.height,opacity:+getComputedStyle(el).opacity}});
   assert(calm.y>735 && calm.opacity===1,'reduced motion shows it lying on the floor '+JSON.stringify(calm));
