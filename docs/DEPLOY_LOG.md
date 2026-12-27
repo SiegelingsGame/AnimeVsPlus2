@@ -7,12 +7,27 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
-## 2026-12-26 · Party conversations
+## 2026-12-26 · PR #157 · Party conversations
 **Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
 
-**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tag party1.
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tags party1 and party2.
 
 **Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
+## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
+**Shipped:**
+- **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.
+- Twelve floors descend through three animated underground strata (**Ruin Shaft**, **Crystal Cavern**, **Rift Core**) with alternating forked lightning storms, an occasional colossal shadowy eldritch leviathan gliding behind the deep cliff walls, stratum wildlife (bats, mana jelly-wisps, blinking cliff eyes, orbiting void eyes, comets), rising torch embers, and waterfall droplets.
+- Every floor medallion shows its real seeded pixel-art enemy, ally, boss, merchant, hearth, or chest (which pops open when cleared), alongside a bouncing `YOU` hero pawn, party HP-bar HUD, and tap-to-scout intel bar.
+- Loot caches, shops, rest rooms, recruits, and post-fight rewards replace worn titles, arms, or summons or boost stats for that descent.
+
+**Compatibility:** save v23, no migration (runs live in `animevs_abyss_run_v1`); cache tags bumped to `abyss18` (`css/style.css`), `abyss8` (`js/data.js`), `abyss4` (`js/game.js`), plus new `abyss2` (`js/abyss.js`) and `abyss19` (`js/abyss_view.js`). Added `ABYSS` tuning table in `js/data.js`; no adventure combat or balance change.
+**Checks:** full preflight against `origin/main` passed (`READY TO MERGE`): 56/57 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape), `tools/test_arcade_style_browser.cjs`, and `tools/test_menu_navigation_browser.cjs` (18/18 including safe areas with system Chrome) all passed, plus live MP4 reviews. No physical phone test.
+**Reflect:**
+- Keeping `AVAbyss.floorPreview` and `zoneOf` pure and data-driven let the chasm canvas go all-out on visuals while staying trivial to port to Godot.
+- Iterating with visual reviews caught cliff-path/text overlaps, Boss rift clipping on SE, and a short lightning window before release.
+- Watch: balance of 12-floor foe HP multipliers (`ABYSS.hpMult`) and canvas animation battery/FPS on older phones (calm / reduced-motion freezes it cleanly).
+
+**Next time:** optional thunder crackle SFX on lightning strikes, a hero-pawn hop animation between cleared floors, and a victory summary / run seed share code.
 
 ## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
 **Shipped:**
