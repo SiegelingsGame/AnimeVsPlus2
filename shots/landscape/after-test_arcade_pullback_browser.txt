@@ -5,16 +5,16 @@ skip passed
 back during push-in passed true
 resize passed
 reduced motion passed
-AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+page.waitForSelector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('.tube-exit') to be detached
+    13 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>
 
-2 !== 0
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:89:12 {
-  generatedMessage: true,
-  code: 'ERR_ASSERTION',
-  actual: 2,
-  expected: 0,
-  operator: 'strictEqual',
-  diff: 'simple'
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:93:15 {
+  log: [
+    "  - waiting for locator('.tube-exit') to be detached",
+    '    13 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>'
+  ],
+  name: 'TimeoutError'
 }
 exit 1
