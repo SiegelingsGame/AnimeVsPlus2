@@ -10,7 +10,7 @@ The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro
 
 AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
 
-The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art.
+The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art. Preload `assets/arcade-aisle.png` (`preloadArcadeBackdrop`) after the landing page's first-load gate opens, wait for `ensureArcadeBackdrop` (`data-aisle-bg="ready"`) so the room paints first, and keep all five CRT screens off (`data-crt-power="off"`) until they pop on last with the staggered white CRT beam (`START_CARDS.lounge.powerOnMs`). On the landing page's initial boot only (`TITLE_SCREEN.gate`), hold `.lp-band` / `.lp-loc` behind `.boot-gating` / `.lp-gate` until the town preview draws its first live frames (capped at `maxMs`) and starts its walk, then kick off `warmWorld()`.
 
 
 
@@ -42,7 +42,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #176, Select A Universe main-character costumes).
+Last updated: 2026-12-27 (PR #177, landing loading gate & desktop CRT pop-in).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -224,6 +224,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
 - 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
 - 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.

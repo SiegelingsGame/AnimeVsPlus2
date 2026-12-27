@@ -1317,6 +1317,8 @@
   const TITLE_SCREEN = {
     // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
     still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
+    gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
       { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
@@ -1386,6 +1388,8 @@
       crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
       rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
       signLeft: 'ARCADE', signRight: 'OPEN 24H',
+      backdropSrc: 'assets/arcade-aisle.png', backdropTimeoutMs: 4000,
+      powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
     },
   };
   const LOOK_CARDS = {

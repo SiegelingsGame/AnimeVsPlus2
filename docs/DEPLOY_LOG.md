@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
+**Shipped:**
+- **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.
+- **Desktop Create Your Fighter background-first CRT pop-in:** Preloads `assets/arcade-aisle.png` (2.2 MB) after the landing gate settles, displays the illustrated arcade room first with unlit dark CRT glass, then loads and powers on all five screens last in a staggered classic white horizontal scan-line → vertical phosphor flash cascade (instant under reduced motion).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags bumped to `?v=gate1` on `css/style.css`, `js/data.js`, `js/arcade.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_title_never_empty_browser.cjs` (9/9), `test_arcade_aisle_browser.cjs`, `test_abyss_cabinet_browser.cjs`, `test_arcade_style_browser.cjs`, delayed-backdrop Playwright verification, and full preflight against `origin/main`. Not tested on a physical phone.
+**Reflect:**
+- Splitting background preload from the active wait timeout prevented a slow-network timeout during the title tour from prematurely marking the backdrop ready.
+- Risk to watch: on very slow connections where `arcade-aisle.png` takes longer than 4 s, the fallback cap reveals the room so players are never stuck.
+**Next time:** Consider encoding `assets/arcade-aisle.png` (2.2 MB) as WebP so cold desktop loads drop to ~250 KB.
+
 ## 2026-12-27 · PR #176 · Main-character costume sprites on Select A Universe
 **Shipped:**
 - Every world on **Select A Universe** without custom card sprites (16 worlds, from Death Note and Fairy Tail to One Punch Man, Overlord, Reincarnated as a Slime, Solo Leveling, Soul Eater, Souls, and Yu Yu Hakusho) now displays its main-character LPC costume instead of a generic stand-in.
