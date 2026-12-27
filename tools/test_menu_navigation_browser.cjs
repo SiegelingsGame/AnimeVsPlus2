@@ -138,7 +138,8 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('#premade-path').click(); await on('.uni-tile'); assert.deepEqual((await moving()).filter(m => m.startsWith('arc')), []);
   });
   for (const [w, h] of [[667, 375], [360, 640], [320, 568]]) await visit(`${w}×${h}: Choose Your Look shows its three fighters and both arrows whole`, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, async (page, at, on) => {
-    await page.locator('[data-m="new"]').tap(); await page.locator('#create-path').tap(); await on('#look-class'); await page.waitForTimeout(500);
+    await page.locator('[data-m="new"]').tap(); await page.locator('#create-path').tap(); await on('#look-class');
+    await page.waitForSelector('.departing', { state: 'detached', timeout: 8000 }); await page.waitForTimeout(500); // sideways: after the zoom into the cabinet
     const out = await page.evaluate(() => {
       const art = document.querySelector('#look-class .path-art').getBoundingClientRect(), all = [...document.querySelectorAll('#look-class .path-row .pxi')].map(e => e.getBoundingClientRect());
       return { n: all.length, cut: all.filter(r => r.left < art.left || r.right > art.right + 1).length, gaps: all.slice(1).map((r, i) => r.left - all[i].right) };
