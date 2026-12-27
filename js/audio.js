@@ -222,10 +222,11 @@
   const FILE_VOL = 0.55, FADE_STEP_MS = 40, FADE_OUT_MS = 550, FADE_IN_MS = 800;
   const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
   let songEl = null, primed = false;
+  const PICK = 'jukebox';
   function fileEl() {
     if (songEl) return songEl;
     songEl = new Audio(); songEl.preload = 'auto';
-    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); songStarted(f.files[f.i]); } });
+    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; if (f.id === PICK) A.pick = f.files[f.i]; songEl.src = f.files[f.i]; tryPlay(f); songStarted(f.files[f.i]); } });
     return songEl;
   }
   /** Tell the game a song file started (it collects songs for the boombox). Godot: a `song_started(file)` signal. */
@@ -304,7 +305,6 @@
   // alternate; default is the whole catalog in AVData.MUSIC.songs).
   // Godot: one AudioStreamPlayer whose stream the boombox scene sets; slot requests are ignored while it plays.
   const catalog = () => ((root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.songs) || []).map(x => x.file);
-  const PICK = 'jukebox';
   function startPick() {
     const list = A.pickList && A.pickList.length ? A.pickList : catalog().length ? catalog() : [A.pick];
     const at = Math.max(0, list.indexOf(A.pick));

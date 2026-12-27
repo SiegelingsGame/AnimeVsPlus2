@@ -1225,9 +1225,11 @@
   function playingDeck() {
     const f = AU.jukeboxSong && AU.jukeboxSong();
     if (!f) return null;
-    // the deck that was started stays on air even after a new disc is loaded into it (Play switches songs)
-    if (liveDeck) return liveDeck;
-    return DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : null;
+    if (liveDeck && DECKS[liveDeck] === f) return liveDeck;
+    const match = DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : null;
+    if (match) return (liveDeck = match);
+    // the deck that was started stays queued even after a new disc is loaded into it (Play switches songs)
+    return liveDeck;
   }
   function playDeck(d) { liveDeck = d; AU.jukebox(DECKS[d], [DECKS[d], DECKS[otherDeck(d)]]); }
   const discHtml = (d, cls = '') => { const x = songOf(DECKS[d]); return `<span class="bb-disc ${cls}" aria-hidden="true"><span>${x ? x.code : d}</span></span>`; };
@@ -1241,7 +1243,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false, shown = null;
+    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false, shown = null, swappedForFile = null, queuedDeck = null;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -1307,9 +1309,16 @@
       const refresh = () => {
         const live = playingDeck(), cur = live && songOf(AU.jukeboxSong());
         const np = AU.nowPlaying && AU.nowPlaying();
-        // the boombox plays whatever you hear: the live deck spins, or for area music the deck loaded with that
-        // song (deck A when neither holds it), at 33⅓ rpm
-        const spinDeck = np && np.playing ? (live || ['A', 'B'].find(d => DECKS[d] === np.file) || 'A') : null;
+        // When area music starts a song neither deck holds, load it onto deck A so the spinning record matches
+        // what you hear — unless the player just swapped a disc while that same area song kept playing.
+        if (!live && np && np.file && songOf(np.file)) {
+          if (swappedForFile && swappedForFile !== np.file) { swappedForFile = null; queuedDeck = null; }
+          if (DECKS.A !== np.file && DECKS.B !== np.file && swappedForFile !== np.file) DECKS.A = np.file;
+        }
+        // Only a deck whose loaded disc matches what is actually playing may spin, at 33⅓ rpm.
+        const spinDeck = np && np.playing
+          ? (live && DECKS[live] === np.file ? live : (['A', 'B'].find(d => DECKS[d] === np.file) || null))
+          : null;
         box.classList.toggle('on', !!live);
         for (const d of ['A', 'B']) {
           const x = songOf(DECKS[d]), w = box.querySelector(`[data-deck-wrap="${d}"]`);
@@ -1320,7 +1329,8 @@
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
           // ON AIR only while this deck's own disc is what you hear; a freshly loaded disc waits for Play
           const onAir = live === d && DECKS[d] === AU.jukeboxSong();
-          w.classList.toggle('queued', live === d && !onAir);
+          const queued = (live === d && !onAir) || (!live && queuedDeck === d && DECKS[d] !== np?.file);
+          w.classList.toggle('queued', queued);
           const p = w.querySelector('[data-play]'); p.textContent = onAir ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         // the LCD names whatever song is really playing: a deck, or the area's own music
@@ -1352,7 +1362,16 @@
         if (busy) return; busy = true;
         const d = picking; picking = null;
         // loading a disc never interrupts the music: press that deck's Play to hear it
-        if (load) { DECKS[d] = load; saveDecks(); }
+        if (load) {
+          DECKS[d] = load; saveDecks();
+          const live = playingDeck(), np = AU.nowPlaying && AU.nowPlaying();
+          if (!live && np && np.file) {
+            if (load === np.file) { swappedForFile = null; queuedDeck = null; }
+            else { swappedForFile = np.file; queuedDeck = d; }
+          } else if (live && d !== live && AU.jukeboxSong?.() && np && np.file === AU.jukeboxSong()) {
+            AU.jukebox(AU.jukeboxSong(), [AU.jukeboxSong(), DECKS[d]]);
+          }
+        }
         refresh();
         box.dataset.view = 'box';
         const w = box.querySelector(`[data-deck-wrap="${d}"]`);
@@ -1413,9 +1432,9 @@
         btn.addEventListener('lostpointercapture', e => { if (e.target === btn) end(e); });
       });
       on('[data-deck]', 'click', b => { if (suppressClick) { suppressClick = false; return; } openPick(b.dataset.deck); }, m);
-      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); shown = AU.jukeboxSong(); refresh(); }, m);
+      on('[data-play]', 'click', b => { AU.sfx('click'); swappedForFile = null; queuedDeck = null; playDeck(b.dataset.play); shown = AU.jukeboxSong(); refresh(); }, m);
       // Stop silences whatever plays (a deck or the area's song) until Play or the next area
-      on('#jb-stop', 'click', () => { AU.sfx('click'); liveDeck = null; AU.stopAll(); setTimeout(refresh, 650); refresh(); }, m);
+      on('#jb-stop', 'click', () => { AU.sfx('click'); liveDeck = null; swappedForFile = null; queuedDeck = null; AU.stopAll(); setTimeout(refresh, 650); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
       on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
       on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
@@ -1429,12 +1448,22 @@
       refresh();
       // follow the decks when a song ends and the other one takes over; stop once the modal is gone
       shown = AU.jukeboxSong();
+      const syncState = () => {
+        const f = AU.jukeboxSong();
+        if (f !== shown) {
+          shown = f;
+          if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : (DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : liveDeck);
+          refresh();
+        } else {
+          const n = AU.nowPlaying?.();
+          if ((n?.file || null) !== (lcdFile || null) || !!n?.playing !== lcdPlaying) refresh();
+        }
+      };
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
-        const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
-        else { const n = AU.nowPlaying?.(); if ((n?.file || null) !== (lcdFile || null) || !!n?.playing !== lcdPlaying) refresh(); }  // area song changed, started or paused
-      }, 700);
-      boomboxVisuals(box);
+        syncState();
+      }, 400);
+      boomboxVisuals(box, syncState);
     }
   }
   // Pre-simulated visuals (js/music_waves.js, built by tools/build_waveforms.py): band levels per song, sampled at
@@ -1447,13 +1476,14 @@
     return a + (b - a) * t;
   }
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  function boomboxVisuals(box) {
+  function boomboxVisuals(box, onTick) {
     const W = window.AVMusicWaves, cv = box.querySelector('.jb-wave'), g = cv.getContext('2d'), timeEl = box.querySelector('.jb-time');
     const lv = { kick: 0, bass: 0, mid: 0, treb: 0 };
     let lastClock = '';
     const frame = () => {
       if (!box.isConnected) return;
       requestAnimationFrame(frame);
+      if (onTick) onTick();
       const np = AU.nowPlaying && AU.nowPlaying(), data = np && np.playing && W && W.songs[np.file];
       const f = data ? np.time * W.rate : 0;
       const tgt = data ? { kick: waveAt(data.k, f), bass: waveAt(data.b, f), mid: waveAt(data.m, f), treb: waveAt(data.h, f) } : { kick: 0, bass: 0, mid: 0, treb: 0 };
