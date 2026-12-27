@@ -1,6 +1,5 @@
 # Shared AI memory
 
-Desktop fighter selection uses js/arcade.js for the storefront and cabinet controls. mountArcadeLounge still owns TV tuning and teardown. Skip the opening before testing the cabinet buttons.
 
 Run tools/test_world_streaming_browser.cjs on a quiet machine for CPU time in syncChunks. BASELINE_JS can point to a directory containing the previous world3d.js and world3d_land.js. This synthetic camera route excludes GPU rendering. Keep the final terrain publication atomic so dropped jobs cannot leak rock entries. Also run test_world_rock_browser.cjs for teleports and seams.
 
@@ -30,7 +29,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #168, Abyss zoomed scrollable chasm map, stratum threshold mist reveal, Full map toggle & Quit Run confirmation).
+Last updated: 2026-12-27 (PR #172, interactive desktop arcade).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -107,6 +106,7 @@ Last updated: 2026-12-27 (PR #168, Abyss zoomed scrollable chasm map, stratum th
 ## Current systems (recent)
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.
+Desktop fighter selection uses js/arcade.js for the storefront and cabinet controls. mountArcadeLounge still owns TV tuning and teardown. Skip the opening before testing the cabinet buttons.
 
 Adventure victories save before optional films. Covered scenes resume when their last overlay closes. WebGL restoration reuses the current map.
 - 3D travel uses two queues in `syncChunks`. Drain them even on stationary frames. Route removals through `dropChunk` to release rock, building and landmark references.
@@ -211,6 +211,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 
 ## Session log (newest first, keep about 10 lines)
 - 2026-12-27 [PR #168](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/168) (via /gamedeploy): The Abyss floor map opens zoomed in (`2.25×` portrait / `2.15×` landscape, scrollable/draggable with smooth downward camera descent) with a **Full map / Zoom in** toggle, pure stratum threshold reveals (`AVAbyss.revealedZoneIdx`/`revealedDepth`/`isFloorRevealed`) behind an animated Abyssal Mist Veil (Floor 4 unveils Crystal Cavern, Floor 8 unveils Rift Core), a centered **Quit run** confirmation overlay, and always-play `AVAbyssIntro.play` on clicking The Abyss (`abyss24`/`abyss25`). Adventure save stays v23.
+- 2026-12-27 [PR #172](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/172) · Desktop cabinet demos, failed boot and neon storefront. Save v23 unchanged.
 - 2026-12-27 [PR #164](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/164) (via /gamedeploy): the battle Fighter Scan is an opaque paper card in the HUD style; the term pop-up matches only in battle (`scan1`). The owner wants to explore fighter details as floating bubbles by the fighter.
 - 2026-12-27 [PR #165](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/165) (via /gamedeploy): turned desktop (`>= 900×640`, fine pointer) Create Your Fighter into a full-bleed retro arcade room with 2 upright arcade cabinets (live `ANIME VS+` town demo + weathered `OUT OF ORDER` `VS TURBO II`) beside a full-height right-hand AV rack holding 3 independent retro CRT TVs (`VS-TRON` + VCR, `VS-PVM`, `TRINI-90`) playing distinct muted Theatre clips above the boombox recessed inside the dark stereo bay (`crt4`, mobile untouched).
 - 2026-12-27 [PR #167](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/167) Prepare nearby terrain in short batches as the camera moves.
@@ -220,7 +221,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.
 - 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
 - 2026-12-26 [PR #160](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/160) Spread terrain builds and removals across frames during travel.
-
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.

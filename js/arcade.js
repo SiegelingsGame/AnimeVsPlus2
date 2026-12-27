@@ -1,3 +1,4 @@
+// Godot: Layer the street behind the cabinet viewports and drive the beam with AnimationPlayer.
 // Desktop fighter selection only. The street is painted once, behind the moving pedestrians.
 window.AVArcade = (() => {
   function skyline(canvas) {

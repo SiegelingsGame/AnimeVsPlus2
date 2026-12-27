@@ -1,6 +1,7 @@
-2026-12-27 · Desktop arcade storefront
-- Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.
-- Verified at 1366×768 and 900×640, including return to town, color bars, white shutdown line, channel change and navigation. Paper-arcade browser tests passed.
+Latest request (2026-12-27, desktop arcade storefront)
+- Implementation: Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.
+- Verification: Checked at 1366×768 and 900×640, including return to town, color bars, white shutdown line, channel change and navigation. Paper-arcade browser tests passed.
+- Notes for next change: Skip the intro before testing the deck. The sparring canvas needs clearing between frames.
 - Godot impact — presentation only. See docs/GODOT_PORT.md.
 
 Latest request (2026-12-27, Abyss zoomed scrollable chasm map, stratum threshold reveal, Full map toggle & Quit Run)
