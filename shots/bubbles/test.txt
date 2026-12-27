@@ -1,0 +1,5 @@
+  iphone 393x852: bubbles fit, explain, swap to moves, open the full scan and close
+  small 375x667: bubbles fit, explain, swap to moves, open the full scan and close
+  sideways 852x393: bubbles fit, explain, swap to moves, open the full scan and close
+Fighter bubbles check passed.
+exit 0
