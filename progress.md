@@ -1528,3 +1528,6 @@ Latest request (2026-12-23, bigger portal worlds) — The worlds behind the port
 - **Remaining issues** — No physical phone test. Light has not reviewed round 3. Three live world quest fights are much harder for untrained fighters above level 6 than their study says: see the end of the plan.
 - **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
 - **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
+
+Original prompt: Expand the landscape mobile arcade through the safe zones and focus the boombox on tap.
+Removed horizontal insets and width cap on sideways touch screens. Tested the live player dialog, disc picker and return in Chromium touch emulation at 844x390 and 667x320 with a sparse asset checkout.

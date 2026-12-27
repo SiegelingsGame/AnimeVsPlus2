@@ -4919,9 +4919,9 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .has-lounge [data-crt-power="on"] > .crt-power-beam,
   .has-lounge [data-crt-power="on"] > .crt-power-beam::before { animation:none !important; }
 }
-/* Touch screens held sideways get the room too. Keep it clear of a side notch; fitRoom refits to the narrower box. */
+/* Touch screens held sideways get the room too. Extend the scenery behind the notch. */
 @media (pointer: coarse) {
-  .fighter-start.has-lounge { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }
+  .fighter-start.has-lounge { left:0; right:0; }
   /* The room is drawn at about 0.4x on a phone, so Back gets a bigger pill and a finger-sized tap area. */
   /* The clip keeps a tab under Back, so its tap area isn't cut at the header's edge. Nothing is painted there. */
   .fighter-start.has-lounge .arc-head { height:84px; clip-path:polygon(0 0,100% 0,calc(100% - 65px) 100%,300px 100%,300px 150px,0 150px); }
@@ -5273,4 +5273,25 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 @media (max-height:600px) {
   .draft-cast canvas { min-height:106px; }
   .draft-cast b { display:none; }
+}
+
+.bb-expand { position:absolute; inset:0; z-index:10; width:100%; height:100%; background:transparent; border:0; }
+.bb-focus { margin:auto; padding:0; border:0; background:transparent; width:min(560px, 100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); max-height:calc(100dvh - 12px - env(safe-area-inset-bottom)); overflow:auto; }
+.bb-focus::backdrop { background:#090319db; }
+.bb-focus[open] { display:grid; gap:8px; justify-items:stretch; }
+.bb-focus > .btn { justify-self:center; min-height:44px; min-width:120px; }
+.bb-focus .bb-stage { height:min(340px, 100dvh - 72px - env(safe-area-inset-bottom)); grid-template-rows:minmax(0,1fr); }
+.bb-focus :is(.bb-view,.bb-body,.bb-face,.bb-deck-wrap,.bb-deck) { min-height:0; }
+.bb-focus :is(.bb-handle,.jb-note) { display:none; }
+.bb-focus .bb-body { flex:1; padding:8px; }
+.bb-focus .bb-deck { flex:1; aspect-ratio:auto; }
+.bb-focus .bb-disc { max-height:100%; width:auto; height:95%; }
+.bb-focus .bb-play { min-height:40px; font-size:14px; }
+.bb-focus .bb-deck-info b { font-size:14px; }
+.bb-focus > .btn { background:#fff; color:#201332; }
+@media (max-height:380px) {
+  .bb-focus .bb-top { gap:5px; }
+  .bb-focus .bb-face { margin-top:4px; }
+  .bb-focus .bb-deck-wrap { gap:2px; padding:3px; }
+  .bb-focus .bb-deck-info small { display:none; }
 }

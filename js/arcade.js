@@ -185,7 +185,7 @@ window.AVArcade = (() => {
     const fit=()=>{
       if (stage.classList.contains('on-camera')) return;
       const x=room.clientWidth/1672, y=room.clientHeight/941;
-      stage.style.transform='translate(-50%,-50%) scale('+Math.min(x,y*1.17)+','+Math.min(y,x*1.27)+')';
+      stage.style.transform='translate(-50%,-50%) scale('+(matchMedia('(pointer: coarse) and (orientation: landscape)').matches ? x : Math.min(x,y*1.17))+','+Math.min(y,x*1.27)+')';
     };
     fit();
     const observer=new ResizeObserver(fit);
