@@ -1,19 +1,19 @@
 {
  "u": {
   "name": "Hero",
-  "lv": 1,
+  "lv": 6,
   "cls": "SWORDSMAN",
   "el": "DEATH",
-  "hp": 2000,
-  "max": 2000,
-  "atk": 165,
-  "def": 143,
+  "hp": 2800,
+  "max": 2800,
+  "atk": 237,
+  "def": 204,
   "spd": 55,
   "st": 100,
   "moves": [
    [
     "Soul Cleave",
-    99
+    141
    ]
   ]
  },
