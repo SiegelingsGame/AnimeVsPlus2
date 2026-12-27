@@ -970,7 +970,7 @@
     setView(null);
     const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
     document.documentElement.dataset.homeTown = homeTown(existing);
-    const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+    const pcLounge = arcadeRoomFits();
     const cardsHtml = `<div class="fighter-cards">
       ${pathCard('create-path', 'custom-path', C.create, 0)}
       ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
@@ -1039,7 +1039,22 @@
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
+    // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
+    const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
+    const turn = () => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return turned.removeEventListener('change', turn);
+      if (arcadeRoomFits() === pcLounge) return;
+      turned.removeEventListener('change', turn);
+      fighterStartScreen();
+    };
+    turned.addEventListener('change', turn);
     arrive('[data-first]', from);
+  }
+  /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
+   *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
+  function arcadeRoomFits() {
+    if (matchMedia('(pointer: coarse)').matches) return innerWidth > innerHeight;
+    return innerWidth >= 900 && innerHeight >= 640;
   }
 
   /** Desktop-only retro arcade lounge: live 3D town gameplay inside the hero arcade cabinet (beside an out-of-order

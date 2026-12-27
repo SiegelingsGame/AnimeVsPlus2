@@ -4839,6 +4839,10 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   background:#11091f url(../assets/arcade-aisle.png) center/100% 100% no-repeat;
   box-shadow:0 0 90px #63115188;
 }
+/* Touch screens held sideways get the room too. Keep it clear of a side notch; fitRoom refits to the narrower box. */
+@media (pointer: coarse) {
+  .fighter-start.has-lounge { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }
+}
 .has-lounge .arcade-lounge { position:absolute; inset:0; }
 .has-lounge .arc-head {
   position:absolute; z-index:5; left:0; top:0; height:68px; gap:25px; padding:0 82px 0 26px;
