@@ -282,11 +282,11 @@
 /* ---------- fighter scan: a paper card like the battle menu and the log ----------
    Opaque paper, a 3 px ink outline and a hard ink shadow, like every other HUD card, so the dark navy scanner from
    style.css no longer shows here and nothing behind it (party cards, the "Enemy turn" banner) reads through. */
-.ahud .battle-inspect { z-index: 7; top: auto; left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + var(--ah-dock-h) + 14px); max-height: min(62%, 440px); overflow-y: auto; padding: 10px 11px 11px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); pointer-events: auto; scrollbar-color: #c9b6e6 transparent; }
+.ahud .battle-inspect { z-index: 7; top: auto; left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + var(--ah-dock-h) + 14px); max-height: min(62%, 440px); overflow-y: auto; padding: 9px 10px 10px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); pointer-events: auto; scrollbar-color: #c9b6e6 transparent; }
 .ahud .battle-inspect .inspect-kicker { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--arc-yellow); font-size: 9.5px; font-weight: 900; letter-spacing: .16em; line-height: 15px; }
 .ahud .battle-inspect .inspect-head { align-items: center; margin-bottom: 4px; }
-.ahud .battle-inspect h3 { min-width: 0; color: var(--ink); font: 27px/1 'Bebas Neue', sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); overflow-wrap: anywhere; }
-.ahud .battle-inspect #close-inspect { flex: none; display: grid; place-items: center; width: 32px; height: 28px; min-width: 0; padding: 0; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); font: 900 13px/1 Inter, sans-serif; }
+.ahud .battle-inspect h3 { min-width: 0; color: var(--ink); font: 25px/1 'Bebas Neue', sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); overflow-wrap: anywhere; }
+.ahud .battle-inspect #close-inspect { flex: none; display: grid; place-items: center; width: 30px; height: 26px; min-width: 0; padding: 0; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); font: 900 13px/1 Inter, sans-serif; }
 .ahud .battle-inspect #close-inspect:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .ahud .battle-inspect .scan-key { color: var(--ink); font-weight: 800; text-decoration: underline dotted 1.5px color-mix(in srgb, var(--ink) 45%, transparent); text-underline-offset: 3px; }
 .ahud .battle-inspect .scan-key:hover, .ahud .battle-inspect .scan-key:focus-visible { color: var(--ink); background: var(--arc-yellow); border-radius: 4px; text-decoration-style: solid; }
@@ -296,11 +296,11 @@
 .ahud .battle-inspect .inspect-hp { align-items: baseline; margin-top: 6px; font-size: 12px; }
 .ahud .battle-inspect .inspect-hp span { color: var(--ink); font: 16px/1 'Bebas Neue', sans-serif; letter-spacing: .06em; }
 .ahud .battle-inspect .inspect-hp b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
-.ahud .battle-inspect .inspect-meter { height: 12px; margin: 3px 0 8px; border: 2px solid var(--ink); border-radius: 999px; background: #3b2a55; box-shadow: none; }
+.ahud .battle-inspect .inspect-meter { height: 11px; margin: 3px 0 7px; border: 2px solid var(--ink); border-radius: 999px; background: #3b2a55; box-shadow: none; }
 .ahud .battle-inspect .inspect-meter i { background: linear-gradient(#8cf5a9, var(--ah-hp) 55%, #25a95a); box-shadow: none; }
 .ahud .battle-inspect .inspect-meter.low i { background: linear-gradient(#ffa3ae, var(--ah-hp-low) 55%, #d02c4a); }
-.ahud .battle-inspect .inspect-stats { gap: 5px; margin-bottom: 7px; }
-.ahud .battle-inspect .inspect-stats > div { padding: 3px 2px 2px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
+.ahud .battle-inspect .inspect-stats { gap: 5px; margin-bottom: 6px; }
+.ahud .battle-inspect .inspect-stats > div { padding: 2px 2px 1px; line-height: 1.1; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
 .ahud .battle-inspect .inspect-stats > div:nth-child(1) { background: #dcecff; }
 .ahud .battle-inspect .inspect-stats > div:nth-child(2) { background: #dbfbe9; }
 .ahud .battle-inspect .inspect-stats > div:nth-child(3) { background: #ffe0d6; }
@@ -319,7 +319,7 @@
 .ahud .battle-inspect .inspect-effect-total { color: var(--arc-muted); font-size: 9.5px; font-weight: 800; }
 .ahud .battle-inspect .inspect-empty { color: var(--arc-muted); }
 .ahud .battle-inspect .inspect-moves > div { gap: 5px; }
-.ahud .battle-inspect .inspect-moves > div > span { padding: 3px 7px 2px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
+.ahud .battle-inspect .inspect-moves > div > span { padding: 2px 7px 1px; line-height: 1.15; background: #fff; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); }
 .ahud .battle-inspect .inspect-moves em { color: var(--arc-muted); font-size: 9.5px; font-weight: 800; }
 /* The term pop-up the scan opens matches it in battle (the guide and Codex keep their own). */
 body:has(.battle.full.ahud) .scan-tooltip { border: 3px solid var(--ink); border-radius: 14px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); }
@@ -405,7 +405,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .ah-flank.go { padding-right: 8px; }
   .ahud .ah-foes { justify-content: start; }
   .ahud .ah-menu-card { left: auto; right: 10px; translate: none; }
-  .ahud .battle-inspect { top: 18%; bottom: auto; right: auto; width: min(300px, 50%); max-height: 78%; }
+  .ahud .battle-inspect { top: 18%; bottom: auto; right: auto; width: min(300px, 50%); max-height: calc(82% - 8px); }
 }
 /* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
