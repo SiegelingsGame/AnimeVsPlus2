@@ -1,0 +1,9 @@
+create pull-back passed
+premade pull-back passed
+settings pull-back passed
+skip passed
+back during push-in passed true
+resize passed
+reduced motion passed
+phones passed
+exit 0
