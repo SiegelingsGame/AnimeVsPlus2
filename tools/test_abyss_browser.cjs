@@ -66,12 +66,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.match(await page.locator('#abyss-opt-sound').innerText(), /SFX only/i);
   await page.locator('#abyss-opt-sound').click();
   await page.locator('#abyss-opt-sound').click();
-  // Abyss Guide inside Left Flank Menu explains all 7 possible stops and how the descent works
+  // Abyss Guide inside Left Flank Menu explains all 11 possible stops and how the descent works
   await page.locator('#abyss-opt-guide').click();
   await page.locator('.abyss-tray-card.is-guide').waitFor();
-  assert.equal(await page.locator('.abyss-g-stop').count(), 7, 'Abyss Guide lists all 7 possible stops');
+  assert.equal(await page.locator('.abyss-g-stop').count(), 11, 'Abyss Guide lists all 11 possible stops');
   const stopsText = await page.locator('.abyss-g-stops').innerText();
-  for (const label of ['Fight', 'Elite', 'Shop', 'Rest', 'Recruit', 'Collectible', 'Boss']) {
+  for (const label of ['Fight', 'Elite', 'Shop', 'Rest', 'Recruit', 'Collectible', 'Summon Shrine', 'Item Found', 'Trial Mini-Game', 'Abyssal Altar', 'Boss']) {
     assert.ok(stopsText.includes(label), `Abyss Guide describes ${label} stop`);
   }
   await page.locator('[data-guide-tab="rules"]').click();
@@ -84,6 +84,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-map').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), new RegExp(secondHero.split(' ')[0]));
   assert.equal(await page.locator('.abyss-point').count(), 12, 'each floor is a point');
+  assert.equal(await page.locator('.abyss-node').count(), 22, '22 stepping-stone trail nodes sit between the 12 floors');
+  assert.ok(await page.locator('.abyss-node.is-mystery').count() >= 1, 'trail includes mystery "?" nodes');
+  assert.ok(await page.locator('.abyss-node.is-known').count() >= 1, 'trail includes predetermined nodes');
   assert.equal(await page.locator('.abyss-point.is-now').count(), 1);
   const canvasBox = await page.locator('#abyss-map .abyss-canvas').boundingBox();
   assert.ok(canvasBox && canvasBox.width > 200 && canvasBox.height > 200, 'chasm canvas renders');
@@ -116,6 +119,39 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.ok(shopScroll <= 1, `the Abyss shop scrolled by ${shopScroll}px`);
   await page.locator('#abyss-buy-sel').click();
   assert.match(await page.locator('#abyss-buy-sel').innerText(), /Sold out/i);
+
+  // Verify stepping onto a mystery "?" trail node plays the live roulette roll and enters the rolled stop
+  await page.evaluate(() => {
+    const r = AVAbyss.newRun(42);
+    AVAbyss.begin(r);
+    r.room.resolved = true;
+    r.trail[0][0] = { predetermined: false, kind: 'summon', revealed: false, resolved: false };
+    r.trail[0][1] = { predetermined: true, kind: 'minigame', revealed: true, resolved: false };
+    localStorage.setItem('animevs_abyss_run_v1', JSON.stringify(r));
+  });
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.evaluate(() => { window.AVIntro = null; });
+  await page.locator('[data-m="abyss"]').click();
+  await page.locator('#abyss-map').waitFor();
+  assert.match(await page.locator('#abyss-act').innerText(), /Roll Stop/i, 'right flank prompts Roll Stop for mystery trail node');
+  await page.locator('#abyss-act').click();
+  await page.locator('.abyss-roll').waitFor();
+  await page.locator('#abyss-roll-go:not([disabled])').waitFor({ timeout: 5000 });
+  assert.match(await page.locator('.abyss-roll-name').innerText(), /Summon Shrine/i);
+  await page.locator('#abyss-roll-go').click();
+  await page.locator('#abyss-summon-take').waitFor();
+  assert.equal(await page.locator('[data-sum-idx]').count(), 3, 'Summon Shrine shows 3 summons');
+  const sumScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  assert.ok(sumScroll <= 1, `Summon Shrine scrolled by ${sumScroll}px`);
+  await page.locator('#abyss-summon-take').click();
+  await page.locator('#abyss-map').waitFor();
+  // Next stop on the trail is the predetermined Trial Mini-Game node (0:1)
+  await page.locator('#abyss-act').click();
+  await page.locator('#abyss-mg-arena').waitFor();
+  const mgScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  assert.ok(mgScroll <= 1, `Mini-Game screen scrolled by ${mgScroll}px`);
+  await page.locator('#abyss-mg-skip').click();
+  await page.locator('#abyss-map').waitFor();
   await page.close();
 
   for (const viewport of [{ width: 375, height: 667 }, { width: 844, height: 390 }]) {

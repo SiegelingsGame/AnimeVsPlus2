@@ -123,4 +123,101 @@ assert.equal(bossPrev.kind, 'boss');
 assert.ok(bossPrev.lead && bossPrev.lead.card && bossPrev.lead.cls);
 assert.equal(X.floorPreview(a, 0).kind, a.rooms[0]);
 assert.equal(JSON.stringify(a), snap, 'floorPreview must not mutate run');
+
+// Stratum-end fights and stepping-stone trail nodes
+const tr = X.newRun(42);
+assert.ok(['fight', 'elite'].includes(tr.rooms[3]), 'end of Ruin Shaft (Floor 4) is a fight');
+assert.ok(['fight', 'elite'].includes(tr.rooms[7]), 'end of Crystal Cavern (Floor 8) is a fight');
+assert.equal(tr.trail.length, A.rooms - 1, 'trail has one leg between each pair of numbered floors');
+assert.ok(tr.trail.every(leg => leg.length === A.trailNodes), 'each leg has the configured number of trail nodes');
+assert.deepEqual(tr.trail, X.newRun(42).trail, 'same seed plans identical trail nodes');
+const flatTrail = tr.trail.flat();
+assert.ok(flatTrail.some(n => n.predetermined), 'some trail nodes are predetermined');
+assert.ok(flatTrail.some(n => !n.predetermined && !n.revealed), 'some trail nodes start as mystery "?" nodes');
+assert.ok(flatTrail.some(n => n.kind === 'fight'), 'trail includes ambush fights between numbered floors');
+
+// Stepping through Floor 1 -> Trail 1.1 -> Trail 1.2 -> Floor 2
+X.begin(tr);
+assert.equal(tr.step, -1);
+tr.room.resolved = true;
+const step1 = X.advance(tr);
+assert.equal(step1.event, 'node');
+assert.equal(tr.depth, 0);
+assert.equal(tr.step, 0);
+X.revealNode(tr);
+assert.equal(tr.trail[0][0].revealed, true);
+tr.trail[0][0].resolved = true;
+const step2 = X.advance(tr);
+assert.equal(step2.event, 'node');
+assert.equal(tr.step, 1);
+tr.trail[0][1].resolved = true;
+const step3 = X.advance(tr);
+assert.equal(step3.event, 'floor');
+assert.equal(tr.depth, 1);
+assert.equal(tr.step, -1);
+
+// Trail fight encounter + resolution
+const tf = X.newRun(55);
+X.begin(tf);
+tf.room.resolved = true;
+X.advance(tf);
+tf.trail[0][0].kind = 'fight';
+tf.trail[0][0].revealed = true;
+const enc = X.encounter(tf);
+assert.match(enc.title, /Trail 1·1/);
+assert.ok(enc.foes.length >= 1);
+X.finishFight(tf, true, [{ id: tf.heroId, hp: null, level: 5, xp: 0 }]);
+assert.equal(tf.phase, 'loot');
+X.skipLoot(tf);
+assert.equal(tf.trail[0][0].resolved, true);
+
+// New specialty stop 1: Summon Shrine
+const sr = X.newRun(61);
+X.begin(sr);
+sr.rooms[0] = 'summon';
+const sumOffer = X.offerSummons(sr);
+assert.equal(sumOffer.choices.length, 3, 'Summon Shrine rolls 3 summons');
+X.takeSummon(sr, sr.heroId, sumOffer.choices[0].name);
+assert.equal(sr.fighters[0].gear.pet, sumOffer.choices[0].name);
+assert.equal(sr.room.resolved, true);
+
+// New specialty stop 2: Item Found
+const fr = X.newRun(62);
+X.begin(fr);
+fr.rooms[0] = 'find';
+const found = X.rollFind(fr);
+assert.ok(['gold', 'elixir', 'crystal', 'relic'].includes(found.type));
+X.claimFind(fr, fr.heroId);
+assert.equal(fr.room.resolved, true);
+
+// New specialty stop 3: Trial Mini-Game
+const mgr = X.newRun(63);
+X.begin(mgr);
+mgr.rooms[0] = 'minigame';
+const mg = X.openMinigame(mgr);
+assert.ok(['timing', 'shells'].includes(mg.game));
+const goldBefore = mgr.gold;
+const mgRes = X.settleMinigame(mgr, 2, mgr.heroId);
+assert.equal(mgRes.tier, 2);
+assert.ok(mgr.gold > goldBefore);
+assert.ok(mgRes.boost && mgRes.boost.amount > 0);
+assert.equal(mgr.room.resolved, true);
+
+// New specialty stop 4: Abyssal Altar (Shrine)
+const alr = X.newRun(64);
+X.begin(alr);
+alr.rooms[0] = 'shrine';
+const atkBefore = E.charStats(alr.fighters[0]).atk;
+X.useShrine(alr, 'blood', alr.heroId);
+assert.ok(E.charStats(alr.fighters[0]).atk > atkBefore);
+assert.ok(alr.fighters[0].hp > 0, 'Blood Pact never kills fighter');
+assert.equal(alr.room.resolved, true);
+
+// Legacy save without trail restores cleanly
+const legacy = X.newRun(77);
+delete legacy.trail; delete legacy.step;
+const restored = X.restore(legacy);
+assert.equal(restored.step, -1);
+assert.equal(restored.trail.length, A.rooms - 1);
+
 console.log('The Abyss rules passed.');

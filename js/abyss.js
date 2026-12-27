@@ -84,16 +84,72 @@
 
   function planRooms(seed) {
     const rng = rngFrom(roomSeed(seed, 0, 7));
-    const n = A().rooms, kinds = ['fight'];
-    for (let i = 1; i < n - 1; i++) kinds.push(weighted(rng, A().weights));
-    kinds.push('boss');
+    const n = A().rooms, kinds = Array(n).fill(null);
+    // Floor 1, each stratum end (Floors 4 & 8), and Floor 12 Boss are guaranteed combat stops.
+    kinds[0] = 'fight';
+    kinds[n - 1] = 'boss';
+    const endFights = new Set([0, n - 1]);
+    for (const z of (A().zones || [])) {
+      if (z.to > 0 && z.to < n - 1) {
+        kinds[z.to] = rng.chance(z.to >= 7 ? 0.6 : 0.4) ? 'elite' : 'fight';
+        endFights.add(z.to);
+      }
+    }
+    const flex = [];
+    for (let i = 1; i < n - 1; i++) {
+      if (endFights.has(i)) continue;
+      kinds[i] = weighted(rng, A().weights);
+      flex.push(i);
+    }
     const need = ['rest', 'shop', 'recruit', 'loot'];
     for (const kind of need) {
       if (kinds.includes(kind)) continue;
-      const slot = 1 + rng.randInt(0, n - 3);
-      if (kinds[slot] !== 'boss') kinds[slot] = kind;
+      const openSlots = flex.filter(i => !need.includes(kinds[i]) || kinds.filter(k => k === kinds[i]).length > 1);
+      const slot = rng.pick(openSlots.length ? openSlots : flex);
+      kinds[slot] = kind;
     }
     return kinds;
+  }
+
+  /** Plan stepping-stone trail nodes between every pair of numbered milestones (depth 0..n-2). */
+  function planTrail(seed) {
+    const n = A().rooms, perLeg = Math.max(1, A().trailNodes || 2);
+    const predShare = A().trailPredetermined != null ? A().trailPredetermined : 0.35;
+    const legs = [];
+    for (let d = 0; d < n - 1; d++) {
+      const leg = [];
+      for (let s = 0; s < perLeg; s++) {
+        const rng = rngFrom(roomSeed(seed, d, 701 + s * 37));
+        const predetermined = rng.chance(predShare);
+        const kind = weighted(rng, A().trailWeights || A().weights);
+        leg.push({ predetermined, kind, revealed: predetermined, resolved: false });
+      }
+      legs.push(leg);
+    }
+    // Guarantee at least one trail ambush fight and one of each new specialty stop across the trail.
+    const flat = legs.flat();
+    const ensure = ['fight', 'minigame', 'summon', 'find'];
+    const rng = rngFrom(roomSeed(seed, 0, 991));
+    for (const want of ensure) {
+      if (flat.some(node => node.kind === want)) continue;
+      const pick = flat[rng.randInt(0, flat.length - 1)];
+      if (pick) pick.kind = want;
+    }
+    return legs;
+  }
+
+  const stopSeed = (run, salt) => roomSeed(run.seed, run.depth, salt + (run.step >= 0 ? (run.step + 1) * 1009 : 0));
+  const currentNode = run => (run && run.step >= 0 && run.trail?.[run.depth]?.[run.step]) || null;
+  const currentKind = run => { const n = currentNode(run); return n ? n.kind : run.rooms[run.depth]; };
+  const isCurrentResolved = run => { const n = currentNode(run); return n ? !!n.resolved : !!run.room.resolved; };
+  function resolveCurrent(run) {
+    const n = currentNode(run);
+    if (n) { n.revealed = true; n.resolved = true; }
+    else { run.room.resolved = true; run.room.used = true; }
+  }
+  function clearTransient(run) {
+    run.shop = null; run.recruit = null; run.offers = null;
+    run.summon = null; run.find = null; run.minigame = null; run.shrine = null;
   }
 
   const WALL = 1, FLOOR = 0, ROCK = 2;
@@ -185,7 +241,9 @@
   }
 
   function roomFoes(run) {
-    const kind = run.rooms[run.depth], rng = rngFrom(roomSeed(run.seed, run.depth, 19));
+    const node = currentNode(run);
+    const kind = node ? node.kind : run.rooms[run.depth];
+    const rng = rngFrom(stopSeed(run, 19));
     const level = foeLevel(run.depth, kind);
     if (kind === 'boss') {
       const pool = bosses();
@@ -196,14 +254,18 @@
     const tierLo = Math.max(1, tierHi - 2);
     let pool = fighters().filter(c => c.t >= tierLo && c.t <= tierHi);
     if (!pool.length) pool = fighters();
-    const map = roomMap(run);
+    const count = node
+      ? rng.randInt(1, Math.min(2, 1 + Math.floor(run.depth / 4)))
+      : roomMap(run).foes.length;
     const used = new Set();
-    return map.foes.map(() => {
+    const out = [];
+    for (let i = 0; i < count; i++) {
       let card = rng.pick(pool), guard = 0;
       while (used.has(card.n) && guard++ < 12) card = rng.pick(pool);
       used.add(card.n);
-      return { card: card.n, level, boss: false };
-    });
+      out.push({ card: card.n, level, boss: false });
+    }
+    return out;
   }
 
   function newRun(seed) {
@@ -212,9 +274,10 @@
     const hero = choices[0];
     return {
       v: 1, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
-      depth: 0, rooms: planRooms(seed), choices, picked: 0, locked: false,
+      depth: 0, step: -1, rooms: planRooms(seed), trail: planTrail(seed), choices, picked: 0, locked: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
-      offers: null, shop: null, recruit: null, cleared: 0, won: false,
+      offers: null, shop: null, recruit: null, summon: null, find: null, minigame: null, shrine: null,
+      cleared: 0, won: false,
       room: { resolved: false, used: false, x: 5, y: A().map.h - 2 },
     };
   }
@@ -247,6 +310,7 @@
     run.rerolls = 0;
     run.phase = 'room';
     run.depth = 0;
+    run.step = -1;
     const map = roomMap(run);
     run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
     return run;
@@ -311,7 +375,7 @@
   }
 
   function offerLoot(run, rich) {
-    const rng = rngFrom(roomSeed(run.seed, run.depth, rich ? 41 : 29));
+    const rng = rngFrom(stopSeed(run, rich ? 41 : 29));
     const upgradeKeys = Object.keys(A().upgrade);
     const stat = rng.pick(upgradeKeys);
     const offers = [
@@ -343,15 +407,77 @@
     wear(run, fighterId, offer);
     run.offers = null;
     run.phase = 'room';
-    run.room.resolved = true;
+    resolveCurrent(run);
     return run;
   }
 
   function skipLoot(run) {
     run.offers = null;
     run.phase = 'room';
-    run.room.resolved = true;
+    resolveCurrent(run);
     return run;
+  }
+
+  /** Step forward along the chasm trail: Floor d -> Trail (d,0) -> Trail (d,1) -> Floor d+1. */
+  function advance(run) {
+    if (!isCurrentResolved(run)) return { run, event: 'locked' };
+    if (run.step < 0) {
+      if (run.depth >= run.rooms.length - 1) {
+        run.phase = 'won'; run.won = true;
+        return { run, event: 'won' };
+      }
+      const leg = run.trail?.[run.depth];
+      if (leg && leg.length) {
+        run.step = 0;
+        clearTransient(run);
+        run.phase = 'room';
+        return { run, event: 'node', node: leg[0] };
+      }
+      return tryExit(run);
+    }
+    const leg = run.trail?.[run.depth] || [];
+    if (run.step + 1 < leg.length) {
+      run.step += 1;
+      clearTransient(run);
+      run.phase = 'room';
+      return { run, event: 'node', node: leg[run.step] };
+    }
+    run.cleared = run.depth + 1;
+    run.depth += 1;
+    run.step = -1;
+    const map = roomMap(run);
+    run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
+    clearTransient(run);
+    run.phase = 'room';
+    return { run, event: 'floor' };
+  }
+
+  /** Reveal the mystery trail node the player is standing on. */
+  function revealNode(run) {
+    const n = currentNode(run);
+    if (!n) return null;
+    n.revealed = true;
+    return { kind: n.kind, node: n };
+  }
+
+  /** Pure lookahead of the next active stop (current if unresolved, else the next step on the trail). */
+  function nextStop(run) {
+    if (!isCurrentResolved(run)) {
+      const n = currentNode(run);
+      return { depth: run.depth, step: run.step, isNode: !!n, node: n, kind: n ? n.kind : run.rooms[run.depth], revealed: n ? !!n.revealed : true, isNext: false };
+    }
+    if (run.step < 0) {
+      if (run.depth >= run.rooms.length - 1) return { depth: run.depth, step: -1, isNode: false, node: null, kind: run.rooms[run.depth], revealed: true, isNext: true, final: true };
+      const leg = run.trail?.[run.depth];
+      if (leg && leg.length) return { depth: run.depth, step: 0, isNode: true, node: leg[0], kind: leg[0].kind, revealed: !!leg[0].revealed, isNext: true };
+      return { depth: run.depth + 1, step: -1, isNode: false, node: null, kind: run.rooms[run.depth + 1], revealed: true, isNext: true };
+    }
+    const leg = run.trail?.[run.depth] || [];
+    if (run.step + 1 < leg.length) {
+      const n = leg[run.step + 1];
+      return { depth: run.depth, step: run.step + 1, isNode: true, node: n, kind: n.kind, revealed: !!n.revealed, isNext: true };
+    }
+    return { depth: run.depth + 1, step: -1, isNode: false, node: null, kind: run.rooms[run.depth + 1], revealed: true, isNext: true };
   }
 
   function tryExit(run) {
@@ -362,16 +488,17 @@
     }
     run.cleared = run.depth + 1;
     run.depth += 1;
+    run.step = -1;
     const map = roomMap(run);
     run.room = { resolved: false, used: false, x: map.spawn.x, y: map.spawn.y };
-    run.shop = null; run.recruit = null; run.offers = null;
+    clearTransient(run);
     run.phase = 'room';
     return { run, event: 'next' };
   }
 
   function openShop(run) {
     if (run.shop) return run.shop;
-    const rng = rngFrom(roomSeed(run.seed, run.depth, 53));
+    const rng = rngFrom(stopSeed(run, 53));
     const upgradeKeys = Object.keys(A().upgrade);
     const stat = rng.pick(upgradeKeys);
     run.shop = [
@@ -392,13 +519,12 @@
     if (item.kind === 'heal') restParty(run, 1);
     else wear(run, fighterId || run.heroId, item);
     run.phase = 'room';
-    run.room.used = true;
+    if (run.step < 0) run.room.used = true;
     return { ok: true, item };
   }
 
   function leaveShop(run) {
-    run.room.resolved = true;
-    run.room.used = true;
+    resolveCurrent(run);
     run.phase = 'room';
     return run;
   }
@@ -414,17 +540,16 @@
   }
 
   function useRest(run) {
-    if (run.rooms[run.depth] !== 'rest' || run.room.used) return run;
+    if (currentKind(run) !== 'rest' || isCurrentResolved(run)) return run;
     restParty(run, A().restHeal);
-    run.room.used = true;
-    run.room.resolved = true;
+    resolveCurrent(run);
     return run;
   }
 
   function offerRecruit(run) {
     if (run.recruit) return run.recruit;
-    const rng = rngFrom(roomSeed(run.seed, run.depth, 61));
-    E.seed(roomSeed(run.seed, run.depth, 62));
+    const rng = rngFrom(stopSeed(run, 61));
+    E.seed(stopSeed(run, 62));
     const taken = new Set(run.fighters.map(c => c.card));
     let pool = fighters().filter(c => !taken.has(c.n));
     if (!pool.length) pool = fighters();
@@ -447,24 +572,151 @@
     }
     if (!run.fighters.some(c => c.id === ally.id)) run.fighters.push(ally);
     run.recruit = null;
-    run.room.resolved = true;
-    run.room.used = true;
+    resolveCurrent(run);
     run.phase = 'room';
     return run;
   }
 
   function skipRecruit(run) {
     run.recruit = null;
-    run.room.resolved = true;
-    run.room.used = true;
+    resolveCurrent(run);
     return run;
   }
 
   function takeCache(run) {
-    if (run.rooms[run.depth] !== 'loot' || run.room.used) return run;
+    if (currentKind(run) !== 'loot' || isCurrentResolved(run)) return run;
     run.gold += A().gold.loot;
-    run.room.used = true;
+    if (run.step < 0) run.room.used = true;
     return offerLoot(run, false);
+  }
+
+  /** Summon Shrine: roll 3 distinct Abyss summons and let the player bind one to any party fighter. */
+  function offerSummons(run) {
+    if (run.summon) return run.summon;
+    const rng = rngFrom(stopSeed(run, 83));
+    const pool = gearPool('pet');
+    const seen = new Set(), choices = [];
+    for (let i = 0; i < 3 && pool.length; i++) {
+      let pick = rng.pick(pool), guard = 0;
+      while (seen.has(pick.n) && guard++ < 15) pick = rng.pick(pool);
+      seen.add(pick.n);
+      choices.push({ kind: 'pet', name: pick.n });
+    }
+    run.summon = { choices };
+    return run.summon;
+  }
+  function takeSummon(run, fighterId, petName) {
+    wear(run, fighterId || run.heroId, { kind: 'pet', name: petName });
+    run.summon = null;
+    resolveCurrent(run);
+    run.phase = 'room';
+    return run;
+  }
+  function skipSummon(run) {
+    run.gold += A().summonSkipGold || 15;
+    run.summon = null;
+    resolveCurrent(run);
+    run.phase = 'room';
+    return run;
+  }
+
+  /** Item Found: uncover a seeded gold vein, healing elixir, permanent stat crystal, or lost gear relic. */
+  function rollFind(run) {
+    if (run.find) return run.find;
+    const rng = rngFrom(stopSeed(run, 97));
+    const F = A().find || { goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30 };
+    const roll = rng.pick(['gold', 'elixir', 'crystal', 'relic']);
+    if (roll === 'gold') {
+      const amount = F.goldBase + run.depth * F.goldPerDepth + rng.randInt(0, 14);
+      run.find = { type: 'gold', title: 'Hidden Gold Vein', desc: `A cracked pouch of Abyssal coins gleams in the dust (+${amount} gold).`, gold: amount };
+    } else if (roll === 'elixir') {
+      run.find = { type: 'elixir', title: 'Abyssal Elixir', desc: `Restores ${Math.round(F.elixirHeal * 100)}% of missing HP across your party and adds +${F.elixirGold} gold.`, heal: F.elixirHeal, gold: F.elixirGold };
+    } else if (roll === 'crystal') {
+      const stat = rng.pick(Object.keys(A().upgrade));
+      const amount = A().upgrade[stat];
+      const label = stat === 'hp' ? 'MAX HP' : stat.toUpperCase();
+      run.find = { type: 'crystal', title: `${label} Soul Crystal`, desc: `Absorb its light for a permanent +${amount} ${label} boost on one fighter.`, offer: { kind: 'upgrade', stat, amount } };
+    } else {
+      const gearKind = rng.pick(['title', 'arm', 'pet']);
+      const name = pickGear(rng, gearKind);
+      run.find = { type: 'relic', title: 'Lost Abyssal Relic', desc: `Equip this found ${gearKind} on a fighter, or salvage it for +${F.salvageGold} gold.`, offer: { kind: gearKind, name }, salvageGold: F.salvageGold };
+    }
+    return run.find;
+  }
+  function claimFind(run, fighterId, salvage) {
+    const f = rollFind(run);
+    if (f.type === 'gold') run.gold += f.gold;
+    else if (f.type === 'elixir') { restParty(run, f.heal); run.gold += f.gold; }
+    else if (f.type === 'crystal') wear(run, fighterId || run.heroId, f.offer);
+    else if (f.type === 'relic') {
+      if (salvage) run.gold += f.salvageGold || 30;
+      else wear(run, fighterId || run.heroId, f.offer);
+    }
+    run.find = null;
+    resolveCurrent(run);
+    run.phase = 'room';
+    return run;
+  }
+
+  /** Trial Mini-Game: seeded quick arcade game (timing / shells) awarding gold, heal, or stat boost by tier (0..2). */
+  function openMinigame(run) {
+    if (run.minigame) return run.minigame;
+    const rng = rngFrom(stopSeed(run, 107));
+    const games = A().minigame?.games || ['timing', 'shells'];
+    const stat = rng.pick(Object.keys(A().upgrade));
+    run.minigame = {
+      game: rng.pick(games),
+      seed: stopSeed(run, 109),
+      stat,
+      amount: A().upgrade[stat],
+      settled: false,
+      result: null,
+    };
+    return run.minigame;
+  }
+  function settleMinigame(run, tier, fighterId) {
+    const mg = openMinigame(run);
+    if (mg.settled) return mg.result;
+    const rewards = A().minigame?.rewards || [{ tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false }];
+    const idx = Math.max(0, Math.min(rewards.length - 1, tier | 0));
+    const rw = rewards[idx];
+    run.gold += rw.gold || 0;
+    if (rw.heal > 0) restParty(run, rw.heal);
+    if (rw.boost) wear(run, fighterId || run.heroId, { kind: 'upgrade', stat: mg.stat, amount: mg.amount });
+    mg.settled = true;
+    mg.result = { tier: idx, label: rw.label, gold: rw.gold || 0, heal: rw.heal || 0, boost: rw.boost ? { stat: mg.stat, amount: mg.amount } : null };
+    resolveCurrent(run);
+    run.phase = 'room';
+    return mg.result;
+  }
+
+  /** Abyssal Altar: trade HP or gold for permanent power, or walk away safely. */
+  function openShrine(run) {
+    if (run.shrine) return run.shrine;
+    const S = A().shrine || { bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10, tributeGold: 30, tributeHp: 110 };
+    run.shrine = { ...S, used: false };
+    return run.shrine;
+  }
+  function useShrine(run, choice, fighterId) {
+    const sh = openShrine(run);
+    const c = run.fighters.find(f => f.id === (fighterId || run.heroId)) || partyOf(run)[0];
+    if (choice === 'blood' && c) {
+      const max = E.charStats(c).maxHp;
+      const cur = c.hp == null ? max : Math.max(1, c.hp);
+      const loss = Math.max(1, Math.floor(cur * sh.bloodHpShare));
+      c.hp = Math.max(1, cur - loss);
+      wear(run, c.id, { kind: 'upgrade', stat: 'atk', amount: sh.bloodAtk });
+      wear(run, c.id, { kind: 'upgrade', stat: 'def', amount: sh.bloodDef });
+    } else if (choice === 'tribute' && c && run.gold >= sh.tributeGold) {
+      run.gold -= sh.tributeGold;
+      restParty(run, 1);
+      wear(run, c.id, { kind: 'upgrade', stat: 'hp', amount: sh.tributeHp });
+    }
+    sh.used = true;
+    run.shrine = null;
+    resolveCurrent(run);
+    run.phase = 'room';
+    return run;
   }
 
   /** After a battle. `party` is the living snapshot: [{id, hp, level, xp, moves, equipped, bonus, gear}]. */
@@ -484,21 +736,24 @@
       run.phase = 'over';
       return run;
     }
-    const kind = run.rooms[run.depth];
+    const kind = currentKind(run);
     run.gold += A().gold[kind] || A().gold.fight;
-    run.room.resolved = false;
-    run.room.used = true;
-    // Foes are gone; the player can stand where they fell.
-    const map = roomMap(run);
-    if (map.foes[0]) { run.room.x = map.foes[0].x; run.room.y = map.foes[0].y; }
+    if (run.step < 0) {
+      run.room.resolved = false;
+      run.room.used = true;
+      const map = roomMap(run);
+      if (map.foes[0]) { run.room.x = map.foes[0].x; run.room.y = map.foes[0].y; }
+    }
     return offerLoot(run, kind !== 'fight');
   }
 
   function encounter(run) {
-    const kind = run.rooms[run.depth];
+    const node = currentNode(run);
+    const kind = node ? node.kind : run.rooms[run.depth];
     const foes = roomFoes(run);
     const hpMult = A().hpMult[kind] || A().hpMult.fight;
-    return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · Room ${run.depth + 1}` };
+    const place = node ? `Trail ${run.depth + 1}·${run.step + 1}` : `Room ${run.depth + 1}`;
+    return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · ${place}` };
   }
 
   function zoneOf(depth) {
@@ -513,11 +768,11 @@
     const zone = zoneOf(depth);
     let foes = [], lead = null;
     if (kind === 'fight' || kind === 'elite' || kind === 'boss') {
-      foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth });
+      foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth, step: -1 });
       const card = foes[0] && E.findCard(foes[0].card);
       if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
     } else if (kind === 'recruit') {
-      if (depth === run.depth && run.recruit?.fighter) lead = run.recruit.fighter;
+      if (depth === run.depth && run.step < 0 && run.recruit?.fighter) lead = run.recruit.fighter;
       else {
         const rng = rngFrom(roomSeed(run.seed, depth, 61));
         const taken = new Set((run.fighters || []).map(c => c.card));
@@ -533,13 +788,18 @@
   function restore(saved) {
     if (!saved || saved.v !== 1 || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     if (saved.locked == null) saved.locked = saved.phase !== 'build';
+    if (!Array.isArray(saved.trail)) saved.trail = planTrail(saved.seed);
+    if (typeof saved.step !== 'number') saved.step = -1;
     return saved;
   }
 
   root.AVAbyss = {
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
-    nearFeature, tryExit, offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
-    offerRecruit, takeRecruit, skipRecruit, takeCache, finishFight, partyOf, living, restore,
-    planRooms, rollBuild, foeLevel, tile, open, zoneOf, floorPreview,
+    nearFeature, tryExit, advance, revealNode, nextStop, currentNode, currentKind, isCurrentResolved,
+    offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
+    offerRecruit, takeRecruit, skipRecruit, takeCache,
+    offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,
+    finishFight, partyOf, living, restore,
+    planRooms, planTrail, rollBuild, foeLevel, tile, open, zoneOf, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

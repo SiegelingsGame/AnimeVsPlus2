@@ -1471,9 +1471,32 @@
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
     upgrade: { atk: 8, def: 8, hp: 80 },
-    weights: [                 // rooms 2..11. Room 1 is always a fight; the last room is the boss.
-      ['fight', 46], ['elite', 8], ['shop', 12], ['rest', 12], ['recruit', 10], ['loot', 12],
+    trailNodes: 2,             // stepping-stone nodes between each pair of numbered floors
+    trailPredetermined: 0.35,  // share of trail nodes revealed on the map ahead of time; rest roll "?" live
+    weights: [                 // numbered milestones 2..11 (stratum ends 4 & 8 are guaranteed fights; 12 is Boss)
+      ['fight', 30], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
+      ['summon', 8], ['find', 6], ['minigame', 6], ['shrine', 5],
     ],
+    trailWeights: [            // stops that can appear on stepping-stone nodes between numbered milestones
+      ['fight', 24], ['find', 18], ['minigame', 14], ['summon', 10],
+      ['shop', 9], ['rest', 9], ['recruit', 8], ['shrine', 8],
+    ],
+    minigame: {
+      games: ['timing', 'shells'],
+      rewards: [
+        { tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false },
+        { tier: 1, label: 'Solid Win!', gold: 36, heal: 0.35, boost: false },
+        { tier: 2, label: 'Jackpot!', gold: 65, heal: 0, boost: true },
+      ],
+    },
+    shrine: {
+      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
+      tributeGold: 30, tributeHp: 110,
+    },
+    find: {
+      goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,
+    },
+    summonSkipGold: 15,
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
     zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
       { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights and early builds.' },
@@ -1482,21 +1505,25 @@
     ],
     sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
-      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.', guide: '1–3 foes at floor level. Win for gold, XP, and a 3-choice loot pick.' },
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 3-choice loot pick.' },
       elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
       shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
-      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet room. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet camp. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
       recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
       loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 3 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      summon: { name: 'Summon Shrine', short: 'Summon', cta: 'Visit shrine', icon: '🐉', sprite: 'ui_flag', line: 'Three spirits answer. Bind one summon to a fighter.', guide: 'Roll 3 Abyss summons and bind one to any party fighter (replaces current summon), or pass for gold.' },
+      find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
+      minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
+      shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
       boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 12 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
     },
     guide: {
-      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'boss'],
+      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
       rules: [
-        { icon: '🗺️', title: '12-Floor Descent', text: 'Floor 1 is always a Fight and Floor 12 is the Boss. Floors 2–11 mix stops — every run guarantees at least one Shop, Rest, Ally, and Chest.' },
-        { icon: '🔒', title: 'Draft & Lock-In', text: 'Pick 1 of 3 rolled Lv 5 champions. Once you descend, you are locked in until you win or fall. Quit to Title saves your spot.' },
-        { icon: '🎁', title: 'Gear Swaps & Carryover HP', text: 'Winning fights and opening chests lets you pick 1 of 3 rewards. New Titles, Arms, and Summons replace what that fighter wears, and HP carries between floors.' },
-        { icon: '🔭', title: 'Scout Ahead & Party Check', text: 'Tap any floor ahead on the map to scout its stop and foes. Tap the center PARTY button anytime to check stats, gear, and moves. Your main adventure save is untouched.' },
+        { icon: '🗺️', title: 'Milestones & Trail Nodes', text: '12 numbered milestones end in fights at each stratum (Floors 1, 4, 8, and Boss 12). Between every floor sit 2 trail nodes — some predetermined, most mystery "?" stops that roll live when you step on them!' },
+        { icon: '🎲', title: 'Specialty Stops & Trials', text: 'Trail nodes and milestones can trigger ambush fights, Shops, Rest camps, Recruits, Summon Shrines, Item Finds, Abyssal Altars, and arcade Mini-Games to earn extra gold and boosts.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. Once you descend you are locked in until win or fall. New Titles, Arms, and Summons replace worn gear, and HP carries between stops.' },
+        { icon: '🔭', title: 'Scout Ahead & Party Check', text: 'Tap any milestone or trail node ahead to scout it. Tap the center PARTY button anytime to check stats, gear, and moves. Your adventure save is never touched.' },
       ],
     },
     words: {

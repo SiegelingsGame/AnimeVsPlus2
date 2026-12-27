@@ -772,10 +772,32 @@
   }
 
   function floorState(i) {
-    if (i < run.depth || (i === run.depth && run.room.resolved)) return 'hit';
-    if (i === run.depth) return 'now';
-    if (i === run.depth + 1 && run.room.resolved) return 'next';
+    const resolved = X().isCurrentResolved(run);
+    if (i < run.depth) return 'hit';
+    if (i === run.depth && (run.step >= 0 || run.room.resolved)) return 'hit';
+    if (i === run.depth && run.step < 0) return 'now';
+    const nxt = X().nextStop(run);
+    if (resolved && !nxt.isNode && nxt.depth === i) return 'next';
     return 'ahead';
+  }
+  function nodeState(d, s) {
+    const leg = run.trail?.[d];
+    const node = leg?.[s];
+    if (!node) return 'ahead';
+    if (node.resolved) return 'hit';
+    if (d === run.depth && s === run.step) return 'now';
+    const nxt = X().nextStop(run);
+    if (nxt.isNode && nxt.depth === d && nxt.step === s) return 'next';
+    return 'ahead';
+  }
+  function bezierPercent(a, b, t, wide) {
+    const c1 = wide ? { x: (a.x + b.x) / 2, y: a.y } : { x: a.x, y: (a.y + b.y) / 2 };
+    const c2 = wide ? { x: (a.x + b.x) / 2, y: b.y } : { x: b.x, y: (a.y + b.y) / 2 };
+    const u = 1 - t;
+    return {
+      x: +(u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x).toFixed(2),
+      y: +(u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y).toFixed(2),
+    };
   }
 
   // Deterministic cosmetic hash from the run seed so cliff art & curve stay stable for a descent.
@@ -1473,7 +1495,9 @@
     // 6. Compute pixel coordinates of all 12 floor points
     const pts = cfg.spots.map(p => ({ x: (wide ? p.lx : p.px) * w / 100, y: (wide ? p.ly : p.py) * h / 100 }));
     const boss = pts[pts.length - 1];
-    const active = pts[cfg.stand];
+    const active = cfg.activeSpot
+      ? { x: (wide ? cfg.activeSpot.lx : cfg.activeSpot.px) * w / 100, y: (wide ? cfg.activeSpot.ly : cfg.activeSpot.py) * h / 100 }
+      : pts[cfg.stand];
 
     // 7. Cosmic Abyss Rift swirling behind Floor 12 (Boss) with crackling lightning arcs!
     if (boss) {
@@ -1591,7 +1615,7 @@
     traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
     traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(235, 206, 255, 0.45)'; g.lineWidth = 3; g.stroke();
 
-    // Stepping-stone pebbles along every segment
+    // Subtle trail rivets along each segment (interactive trail nodes sit on top as real buttons)
     const clearedTo = cfg.resolved ? cfg.depth : cfg.depth - 1;
     for (let i = 0; i < pts.length - 1; i++) {
       const done = i < clearedTo;
@@ -1599,9 +1623,8 @@
       const count = wide ? 5 : 6;
       for (let k = 1; k < count; k++) {
         const pt = sampleBezier(pts[i], pts[i + 1], k / count);
-        g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : '#f7e6ff';
-        g.strokeStyle = INK; g.lineWidth = 2;
-        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 4.4 : 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = done ? '#7be0a8' : isNextLeg ? '#ffe066' : 'rgba(247, 230, 255, 0.55)';
+        g.beginPath(); g.arc(pt.x, pt.y, isNextLeg ? 2.4 : 1.8, 0, Math.PI * 2); g.fill();
       }
     }
 
@@ -1628,15 +1651,15 @@
     }
     g.restore();
 
-    // 8b. Stratum plaques painted ABOVE the path so no line ever slices across text
+    // 8b. Stratum plaques painted on the right rim (portrait) / top rim (landscape) so trail nodes never cover them
     for (const [idx, frac] of [[1, 0.34], [2, 0.68]]) {
       if (!zoneNames[idx]) continue;
       g.save();
       g.font = "400 12px 'Bebas Neue', Impact, sans-serif";
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      const txt = wide ? zoneNames[idx] : `▼ ${zoneNames[idx]} ▼`;
+      const txt = zoneNames[idx];
       const tw = g.measureText(txt).width + 14;
-      const bx = wide ? w * (frac + 0.015) + tw / 2 : w * 0.5;
+      const bx = wide ? w * (frac + 0.015) + tw / 2 : w - tw / 2 - 7;
       const by = wide ? 14 : h * frac;
       g.fillStyle = idx === 1 ? '#113063' : '#4a0d6e';
       g.strokeStyle = idx === 1 ? '#67f3ff' : '#ff82d6';
@@ -1731,14 +1754,16 @@
       }
     }
 
-    // 12. Interactive cyan radar ping when scouting any floor ahead
-    if (cfg.scout != null && pts[cfg.scout]) {
-      const sp = pts[cfg.scout];
+    // 12. Interactive cyan radar ping when scouting any floor or trail node ahead
+    const scoutPt = cfg.scoutSpot
+      ? { x: (wide ? cfg.scoutSpot.lx : cfg.scoutSpot.px) * w / 100, y: (wide ? cfg.scoutSpot.ly : cfg.scoutSpot.py) * h / 100 }
+      : (cfg.scout != null && pts[cfg.scout] ? pts[cfg.scout] : null);
+    if (scoutPt) {
       const ping = (timeSec * 1.15) % 1;
       g.save();
       g.strokeStyle = `rgba(76, 233, 255, ${(1 - ping) * 0.9})`;
       g.lineWidth = 2.6;
-      g.beginPath(); g.arc(sp.x, sp.y, 22 + ping * 26, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(scoutPt.x, scoutPt.y, 20 + ping * 24, 0, Math.PI * 2); g.stroke();
       g.restore();
     }
 
@@ -1779,17 +1804,29 @@
     </div>`;
   }
 
-  function pointMap(previews, stand) {
+  function nodeIntelText(d, s, node) {
+    const label = `Trail ${d + 1}·${s + 1}`;
+    if (node.resolved) return `<b>${label}</b> · Cleared ${A().kinds[node.kind]?.name || 'stop'}`;
+    if (!node.revealed) return `<b>${label}</b> · Mystery stop (?) — rolls live when you step on it!`;
+    const info = A().kinds[node.kind] || { name: 'Stop', line: '' };
+    const pre = node.predetermined ? 'Predetermined · ' : '';
+    return `<b>${label}</b> · ${pre}${info.icon} ${info.name} · ${info.line}`;
+  }
+
+  function pointMap(previews, nxt) {
     const n = run.rooms.length;
     const hero = X().partyOf(run)[0];
     const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
     const sp = A().sprites || {};
     const spots = [];
+    for (let i = 0; i < n; i++) {
+      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
+      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+    }
     const points = previews.map((pv, i) => {
       const info = A().kinds[pv.kind], state = floorState(i);
       const open = state === 'now' || state === 'next';
-      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
-      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+      const tall = { x: spots[i].px, y: spots[i].py }, wide = { x: spots[i].lx, y: spots[i].ly };
       const art = host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
       const crest = state === 'hit'
         ? '<s class="abyss-stamp" aria-hidden="true">✓</s>'
@@ -1802,13 +1839,14 @@
               : pv.kind === 'shop'
                 ? '<s class="abyss-awning" aria-hidden="true"></s>'
                 : '';
-      const pawn = i === stand && heroFace
+      const isStand = !nxt.isNode && nxt.depth === i;
+      const pawn = isStand && heroFace
         ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
         : '';
       const label = info.short || info.name;
-      return `<button type="button" class="abyss-point is-${state}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
+      return `<button type="button" class="abyss-point is-${state}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === `f:${i}` ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
         style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
-        aria-current="${i === stand ? 'step' : 'false'}"
+        aria-current="${isStand ? 'step' : 'false'}"
         aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}">
         <span class="abyss-medallion" aria-hidden="true">${art}</span>
         ${crest}
@@ -1817,78 +1855,236 @@
         <small>${esc(label)}</small>
       </button>`;
     }).join('');
+
+    // Interactive stepping-stone trail nodes placed directly on the Bezier trail between consecutive floors.
+    const nodeSpots = {};
+    const trailNodesHtml = (run.trail || []).map((leg, d) => {
+      if (d >= n - 1) return '';
+      const aT = { x: spots[d].px, y: spots[d].py }, bT = { x: spots[d + 1].px, y: spots[d + 1].py };
+      const aW = { x: spots[d].lx, y: spots[d].ly }, bW = { x: spots[d + 1].lx, y: spots[d + 1].ly };
+      return leg.map((node, s) => {
+        const t = (s + 1) / (leg.length + 1);
+        const ptT = bezierPercent(aT, bT, t, false), ptW = bezierPercent(aW, bW, t, true);
+        const key = `${d}:${s}`;
+        nodeSpots[key] = { px: ptT.x, py: ptT.y, lx: ptW.x, ly: ptW.y };
+        const state = nodeState(d, s);
+        const isStand = nxt.isNode && nxt.depth === d && nxt.step === s;
+        const info = A().kinds[node.kind] || { name: 'Stop', icon: '?' };
+        const glyph = state === 'hit' ? '✓' : node.revealed ? info.icon : '?';
+        const kindAttr = state === 'hit' ? 'hit' : node.revealed ? node.kind : 'mystery';
+        const pawn = isStand && heroFace
+          ? `<span class="abyss-pawn is-mini${ptT.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
+          : '';
+        return `<button type="button" class="abyss-node is-${state}${node.revealed ? ' is-known' : ' is-mystery'}${scout === `n:${key}` ? ' is-scout' : ''}" data-node="${key}" data-kind="${esc(kindAttr)}"
+          style="--px:${ptT.x};--py:${ptT.y};--lx:${ptW.x};--ly:${ptW.y}"
+          aria-current="${isStand ? 'step' : 'false'}"
+          aria-label="Trail ${d + 1} step ${s + 1}, ${state === 'hit' ? 'cleared' : node.revealed ? esc(info.name) : 'mystery stop'}">
+          <span class="abyss-node-dot" aria-hidden="true">${glyph}</span>
+          ${pawn}
+        </button>`;
+      }).join('');
+    }).join('');
+
+    const activeSpot = nxt.isNode ? nodeSpots[`${nxt.depth}:${nxt.step}`] : spots[nxt.depth];
     const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
     return {
       spots,
+      nodeSpots,
+      activeSpot,
       html: `<div class="abyss-map" id="abyss-map" aria-label="Floor map">
         <canvas class="abyss-canvas" aria-hidden="true"></canvas>
         ${zones}
+        ${trailNodesHtml}
         ${points}
       </div>`,
     };
   }
 
+  /** Live roulette roll overlay when stepping onto an unrevealed "?" mystery trail node. */
+  function rollMysteryNode(onEnter) {
+    const node = X().currentNode(run);
+    if (!node) return onEnter();
+    const res = X().revealNode(run);
+    saveRun();
+    const finalKind = res.kind;
+    const finalInfo = A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
+    const isCombat = finalKind === 'fight' || finalKind === 'elite' || finalKind === 'boss';
+    const pool = (A().trailWeights || []).map(([k]) => k).filter(k => A().kinds[k]);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const shellEl = app().querySelector('.abyss-shell');
+    if (!shellEl) return onEnter();
+
+    const ov = document.createElement('div');
+    ov.className = 'abyss-roll';
+    ov.innerHTML = `<div class="abyss-roll-card" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
+      <small class="abyss-roll-kicker">TRAIL ${run.depth + 1}·${run.step + 1} · MYSTERY NODE</small>
+      <div class="abyss-roll-reel">
+        <span class="abyss-roll-ico">${host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44)}</span>
+        <strong class="abyss-roll-name">${esc(finalInfo.name)}</strong>
+      </div>
+      <p class="abyss-roll-line">Rolling fate…</p>
+      <button type="button" class="abyss-roll-go${isCombat ? ' is-fight' : ''}" id="abyss-roll-go" disabled>Rolling…</button>
+    </div>`;
+    shellEl.appendChild(ov);
+
+    const icoEl = ov.querySelector('.abyss-roll-ico');
+    const nameEl = ov.querySelector('.abyss-roll-name');
+    const lineEl = ov.querySelector('.abyss-roll-line');
+    const goBtn = ov.querySelector('#abyss-roll-go');
+    const reelEl = ov.querySelector('.abyss-roll-reel');
+    let done = false;
+
+    const finishRoll = () => {
+      if (done) return;
+      done = true;
+      icoEl.innerHTML = host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44);
+      nameEl.textContent = `${finalInfo.icon} ${finalInfo.name}`;
+      lineEl.textContent = finalInfo.guide || finalInfo.line;
+      reelEl.classList.add('is-locked');
+      goBtn.disabled = false;
+      goBtn.textContent = isCombat ? `⚔️ Fight now!` : `Enter ${finalInfo.short || finalInfo.name} ▸`;
+      host.sfx?.(isCombat ? 'encounter' : 'coin');
+    };
+
+    goBtn.onclick = () => { ov.remove(); onEnter(); };
+
+    if (calm || !pool.length) {
+      finishRoll();
+      return;
+    }
+    // Crisp arcade decelerating slot ticks (~850ms total) right in front of the player.
+    const delays = [55, 60, 65, 75, 90, 110, 140, 180];
+    let stepIdx = 0;
+    const tick = () => {
+      if (!ov.isConnected || done) return;
+      if (stepIdx >= delays.length) return finishRoll();
+      const k = pool[(stepIdx + run.depth + run.step) % pool.length];
+      const info = A().kinds[k];
+      icoEl.innerHTML = host.icon(info.sprite || 'cls_SWORDSMAN', 44);
+      nameEl.textContent = `${info.icon} ${info.name}`;
+      host.sfx?.('blip', 0, stepIdx % 5);
+      setTimeout(tick, delays[stepIdx++]);
+    };
+    tick();
+  }
+
   function roomScreen() {
     const party = X().partyOf(run);
-    const ready = run.room.resolved;
-    const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
-    if (scout != null && (scout < 0 || scout >= run.rooms.length)) scout = null;
+    const resolved = X().isCurrentResolved(run);
+    const nxt = X().nextStop(run);
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
-    const activePv = previews[at];
-    const shownPv = scout != null ? previews[scout] : activePv;
-    const k = A().kinds[activePv.kind];
-    const map = pointMap(previews, at);
-    const isCombat = !ready && (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss');
+    const activePv = previews[nxt.depth];
+    const map = pointMap(previews, nxt);
+
+    const activeKindKey = nxt.isNode ? (nxt.revealed ? nxt.kind : 'mystery') : activePv.kind;
+    const activeKindInfo = activeKindKey === 'mystery'
+      ? { name: 'Mystery ?', cta: 'Roll mystery node' }
+      : (A().kinds[activeKindKey] || A().kinds.fight);
+
+    const isCombat = !nxt.isNext && (nxt.isNode ? (nxt.revealed && (nxt.kind === 'fight' || nxt.kind === 'elite')) : (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss'));
+    const nextIsCombat = nxt.isNext && nxt.revealed && (nxt.kind === 'fight' || nxt.kind === 'elite' || nxt.kind === 'boss');
     const right = isCombat
       ? {
           id: 'abyss-act',
-          label: activePv.kind === 'boss' ? '👑 Fight' : '⚔️ Fight',
-          sub: activePv.kind === 'boss' ? `Boss · Floor ${at + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${at + 1}` : `Floor ${at + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
+          label: (!nxt.isNode && activePv.kind === 'boss') ? '👑 Fight' : '⚔️ Fight',
+          sub: nxt.isNode
+            ? `Trail ${nxt.depth + 1}·${nxt.step + 1} · Ambush`
+            : activePv.kind === 'boss' ? `Boss · Floor ${nxt.depth + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${nxt.depth + 1}` : `Floor ${nxt.depth + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
           fight: true,
         }
       : {
           id: 'abyss-act',
-          label: 'Continue ▸',
-          sub: ready ? `Floor ${at + 1} · ${k.name}` : `${k.cta || k.name}`,
-          fight: false,
+          label: nxt.isNode && !nxt.revealed ? '🎲 Roll Stop' : (nextIsCombat ? '⚔️ Fight' : 'Continue ▸'),
+          sub: nxt.isNode
+            ? (!nxt.revealed ? `Trail ${nxt.depth + 1}·${nxt.step + 1} · Mystery ?` : `Trail ${nxt.depth + 1}·${nxt.step + 1} · ${activeKindInfo.name}`)
+            : (resolved ? `Floor ${nxt.depth + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`),
+          fight: nextIsCombat,
         };
-    shell(`Floor ${at + 1} / ${run.rooms.length}`, `
-      ${partyHud(party, { key: activePv.kind, info: k })}
+
+    const intelHtml = (() => {
+      if (scout?.startsWith('n:')) {
+        const [d, s] = scout.slice(2).split(':').map(Number);
+        const nd = run.trail?.[d]?.[s];
+        if (nd) return nodeIntelText(d, s, nd);
+      }
+      if (scout?.startsWith('f:')) {
+        const i = +scout.slice(2);
+        if (previews[i]) return intelText(previews[i], floorState(i), resolved && !nxt.isNode, nxt.depth);
+      }
+      if (nxt.isNode && nxt.node) return nodeIntelText(nxt.depth, nxt.step, nxt.node);
+      return intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth);
+    })();
+
+    const headTitle = nxt.isNode ? `Trail ${nxt.depth + 1}·${nxt.step + 1}` : `Floor ${nxt.depth + 1} / ${run.rooms.length}`;
+    shell(headTitle, `
+      ${partyHud(party, { key: activeKindKey, info: activeKindInfo })}
       ${map.html}
-      <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
+      <p class="abyss-intel" id="abyss-intel" role="status">${intelHtml}</p>`,
       right);
 
     const canvas = app().querySelector('.abyss-canvas');
-    const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout };
+    const scoutSpot = scout?.startsWith('n:') ? map.nodeSpots[scout.slice(2)] : scout?.startsWith('f:') ? map.spots[+scout.slice(2)] : null;
+    const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved, stand: nxt.depth, activeSpot: map.activeSpot, scoutSpot };
     if (canvas) startMapCanvas(canvas, mapCfg);
 
-    const hit = i => {
-      if (i === run.depth && !run.room.resolved) { scout = null; return useFeature(); }
-      if (run.room.resolved && (i === run.depth || i === run.depth + 1)) {
-        scout = null;
-        X().tryExit(run);
+    const stepIntoActive = () => {
+      scout = null;
+      if (X().isCurrentResolved(run)) {
+        const res = X().advance(run);
         saveRun();
-        return show();
+        if (res.event === 'won') return show();
       }
-      scout = scout === i ? null : i;
-      mapCfg.scout = scout;
-      const pv = previews[scout != null ? scout : at];
-      app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
-      const bar = app().querySelector('#abyss-intel');
-      if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
+      const curNode = X().currentNode(run);
+      if (curNode && !curNode.revealed) {
+        return rollMysteryNode(() => useFeature());
+      }
+      return useFeature();
     };
-    app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
-    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
+
+    const hitFloor = i => {
+      if (!nxt.isNode && i === nxt.depth) return stepIntoActive();
+      const key = `f:${i}`;
+      scout = scout === key ? null : key;
+      mapCfg.scoutSpot = scout ? map.spots[i] : null;
+      app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', `f:${el.dataset.floor}` === scout));
+      app().querySelectorAll('.abyss-node').forEach(el => el.classList.remove('is-scout'));
+      const bar = app().querySelector('#abyss-intel');
+      if (bar) bar.innerHTML = scout
+        ? intelText(previews[i], floorState(i), false, nxt.depth)
+        : (nxt.isNode && nxt.node ? nodeIntelText(nxt.depth, nxt.step, nxt.node) : intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth));
+    };
+
+    const hitNode = (d, s) => {
+      if (nxt.isNode && d === nxt.depth && s === nxt.step) return stepIntoActive();
+      const key = `n:${d}:${s}`;
+      scout = scout === key ? null : key;
+      mapCfg.scoutSpot = scout ? map.nodeSpots[`${d}:${s}`] : null;
+      app().querySelectorAll('.abyss-node').forEach(el => el.classList.toggle('is-scout', `n:${el.dataset.node}` === scout));
+      app().querySelectorAll('.abyss-point').forEach(el => el.classList.remove('is-scout'));
+      const nd = run.trail?.[d]?.[s];
+      const bar = app().querySelector('#abyss-intel');
+      if (bar && nd) bar.innerHTML = scout
+        ? nodeIntelText(d, s, nd)
+        : (nxt.isNode && nxt.node ? nodeIntelText(nxt.depth, nxt.step, nxt.node) : intelText(activePv, floorState(activePv.depth), resolved && !nxt.isNode, nxt.depth));
+    };
+
+    app().querySelector('#abyss-act').onclick = () => stepIntoActive();
+    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hitFloor(+b.dataset.floor));
+    app().querySelectorAll('[data-node]').forEach(b => b.onclick = () => { const [d, s] = b.dataset.node.split(':').map(Number); hitNode(d, s); });
     app().querySelectorAll('[data-open-party]').forEach(b => b.onclick = () => setTray('party', b.dataset.openParty));
   }
 
   function useFeature() {
-    const kind = run.rooms[run.depth];
-    if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !run.room.resolved) return host.fight(run);
+    const kind = X().currentKind(run);
+    if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !X().isCurrentResolved(run)) return host.fight(run);
     if (kind === 'shop') return shopScreen();
     if (kind === 'rest') return restScreen();
     if (kind === 'recruit') return recruitScreen();
     if (kind === 'loot') { X().takeCache(run); saveRun(); return show(); }
+    if (kind === 'summon') return summonScreen();
+    if (kind === 'find') return findScreen();
+    if (kind === 'minigame') return minigameScreen();
+    if (kind === 'shrine') return shrineScreen();
     roomScreen();
   }
 
@@ -2106,12 +2302,13 @@
   }
 
   function restScreen() {
-    shell('Rest', `<section class="arc-press abyss-hero"><p>${run.room.used ? 'You already rested here.' : 'The party can recover here once.'}</p>
+    const done = X().isCurrentResolved(run);
+    shell('Rest', `<section class="arc-press abyss-hero"><p>${done ? 'You already rested here.' : 'The party can recover here once.'}</p>
       <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div></section>`,
-      run.room.used
+      done
         ? { id: 'abyss-rest-back', label: 'Continue ▸', sub: 'Back to map' }
         : { id: 'abyss-rest', label: 'Continue ▸', sub: 'Rest & heal' },
-      run.room.used ? '' : '<button type="button" class="abyss-head-pill" id="abyss-rest-back">Map</button>');
+      done ? '' : '<button type="button" class="abyss-head-pill" id="abyss-rest-back">Map</button>');
     const backBtn = app().querySelector('#abyss-rest-back');
     if (backBtn) backBtn.onclick = () => show();
     const rest = app().querySelector('#abyss-rest');
@@ -2136,6 +2333,372 @@
     const join = app().querySelector('#abyss-join');
     if (join) join.onclick = () => { X().takeRecruit(run); saveRun(); show(); };
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { X().takeRecruit(run, b.dataset.pick); saveRun(); show(); });
+  }
+
+  function summonScreen(selIdx, targetId) {
+    const offer = X().offerSummons(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const choices = offer.choices || [];
+    const idx = Math.max(0, Math.min(choices.length - 1, selIdx || 0));
+    const chosen = choices[idx] || null;
+    const chosenInfo = chosen ? itemDetails(chosen, who) : null;
+    const sp = A().sprites || {};
+    const skipGold = A().summonSkipGold || 15;
+
+    shell('Summon Shrine', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-summon">
+          <span class="abyss-stall-npc">${host.icon(sp.flag || 'ui_flag', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyssal Summon Circle</strong>
+            <small>Three spirits answer. Bind one summon to a fighter (replaces current summon).</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Summon choices">
+            ${choices.map((o, i) => {
+              const info = itemDetails(o, who);
+              const on = i === idx;
+              return `<button type="button" class="abyss-stock-row is-pet${on ? ' is-sel' : ''}" data-sum-idx="${i}" aria-selected="${on}">
+                <span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+                <span class="abyss-stock-meta">
+                  <span class="abyss-stock-top"><small>SUMMON</small><strong>${esc(o.name)}</strong></span>
+                  <em class="abyss-stock-desc">${esc(info.short)}</em>
+                </span>
+                <span class="abyss-price-pill is-free">BIND</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${compareBoxHtml(chosen, chosenInfo, who)}
+        </div>
+      </div>`,
+      { id: 'abyss-summon-take', label: 'Continue ▸', sub: chosen ? `Bind ${chosen.name}` : 'Continue', disabled: !chosen },
+      `<span class="abyss-head-acts"><button type="button" class="abyss-head-pill" id="abyss-summon-skip">Pass +${skipGold}g</button><span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
+
+    app().querySelector('#abyss-summon-skip').onclick = () => { X().skipSummon(run); saveRun(); show(); };
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => summonScreen(idx, b.dataset.target));
+    app().querySelectorAll('[data-sum-idx]').forEach(b => b.onclick = () => summonScreen(+b.dataset.sumIdx, who.id));
+    app().querySelector('#abyss-summon-take').onclick = () => {
+      if (!chosen) return;
+      X().takeSummon(run, who.id, chosen.name);
+      saveRun();
+      show();
+    };
+  }
+
+  function findScreen(targetId) {
+    const f = X().rollFind(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const needsTarget = f.type === 'crystal' || f.type === 'relic';
+    const info = f.offer ? itemDetails(f.offer, who) : null;
+    const iconKey = f.type === 'gold' ? (sp.coin || 'ui_coin')
+      : f.type === 'elixir' ? 'f_fireplace'
+      : info?.icon || (sp.coin || 'ui_coin');
+    const subLabel = f.type === 'gold' ? `Claim +${f.gold}g`
+      : f.type === 'elixir' ? `Drink (+${f.gold}g)`
+      : f.type === 'crystal' ? `Absorb boost`
+      : `Equip on ${who.name.split(' ')[0]}`;
+
+    shell('Item Found', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-find">
+          <span class="abyss-stall-npc">${host.icon(iconKey, 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>${esc(f.title)}</strong>
+            <small>${esc(f.desc)}</small>
+          </div>
+          ${needsTarget ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <div class="abyss-stall-main">
+          ${f.offer
+            ? compareBoxHtml({ ...f.offer, name: f.offer.kind === 'upgrade' ? `+${f.offer.amount} ${f.offer.stat.toUpperCase()}` : f.offer.name }, info, who)
+            : `<section class="abyss-compare">
+                <div class="abyss-compare-head"><span class="abyss-tag is-${f.type === 'elixir' ? 'heal' : 'upgrade'}">${f.type === 'elixir' ? 'ELIXIR' : 'TREASURE'}</span><strong>${esc(f.title)}</strong></div>
+                <p class="abyss-compare-full">${esc(f.desc)}</p>
+              </section>`}
+        </div>
+      </div>`,
+      { id: 'abyss-find-claim', label: 'Continue ▸', sub: subLabel },
+      `<span class="abyss-head-acts">${f.type === 'relic' ? `<button type="button" class="abyss-head-pill" id="abyss-find-salvage">Salvage +${f.salvageGold || 30}g</button>` : ''}<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => findScreen(b.dataset.target));
+    const salv = app().querySelector('#abyss-find-salvage');
+    if (salv) salv.onclick = () => { X().claimFind(run, who.id, true); saveRun(); show(); };
+    app().querySelector('#abyss-find-claim').onclick = () => { X().claimFind(run, who.id, false); saveRun(); show(); };
+  }
+
+  function minigameScreen(targetId) {
+    const mg = X().openMinigame(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const statLabel = mg.stat === 'hp' ? 'MAX HP' : mg.stat.toUpperCase();
+    const isTiming = mg.game === 'timing';
+
+    if (mg.settled && mg.result) {
+      const r = mg.result;
+      const lines = [
+        `+${r.gold} gold earned`,
+        r.heal > 0 ? `Party healed ${Math.round(r.heal * 100)}% missing HP` : null,
+        r.boost ? `${who.name} gained +${r.boost.amount} ${statLabel}!` : null,
+      ].filter(Boolean);
+      shell('Trial Complete', `
+        <div class="abyss-mg">
+          <section class="abyss-mg-card is-done">
+            <span class="abyss-mg-badge is-t${r.tier}">${esc(r.label)}</span>
+            <h2>${r.tier === 2 ? '🏆 Jackpot Reward!' : r.tier === 1 ? '✨ Well Played!' : '🪙 Consolation Prize'}</h2>
+            <ul class="abyss-mg-rewards">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+          </section>
+        </div>`,
+        { id: 'abyss-mg-done', label: 'Continue ▸', sub: 'Back to trail' },
+        `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+      app().querySelector('#abyss-mg-done').onclick = () => show();
+      return;
+    }
+
+    const title = isTiming ? 'Crystal Stop' : 'Rift Shells';
+    const blurb = isTiming
+      ? `Tap STOP! inside the gold center across 3 rounds. Jackpot: +65g & +${mg.amount} ${statLabel}!`
+      : `Watch the golden crystal, then pick the chest hiding it! 1st try = +65g & +${mg.amount} ${statLabel}!`;
+
+    shell(title, `
+      <div class="abyss-mg">
+        <section class="abyss-stall-banner is-game">
+          <span class="abyss-stall-npc">${host.icon('cls_TACTICIAN', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>${esc(title)}</strong>
+            <small>${esc(blurb)}</small>
+          </div>
+          ${party.length > 1 ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <section class="abyss-mg-arena" id="abyss-mg-arena"></section>
+      </div>`,
+      { id: 'abyss-mg-skip', label: 'Continue ▸', sub: 'Skip (+14g)' },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => minigameScreen(b.dataset.target));
+    app().querySelector('#abyss-mg-skip').onclick = () => { X().settleMinigame(run, 0, who.id); saveRun(); show(); };
+
+    const arena = app().querySelector('#abyss-mg-arena');
+    if (isTiming) {
+      let round = 0, score = 0, pos = 0, dir = 1, locked = false, lastT = performance.now();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+      const speeds = calm ? [0.55, 0.65, 0.75] : [1.05, 1.32, 1.58];
+      arena.innerHTML = `
+        <div class="abyss-mg-pips" id="mg-pips"><i></i><i></i><i></i></div>
+        <div class="abyss-mg-meter" aria-label="Timing bar">
+          <span class="abyss-mg-good"></span>
+          <span class="abyss-mg-gold"></span>
+          <span class="abyss-mg-cursor" id="mg-cursor"></span>
+        </div>
+        <p class="abyss-mg-status" id="mg-status">Round 1 of 3 — hit the gold center!</p>
+        <button type="button" class="abyss-mg-btn" id="mg-stop">⚡ STOP!</button>`;
+      const cursor = arena.querySelector('#mg-cursor');
+      const status = arena.querySelector('#mg-status');
+      const pips = [...arena.querySelectorAll('#mg-pips i')];
+      const stopBtn = arena.querySelector('#mg-stop');
+
+      const tick = now => {
+        if (!arena.isConnected) return;
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        if (!locked) {
+          pos += dir * speeds[Math.min(2, round)] * dt;
+          if (pos >= 1) { pos = 1; dir = -1; }
+          else if (pos <= 0) { pos = 0; dir = 1; }
+          cursor.style.left = `${(pos * 100).toFixed(1)}%`;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+
+      stopBtn.onclick = () => {
+        if (locked) return;
+        locked = true;
+        const dist = Math.abs(pos - 0.5);
+        const pts = dist <= 0.095 ? 2 : dist <= 0.23 ? 1 : 0;
+        score += pts;
+        pips[round].classList.add(pts === 2 ? 'is-gold' : pts === 1 ? 'is-good' : 'is-miss');
+        status.textContent = pts === 2 ? '★ PERFECT! (+2)' : pts === 1 ? '✓ Good hit! (+1)' : '✕ Missed!';
+        host.sfx?.(pts === 2 ? 'coin' : pts === 1 ? 'blip' : 'bump');
+        round += 1;
+        setTimeout(() => {
+          if (!arena.isConnected) return;
+          if (round >= 3) {
+            stopAnim();
+            const tier = score >= 4 ? 2 : score >= 2 ? 1 : 0;
+            X().settleMinigame(run, tier, who.id);
+            saveRun();
+            minigameScreen(who.id);
+            return;
+          }
+          locked = false;
+          status.textContent = `Round ${round + 1} of 3 — hit the gold center!`;
+        }, 420);
+      };
+    } else {
+      // Rift Shells: 3 chests hide a golden crystal, shuffle deterministically, then let the player pick!
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+      const order = [0, 1, 2];
+      const gemCup = mg.seed % 3;
+      let phase = 'peek', tries = 0;
+      arena.innerHTML = `
+        <p class="abyss-mg-status" id="mg-status">Watch the golden crystal…</p>
+        <div class="abyss-shells" id="mg-shells">
+          ${[0, 1, 2].map(id => `<button type="button" class="abyss-shell-cup" data-cup="${id}" style="--slot:${id}" disabled>
+            <span class="abyss-shell-gem" aria-hidden="true">${id === gemCup ? '💎' : ''}</span>
+            <span class="abyss-shell-lid">${host.icon('o_chest', 38)}</span>
+            <b>${id + 1}</b>
+          </button>`).join('')}
+        </div>`;
+      const status = arena.querySelector('#mg-status');
+      const cups = [...arena.querySelectorAll('.abyss-shell-cup')];
+      cups[gemCup].classList.add('is-peek');
+
+      const applySlots = () => {
+        order.forEach((cupId, slotIdx) => { cups[cupId].style.setProperty('--slot', slotIdx); });
+      };
+      const startPick = () => {
+        if (!arena.isConnected) return;
+        phase = 'pick';
+        status.textContent = 'Tap the chest hiding the crystal!';
+        cups.forEach(c => { c.disabled = false; });
+      };
+      setTimeout(() => {
+        if (!arena.isConnected) return;
+        cups[gemCup].classList.remove('is-peek');
+        if (calm) {
+          // Single clean swap in calm mode so players can track without fast motion
+          const a = mg.seed % 3, b = (a + 1) % 3;
+          [order[a], order[b]] = [order[b], order[a]];
+          applySlots();
+          return setTimeout(startPick, 380);
+        }
+        status.textContent = 'Shuffling…';
+        let swaps = 0;
+        const doSwap = () => {
+          if (!arena.isConnected) return;
+          if (swaps >= 4) return setTimeout(startPick, 320);
+          const a = (mg.seed + swaps * 7) % 3;
+          const b = (a + 1 + (swaps % 2)) % 3;
+          [order[a], order[b]] = [order[b], order[a]];
+          applySlots();
+          host.sfx?.('blip', 0, swaps);
+          swaps += 1;
+          setTimeout(doSwap, 340);
+        };
+        setTimeout(doSwap, 260);
+      }, 650);
+
+      cups.forEach(btn => {
+        btn.onclick = () => {
+          if (phase !== 'pick' || btn.classList.contains('is-open')) return;
+          const id = +btn.dataset.cup;
+          btn.classList.add('is-open');
+          if (id === gemCup) {
+            phase = 'done';
+            const tier = tries === 0 ? 2 : 1;
+            status.textContent = tier === 2 ? '💎 JACKPOT! First try!' : '✨ Found it!';
+            host.sfx?.('coin');
+            setTimeout(() => {
+              if (!arena.isConnected) return;
+              X().settleMinigame(run, tier, who.id);
+              saveRun();
+              minigameScreen(who.id);
+            }, 500);
+          } else {
+            tries += 1;
+            host.sfx?.('bump');
+            if (tries >= 2) {
+              phase = 'done';
+              cups[gemCup].classList.add('is-open');
+              status.textContent = 'Empty! Better luck deeper down.';
+              setTimeout(() => {
+                if (!arena.isConnected) return;
+                X().settleMinigame(run, 0, who.id);
+                saveRun();
+                minigameScreen(who.id);
+              }, 600);
+            } else {
+              status.textContent = 'Empty — one more pick for a Solid Win!';
+            }
+          }
+        };
+      });
+    }
+  }
+
+  function shrineScreen(selChoice, targetId) {
+    const sh = X().openShrine(run);
+    saveRun();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const choice = selChoice || 'blood';
+    const canTribute = run.gold >= sh.tributeGold;
+    const h = hpInfo(who);
+    const hpCost = Math.max(1, Math.floor(h.hp * sh.bloodHpShare));
+
+    const opts = [
+      { id: 'blood', icon: '🩸', title: 'Blood Pact', tag: `-${hpCost} HP`, tone: 'arm', desc: `${who.name.split(' ')[0]} sacrifices ${Math.round(sh.bloodHpShare * 100)}% HP for +${sh.bloodAtk} ATK & +${sh.bloodDef} DEF permanently.`, disabled: false },
+      { id: 'tribute', icon: '🪙', title: 'Gold Tribute', tag: `${sh.tributeGold}g`, tone: 'upgrade', desc: `Pay ${sh.tributeGold}g to fully heal the party and grant ${who.name.split(' ')[0]} +${sh.tributeHp} MAX HP.`, disabled: !canTribute },
+      { id: 'leave', icon: '🚶', title: 'Walk Away', tag: 'SAFE', tone: 'heal', desc: 'Leave the altar untouched and continue down the Abyss safely.', disabled: false },
+    ];
+    const picked = opts.find(o => o.id === choice && !o.disabled) || opts[0];
+
+    shell('Abyssal Altar', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-shrine">
+          <span class="abyss-stall-npc">${host.icon(sp.portal || 'lm_portal', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyssal Altar</strong>
+            <small>Trade blood or gold for forbidden power, or walk away safely.</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Altar pacts">
+            ${opts.map(o => `<button type="button" class="abyss-stock-row is-${o.tone}${picked.id === o.id ? ' is-sel' : ''}${o.disabled ? ' is-poor' : ''}" data-pact="${o.id}"${o.disabled ? ' disabled' : ''} aria-selected="${picked.id === o.id}">
+              <span class="abyss-gear-ico">${o.icon}</span>
+              <span class="abyss-stock-meta">
+                <span class="abyss-stock-top"><small>${o.id.toUpperCase()}</small><strong>${esc(o.title)}</strong></span>
+                <em class="abyss-stock-desc">${esc(o.desc)}</em>
+              </span>
+              <span class="abyss-price-pill${o.disabled ? ' is-poor' : o.id === 'leave' ? ' is-free' : ''}">${esc(o.tag)}</span>
+            </button>`).join('')}
+          </div>
+          <section class="abyss-compare" role="status">
+            <div class="abyss-compare-head">
+              <span class="abyss-tag is-${picked.tone}">${picked.id.toUpperCase()}</span>
+              <strong>${esc(picked.title)}</strong>
+              <em class="abyss-compare-uni">${esc(who.name)}</em>
+            </div>
+            <p class="abyss-compare-full">${esc(picked.desc)}</p>
+            ${picked.id === 'blood'
+              ? `<div class="abyss-boost-line"><span>HP ${h.hp} → ${Math.max(1, h.hp - hpCost)}</span><b>+${sh.bloodAtk} ATK · +${sh.bloodDef} DEF</b></div>`
+              : picked.id === 'tribute'
+                ? `<div class="abyss-boost-line"><span>Gold ${run.gold}g → ${run.gold - sh.tributeGold}g</span><b>Full Heal · +${sh.tributeHp} MAX HP</b></div>`
+                : ''}
+          </section>
+        </div>
+      </div>`,
+      { id: 'abyss-shrine-go', label: 'Continue ▸', sub: picked.title },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => shrineScreen(picked.id, b.dataset.target));
+    app().querySelectorAll('[data-pact]').forEach(b => b.onclick = () => shrineScreen(b.dataset.pact, who.id));
+    app().querySelector('#abyss-shrine-go').onclick = () => {
+      X().useShrine(run, picked.id, who.id);
+      saveRun();
+      show();
+    };
   }
 
   function startFreshRun() {

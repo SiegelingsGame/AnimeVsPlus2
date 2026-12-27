@@ -788,6 +788,7 @@
       host: {
         stopWorld() { setView(null); },
         music() { AU.music('abyssDescent'); },
+        sfx(name, delay, step) { AU.sfx(name, delay, step); },
         sprite(c) { return spriteForChar(c); },
         icon(key, size) { return pxIcon(key, size); },
         toast(msg) { toast(esc(msg)); },
