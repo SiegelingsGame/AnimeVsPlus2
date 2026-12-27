@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #172 · A neon street behind the arcade
+**Shipped**
+- Switch between a town tour and sparring on the live cabinet.
+- Try the faulty CRT to see test bars collapse into a fading white line.
+- Watch pedestrians cross behind the glass door and window. VOL toggles game sound.
+
+**Compatibility** — Save v23 unchanged. The stylesheet, game and arcade scripts use street1. No tuning changes.
+**Checks** — Desktop interaction and paper-arcade checks passed. Inspected iPhone 13 and SE layouts.
+**Reflect** — Reusing the fighter sprites kept the demo independent of battle state. Screenshots exposed stale frames during dashes and clipped text at 900px. Both were fixed.
+**Next time** — Check frame pacing with three videos playing on an older laptop.
+
 ## 2026-12-27 · PR #171 · Fighter bubbles around the tapped fighter
 **Shipped:**
 - Tapping a fighter floats its scan around it in the arena: name, class, element and HP above; ATK, DEF, SPD, ST on the left; effects and trait on the right.

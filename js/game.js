@@ -181,6 +181,7 @@
   }
   function paintMuteChip(el) {
     const off = AU.muted, text = off ? 'Sound off - tap to unmute' : 'Mute all sound';
+    document.querySelector('.sound-dial')?.classList.toggle('silent', off);
     el.textContent = AU.icon();
     el.classList.toggle('is-off', off);
     el.title = text;
@@ -945,10 +946,9 @@
           <span class="room-neon">${esc(L.signLeft)} · ${esc(L.signRight)}</span>
         </div>
         <div class="room-wall">
-          <div class="lounge-bg-cab far-left"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab left"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab right"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab far-right"><i></i><span></span><b></b></div>
+          <canvas class="street"></canvas>
+          <div class="passer"><i></i><b></b></div><div class="passer returning"><i></i><b></b></div>
+          <div class="shop-glass"></div><div class="shop-door"><i>OPEN</i></div>
         </div>
         <div class="room-carpet"></div>
       </div>` : ''}
@@ -968,12 +968,12 @@
                     <div class="crt-fx" aria-hidden="true"></div>
                   </div>
                 </div>
-                <div class="arc-cab-deck" aria-hidden="true">
+                <div class="arc-cab-deck">
                   <span class="arc-stick"><i></i></span>
                   <span class="arc-deck-mid"><span class="arc-p-btns"><b>1P</b><b>2P</b></span></span>
                   <span class="arc-btns"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
                 </div>
-                <div class="arc-cab-base" aria-hidden="true">
+                <div class="arc-cab-base">
                   <span class="arc-vent"></span>
                   <span class="arc-coins"><span class="arc-coin">${esc(L.coin)}</span><span class="arc-coin">${esc(L.coin)}</span></span>
                   <span class="arc-vent"></span>
@@ -986,7 +986,7 @@
                 </div>
                 <div class="arc-cab-bezel">
                   <div class="arc-cab-screen broken-screen">
-                    <div class="broken-glitch" aria-hidden="true"></div>
+                    <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch" aria-hidden="true"></div>
                     <span class="broken-nosig" aria-hidden="true">${esc(L.noSignal)}</span>
                     <div class="ooo-tape" aria-hidden="true"></div>
                     <div class="ooo-note">
@@ -996,11 +996,11 @@
                     <div class="crt-fx" aria-hidden="true"></div>
                   </div>
                 </div>
-                <div class="arc-cab-deck" aria-hidden="true">
+                <div class="arc-cab-deck">
                   <span class="arc-stick bent"><i></i></span>
                   <span class="arc-btns dead"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
                 </div>
-                <div class="arc-cab-base" aria-hidden="true">
+                <div class="arc-cab-base">
                   <span class="arc-coins"><span class="arc-coin dead">${esc(L.coin)}</span></span>
                   <span class="arc-svc-led"></span>
                 </div>
@@ -1025,7 +1025,7 @@
                       <span class="crt-brand">${esc(L.crtBrand)}</span>
                       <div class="crt-dials">
                         <span class="crt-dial crt-ch-dial" data-crt-next="0" title="Next Theatre clip"><i class="crt-knob"></i><small>CH</small></span>
-                        <span class="crt-dial" aria-hidden="true"><i class="crt-knob vol"></i><small>VOL</small></span>
+                        <span class="crt-dial sound-dial"><i class="crt-knob vol"></i><small>VOL</small></span>
                       </div>
                       <div class="crt-grille" aria-hidden="true"></div>
                       <div class="crt-foot">
@@ -1104,6 +1104,7 @@
     const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
     let dead = false, paused = false;
 
+    const cabinets = window.AVArcade.mount(host, attract, AU, R, calm);
     const sets = [];
     host.querySelectorAll('.crt-tv[data-crt]').forEach((tv, slot) => {
       const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
@@ -1195,12 +1196,13 @@
     return {
       destroy() {
         dead = true;
+        cabinets.destroy();
         attract?.destroy?.();
         sets.forEach(s => s.destroy());
       },
       pause(v) {
         paused = !!v;
-        attract?.pause?.(paused);
+        cabinets.pause(paused);
         sets.forEach(s => s.pause(paused));
       },
     };
@@ -1669,6 +1671,16 @@
       }
       waitUntil = performance.now() + 800;
     };
+    const changeTown = step => {
+      if (dead) return;
+      townI = (townI + step + towns.length) % towns.length;
+      townSince = performance.now();
+      target = null; waitUntil = townSince + 1200;
+      cap(WD.TOWNS[townI].name, 'Welcome to town');
+      if (!ex || ex._dead) return;
+      ex.camFollow = null;
+      ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
+    };
     const tick = () => {
       if (!live || paused || ex._dead) return; // nobody is said to be about while nobody can be seen
       const now = performance.now();
@@ -1678,13 +1690,7 @@
         const n = ex.npcs[Math.floor(Math.random() * ex.npcs.length)];
         ex.camFollow = n; camUntil = now + 4500; cap(ex.map.name, `${n.name || 'A villager'} is out and about`);
       }
-      // tour the next town every ~50 s
-      if (now - townSince > 50000 && !ex.p.mv) {
-        townSince = now; townI = towns[(towns.indexOf(townI) + 1) % towns.length];
-        ex.camFollow = null; target = null; waitUntil = now + 1200;
-        ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
-        return;
-      }
+      if (now - townSince > 50000 && !ex.p.mv) { changeTown(1); return; }
       if (ex.path.length || ex.p.mv || now < waitUntil) return;
       if (target) {
         // arrived: face the door, do a little shopping, then move on
@@ -1700,6 +1706,7 @@
     requestAnimationFrame(() => setTimeout(build));
     return {
       destroy() { dead = true; clearInterval(timer); clearTimeout(restTimer); clearTimeout(lossTimer); document.removeEventListener('visibilitychange', seen); ex?.destroy(); },
+      changeTown,
       // A guide or an opening covers the title: the town stands still until it is closed.
       pause(v) { paused = !!v; ex?.halt(paused); },
     };
@@ -8029,6 +8036,11 @@
 
   window.render_game_to_text = () => JSON.stringify({
     screen: document.querySelector('.landing') ? 'title' : document.querySelector('.fighter-start') ? 'fighter-start' : document.querySelector('.settings-shell') ? 'settings' : document.querySelector('.create') ? 'fighter-selection' : BT ? 'battle' : VIEW instanceof window.AVExplore.Explorer ? 'world' : 'menu',
+    arcade: document.querySelector('#arcade-lounge') ? {
+      demo: document.querySelector('.arc-cab.duel') ? 'combat' : 'town',
+      town: document.getElementById('cap-town')?.textContent,
+      faultCycle: !!document.querySelector('.broken.booting'),
+    } : undefined,
     selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-studio') ? 'fighter' : null,
     studioStep: document.querySelector('.custom-studio')?.dataset.stage || null,
     studioChoice: document.querySelector('.custom-studio .studio-detail h2')?.textContent || null,
