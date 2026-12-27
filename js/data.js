@@ -1462,6 +1462,7 @@
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
+    mapView: { zoomTall: 2.25, zoomWide: 2.15 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
     foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
     level: { base: 4, perRoom: 1, bossBonus: 2 },
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.85 },
@@ -1499,7 +1500,12 @@
       continue: 'Continue descent',
       fresh: 'New descent',
       leave: 'Leave',
-      abandon: 'Abandon run',
+      abandon: 'Quit run',
+      quitTitle: 'Quit this run?',
+      quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
+      keepGoing: 'Keep going',
+      fullMap: 'Full map',
+      zoomIn: 'Zoom in',
       mouth: 'Start',
       bottom: 'Boss',
       here: 'You are here',

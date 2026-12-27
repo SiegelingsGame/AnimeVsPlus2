@@ -14,9 +14,11 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let host = null, run = null, from = 'title', keysOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0;
+  let mapZoom = 'close', lastCamAt = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
     if (resizeOn) { window.removeEventListener('resize', resizeOn); resizeOn = null; }
   }
 
@@ -510,8 +512,9 @@
   function paintAbyssCanvas(canvas, cfg, timeSec, calm) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(rect.width), h = Math.round(rect.height);
+    // Cap pixel dimension at 2800px so 2.25x zoomed chasm stays razor-sharp without straining mobile GPU memory.
+    const dpr = Math.min(2, window.devicePixelRatio || 1, 2800 / Math.max(1, w, h));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -1418,6 +1421,85 @@
       g.restore();
     }
 
+    // 13. Swirling Abyssal Mist Veil shrouding unrevealed lower strata (Godot: Parallax2D Fog + ShaderMaterial)
+    const revZ = cfg.revealedZone != null ? cfg.revealedZone : 2;
+    const prevZ = cfg.prevRevealedZone != null ? cfg.prevRevealedZone : revZ;
+    const unveiling = !calm && prevZ < revZ && timeSec < 1.25;
+    const drawMistCurtain = (seamFrac, alpha, sealLabel) => {
+      if (alpha <= 0.02) return;
+      g.save();
+      g.globalAlpha = alpha;
+      const edge = (wide ? w : h) * seamFrac;
+      // Soft gradient transition into deep abyssal darkness
+      const grad = wide
+        ? g.createLinearGradient(edge - 42, 0, edge + 70, 0)
+        : g.createLinearGradient(0, edge - 44, 0, edge + 74);
+      grad.addColorStop(0, 'rgba(13, 4, 30, 0)');
+      grad.addColorStop(0.45, 'rgba(15, 5, 36, 0.88)');
+      grad.addColorStop(1, 'rgba(9, 2, 22, 0.97)');
+      g.fillStyle = grad;
+      if (wide) g.fillRect(edge - 42, 0, w - (edge - 42), h);
+      else g.fillRect(0, edge - 44, w, h - (edge - 44));
+
+      // Billowing dark-violet shadow clouds rolling along the threshold border
+      const puffs = 9;
+      for (let i = 0; i < puffs; i++) {
+        const u = (i + 0.5) / puffs;
+        const drift = Math.sin(timeSec * (0.9 + (i % 3) * 0.25) + i * 1.9) * 10;
+        const pr = (wide ? h : w) * (0.11 + (i % 3) * 0.025);
+        const px = wide ? edge + 14 + drift * 0.5 : u * w + drift;
+        const py = wide ? u * h + drift : edge + 14 + drift * 0.5;
+        const cg = g.createRadialGradient(px, py, 2, px, py, pr);
+        cg.addColorStop(0, 'rgba(34, 12, 68, 0.94)');
+        cg.addColorStop(0.65, 'rgba(18, 6, 40, 0.72)');
+        cg.addColorStop(1, 'rgba(18, 6, 40, 0)');
+        g.fillStyle = cg;
+        g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+      }
+
+      // Faint eerie eyes & drifting shadow wisps deep inside the shrouded void
+      const span = (wide ? w : h) - (edge + 48);
+      if (span > 40) {
+        for (let m = 0; m < 6; m++) {
+          const along = ((hash01(seed, 710 + m) + timeSec * 0.025 * (m % 2 ? 1 : -1) + 4) % 1);
+          const deep = edge + 46 + hash01(seed, 730 + m) * Math.max(20, span - 30);
+          const mx = wide ? deep : along * w;
+          const my = wide ? along * h : deep;
+          g.fillStyle = m % 2 ? 'rgba(145, 76, 255, 0.14)' : 'rgba(255, 92, 196, 0.12)';
+          g.beginPath(); g.ellipse(mx, my, 32, 14, 0, 0, Math.PI * 2); g.fill();
+        }
+        // Subtle sealed depth plaque right inside the mist threshold
+        if (sealLabel) {
+          g.font = "400 13px 'Bebas Neue', Impact, sans-serif";
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          const tw = g.measureText(sealLabel).width + 20;
+          const bx = wide ? Math.min(w - tw / 2 - 10, edge + 78) : w * 0.5;
+          const by = wide ? h * 0.5 : Math.min(h - 24, edge + 54);
+          g.fillStyle = 'rgba(23, 9, 48, 0.94)';
+          g.strokeStyle = '#c47dff';
+          g.lineWidth = 2;
+          g.beginPath(); g.roundRect(bx - tw / 2, by - 13, tw, 26, 13); g.fill(); g.stroke();
+          g.fillStyle = '#ffe066';
+          g.fillText(sealLabel, bx, by + 0.5);
+        }
+      }
+      g.restore();
+    };
+
+    if (revZ < 2) {
+      const seam = revZ === 0 ? 0.34 : 0.68;
+      const nextZone = (A().zones || [])[revZ + 1];
+      const gateFloor = ((A().zones || [])[revZ]?.to ?? 3) + 1;
+      const seal = `LOCKED · CLEAR FLOOR ${gateFloor} TO REVEAL ${(nextZone?.name || 'LOWER DEPTHS').toUpperCase()}`;
+      drawMistCurtain(seam, 1, seal);
+    }
+    if (unveiling) {
+      // Smoothly dissolve the previous mist curtain when crossing a stratum threshold!
+      const prevSeam = prevZ === 0 ? 0.34 : 0.68;
+      const fade = Math.max(0, 1 - timeSec / 1.25);
+      drawMistCurtain(prevSeam + (1 - fade) * 0.08, fade, null);
+    }
+
     g.restore();
   }
 
@@ -1455,15 +1537,18 @@
     </div>`;
   }
 
-  function pointMap(previews, stand) {
+  function pointMap(previews, stand, revDepth) {
     const n = run.rooms.length;
     const hero = X().partyOf(run)[0];
     const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
     const sp = A().sprites || {};
+    const mv = A().mapView || { zoomTall: 2.25, zoomWide: 2.15 };
+    const zoomed = mapZoom === 'close';
     const spots = [];
     const points = previews.map((pv, i) => {
       const info = A().kinds[pv.kind], state = floorState(i);
       const open = state === 'now' || state === 'next';
+      const veiled = i > revDepth;
       const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
       spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
       const art = host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
@@ -1482,10 +1567,9 @@
         ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
         : '';
       const label = info.short || info.name;
-      return `<button type="button" class="abyss-point is-${state}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
+      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(pv.kind)}"
         style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
-        aria-current="${i === stand ? 'step' : 'false'}"
-        aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}">
+        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(info.name)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
         <span class="abyss-medallion" aria-hidden="true">${art}</span>
         ${crest}
         ${pawn}
@@ -1494,38 +1578,189 @@
       </button>`;
     }).join('');
     const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
+    const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
-      html: `<div class="abyss-map" id="abyss-map" aria-label="Floor map">
-        <canvas class="abyss-canvas" aria-hidden="true"></canvas>
-        ${zones}
-        ${points}
+      html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'}" id="abyss-map" style="--zoom-tall:${mv.zoomTall};--zoom-wide:${mv.zoomWide}" aria-label="Floor map">
+        <div class="abyss-viewport" id="abyss-viewport">
+          <div class="abyss-world" id="abyss-world">
+            <canvas class="abyss-canvas" aria-hidden="true"></canvas>
+            ${zones}
+            ${points}
+          </div>
+        </div>
+        <div class="abyss-map-tools">
+          <button type="button" class="abyss-zoom-btn" id="abyss-zoom" aria-pressed="${!zoomed}">${zoomed ? '🗺️ ' : '🔎 '}${esc(zoomLabel)}</button>
+        </div>
       </div>`,
     };
+  }
+
+  function scrollCameraTo(viewport, spots, idx, animateFromIdx) {
+    if (!viewport || mapZoom !== 'close') {
+      if (viewport) { viewport.scrollTop = 0; viewport.scrollLeft = 0; }
+      return;
+    }
+    const world = viewport.firstElementChild;
+    if (!world) return;
+    const wide = viewport.clientWidth > viewport.clientHeight * 1.15;
+    const targetFor = floorIdx => {
+      const sp = spots[Math.max(0, Math.min(spots.length - 1, floorIdx))];
+      if (!sp) return 0;
+      if (wide) {
+        const maxX = Math.max(0, world.scrollWidth - viewport.clientWidth);
+        return Math.max(0, Math.min(maxX, (sp.lx / 100) * world.scrollWidth - viewport.clientWidth * 0.42));
+      }
+      const maxY = Math.max(0, world.scrollHeight - viewport.clientHeight);
+      return Math.max(0, Math.min(maxY, (sp.py / 100) * world.scrollHeight - viewport.clientHeight * 0.42));
+    };
+    const dest = targetFor(idx);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    if (calm || animateFromIdx == null || animateFromIdx === idx) {
+      if (wide) viewport.scrollLeft = dest;
+      else viewport.scrollTop = dest;
+      return;
+    }
+    const fromPos = targetFor(animateFromIdx);
+    if (wide) viewport.scrollLeft = fromPos;
+    else viewport.scrollTop = fromPos;
+    if (scrollRaf) cancelAnimationFrame(scrollRaf);
+    const start = performance.now(), dur = 680;
+    const step = now => {
+      if (!viewport.isConnected || mapZoom !== 'close') { scrollRaf = 0; return; }
+      const p = Math.min(1, Math.max(0, (now - start) / dur));
+      const ease = 1 - Math.pow(1 - p, 3);
+      const val = fromPos + (dest - fromPos) * ease;
+      if (wide) viewport.scrollLeft = val;
+      else viewport.scrollTop = val;
+      if (p < 1) scrollRaf = requestAnimationFrame(step);
+      else scrollRaf = 0;
+    };
+    scrollRaf = requestAnimationFrame(step);
+  }
+
+  function wireViewportDrag(viewport) {
+    if (!viewport) return;
+    let down = false, dragged = false, sx = 0, sy = 0, sl = 0, st = 0;
+    viewport.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || mapZoom !== 'close') return;
+      down = true; dragged = false;
+      sx = e.clientX; sy = e.clientY;
+      sl = viewport.scrollLeft; st = viewport.scrollTop;
+    });
+    viewport.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragged && Math.hypot(dx, dy) > 6) dragged = true;
+      if (dragged) {
+        viewport.scrollLeft = sl - dx;
+        viewport.scrollTop = st - dy;
+      }
+    });
+    const end = () => { down = false; if (dragged) setTimeout(() => { dragged = false; }, 0); };
+    viewport.addEventListener('pointerup', end);
+    viewport.addEventListener('pointercancel', end);
+    viewport.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+
+  function openQuitOverlay() {
+    if (app().querySelector('.abyss-quit-bg')) return;
+    const hero = X().partyOf(run)[0];
+    const at = run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    const sp = A().sprites || {};
+    const wrap = document.createElement('div');
+    wrap.className = 'abyss-quit-bg';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', A().words.quitTitle || 'Quit this run?');
+    wrap.innerHTML = `<div class="abyss-quit-modal">
+      <h2>${esc(A().words.quitTitle || 'Quit this run?')}</h2>
+      ${hero ? `<div class="abyss-quit-who">
+        ${host.icon(spriteOf(hero), 44)}
+        <div>
+          <strong>${esc(hero.name)}</strong>
+          <small>Floor ${at + 1} / ${run.rooms.length} · ${host.icon(sp.coin || 'ui_coin', 14)} ${run.gold} gold</small>
+        </div>
+      </div>` : ''}
+      <p>${esc(A().words.quitAsk || 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.')}</p>
+      <div class="abyss-quit-actions">
+        <button type="button" class="arc-go" id="abyss-quit-stay">${esc(A().words.keepGoing || 'Keep going')}</button>
+        <button type="button" class="arc-back abyss-quit-danger" id="abyss-quit-yes">${esc(A().words.abandon || 'Quit run')}</button>
+      </div>
+    </div>`;
+    const close = () => wrap.remove();
+    wrap.onclick = e => { if (e.target === wrap) close(); };
+    wrap.querySelector('#abyss-quit-stay').onclick = close;
+    wrap.querySelector('#abyss-quit-yes').onclick = () => { close(); leave(true); };
+    app().querySelector('.abyss-shell')?.appendChild(wrap);
+    wrap.querySelector('#abyss-quit-stay')?.focus({ preventScroll: true });
   }
 
   function roomScreen() {
     const party = X().partyOf(run);
     const ready = run.room.resolved;
     const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
-    if (scout != null && (scout < 0 || scout >= run.rooms.length)) scout = null;
+    const revZone = X().revealedZoneIdx(run);
+    const revDepth = X().revealedDepth(run);
+    if (scout != null && (scout < 0 || scout > revDepth)) scout = null;
+    const sameRun = lastCamSeed === run.seed;
+    const prevAt = sameRun ? lastCamAt : null;
+    const prevRevZone = sameRun && lastRevealedZone != null ? lastRevealedZone : revZone;
+    lastCamSeed = run.seed;
+    lastCamAt = at;
+    lastRevealedZone = revZone;
+
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
     const activePv = previews[at];
     const shownPv = scout != null ? previews[scout] : activePv;
     const k = A().kinds[activePv.kind];
-    const map = pointMap(previews, at);
+    const map = pointMap(previews, at, revDepth);
     const cta = ready ? `Next · Floor ${at + 1}` : `${k.cta || 'Hit floor'} ${at + 1}`;
     shell(`Floor ${at + 1} / ${run.rooms.length}`, `
       ${partyHud(party, { key: activePv.kind, info: k })}
       ${map.html}
       <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
-      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>`);
+      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>
+       <button type="button" class="arc-back abyss-quit" id="abyss-quit">${esc(A().words.abandon || 'Quit run')}</button>`);
 
+    const mapEl = app().querySelector('#abyss-map');
+    const viewport = app().querySelector('#abyss-viewport');
     const canvas = app().querySelector('.abyss-canvas');
-    const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout };
+    const mapCfg = {
+      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout,
+      revealedZone: revZone, prevRevealedZone: prevRevZone,
+    };
     if (canvas) startMapCanvas(canvas, mapCfg);
+    wireViewportDrag(viewport);
+    requestAnimationFrame(() => scrollCameraTo(viewport, map.spots, at, prevAt));
+    const prevResize = resizeOn;
+    if (prevResize) {
+      window.removeEventListener('resize', prevResize);
+      resizeOn = () => {
+        prevResize();
+        if (viewport?.isConnected) scrollCameraTo(viewport, map.spots, at, null);
+      };
+      window.addEventListener('resize', resizeOn);
+    }
+
+    const zoomBtn = app().querySelector('#abyss-zoom');
+    if (zoomBtn) {
+      zoomBtn.onclick = () => {
+        mapZoom = mapZoom === 'close' ? 'full' : 'close';
+        const zoomed = mapZoom === 'close';
+        mapEl.classList.toggle('is-zoomed', zoomed);
+        mapEl.classList.toggle('is-full', !zoomed);
+        zoomBtn.setAttribute('aria-pressed', String(!zoomed));
+        zoomBtn.textContent = `${zoomed ? '🗺️ ' : '🔎 '}${zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in')}`;
+        requestAnimationFrame(() => {
+          if (canvas) paintAbyssCanvas(canvas, mapCfg, 0.6, false);
+          scrollCameraTo(viewport, map.spots, at, null);
+        });
+      };
+    }
 
     const hit = i => {
+      if (i > revDepth) return;
       if (i === run.depth && !run.room.resolved) { scout = null; return useFeature(); }
       if (run.room.resolved && (i === run.depth || i === run.depth + 1)) {
         scout = null;
@@ -1542,6 +1777,7 @@
     };
     app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
+    app().querySelector('#abyss-quit').onclick = () => openQuitOverlay();
   }
 
   function useFeature() {
@@ -1851,7 +2087,7 @@
     stopAnim();
     unbindKeys();
     scout = null;
-    if (abandon) clearRun();
+    if (abandon) { clearRun(); mapZoom = 'close'; lastCamAt = null; lastCamSeed = null; lastRevealedZone = null; }
     else saveRun();
     const back = from;
     run = null;
@@ -1862,10 +2098,21 @@
     host = opts.host;
     from = opts.from || 'title';
     run = null;
+    mapZoom = 'close';
     const saved = loadRun();
-    // Resume locked run or unpicked 3-choice draft directly — no reroll/reset until win or loss.
-    if (saved) { run = saved; show(); }
-    else startFreshRun();
+    // Always play the Abyss descent cutscene on clicking The Abyss, then resume or start fresh.
+    if (saved) {
+      const enterSaved = () => { run = saved; show(); };
+      if (root.AVAbyssIntro?.play) {
+        stopAnim();
+        host.stopWorld();
+        root.AVAbyssIntro.play(enterSaved, { seed: saved.seed || Date.now(), resuming: saved.phase !== 'build' });
+      } else {
+        enterSaved();
+      }
+    } else {
+      startFreshRun();
+    }
   }
 
   /** Called by the host after an Abyss battle. */
