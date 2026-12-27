@@ -1054,27 +1054,31 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-logo { top: calc(58px + env(safe-area-inset-top)); } .lp-title-logo { max-height: 27vh; }
   .lp-chips { display: none; }
 }
-/* Phone on its side: one row, the four small ones with the icon above the word. */
+/* Phone on its side: one row; only the lead button (Continue, or New Game without a save) stays horizontal, and every other button stacks icon above label so no text overflows. */
 @media (orientation: landscape) and (max-height: 520px) {
   .lp-logo { top: 44px; } .lp-title-logo { width: min(56vw, 600px); max-height: 40vh; }
   .lp-band { padding: 24px max(16px, calc(env(safe-area-inset-right) + 8px)) max(14px, env(safe-area-inset-bottom)) max(16px, calc(env(safe-area-inset-left) + 8px)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
-  .lp-menu { gap: clamp(7px, 1.2vw, 12px); }
-  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) span { white-space: nowrap; }
-  .lp-menu button { gap: 8px; min-height: 66px; padding: 6px clamp(5px, 1.2vw, 12px); }
-  .lp-menu button span { font-size: clamp(17px, 2.5vw, 22px); letter-spacing: .03em; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) i { width: 28px; height: 28px; font-size: 15px; }
+  .lp-menu { gap: clamp(6px, 1vw, 10px); }
+  .lp-menu:has(.lp-cont) { grid-template-columns: minmax(0, 1.55fr); }
+  .lp-menu:not(:has(.lp-cont)) { grid-template-columns: minmax(0, 1.45fr); }
+  .lp-menu button { gap: 6px; min-height: 64px; padding: 6px clamp(4px, 1vw, 10px); }
+  .lp-menu button i { width: 28px; height: 28px; font-size: 15px; }
+  .lp-menu button.lead { justify-content: center; }
+  .lp-menu button.lead > span { font-size: clamp(16px, 2.3vw, 21px); letter-spacing: .03em; white-space: nowrap; }
+  .lp-menu button:not(.lead) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
+  .lp-menu button:not(.lead) > span { font-size: clamp(13px, 1.9vw, 18px); letter-spacing: .02em; white-space: nowrap; }
   .lp-menu button:not(.lp-cont) small { display: none; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
   .lp-menu .lp-hero { display: none; } .lp-menu .lp-hero-short { display: inline; }
   .lp-loc { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) i { display: none !important; }
-  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { justify-content: center; }
+  .lp-menu { gap: 5px; }
+  .lp-menu button small, .lp-menu button.lead i { display: none !important; }
+  .lp-menu button:not(.lead) i { width: 24px; height: 24px; font-size: 13px; }
+  .lp-menu button:not(.lead) > span { font-size: clamp(12.5px, 2vw, 15px); }
 }
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: 14px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lead) > span { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .landing *, .landing *::before { animation: none !important; transition: none !important; } }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
@@ -4205,6 +4209,14 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* Full-screen Abyss descent intro film canvas inside .cine (Godot: CanvasLayer intro scene) */
 .abyss-intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* On phones and touch screens, drop the top/bottom letterbox bars so the plunging chasm fills the full screen edge to edge. */
+@media (max-width: 900px), (pointer: coarse) {
+  .cine.abyss-intro .cine-bar { display: none; }
+  .cine.abyss-intro .cine-cap { bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px)); }
+}
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (max-width: 900px) {
+  .cine.abyss-intro .cine-cap { bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); width: min(560px, calc(100% - 240px)); }
+}
 .abyss-lock-pill { margin-left: auto; flex: none; padding: 4px 10px; border: 3px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--ink); font: 900 12px/1 Inter, sans-serif; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
 
 /* 3-option champion draft strip above the summoning stage */
