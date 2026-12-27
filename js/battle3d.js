@@ -538,6 +538,17 @@
       } else this.play(this.inspectShot(this.inspectIndex++));
     }
 
+    /** Where a fighter stands on screen, in page pixels: the middle, the top of the head and the feet. The battle HUD
+     *  floats the fighter's scan bubbles around it. Godot: Camera3D.unproject_position on the fighter's node. */
+    screenAnchor(uid) {
+      const x = this.U(uid); if (!x || !x.g.visible || x.u.dead) return null;
+      const r = this.canvas.getBoundingClientRect();
+      const at = v => { const p = v.project(this.camera); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
+      const feet = at(x.g.position.clone()), head = at(x.g.position.clone().add(V3(0, x.size, 0)));
+      if (feet.z > 1) return null;
+      return { x: (feet.x + head.x) / 2, head: head.y, feet: feet.y };
+    }
+
     // ------------------------------------------------------------ camera director
     U(uid) { return this.units.get(uid); }
     chest(uid) { const x = this.U(uid); return x ? x.g.position.clone().add(V3(0, x.size * 0.5, 0)) : V3(0, 1, 0); }
@@ -1946,7 +1957,7 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible || u.uid === this.quietUid) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;

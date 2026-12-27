@@ -64,6 +64,11 @@ Latest request (2026-12-26, PC Create Your Fighter screen margins and boombox pl
 - **Notes for next change** — On desktop (`>= 900×640`), `#settings-path` sits in column 2 row 2 above `.fighter-boombox` in column 2 row 3, so keyboard arrow order from `#premade-path` to `#settings-path` is `ArrowUp` then `ArrowRight`.
 - **Godot impact** — Presentation-only (`css/style.css`); maps to a 2-column `GridContainer` on desktop viewports with the boombox anchored in the bottom-right cell. Pure rules, data and saves untouched.
 
+Latest request (2026-12-27, PR #171) — Show the fighter scan as floating bubbles near the fighter, with a Full scan option (owner approved the mockup).
+- Implementation — `Battle3D.screenAnchor(uid)` projects the fighter; `orbitHtml` / `renderOrbit` / `placeOrbit` build and move `#ah-orbit` every frame; `BT.scanFull` opens the panel, `BT.orbitMoves` swaps stats for moves; `quietUid` hides the canvas name tag under the bubbles. The 2D fallback keeps the panel.
+- Verification — `tools/test_fighter_bubbles_browser.cjs` at 393x852, 375x667, 852x393 and the paper-arcade style test, in GitHub Actions.
+- Notes for next change — The ring's band is `.ah-spacer` minus any party card raised into it (both in `placeOrbit` and the test). Bubble taps go through the shared `[data-scan-key]` tooltip handler.
+
 Latest request (2026-12-27, PR #164) — Fighter Scan feels out of place in battle; restyle it to match the HUD.
 - Implementation — `css/battle-hud.css` fighter-scan block: opaque paper card, ink outline and shadow, ink kicker pill, Bebas name, plate-style HP bar (`.inspect-meter.low` set in `renderBattleInspection`), tinted stat tiles, chip effects, outlined move cards. The scan's term pop-up takes the same look only while a battle is open (`body:has(.battle.full.ahud) .scan-tooltip`).
 - Verification — GitHub Actions pictures at 393x852, 375x667, 852x393 (no scrolling, no page errors) and `tools/test_arcade_style_browser.cjs` passed.

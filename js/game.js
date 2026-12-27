@@ -6863,7 +6863,7 @@
   }
 
   function inspectBattleUnit(uid) {
-    if (BT.inspectUid !== uid) hideScanTooltip();
+    if (BT.inspectUid !== uid) { hideScanTooltip(); BT.scanFull = false; BT.orbitMoves = false; }
     BT.inspectUid = uid;
     renderBattleInspection();
     // Plates re-render only on battle updates, so flip the scan/raise classes here.
@@ -6979,9 +6979,75 @@
     }
   }
 
+  // ---- Fighter bubbles: tapping a fighter floats its scan around it in the arena (name, HP, stats, effects, trait,
+  // moves), with Full scan opening the big panel. Needs the 3D arena's screenAnchor; the 2D fallback keeps the panel.
+  // Godot: a Control layer whose position follows Camera3D.unproject_position every frame.
+  const ORBIT_STATS = [['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['st', '⚡', 'ST']];
+  function orbitHtml(u, statuses, trait) {
+    const cls = CLASSES[u.cls], el = ELEMENTS[u.element], hpPct = Math.max(0, Math.min(100, u.hp / u.maxHp * 100));
+    const bubble = (key, icon, value, label, tone = '') => `<button type="button" class="ao-b ${tone}" data-scan-key="${esc(key)}" aria-label="${esc(label)}"><i>${icon}</i>${value !== '' ? `<b>${esc(value)}</b>` : ''}<small>${esc(label)}</small></button>`;
+    const moves = Object.entries(u.moves).map(([slot, m]) => `<button type="button" class="ao-move" data-scan-key="move:${esc(slot)}"><b>${esc(m.name)}</b><small>${fmt(m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap)} AP</small></button>`);
+    const shown = statuses.slice(0, trait ? 3 : 4);
+    let left, right;
+    if (BT.orbitMoves) { left = moves.filter((_, i) => i % 2 === 0).join(''); right = moves.filter((_, i) => i % 2).join(''); }
+    else {
+      left = ORBIT_STATS.map(([key, icon, label]) => bubble(key, icon, fmt({ atk: u.atk, def: u.def, spd: u.spd, st: u.stamina }[key]), label, key)).join('');
+      right = shown.map(s => bubble(`status:${s.id}`, s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
+        + (statuses.length > shown.length ? `<button type="button" class="ao-b more" data-orbit="full" aria-label="All active effects"><b>+${statuses.length - shown.length}</b><small>MORE</small></button>` : '')
+        + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
+    }
+    return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
+      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${cls.emoji} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${el?.emoji || ''} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+        <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
+      <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
+      <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>
+    </div>`;
+  }
+  /** Keep the bubbles on the fighter while the camera moves, inside the open arena band (never over the HUD). */
+  function placeOrbit() {
+    const box = document.getElementById('ah-orbit'), ring = box?.firstElementChild;
+    if (!box || box.hidden || !ring || !BT?.inspectUid) return;
+    const a = BT.scene?.screenAnchor?.(BT.inspectUid), band = document.querySelector('.ahud .ah-spacer')?.getBoundingClientRect(), hud = box.getBoundingClientRect();
+    if (a && band) {
+      // A party card raised over the arena (its turn, a target) ends the band early on short phones.
+      let bottom = band.bottom;
+      for (const card of document.querySelectorAll('.ahud .ah-party .bp')) {
+        const r = card.getBoundingClientRect();
+        if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
+      }
+      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
+      const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
+      ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
+      ring.style.visibility = '';
+    } else ring.style.visibility = 'hidden';
+    BT.orbitFrame = requestAnimationFrame(placeOrbit);
+  }
+  function renderOrbit(u) {
+    const box = document.getElementById('ah-orbit');
+    if (!box) return false;
+    cancelAnimationFrame(BT.orbitFrame);
+    const show = !!u && !u.dead && !BT.scanFull && !!BT.scene?.screenAnchor;
+    box.hidden = !show;
+    if (BT.scene) BT.scene.quietUid = show ? u.uid : null;
+    if (!show) { box.innerHTML = ''; return false; }
+    const statuses = window.AVStatus.list(u), trait = fighterTrait(u);
+    const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
+    useTips(scanGlossary(u, statuses), null);
+    if (TIP.stack?.length && !TIP.entries.has(TIP.stack.at(-1))) hideScanTooltip();
+    const keep = box.firstElementChild?.style.transform;
+    box.innerHTML = orbitHtml(u, scanStatuses, trait);
+    if (keep) box.firstElementChild.style.transform = keep;
+    else box.firstElementChild.style.visibility = 'hidden';
+    placeOrbit();
+    return true;
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
+    if (renderOrbit(u)) { panel.hidden = true; return; }
     panel.hidden = !u;
     if (!u) { hideScanTooltip(); return; }
     panel.querySelector('h3').textContent = u.name;
@@ -7028,6 +7094,7 @@
           <div class="ah-foes" id="side-enemy"></div>
         </div>
         <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-orbit" id="ah-orbit" hidden></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
@@ -7173,6 +7240,13 @@
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
+    on('#ah-orbit', 'click', (_, e) => {
+      const b = e.target.closest('[data-orbit]'); if (!b) return;
+      hideScanTooltip();
+      if (b.dataset.orbit === 'close') { inspectBattleUnit(null); return; }
+      if (b.dataset.orbit === 'moves') BT.orbitMoves = !BT.orbitMoves; else BT.scanFull = true;
+      renderBattleInspection();
+    });
     document.getElementById('actions').addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act);
     });
