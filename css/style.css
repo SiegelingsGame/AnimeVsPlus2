@@ -4845,7 +4845,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   /* The room is drawn at about 0.4x on a phone, so Back gets a bigger pill and a finger-sized tap area. */
   .fighter-start.has-lounge .arc-head { height:84px; }
   .fighter-start.has-lounge .arc-back { position:relative; min-height:62px; padding:0 24px; font-size:27px; }
-  .fighter-start.has-lounge .arc-back::after { content:''; position:absolute; inset:-26px -18px; }
+  .fighter-start.has-lounge .arc-back::after { content:''; position:absolute; inset:-26px -18px -58px; }
 }
 .has-lounge .arcade-lounge { position:absolute; inset:0; }
 .has-lounge .arc-head {
