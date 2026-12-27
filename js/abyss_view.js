@@ -330,9 +330,8 @@
       }).join('')}
     </div>` : '';
 
-    shell(A().words.pickTitle || 'Choose champion', `
+    shell(A().words.pickTitle || 'Choose hero', `
       <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}${choices.length > 1 ? ' has-draft' : ''}">
-        ${draftStrip}
         <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(elCol)}">
           <div class="abyss-stage-view">
             <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
@@ -409,6 +408,7 @@
 
           <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
         </div>
+        ${draftStrip}
       </div>`,
       `<button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`,
       `<span class="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
