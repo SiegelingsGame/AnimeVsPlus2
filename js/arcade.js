@@ -180,12 +180,18 @@ window.AVArcade = (() => {
     return menu;
   }
 
-  function fitRoom(room, host) {
+  function fitRoom(room, host, calm) {
     const stage=host.parentElement;
+    let focused = false;
     const fit=()=>{
       if (stage.classList.contains('on-camera')) return;
       const x=room.clientWidth/1672, y=room.clientHeight/941;
-      stage.style.transform='translate(-50%,-50%) scale('+(matchMedia('(pointer: coarse) and (orientation: landscape)').matches ? x : Math.min(x,y*1.17))+','+Math.min(y,x*1.27)+')';
+      const sideways = matchMedia('(pointer: coarse) and (orientation: landscape)').matches;
+      const scale = Math.min(room.clientWidth / 460, room.clientHeight / 250);
+      // Centre the projected shelf (1322, 674) relative to the room centre.
+      stage.style.transform = focused
+        ? `translate(-50%,-50%) scale(${scale}) translate(-486px,-203.5px)`
+        : `translate(-50%,-50%) scale(${sideways ? x : Math.min(x,y*1.17)},${Math.min(y,x*1.27)})`;
     };
     fit();
     const observer=new ResizeObserver(fit);
@@ -198,6 +204,35 @@ window.AVArcade = (() => {
     place('.pvm .crt-tube',169,107,[1415,237,1583,232,1583,337,1415,339]);
     place('.retro .crt-tube',169,109,[1415,386,1587,384,1587,494,1415,493]);
     place('#bb-inline',510,296,[1142,574,1501,580,1501,773,1142,761]);
+    if (matchMedia('(pointer: coarse)').matches) {
+      const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
+      player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
+      room.insertAdjacentHTML('beforeend', '<button type="button" class="bb-return" hidden>Back</button>');
+      const expand = player.lastElementChild, back = room.lastElementChild;
+      box.inert = true;
+      let motion;
+      function zoom(open) {
+        const from = getComputedStyle(stage).transform;
+        motion?.cancel();
+        focused = open;
+        fit();
+        if (!calm()) motion = stage.animate([{ transform:from }, { transform:getComputedStyle(stage).transform }],
+          { duration:520, easing:'cubic-bezier(.22,.75,.24,1)' });
+        room.classList.toggle('bb-focused', open);
+        for (const el of host.children) if (el !== player) el.inert = open;
+        box.inert = back.hidden = !open;
+        expand.hidden = open;
+        (open ? back : expand).focus({ preventScroll:true });
+      }
+      expand.onclick = () => zoom(true);
+      back.onclick = () => zoom(false);
+      room.addEventListener('click', e => {
+        if (focused && !player.contains(e.target)) {
+          e.stopPropagation();
+          zoom(false);
+        }
+      }, true);
+    }
     return observer;
   }
 
@@ -716,7 +751,7 @@ window.AVArcade = (() => {
   function mount(host, attract, audio, render, calm, launch) {
     const room = host.closest('.fighter-start');
     const live = host.querySelector('.arc-cab.live'), broken = host.querySelector('.broken');
-    const observer=fitRoom(room,host);
+    const observer=fitRoom(room,host,calm);
     room.classList.toggle('quiet-street',calm());
     const runner=calm() ? null : animateAisle(host,audio);
     const demo = document.createElement('canvas');

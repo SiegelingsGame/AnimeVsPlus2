@@ -5276,22 +5276,13 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 
 .bb-expand { position:absolute; inset:0; z-index:10; width:100%; height:100%; background:transparent; border:0; }
-.bb-focus { margin:auto; padding:0; border:0; background:transparent; width:min(560px, 100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); max-height:calc(100dvh - 12px - env(safe-area-inset-bottom)); overflow:auto; }
-.bb-focus::backdrop { background:#090319db; }
-.bb-focus[open] { display:grid; gap:8px; justify-items:stretch; }
-.bb-focus > .btn { justify-self:center; min-height:44px; min-width:120px; }
-.bb-focus .bb-stage { height:min(340px, 100dvh - 72px - env(safe-area-inset-bottom)); grid-template-rows:minmax(0,1fr); }
-.bb-focus :is(.bb-view,.bb-body,.bb-face,.bb-deck-wrap,.bb-deck) { min-height:0; }
-.bb-focus :is(.bb-handle,.jb-note) { display:none; }
-.bb-focus .bb-body { flex:1; padding:8px; }
-.bb-focus .bb-deck { flex:1; aspect-ratio:auto; }
-.bb-focus .bb-disc { max-height:100%; width:auto; height:95%; }
-.bb-focus .bb-play { min-height:40px; font-size:14px; }
-.bb-focus .bb-deck-info b { font-size:14px; }
-.bb-focus > .btn { background:#fff; color:#201332; }
-@media (max-height:380px) {
-  .bb-focus .bb-top { gap:5px; }
-  .bb-focus .bb-face { margin-top:4px; }
-  .bb-focus .bb-deck-wrap { gap:2px; padding:3px; }
-  .bb-focus .bb-deck-info small { display:none; }
+.bb-return {
+  position:absolute; z-index:20; top:6px; left:max(8px, env(safe-area-inset-left));
+  min-height:44px; padding:0 16px; border:2px solid #341948; border-radius:24px;
+  background:#fff; color:#241536; font:bold 16px/1 Inter,sans-serif; box-shadow:0 3px 0 #ef399d;
 }
+.bb-focused .fighter-boombox.in-room { filter:none; }
+.bb-focused .in-room .bb-play { min-height:40px; font-size:14px; }
+.bb-focused .in-room .bb-deck-info b { font-size:14px; }
+.bb-focused .in-room .bb-deck-info b { white-space:normal; line-height:1.1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.bb-focused .in-room .bb-deck-info small { display:none; }

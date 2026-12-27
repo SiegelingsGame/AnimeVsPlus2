@@ -255,7 +255,7 @@
       return;
     }
     const at = document.activeElement, typing = at?.matches('input, textarea, select');
-    if (e.key === 'Escape') { const b = root.querySelector('.zoomed #sb-unzoom') || root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
+    if (e.key === 'Escape') { const b = root.querySelector('.bb-return:not([hidden]), .zoomed #sb-unzoom') || root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
     const way = ARROWS[e.key];
     if (!way || (typing && e.key !== 'ArrowDown') || (typing && at.type !== 'search')) return;
     if (way[0] && at?.dataset.setting) return; // Left and Right change the setting itself
@@ -1100,31 +1100,7 @@
     choose('#create-path', () => lookChoiceScreen());
     choose('#premade-path', () => createScreen('card'));
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
-    const player = document.getElementById('bb-inline');
-    mountBoombox(player);
-    if (pcLounge && matchMedia('(pointer: coarse)').matches) {
-      // Lift the live player out of the projected shelf, preserving playback and deck state.
-      const box = player.querySelector('.boombox');
-      box.inert = true;
-      player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Enlarge boombox" aria-haspopup="dialog"></button>');
-      const expand = player.lastElementChild;
-      $app.firstElementChild.insertAdjacentHTML('beforeend', '<dialog class="bb-focus" aria-label="Boombox"><button type="button" class="btn">Close</button></dialog>');
-      const dialog = $app.querySelector('.bb-focus');
-      const close = dialog.querySelector('button');
-      expand.onclick = () => {
-        dialog.prepend(box);
-        box.inert = false;
-        dialog.showModal();
-      };
-      dialog.onclick = e => {
-        if (e.target === dialog || e.target === close) dialog.close();
-      };
-      dialog.onclose = () => {
-        box.inert = true;
-        player.prepend(box);
-        expand.focus({ preventScroll: true });
-      };
-    }
+    mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
     if (menu) window.AVArcade.leave($app, menu);
     // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
@@ -1364,7 +1340,7 @@
       ${opts.onClose ? '<button class="btn jb-close" id="jb-close" type="button">Close</button>' : ''}
     </div>`;
     {
-      const box = host.querySelector('.boombox'), m = box;
+      const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
       const applySkin = () => {
