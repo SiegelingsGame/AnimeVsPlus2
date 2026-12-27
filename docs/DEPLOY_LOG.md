@@ -7,6 +7,30 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #180 · The OUT OF ORDER sign lands on the floor and falls into the Abyss
+**Shipped:**
+- On desktop, pressing VS Turbo II makes its taped OUT OF ORDER sign tumble off the glass and land flat on the carpet in front of the cabinet, where it stays.
+- Starting the run lifts the sign off the floor, lets it hover while the floor cracks, then spirals it into the opening; it is gone by 1 s, just before the camera dives at 1.03 s.
+- Reduced motion shows the sign lying on the floor, with no tumble.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=signfall2` on `css/style.css` and `js/arcade.js` (after PR #179's `pullback1`).
+**Checks:** New `test_arcade_sign_browser.cjs`, plus `test_abyss_cabinet_browser.cjs`, `test_arcade_aisle_browser.cjs` and `test_arcade_style_browser.cjs`, on GitHub Actions (headless Chromium, software WebGL). The merging container has no browser. Not tried on a real desktop GPU.
+**Reflect:**
+- Seeking the sign's own animation made the test steady on a slow runner, where wall-clock samples missed the whole pull-in.
+- Risk to watch: the resting spot is in the painting's design space; new aisle art means moving it (base style, last `drop-notice` frame and first `suckSign` frame must match).
+**Next time:** A small dust puff or shadow where the sign lands could sell the impact.
+
+## 2026-12-27 · PR #179 · Pull back out of the arcade menus on Back
+**Shipped:**
+- On desktop, Back from Create, Choose or Settings now shrinks the menu back into the ANIME VS+ cabinet screen while the room pulls out, the push-in played in reverse (1.8 s, then a short fade).
+- A click, Enter, Space or Escape skips it; reduced motion keeps Back instant; phones are unchanged.
+- Back during the push-in no longer throws from the old room's boombox.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=pullback1` on `css/style.css`, `js/arcade.js` and `js/game.js`.
+**Checks:** New `test_arcade_pullback_browser.cjs`, plus `test_arcade_aisle_browser.cjs`, `test_arcade_style_browser.cjs` and `test_abyss_cabinet_browser.cjs`, passed on GitHub Actions (headless Chromium, software WebGL); `test_menu_navigation_browser.cjs` failures all also fail on main. The container that merged it has no browser, so its preflight couldn't run browser tests. Not tried on a real desktop GPU.
+**Reflect:**
+- The new room's first frames (shaders, videos) can stall the page for seconds on slow machines, which skipped the whole animation at first; time now advances in capped 120 ms steps.
+- Risk to watch: on a very slow desktop the pull-back runs longer than 1.8 s rather than jumping.
+**Next time:** The push-in (`AVArcade.enter`) still uses wall-clock time and could get the same capped steps.
+
 ## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
 **Shipped:**
 - **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.
