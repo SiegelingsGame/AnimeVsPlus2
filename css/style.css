@@ -1785,6 +1785,40 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .fighter-start-grid { display: contents; }
   .fighter-boombox { grid-column: 2; grid-row: 1 / 5; align-self: center; margin-top: 48px; width: min(560px, 44vw, calc((100dvh - 110px) * 1.45)); }
 }
+/* Desktop / wide screens: fill the window cleanly with a 2-column bento — Build & Choose as equal hero cards on the
+   left, Settings above a bottom-anchored boombox on the right — so neither outer margins nor the right column sit empty.
+   Godot: a 2-column GridContainer switched on viewport width/height, with the boombox anchored in the bottom-right cell. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .fighter-start:not(.look-choice) {
+    padding: max(12px, calc(env(safe-area-inset-top) + 4px)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(20px, 2.5vw, 44px), env(safe-area-inset-left));
+  }
+  .fighter-start:not(.look-choice) .fighter-start-inner {
+    width: min(1840px, 100%); max-height: 1020px; margin-block: auto;
+    grid-template-columns: minmax(0, 1fr) clamp(360px, min(42vw, calc((100dvh - 160px) * 0.80)), 740px);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(16px, 2.2vh, 24px) clamp(16px, 2vw, 26px);
+  }
+  .fighter-start:not(.look-choice) .arc-head { grid-column: 1 / -1; grid-row: 1; padding-right: 54px; }
+  .fighter-start:not(.look-choice) .arc-head h1 { font-size: clamp(34px, 2.6vw, 44px); }
+  .fighter-start:not(.look-choice) #create-path { grid-column: 1; grid-row: 2; }
+  .fighter-start:not(.look-choice) #premade-path { grid-column: 1; grid-row: 3; }
+  .fighter-start:not(.look-choice) #settings-path { grid-column: 2; grid-row: 2; }
+  .fighter-start:not(.look-choice) .fighter-boombox {
+    grid-column: 2; grid-row: 3; width: 100%; margin-top: 0; padding-top: 4px; padding-bottom: 3px;
+    align-self: stretch; display: flex; flex-direction: column; min-height: 0;
+  }
+  .fighter-start:not(.look-choice) .fighter-boombox :is(.boombox, .bb-stage, .bb-main, .bb-pick, .bb-skins) { height: 100%; min-height: 0; }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-deck-wrap { justify-content: center; }
+  .fighter-start:not(.look-choice) .fighter-boombox .jb-list { grid-template-rows: repeat(var(--rows, 6), minmax(0, 1fr)); }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-skin-list { grid-template-rows: none; grid-auto-rows: minmax(40px, auto); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff55 transparent; }
+}
+@media (min-width: 900px) and (min-height: 640px) and (max-height: 740px) {
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-body { padding: 8px 10px; }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-face { margin-top: 6px; }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-deck-wrap { gap: 3px; padding: 4px; }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-play { min-height: 24px; }
+  .fighter-start:not(.look-choice) .fighter-boombox .bb-handle { height: 18px; margin-bottom: -13px; border-width: 6px; }
+}
 @media (orientation: portrait) {
   .fighter-start-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
   .fighter-boombox { grid-column: 1; grid-row: 4; justify-self: center; width: min(560px, 100%); }
@@ -3536,6 +3570,22 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @container (min-width: 480px) and (min-height: 170px) { .path-row, .trio, .path-icon { scale: 1.45; } }
 @container (min-height: 480px) { .path-row { scale: 1.6; } }
 @container (min-width: 480px) and (min-height: 110px) { .path-art { width: 170px; } .path-copy { padding-left: 22px; } .path-copy strong { font-size: 36px; } .path-copy small { font-size: 16px; } }
+@container (min-width: 420px) and (max-width: 679px) and (min-height: 210px) {
+  .fighter-start:not(.look-choice) .path-art { width: clamp(160px, 36%, 240px); }
+  .fighter-start:not(.look-choice) :is(.path-row, .trio, .path-icon) { scale: 1.45; }
+  .fighter-start:not(.look-choice) .path-copy { padding: 16px 18px 16px 28px; gap: 8px; }
+  .fighter-start:not(.look-choice) .path-step { padding: 4px 11px; font-size: 12px; }
+  .fighter-start:not(.look-choice) .path-copy strong { font-size: clamp(38px, 7cqi, 54px); }
+  .fighter-start:not(.look-choice) .path-copy small { font-size: clamp(16px, 2.8cqi, 19px); }
+}
+@container (min-width: 680px) and (min-height: 230px) {
+  .fighter-start:not(.look-choice) .path-art { width: clamp(240px, 38%, 420px); }
+  .fighter-start:not(.look-choice) :is(.path-row, .trio, .path-icon) { scale: 1.95; }
+  .fighter-start:not(.look-choice) .path-copy { padding: 20px 28px 20px 40px; gap: 11px; }
+  .fighter-start:not(.look-choice) .path-step { padding: 5px 14px; font-size: 13px; }
+  .fighter-start:not(.look-choice) .path-copy strong { font-size: clamp(46px, 5.4cqi, 66px); }
+  .fighter-start:not(.look-choice) .path-copy small { font-size: clamp(18px, 2.1cqi, 23px); }
+}
 .path-card:hover .path-art > :first-child { animation: arcHop .32s ease-out; }
 @keyframes arcHop { 40% { transform: translateY(-3px); } }
 
