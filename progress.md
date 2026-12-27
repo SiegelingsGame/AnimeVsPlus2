@@ -1,4 +1,12 @@
-Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
+Original prompt: I unlocked resolved and the game crashed at the summary screen are these necessary branches to fix the recent crashes?
+
+2026-12-26 · Consolidate mobile stability changes from #155 and #156 after #162
+- Save adventure rewards before victory playback, release finished canvases and suspend covered scenes. Keep the world available during graphics recovery. Fix the Options keyboard issue from review.
+- Chromium checks at 390×844 and 375×667 covered level 3 → 4, Summary, one saved win, Chick, Summoning, Resolve and return to the world. The paper-arcade and mobile stability checks passed. A separate auto-battle script timed out waiting for results. Its canvas checks now run with deterministic victories.
+- Physical iPhone Safari remains unverified. Test a real level 4 win, switch apps and return during Summary.
+- Godot impact — Save before films and suspend covered viewports. No save migration.
+
+2026-12-26, PR #162 — Merge and deploy mobile reward recovery.
 - Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
 - Verification — Run the deployment preflight and compare live script tags with the merge.
 - Notes for next change — Test app switching during a preview on a physical iPhone.

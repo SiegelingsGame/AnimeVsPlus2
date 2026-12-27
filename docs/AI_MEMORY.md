@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Run tools/test_mobile_stability_browser.cjs for covered scenes, context restoration, Options keyboard input and interrupted victory saves. tools/test_reward_recovery_browser.cjs checks level 4 Resolve, Chick, Summoning and the return to the world. Keep the world context listener alive between loss and restoration. Destroying it in Explorer.draw can strand the map in 2D.
+
 Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
 
 ## The Unbound • companion stories

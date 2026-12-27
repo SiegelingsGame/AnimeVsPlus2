@@ -1,5 +1,7 @@
 # Godot port plan
 
+Godot impact — Save adventure rewards once before starting a victory animation. Suspend covered viewports until all covering menus or films close. Free the arena before Summary and keep the map position when resuming. The save format stays unchanged.
+
 Godot impact — Release the finished battle viewport before starting a level reward preview. Keep confirmation independent of the preview. WebGL context loss and the emergency 2D map are browser-specific. No save changes.
 
 ## The Unbound • personal quests and interludes
