@@ -1,6 +1,8 @@
 # AnimeVs Adventure
 
-If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D for that visit. Reopening the world retries your saved view.
+If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D until the browser restores graphics. Your saved camera preference stays unchanged.
+
+Adventure battles save XP and loot before the victory film. If saving fails, the game warns you and skips the film. Confirm any pending level choices, then open **Summary → Progress** to review unlocks such as Resolve at level 4. Use **Continue** to return to play. Escape closes Options before you can interact with the world again.
 
 ## The Unbound campaign
 

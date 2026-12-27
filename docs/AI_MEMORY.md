@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Run tools/test_mobile_stability_browser.cjs for covered scenes, context restoration, Options keyboard input and interrupted victory saves. tools/test_reward_recovery_browser.cjs checks level 4 Resolve, Chick, Summoning and the return to the world. Keep the world context listener alive between loss and restoration. Destroying it in Explorer.draw can strand the map in 2D.
+
 Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
 
 ## The Unbound • companion stories
@@ -24,7 +26,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draft, and Shop/Loot).
+Last updated: 2026-12-26 (PR #166, mobile battle stability).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -99,6 +101,8 @@ Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draf
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+
+Adventure victories save before optional films. Covered scenes resume when their last overlay closes. WebGL restoration reuses the current map.
 - 3D travel uses two queues in `syncChunks`. Drain them even on stationary frames. Route removals through `dropChunk` to release rock, building and landmark references.
 
 - **Quest scenes:** every stop that isn’t a conversation or a shop needs one (tested). A cast member who lives on the map plays themselves. Never cast a famous character. `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
@@ -200,6 +204,7 @@ Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draf
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #166](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/166) Checkpoint wins before films and release the arena before Summary.
 - 2026-12-26 [PR #159](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/159) (via /gamedeploy): The Abyss gets its own 7.4 s full-screen descent intro film (`js/abyss_intro.js`), a bottom-docked **3-champion starter draft** (`AVAbyss.rollChoices` / `selectChoice`), and **lock-in until win or loss** (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit never swaps out `heroId`), alongside the upgraded **Choose Hero** summoning showcase and **Shop/Loot** real-effect + `REPLACES → NEW` comparisons (`0px` scroll on iPhone 13, SE, and 2-column landscape). Adventure save stays v23.
 - 2026-12-26 [PR #163](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/163) (via /gamedeploy): reworked desktop (`>= 900×640`) Create Your Fighter into a wide 2-column bento (`<= 1840px`), pairing `1 · Build` and `2 · Choose` on the left with `3 · Tune` above a bottom-anchored boombox on the right; mobile and Choose Your Look unchanged.
 - 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.

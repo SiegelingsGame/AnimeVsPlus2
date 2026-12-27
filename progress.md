@@ -1,3 +1,15 @@
+Latest request (2026-12-26, PR #166) — Merge and deploy mobile battle stability.
+- Implementation — Integrated #159 and #163 and preserved the updated stylesheet cache tag.
+- Verification — Check saved wins, level 4 Summary, cave recovery and live script tags. Physical iPhone testing remains open.
+
+Original prompt: I unlocked resolved and the game crashed at the summary screen are these necessary branches to fix the recent crashes?
+
+2026-12-26 · Consolidate mobile stability changes from #155 and #156 after #162
+- Save adventure rewards before victory playback, release finished canvases and suspend covered scenes. Keep the world available during graphics recovery. Fix the Options keyboard issue from review.
+- Chromium checks at 390×844 and 375×667 covered level 3 → 4, Summary, one saved win, Chick, Summoning, Resolve and return to the world. The paper-arcade and mobile stability checks passed. A separate auto-battle script timed out waiting for results. Its canvas checks now run with deterministic victories.
+- Physical iPhone Safari remains unverified. Test a real level 4 win, switch apps and return during Summary.
+- Godot impact — Save before films and suspend covered viewports. No save migration.
+
 Latest request (2026-12-26, Abyss intro animation, 3 starter choices, and run lock-in)
 - **Implementation** — Added `js/abyss_intro.js` (`AVAbyssIntro.play`): a 7.4 s full-screen `.cine` animated descent intro plunging through Ruin Shaft (sunbeams & scattering bats), Crystal Cavern (forked cyan lightning), Rift Core (colossal eldritch leviathan eyes snapping open under twin lightning), and the Abyss Rift summoning 3 glowing champion portals, complete with `AVAudio` cues, `Skip ▸▸`, and calm/reduced-motion support. Updated pure `js/abyss.js` and `js/data.js` (`ABYSS.choices = 3`) with `rollChoices(seed, 3)` (3 distinct starter builds), `selectChoice(run, index)`, lock-in on `begin(run)` (`locked: true`, `choices: null`), and `heroId` protection inside `takeRecruit`. Updated `js/abyss_view.js` & `css/style.css` with a bottom-docked 3-champion draft strip right above **Lock in & descend** (no rerolls), direct resume of active/draft runs (no reset loophole), and no Abandon button on the floor map. Bumped cache tags (`css/style.css?v=abyss22`, `js/data.js?v=abyss9`, `js/abyss.js?v=abyss3`, `js/abyss_intro.js?v=abyss1`, `js/abyss_view.js?v=abyss23`).
 - **Verification** — Recorded a full 15.1 s MP4 covering the intro animation → 3-champion draft → switching options → Lock In & Descend into Floor 1 (verified with `videoReview` and screenshots on iPhone 13, iPhone SE, and landscape, `0px` overflow, `0` page errors). Ran `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `tools/test_abyss_browser.cjs`, and `tools/test_arcade_style_browser.cjs`. No physical phone test.
