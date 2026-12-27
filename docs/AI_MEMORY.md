@@ -44,7 +44,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #177, landing loading gate & desktop CRT pop-in).
+Last updated: 2026-12-27 (PR #179, Back pulls out of the arcade menus).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -226,6 +226,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #179](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/179) (via /gamedeploy): Back from the desktop arcade menus plays the push-in in reverse (`AVArcade.leave`, `AVArcade.freeze`, `.tube-exit`, `pullback1`). The boombox finds Stop by class because the arcade strips ids from the outgoing room. Save v23 unchanged.
 - 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
 - 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
