@@ -1,4 +1,4 @@
-# Temporary: browser tests and pictures for claude/sign-into-abyss (run 8, merged with main). Deleted after.
+# Temporary: browser tests and pictures for claude/sign-into-abyss (run 9, final head with PR 179). Deleted after.
 name: Scratch sign tests
 on:
   push:
@@ -38,11 +38,10 @@ jobs:
           R="$GITHUB_WORKSPACE/shots/sign"; mkdir -p "$R"
           cd after
           (SHOTS="$R/after" node tools/test_arcade_sign_browser.cjs 2>&1; echo "exit $?") | tee "$R/sign.txt"
-          for t in abyss_cabinet arcade_aisle arcade_style; do
+          for t in abyss_cabinet arcade_aisle arcade_style arcade_pullback; do
             (GAME_URL=http://127.0.0.1:8765 timeout 600 node tools/test_${t}_browser.cjs 2>&1; echo "exit $?") | tail -40 > "$R/after-$t.txt"
             (GAME_URL=http://127.0.0.1:8766 timeout 600 node ../before/tools/test_${t}_browser.cjs 2>&1; echo "exit $?") | tail -40 > "$R/before-$t.txt"
           done
-          (MODE=sign SHOTS="$R/frames" node ../scratch/.github/scratch/vt_frames.cjs 2>&1; echo "exit $?") | tee "$R/frames.txt"
           (node tools/simulate.js 1 5 2>&1 | tail -5; echo "exit $?") > "$R/simulate.txt"
       - name: Keep the results on this scratch branch
         if: always()
