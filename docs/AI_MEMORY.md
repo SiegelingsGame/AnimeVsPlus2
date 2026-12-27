@@ -10,7 +10,7 @@ The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro
 
 AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
 
-The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art.
+The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art. Preload `assets/arcade-aisle.png` (`preloadArcadeBackdrop`) after the landing page's first-load gate opens, wait for `ensureArcadeBackdrop` (`data-aisle-bg="ready"`) so the room paints first, and keep all five CRT screens off (`data-crt-power="off"`) until they pop on last with the staggered white CRT beam (`START_CARDS.lounge.powerOnMs`). On the landing page's initial boot only (`TITLE_SCREEN.gate`), hold `.lp-band` / `.lp-loc` behind `.boot-gating` / `.lp-gate` until the town preview draws its first live frames (capped at `maxMs`) and starts its walk, then kick off `warmWorld()`.
 
 
 
