@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: create: the pull-back should travel from full screen to the tube 
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:36:5 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
