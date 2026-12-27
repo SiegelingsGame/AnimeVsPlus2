@@ -1,5 +1,0 @@
-create passed
-premade passed
-settings passed
-Reduced motion passed
-exit 0
