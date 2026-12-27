@@ -9,10 +9,10 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 ## 2026-12-27 · PR #174 · Hero builds and the night arcade
 **Shipped**
-- Compare starting builds, inspect highlighted Arm moves and see protections beside each fighter.
+- Compare starting builds with elemental artwork, inspect highlighted Arm moves and see protections beside each fighter.
 - Swing the hanging lamps, spot the cat and descend through the cracked arcade floor.
 
-**Compatibility** — Save v23 unchanged. Cache tags build1, night3 and nightfab1. No balance changes.
+**Compatibility** — Save v23 unchanged. Cache tags buildart1 and night3. No balance changes.
 **Checks** — Inspected desktop and phone drafts. Cabinet, FAB and aisle passed before the card changes. The separate navigation suite previously reported seven failures across focus, departing controls and old rack checks.
 **Reflect** — Using battle moves avoids duplicate gear descriptions. Watch small screens and keyboard focus during the monitor zoom.
 **Next time** — Reconcile the older menu navigation suite with the illustrated arcade.

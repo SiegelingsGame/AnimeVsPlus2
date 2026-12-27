@@ -262,7 +262,8 @@
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
-            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)}">
+            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+              ${host.elFlairBg(m.element || m.type)}
               <small>${esc(slot)}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </div>`;
           }).join('')}
@@ -918,7 +919,8 @@
             const tip = m.slot === 'enhancer'
               ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
               : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
-            return `<button type="button" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)}">
+            return `<button type="button" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+              ${host.elFlairBg(m.element || m.type)}
               <small>${esc(slot)}${armed ? (d.arm.move ? ' ✦ ARM' : ' ✦ ARM+') : ''}</small>
               <strong>${esc(m.name)}</strong>
               <em>${esc(badge)}</em>

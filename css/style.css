@@ -97,12 +97,12 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
     radial-gradient(ellipse 50% 130% at 90% 55%, color-mix(in srgb, var(--elc) 22%, transparent), transparent 72%),
     linear-gradient(100deg, color-mix(in srgb, var(--elc) 12%, transparent), transparent 48%);
 }
-.mv.el-flair > .el-flair-bg {
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg {
   position: absolute; inset: 0; z-index: 0;
   pointer-events: none; color: var(--elc);
   display: block; overflow: hidden; border-radius: inherit;
 }
-.mv.el-flair > .el-flair-bg > .el-sil {
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .el-sil {
   position: absolute; inset: -4% -2% -8% -2%;
   width: 104%; height: 112%;
   fill: currentColor; color: var(--elc);
@@ -5140,3 +5140,6 @@ body:has(.tube-entry) .mute-chip { visibility:hidden; }
 .draft-kit .abyss-gear-row:not(.is-arm) { grid-template-columns:26px minmax(0,1fr); }
 .draft-kit .abyss-gear-fx { display:none; }
 @media (max-height:600px) { .draft-avatar { transform:scale(.78); } }
+
+.abyss-move-chip > :is(small,strong,em) { position:relative; z-index:1; text-shadow:0 1px 2px #fff; }
+.abyss-move-chip > .el-flair-bg > .el-sil { opacity:.39; }
