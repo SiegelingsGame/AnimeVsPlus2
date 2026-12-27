@@ -7016,6 +7016,7 @@
     cancelAnimationFrame(BT.orbitFrame);
     const show = !!u && !u.dead && !BT.scanFull && !!BT.scene?.screenAnchor;
     box.hidden = !show;
+    if (BT.scene) BT.scene.quietUid = show ? u.uid : null;
     if (!show) { box.innerHTML = ''; return false; }
     const statuses = window.AVStatus.list(u), trait = fighterTrait(u);
     const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));

@@ -1957,7 +1957,7 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible || u.uid === this.quietUid) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;

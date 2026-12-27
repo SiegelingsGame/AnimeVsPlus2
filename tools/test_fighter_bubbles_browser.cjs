@@ -48,6 +48,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await page.waitForTimeout(3500);
       await page.evaluate(() => window.__poison());
       const at = `${name} ${width}x${height}`;
+      // pictures only: the first-battle song toast would sit over the bubbles
+      if (SHOTS) await page.addStyleTag({ content: '#toast-root { display: none !important; }' });
       // tap the fighter's party card (the same as tapping it in the arena)
       await page.locator('.ahud .ah-party .bp.party').first().click({ force: true });
       await page.waitForSelector('#ah-orbit:not([hidden]) .ao-ring');
