@@ -48,6 +48,20 @@
     maxGap: 30,         // gap is capped here
     minMult: 0.55,      // weakest a far-below foe can get
   };
+  // Early-battle scaling while the party is still unlocking abilities (levels 1–4, before Ultimate at SLOT_UNLOCK.ultimate).
+  // Applied once at battle start to non-boss foes at or below maxLevel so the first few fights stay snappy while learning moves.
+  // Godot: Array/Dictionary Resource keyed by rounded party average level.
+  const EARLY_BATTLE = {
+    maxLevel: 4,
+    byLevel: {
+      1: { hp: 0.45, atk: 0.80, def: 0.80, ap: 0.85, guardCap: 0, shield: 0.25 },
+      2: { hp: 0.56, atk: 0.86, def: 0.86, ap: 0.90, guardCap: 1, shield: 0.45 },
+      3: { hp: 0.68, atk: 0.91, def: 0.91, ap: 0.94, guardCap: 1, shield: 0.65 },
+      4: { hp: 0.78, atk: 0.95, def: 0.95, ap: 0.97, guardCap: 2, shield: 0.85 },
+    },
+    perExtraFoeHp: 0.16,
+    minHpMult: 0.35,
+  };
   // Portal zones (Pokémon, Digital World, Wall Maria, Crystalfront, Anime Journeys) and universe domain bosses
   // scale to the party's highest fighter: a foe is never below its authored level, and rises to
   // top + offset (+ bossOffset for bosses), capped at cap. See AVEngine.zoneLevel.
@@ -624,8 +638,38 @@
     ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
     SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
     MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
-    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons are available before Resolve, hit 50% harder, and get two charges per Focus. Protective summons grant more.' },
+    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Starts with an elemental summon from level 1. Summons act before Resolve, hit 50% harder, and get two charges per Focus.' },
     TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: TACTICIAN_STRATEGY.desc },
+  };
+  // Innate starter summon for Summoners when no other summon is equipped. Deals elemental damage matching the Summoner's element.
+  const SUMMONER_FAMILIAR = {
+    power: 65,
+    byElement: {
+      LIFE:     ['Vital Wisp', 'Vital Pulse'],
+      DARK:     ['Shade Familiar', 'Umbral Fang'],
+      LIGHT:    ['Dawn Wisp', 'Radiant Spark'],
+      DEATH:    ['Wraith Familiar', 'Soul Lash'],
+      PSYCHIC:  ['Astral Familiar', 'Mind Pulse'],
+      NATURE:   ['Grove Sprite', 'Thorn Burst'],
+      FIRE:     ['Ember Familiar', 'Cinder Burst'],
+      ICE:      ['Frost Familiar', 'Rime Shard'],
+      WATER:    ['Tide Familiar', 'Ripple Surge'],
+      EARTH:    ['Stone Familiar', 'Pebble Crash'],
+      ELECTRIC: ['Spark Familiar', 'Volt Jolt'],
+      WIND:     ['Gale Familiar', 'Breeze Slice'],
+      ENERGY:   ['Arcane Familiar', 'Spirit Bolt'],
+      TIME:     ['Echo Familiar', 'Chrono Pulse'],
+      GRAVITY:  ['Void Familiar', 'Gravity Pull'],
+      PHYSICAL: ['Iron Familiar', 'Spirit Strike'],
+      SWORD:    ['Blade Familiar', 'Spirit Slash'],
+      RANGED:   ['Hawk Familiar', 'Feather Shot'],
+      GUN:      ['Turret Familiar', 'Spirit Shot'],
+      POISON:   ['Venom Familiar', 'Toxic Spit'],
+      ROT:      ['Blight Familiar', 'Decay Touch'],
+      SLEEP:    ['Dream Familiar', 'Lullaby Pulse'],
+      BLEED:    ['Fang Familiar', 'Crimson Claw'],
+      RECKLESS: ['Fury Familiar', 'Wild Charge'],
+    },
   };
 
   // Class tier values by tier (from set_class_buffs).
@@ -793,7 +837,7 @@
       { icon: '🎖️', name: 'Title', desc: 'A passive that ticks every turn, or a rule such as Elemental Buff, Pierce or Sharpshooter.', pills: [['every turn', 'info'], ['rules', 'info']] },
       { icon: '🦾', name: 'Arm · defence', desc: 'Works from the start of every battle.', pills: [['🌐 Shield'], ['💠 Barrier'], ['🔄 Parry'], ['🩸 Siphon: heal on hit', 'up'], ['✴️ Ultimax: +AP, +ATK/DEF', 'up'], ['🔮 Mana: AP on Focus', 'up']] },
       { icon: '🗡️', name: 'Arm · attack', desc: 'A Basic, Special or Ultimate arm boosts that slot, or can be taught as a new move.', pills: [['up to +22% AP', 'up'], ['teach as a move (Gear tab)', 'info']] },
-      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks on ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: 2 charges, +50%', 'up']] },
+      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks Lv 4 / ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: from Lv 1, 2 charges, +50%', 'up']] },
       { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
@@ -1561,9 +1605,9 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

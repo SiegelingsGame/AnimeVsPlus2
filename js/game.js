@@ -333,10 +333,11 @@
       MANA: `Each Focus adds AP to every move (${v} power).`,
     })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
   }
-  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
+  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
   const talismanName = element => `${element[0]}${element.slice(1).toLowerCase()} Talisman`;
   const talismanDesc = element => `Your ${element.toLowerCase()} attacks bypass resistance, immunity, absorption, and reflection. Shields, barriers, and parries still follow the move’s own rules.`;
   const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
+  const activePet = c => { const n = gearOf(c).pet; return n ? E.findPet(n, S.chickMode) : E.starterSummon(c); };
   const moveArm = (m, universe) => ({ ...m, id: E.newId('arm'), universe: m.universe || universe, armLevel: 1, armXp: 0, signature: false, standard: false });
   const armRecord = m => ({ n: m.name, k: m.slot.toUpperCase(), u: m.universe, move: m });
   const ownedArm = id => {
@@ -562,13 +563,13 @@
   }
   function unlockChick(state) {
     if (state.gear.pets.includes('Chick')) return null;
-    const fighter = state.party.map(id => state.roster.find(member => member.id === id))
-      .find(member => member?.level >= D.RESOLVE_UNLOCK);
+    const members = state.party.map(id => state.roster.find(member => member.id === id)).filter(Boolean);
+    const fighter = members.find(member => member.level >= D.RESOLVE_UNLOCK);
     if (!fighter) return null;
     state.gear.pets.push('Chick');
     state.chickMode = 'heal';
-    const gear = gearOf(fighter);
-    if (!gear.pet) gear.pet = 'Chick';
+    const recipient = members.find(member => member.cls !== 'SUMMONER' && !gearOf(member).pet);
+    if (recipient) gearOf(recipient).pet = 'Chick';
     return fighter;
   }
   function migrate(st) {
@@ -2247,7 +2248,7 @@
               else scene.pops.push({ uid: foe.uid, text: 'HIT 2', color: '#ffcf4a', big: true, n: 1, t0: impact + 320, dur: 1200 });
               return;
             }
-            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
+            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike(st.element || 'ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
             if (key === 'MAGE') pulse(hero.uid, ELEMENTS[st.element].color);
             // the Assassin shows its Sneak Attack as a Bleed dagger strike: it teleports behind the target (shadowstep)
             strike(key === 'ASSASSIN' ? 'BLEED' : st.element);
@@ -2694,7 +2695,7 @@
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${g.pet ? '' : 'off'}" title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 <small>Summon</small> ${esc(g.pet || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">🧬 <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -3088,7 +3089,7 @@
     const kinds = {
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle: it levels up, and after enough uses (📘) your fighter learns it for good. 🔨 Dismantle spare arms for Essence.', ownedArm, armDesc],
-      pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
+      pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK} (Summoners start with an elemental familiar at level 1). Focus recharges your summon. Summoners get two charges.`, n => E.findPet(n, S.chickMode), petDesc],
       talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
@@ -3097,7 +3098,7 @@
     else sub.html = '';
     let body;
     if (sub.cur === 'loadout') {
-      const st = E.charStats(c), arm = ownedArm(g.arm), petLocked = c.level < D.RESOLVE_UNLOCK;
+      const st = E.charStats(c), arm = ownedArm(g.arm), pet = activePet(c), petLocked = c.cls !== 'SUMMONER' && c.level < D.RESOLVE_UNLOCK;
       const tile = (k, icon, label, name, desc, n, extra = '') => `<button class="gtile ${name ? '' : 'empty'} ${extra}" data-sub="gear|${k}">
         <span class="gt-top"><i aria-hidden="true">${icon}</i><span>${label}</span>${n != null ? `<em>${n}</em>` : ''}</span>
         <b>${esc(name || 'Empty')}</b><small>${esc(desc || '')}</small></button>`;
@@ -3107,7 +3108,7 @@
         <div class="gear-tiles">
           ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
           ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
-          ${tile('pets', '🧬', 'Summon', g.pet, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : g.pet ? petDesc(E.findPet(g.pet, S.chickMode)) : 'Tap to equip a summon.', S.gear.pets.length)}
+          ${tile('pets', '🧬', 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
           ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
         </div>`;
@@ -3154,8 +3155,10 @@
         ? `<div class="arm-head"><h3>${label}</h3><div class="arm-kinds" role="group" aria-label="Show arms">
             ${kindBtn('moves', '⚔️', 'Moves', armKindIds('moves').length)}${kindBtn('protections', '🛡️', 'Protections', armKindIds('protections').length)}</div></div>`
         : `<h3>${label} <span class="muted small">(${ids.length})</span></h3>`;
+      const innatePet = slot === 'pet' ? E.starterSummon(c) : null;
       const helpText = slot === 'arm' && armKind() === 'protections'
-        ? 'Protections guard you from the first turn: a Shield, Barriers, Parries, Siphon, Ultimax or Mana. Equip one, or 🔨 dismantle it for Essence.' : help;
+        ? 'Protections guard you from the first turn: a Shield, Barriers, Parries, Siphon, Ultimax or Mana. Equip one, or 🔨 dismantle it for Essence.'
+        : innatePet ? `${help} Default familiar when unequipped: ${innatePet.n} (${petDesc(innatePet)}).` : help;
       body = `<div class="panel">${head}<p class="muted small gear-help">${helpText}</p>
         <div class="movelist gearlist" data-fit="${fitKey}" data-per="${pg.per}" data-total="${shown.length}">${pg.items.map(n => {
           const r = find(n), m = r.move, eq = g[slot] === n;
@@ -3164,7 +3167,8 @@
           const detail = m ? (m.armLevel === E.MAX_ARM_LEVEL ? 'Mastered' : `${m.armXp}/${E.armXpToNext(m)} XP`) : '';
           const equip = eq
             ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>'
-              : slot === 'arm' ? '<button class="btn small ghost" data-unequip-arm>Unequip</button>' : '<span class="tag">Equipped</span>')
+              : slot === 'arm' ? '<button class="btn small ghost" data-unequip-arm>Unequip</button>'
+              : slot === 'pet' ? '<button class="btn small ghost" data-unequip-pet>Unequip</button>' : '<span class="tag">Equipped</span>')
             : `<button class="btn small" data-eq="${slot}|${esc(n)}" ${locked ? 'disabled' : ''}>${locked ? `Lv ${D.SLOT_UNLOCK[m.slot]}` : 'Equip'}</button>`;
           if (slot === 'arm') {
             // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
@@ -3220,6 +3224,7 @@
       hub('gear');
     }, t);
     on('[data-unequip-arm]', 'click', () => { g.arm = null; hub('gear'); }, t);
+    on('[data-unequip-pet]', 'click', () => { g.pet = null; hub('gear'); }, t);
     on('#arm-sort', 'click', armFilterModal, t.parentElement);
     on('[data-arm-kind]', 'click', b => {
       if (UI.armKind === b.dataset.armKind) return;
@@ -3682,7 +3687,7 @@
             : a.earned && k === 'immune' && !a.choose?.includes(e) ? [a.blocked?.[e] || 0, A.finalDamage(c.level), 'to Repel/Absorb'] : null;
           return `<span class="pc-el" style="${elc(e)}" title="${esc(label)} ${e}: ${what}">${elName(e)}${prog ? `<i class="pc-prog" title="${fmt(prog[0])} / ${fmt(prog[1])} ${prog[2]}"><em style="width:${Math.min(100, 100 * prog[0] / prog[1])}%"></em></i>` : ''}</span>`;
         }).join('')}</span></div>`).join('');
-    const arm = ownedArm(g.arm);
+    const arm = ownedArm(g.arm), pet = activePet(c);
     const active = S.party.includes(c.id);
     // pick: Party tab list, where the card is a button into the fighter's detail view and shows Active / Bench
     return `<article class="pcard${hp <= 0 ? ' ko' : ''}${pick ? ` pick${active ? '' : ' bench'}` : ''}" style="${elc(c.element)}"${pick ? ` data-open-char="${c.id}" role="button" tabindex="0" aria-label="Open ${esc(c.name)}"` : ''}>
@@ -3694,7 +3699,7 @@
         <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
       </div>
       <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
-      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${g.pet ? '' : 'off'}">🧬 ${esc(g.pet || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">🧬 ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
       ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
     </article>`;
   }
@@ -6829,8 +6834,9 @@
       const cu = E.byUid(B, B.current);
       const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
       targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : u.side === cu.side);
-      if (targetable && entry.target === 'enemy' && entry.move && entry.move.element) {
-        const matchup = E.moveMatchup(cu, u, entry.move).affinity;
+      const strikeMove = entry?.move?.element ? entry.move : (entry?.summon && ELEMENTS[entry.summon.type] && (entry.summon.attack || !ENHANCERS[entry.summon.type])) ? { element: entry.summon.type } : null;
+      if (targetable && entry.target === 'enemy' && strikeMove) {
+        const matchup = E.moveMatchup(cu, u, strikeMove).affinity;
         if (matchup) aff = `<span class="bp-aff ${matchup.tone}">${esc(matchup.text)}</span>`;
       }
     }
@@ -6895,8 +6901,9 @@
     const tac = a => {
       if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
       const sm = a.summon;
-      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
-      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
+      const smEl = (sm.attack || !ENHANCERS[sm.type]) && ELEMENTS[sm.type] ? sm.type : null;
+      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${ELEMENTS[smEl].emoji} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
+      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
     const tactics = list.filter(a => ['resolve', 'summon'].includes(a.action));
@@ -7839,7 +7846,7 @@
       if (chickAward === fighter) grant(D.RESOLVE_UNLOCK, 'Chick joined · Healing Chirp');
       if (crossed(D.RESOLVE_UNLOCK)) {
         grant(D.RESOLVE_UNLOCK, `Resolve unlocked · +${D.RESOLVE_STAMINA} ST`);
-        grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
+        if (fighter.cls !== 'SUMMONER') grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
       }
       if (crossed(D.TRAIN_UNLOCK)) grant(D.TRAIN_UNLOCK, 'Move training and equipment changes unlocked');
       if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Willowmere’s Universe Rift opened');

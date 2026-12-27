@@ -609,7 +609,25 @@
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
     applyGear(u, opts.gear || src.gear, src);
+    if (side === 'party' && u.cls === 'SUMMONER' && !u.summon && !opts.noInnateSummon) {
+      const pet = starterSummon(u);
+      if (pet) {
+        u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: true, innate: true };
+        refreshSummon(u);
+      }
+    }
     return u;
+  }
+
+  /** Innate elemental familiar for Summoners when no other summon is equipped. Always deals elemental damage of its type. */
+  function starterSummon(src) {
+    if (!src || src.cls !== 'SUMMONER') return null;
+    const F = D.SUMMONER_FAMILIAR;
+    if (!F) return null;
+    const el = ELEMENTS[src.element] && src.element !== 'DRACONIC' ? src.element : 'ENERGY';
+    const pair = F.byElement && F.byElement[el];
+    const label = el[0] + el.slice(1).toLowerCase();
+    return { n: pair ? pair[0] : `${label} Familiar`, u: src.universe || 'Unbound', an: pair ? pair[1] : `${label} Burst`, p: F.power, ty: el, attack: true, innate: true };
   }
 
   /** AP scale for gear values recorded in the Discord game's numbers (special-move median 220). */
@@ -654,12 +672,13 @@
       }
     }
     if (pet) {
-      u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u };
+      u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: !!pet.attack };
       refreshSummon(u);
     }
   }
   const resolveLevelUnlocked = u => u.side !== 'party' || u.level >= D.RESOLVE_UNLOCK;
-  const summonUnlocked = u => !u.tr?.summonSealed && resolveLevelUnlocked(u) && (u.cls === 'SUMMONER' || u.resolved);
+  const summonLevelUnlocked = u => u.side !== 'party' || u.cls === 'SUMMONER' || u.level >= D.RESOLVE_UNLOCK;
+  const summonUnlocked = u => !u.tr?.summonSealed && summonLevelUnlocked(u) && (u.cls === 'SUMMONER' || u.resolved);
   function refreshSummon(u) {
     u.summonUses = u.summon && summonUnlocked(u) ? (u.cls === 'SUMMONER' ? 2 : 1) : 0;
   }
@@ -772,7 +791,7 @@
     const move = moves.sort((a, b) => b[1] - a[1])[0] || card.m[0];
     const ty = D.ELEMENTS[move[2]] ? move[2] : cardElement(card);
     return { n: card.n + ' Bud', u: card.u, an: move[0], p: Math.min(W.summonMax, Math.round(W.summonBase + W.summonPerLevel * (level || 1))),
-      ty, d: 'TALES', av: true, fromCard: card.n };
+      ty, d: 'TALES', av: true, fromCard: card.n, attack: true };
   }
   /** Win spin: roll the reel for a defeated zone card. owned = already a fighter (rerolls 'fighter' to 'summon'),
    *  hasSummon = summon already owned (rerolls 'summon' to 'fighter', or 'none' if both are owned). */
@@ -813,6 +832,40 @@
     if (top && top.levelGap > 0) log(B, `⚠️ ${top.name} is ${top.levelGap} level${top.levelGap > 1 ? 's' : ''} above your party: +${Math.round((levelGapMult(top.levelGap).hp - 1) * 100)}% HP, +${Math.round((levelGapMult(top.levelGap).atk - 1) * 100)}% ATK, DEF and AP.`, 'boss');
   }
 
+  /** Scaling for early-game non-boss foes while the party is still unlocking abilities (D.EARLY_BATTLE). */
+  function earlyBattleScale(partyAvg, enemyLevel, partyCount, enemyCount) {
+    const E = D.EARLY_BATTLE;
+    if (!E) return null;
+    const lv = Math.max(1, Math.round(partyAvg));
+    if (lv > E.maxLevel || enemyLevel > E.maxLevel) return null;
+    const row = E.byLevel[lv];
+    if (!row) return null;
+    const extraFoes = Math.max(0, (enemyCount || 1) - (partyCount || 1));
+    const hp = Math.max(E.minHpMult, row.hp * (1 - E.perExtraFoeHp * extraFoes));
+    return { ...row, hp };
+  }
+  function applyEarlyScale(B, partyUnits, enemyUnits) {
+    if (!partyUnits.length || !enemyUnits.length || B.meta.noEarlyScale) return;
+    const ref = partyUnits.reduce((a, u) => a + u.level, 0) / partyUnits.length;
+    for (const u of enemyUnits) {
+      if (u.isBoss) continue;
+      const s = earlyBattleScale(ref, u.level, partyUnits.length, enemyUnits.length);
+      if (!s) continue;
+      u.maxHp = Math.max(1, Math.round(u.maxHp * s.hp));
+      u.hp = Math.min(u.hp, u.maxHp);
+      u.baseMaxHp = Math.max(1, Math.round(u.baseMaxHp * s.hp));
+      u.atk = Math.max(25, Math.round(u.atk * s.atk));
+      u.def = Math.max(25, Math.round(u.def * s.def));
+      for (const slot of Object.keys(u.moves)) {
+        const mv = u.moves[slot];
+        if (mv && mv.ap) u.moves[slot] = { ...mv, ap: Math.max(1, Math.round(mv.ap * s.ap)) };
+      }
+      if (u.shield > 0) u.shield = Math.round(u.shield * s.shield);
+      if (u.barrier > s.guardCap) u.barrier = s.guardCap;
+      if (u.parry > s.guardCap) u.parry = s.guardCap;
+    }
+  }
+
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const { known, ...rest } = meta;
     meta = rest;
@@ -825,6 +878,7 @@
     const startSnap = statSnap(B);
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
     applyLevelGap(B, partyUnits, enemyUnits);
+    applyEarlyScale(B, partyUnits, enemyUnits);
     for (const e of enemyUnits) {
       if (e.mechanics.includes('INTIMIDATION')) {
         for (const p of alive(B, 'party')) {
@@ -1152,12 +1206,12 @@
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
     list.push({ action: 'blitz', cost: u.stamina, enabled: blitzReady && (u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ')), requiresLevel: !levelOk, requiresFocus: levelOk && !blitzReady, target: 'none' });
     list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), requiresLevel: !levelOk, target: 'none' });
-    const locked = !resolveLevelUnlocked(u);
-    const unlockLevel = locked ? D.RESOLVE_UNLOCK : undefined;
+    const summonLocked = !summonLevelUnlocked(u);
+    const unlockLevel = summonLocked ? D.RESOLVE_UNLOCK : undefined;
     if (u.summon) {
       const sealed = !!u.tr?.summonSealed;
-      const requiresResolve = !locked && !sealed && !summonUnlocked(u);
-      list.push({ action: 'summon', cost: 0, enabled: !locked && !sealed && !requiresResolve && u.summonUses > 0, locked, unlockLevel, requiresResolve, sealed, target: summonTarget(u.summon), free: true, summon: u.summon });
+      const requiresResolve = !summonLocked && !sealed && !summonUnlocked(u);
+      list.push({ action: 'summon', cost: 0, enabled: !summonLocked && !sealed && !requiresResolve && u.summonUses > 0, locked: summonLocked, unlockLevel, requiresResolve, sealed, target: summonTarget(u.summon), free: true, summon: u.summon });
     }
     return list;
   }
@@ -1330,7 +1384,7 @@
   const PROT = ['SHIELD', 'BARRIER', 'PARRY'];
   function summonTarget(s) {
     if (PROT.includes(s.type)) return 'self';
-    if (ENHANCERS[s.type]) return ENHANCERS[s.type].target;
+    if (!s.attack && ENHANCERS[s.type]) return ENHANCERS[s.type].target;
     return 'enemy';
   }
   /** Call an unlocked summon without spending the turn. Trait calls can waive the charge. */
@@ -1345,7 +1399,7 @@
       if (s.type === 'SHIELD') { const v = Math.round(s.power * sc * 2 * boost); u.shield += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${fmt(v)} Shield for ${u.name}.`, 'summon'); }
       if (s.type === 'BARRIER') { const v = u.cls === 'SUMMONER' ? 2 : 1; u.barrier += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Barrier.`, 'summon'); }
       if (s.type === 'PARRY') { const v = u.cls === 'SUMMONER' ? 3 : 2; u.parry += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Parry.`, 'summon'); }
-    } else if (ENHANCERS[s.type]) {
+    } else if (!s.attack && ENHANCERS[s.type]) {
       const saved = u.moves.enhancer, st = u.stamina;
       u.moves.enhancer = { name: `${s.name}'s ${s.ability}`, type: s.type, ap: Math.round(ENHANCERS[s.type].ap(u.level) * 0.6 * boost) };
       enhance(B, u, t || foesOf(B, u)[0]);
@@ -2216,10 +2270,10 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
