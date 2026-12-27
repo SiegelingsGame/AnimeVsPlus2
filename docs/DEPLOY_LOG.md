@@ -7,6 +7,73 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #165 · PC full retro arcade room (2 arcades, 3 CRT TVs & background AV-rack boombox)
+**Shipped:**
+- Turned desktop Create Your Fighter (`>= 900×640`, fine pointer) into a full-bleed retro arcade room with a neon ceiling (`ARCADE · OPEN 24H`), receding side cabinets, and a 90s cosmic arcade carpet floor.
+- Placed **2 upright arcade cabinets** on the upper-left: a live **ANIME VS+** cabinet running `startAttract()` 3D town gameplay beside a weathered **VS TURBO II** cabinet marked **OUT OF ORDER** (flickering marquee, cracked dark CRT with `NO SIGNAL`, caution tape, crooked hand-taped sign, bent joystick, and blinking amber `SVC` LED).
+- Built a full-height right-hand **retro AV rack** holding **3 independent CRT TVs** (`VS-TRON` + `VHS HI-FI` VCR deck, `VS-PVM`, and `TRINI-90`) playing 3 distinct muted Theatre clips (`AVIntro.clips`) with clickable `CH` knobs, static bursts, and poster-backed fade-in so no screen flashes black while seeking.
+- Recessed the **boombox** inside the AV rack's dark lower stereo cubby (with RCA cables, VHS/cassette tape spines, overhead shelf shadow, and dimmed ambient lighting that brightens on hover/play while pulsing the rack LED and ceiling neon to `--kick`/`--bass` and `--room-bb-trim`), keeping the 3 bright paper-arcade cards cleanly in the foreground on the lower-left. Phones and Choose Your Look are unchanged and never request `assets/video/` on this screen.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tags bumped to `crt4` (`css/style.css`, `js/data.js`, `js/game.js`).
+**Checks:** Preflight against `origin/main` plus `tools/test_menu_navigation_browser.cjs` (21/21, verifying 2 cabinets, 3 CRT TVs, 3 distinct channels, per-TV channel zapping, and AV-rack boombox containment across `1920×960`, `1440×820`, `1280×720`) and `tools/test_arcade_style_browser.cjs`. Visually checked desktop (`1920×960`, `1440×820`, `1280×720`), iPhone 13 (`390×844`), and iPhone SE (`375×667`). Not tested on a physical phone.
+**Reflect:**
+- Removing the mid-screen horizontal counter bar and tucking the boombox inside the same dark AV rack beneath the 3 CRT TVs immediately made it read as part of the background room while keeping `ArrowDown` card navigation intact.
+- Painting each clip's `.webp` poster behind the CRT tube until `seeked`+`playing` fixed dark fade-in frames, and capping `.fighter-boombox.in-room` to `calc(var(--deck-h) * 1.44)` stopped circular speaker/disc aspect ratios from overflowing on 1920px wide monitors.
+- Watch: 3 simultaneous muted MP4 streams on low-bandwidth connections (mitigated by instant `.webp` posters, `preload="metadata"`, and clean `setView` teardown).
+**Next time:** Optional interactive easter egg when clicking the Out of Order cabinet (quick arcade buzz + flicker) or selectable arcade wall themes.
+
+## 2026-12-27 · PR #167 · Prepare terrain ahead of mobile travel
+**Shipped**
+- Start preparing the next section eight tiles earlier along the travel direction.
+- Spread painting across frames and keep the first view complete.
+- Catch up after long jumps so terrain fits together around rocks.
+
+**Compatibility** — Save v23, no migration or balance change. Both world renderer scripts use stream2.
+**Checks** — Streaming, rock, style and map checks passed. Map reopening missed its timing limit under concurrent load and passed in isolation.
+**Reflection** — Active terrain preparation at the 95th percentile fell from 31.5 ms to 3.6–3.7 ms on two Chromium phone layouts. The teleport test caught gaps during early trials. Some steps still took 22–24 ms.
+**Next time** — Profile sharp turns and shoreline travel on a physical iPhone, including GPU time and memory.
+
+## 2026-12-26 · PR #166 · Protect mobile battle rewards
+**Shipped**
+- Save adventure wins before victory playback and warn if storage fails.
+- Release the arena before Summary and stop drawing scenes behind menus.
+- Restore the saved camera after graphics recovery.
+
+**Compatibility** — Save v23, no migration or tuning changes. Seven scripts and the stylesheet use summary1.
+**Checks** — Chromium passed Resolve through Summary and Continue at 390×844 and 375×667, interrupted wins, cave menus and paper-arcade styling. A separate auto-battle timed out. Deterministic victories now check canvas cleanup.
+**Reflection** — Testing caught a race between frame drawing and graphics loss. The world must retain its restoration listener.
+**Next time** — Check a level 4 win and app switching on a physical iPhone. The reported Safari termination remains unconfirmed.
+
+## 2026-12-26 · PR #159 · The Abyss intro film, 3-champion lock-in draft, and detailed Shop/Loot
+**Shipped:**
+- Starting a fresh Abyss descent now opens with its own 7.4 s full-screen animated plunge (`js/abyss_intro.js`: Ruin Shaft → Crystal Cavern lightning → colossal eldritch leviathan eyes → 3 summoning portals, with SFX cues and `Skip ▸▸`).
+- **Choose Hero** deals **3 distinct rolled champions** with bottom-docked thumb-zone option cards above **Lock in & descend**, backed by an animated universe/element-tinted Abyss Summoning Altar, 4-stat gauges, interactive Starting Gear rows, 2×2 Move Deck, Universe Trait bar, and tap-to-inspect detail ticker.
+- Once locked in, you stay committed to your chosen champion until you win Floor 12 or fall in battle (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit swaps protect `heroId`).
+- **Shop** and **Loot** stalls show every Title, Arm, Summon, boost, and heal's real battle effect plus a live side-by-side **`REPLACES → NEW`** comparison before buying or taking.
+
+**Compatibility:** save v23, no migration (`animevs_abyss_run_v1` `restore()` defaults active legacy runs to `locked: true`); cache tags bumped to `abyss23` (`css/style.css`), `abyss9` (`js/data.js`), `abyss3` (`js/abyss.js`), `abyss1` (`js/abyss_intro.js`), `abyss23` (`js/abyss_view.js`). No adventure combat or balance change.
+**Checks:** full preflight against `origin/main` (`READY TO MERGE`): 58/59 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (intro + 3-choice draft + lock-in + Shop + map across iPhone 13, SE, and landscape) and `tools/test_arcade_style_browser.cjs` passed, plus live MP4 review. No physical phone test.
+**Reflect:**
+- Moving the 3 champion cards to the bottom right above the CTA made one-handed phone browsing feel effortless while keeping 0 px overflow across all three viewports.
+- Clamping rAF elapsed time `>= 0` fixed a first-frame `arc()` negative-radius edge case on fast reloads.
+- Watch: balance of 3-option draft RNG variance and whether players ever want a confirmation before locking in.
+
+**Next time:** optional Rest/Recruit/End-of-Run restyles in the same illustrated style, plus a run seed share code on the victory screen.
+
+## 2026-12-26 · PR #163 · Desktop Create Your Fighter bento layout & anchored boombox
+**Shipped:**
+- Expanded the PC Create Your Fighter screen (`>= 900×640`) up to `1840px` wide so widescreen monitors no longer waste wide empty side margins.
+- Paired `1 · Build` and `2 · Choose` as equal hero cards in the left column and placed `3 · Tune` (Settings) directly above a bottom-right anchored boombox whose bottom edge aligns cleanly with `2 · Choose`.
+- Scaled desktop card art/typography via container queries and made boombox skin rows scrollable at `40px` so the picker stays legible on `1280×720`.
+- Left phone portrait, phone landscape, short wide windows (`< 640px` tall), and `Choose your look` unchanged.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tag `css/style.css?v=pcstart1`.
+**Checks:** `tools/test_menu_navigation_browser.cjs` (20/20, including new `1920×960` and `1280×720` desktop layout checks), `tools/test_arcade_style_browser.cjs`, and `tools/simulate.js 1 20` passed. Checked Playwright screenshots across 9 viewports (`2560×1320` down to `375×667`). Not tested on a physical phone.
+**Reflect:**
+- Sizing the right column from viewport height (`calc((100dvh - 160px) * 0.80)`) kept the boombox's natural height aligned to the exact pixel with `2 · Choose` across 5 desktop resolutions.
+- Running multiple Chromium suites in parallel starved software WebGL; running them sequentially resolved it cleanly. Watch very short desktop windows (`< 640px` tall) if boombox padding changes.
+**Next time:** Build the PC retro arcade backdrop the owner requested — CRT TVs and arcade cabinets behind the hub showing live gameplay (like the title demo) and muted Theatre opening clips in CRT scanlines.
+
 ## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
 
 - Players can preview subclass attacks and confirm their choice even if only the portrait loads.

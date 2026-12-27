@@ -1377,6 +1377,15 @@
     // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
     premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
+    // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
+    lounge: {
+      marquee: 'ANIME VS+', liveTag: 'LIVE DEMO', coin: '25¢',
+      brokenMarquee: 'VS TURBO II', outOfOrder: 'OUT OF ORDER', outSub: 'SORRY · TECH CALLED', noSignal: 'NO SIGNAL', serviceTag: 'SVC',
+      crtBrand: 'VS-TRON', crtBrands: ['VS-TRON', 'VS-PVM', 'TRINI-90'],
+      crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
+      rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
+      signLeft: 'ARCADE', signRight: 'OPEN 24H',
+    },
   };
   const LOOK_CARDS = {
     class: { step: '1 · Class look', title: 'Use the class sprite', line: 'Your fighter’s look grows with its class.', art: [{ key: 'cls_SWORDSMAN', size: 96 }, { key: 'sc_duelist', size: 96 }, { key: 'sc_swordsaint', size: 96 }] },
@@ -1448,7 +1457,8 @@
   const ABYSS = {
     rooms: 12,                 // last room is the boss
     startLevel: 5,             // every move slot is open, same as a premade start
-    rerolls: 3,
+    choices: 3,                // distinct starter builds offered before locking in for the run
+    rerolls: 0,                // starters are drafted from choices, then locked until win or loss
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
@@ -1481,9 +1491,10 @@
     },
     words: {
       title: 'The Abyss',
-      blurb: 'Play this instead of New Game. A random build, random rooms, and loot that replaces what you carry. Your adventure save stays as it is.',
+      blurb: 'Play this instead of New Game. Pick one of three rolled champions — you are locked in until you win or fall. Your adventure save stays as it is.',
       replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
-      descend: 'Descend',
+      pickTitle: 'Choose hero',
+      descend: 'Lock in & descend',
       reroll: 'Reroll build',
       continue: 'Continue descent',
       fresh: 'New descent',

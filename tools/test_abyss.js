@@ -16,12 +16,20 @@ for (const kind of ['rest', 'shop', 'recruit', 'loot']) assert.ok(a.rooms.includ
 const other = X.newRun(99);
 assert.notEqual(a.fighters[0].id, other.fighters[0].id);
 
-X.reroll(a);
-assert.equal(a.rerolls, A.rerolls - 1);
+assert.equal(a.choices.length, A.choices, 'new run offers 3 starter choices');
+assert.equal(new Set(a.choices.map(c => c.card)).size, A.choices, 'all 3 starter choices are distinct fighters');
+assert.equal(a.locked, false);
+X.selectChoice(a, 1);
+assert.equal(a.picked, 1);
 const kept = a.fighters[0].card;
+assert.equal(kept, a.choices[1].card);
 X.begin(a);
 assert.equal(a.phase, 'room');
+assert.equal(a.locked, true, 'descending locks in the chosen champion');
+assert.equal(a.choices, null);
 assert.equal(a.fighters[0].card, kept);
+X.selectChoice(a, 0);
+assert.equal(a.fighters[0].card, kept, 'locked run cannot change champion');
 
 for (let depth = 0; depth < a.rooms.length; depth++) {
   a.depth = depth;
@@ -86,6 +94,14 @@ const ally = X.offerRecruit(rec).fighter;
 X.takeRecruit(rec);
 assert.equal(rec.party.length, 2);
 assert.ok(rec.fighters.some(c => c.id === ally.id));
+const ally2 = X.offerRecruit(rec).fighter;
+X.takeRecruit(rec);
+assert.equal(rec.party.length, 3);
+// Even if someone asks to replace heroId when full, the locked starter champion stays in the party.
+const ally3 = X.offerRecruit(rec).fighter;
+X.takeRecruit(rec, rec.heroId);
+assert.ok(rec.party.includes(rec.heroId), 'locked starter champion cannot be replaced by a recruit');
+assert.ok(rec.party.includes(ally3.id));
 
 const up = X.newRun(11);
 X.begin(up);

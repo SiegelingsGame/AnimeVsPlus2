@@ -45,10 +45,15 @@
     return ch;
   }
 
-  function rollBuild(seed, salt) {
+  function rollBuild(seed, salt, takenCards) {
     const rng = rngFrom(roomSeed(seed, 0, salt || 1));
     E.seed(roomSeed(seed, 0, (salt || 1) + 99));
-    const card = rng.pick(fighters());
+    let pool = fighters();
+    if (takenCards && takenCards.size) {
+      const fresh = pool.filter(c => !takenCards.has(c.n));
+      if (fresh.length) pool = fresh;
+    }
+    const card = rng.pick(pool);
     const hero = makeFighter(card, A().startLevel, {
       title: pickGear(rng, 'title'),
       arm: pickGear(rng, 'arm'),
@@ -56,6 +61,18 @@
     });
     hero.isHero = true;
     return hero;
+  }
+
+  /** Roll N distinct starter builds from one seed for the pre-descent draft. */
+  function rollChoices(seed, count) {
+    const n = Math.max(1, count || A().choices || 3);
+    const seen = new Set(), out = [];
+    for (let i = 0; i < n; i++) {
+      const h = rollBuild(seed, 1 + i * 37, seen);
+      seen.add(h.card);
+      out.push(h);
+    }
+    return out;
   }
 
   function weighted(rng, rows) {
@@ -191,17 +208,30 @@
 
   function newRun(seed) {
     seed = (seed == null ? (Date.now() ^ 0xA5A5) : seed) >>> 0;
-    const hero = rollBuild(seed, 1);
+    const choices = rollChoices(seed, A().choices || 3);
+    const hero = choices[0];
     return {
-      v: 1, seed, salt: 1, phase: 'build', rerolls: A().rerolls, gold: A().startGold,
-      depth: 0, rooms: planRooms(seed), fighters: [hero], party: [hero.id], heroId: hero.id,
+      v: 1, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
+      depth: 0, rooms: planRooms(seed), choices, picked: 0, locked: false,
+      fighters: [hero], party: [hero.id], heroId: hero.id,
       offers: null, shop: null, recruit: null, cleared: 0, won: false,
       room: { resolved: false, used: false, x: 5, y: A().map.h - 2 },
     };
   }
 
+  function selectChoice(run, index) {
+    if (!run || run.phase !== 'build' || run.locked || !Array.isArray(run.choices) || !run.choices.length) return run;
+    const i = Math.max(0, Math.min(run.choices.length - 1, index | 0));
+    const hero = run.choices[i];
+    run.picked = i;
+    run.fighters = [hero];
+    run.party = [hero.id];
+    run.heroId = hero.id;
+    return run;
+  }
+
   function reroll(run) {
-    if (run.phase !== 'build' || run.rerolls <= 0) return run;
+    if (run.phase !== 'build' || run.locked || run.rerolls <= 0) return run;
     run.salt += 1;
     run.rerolls -= 1;
     const hero = rollBuild(run.seed, run.salt);
@@ -209,8 +239,12 @@
     return run;
   }
 
-  function begin(run) {
+  function begin(run, index) {
     if (run.phase !== 'build') return run;
+    if (index != null) selectChoice(run, index);
+    run.locked = true;
+    run.choices = null;
+    run.rerolls = 0;
     run.phase = 'room';
     run.depth = 0;
     const map = roomMap(run);
@@ -406,7 +440,9 @@
     const ally = offer.fighter;
     if (run.party.length < A().partyMax) run.party.push(ally.id);
     else {
-      const out = replaceId && run.party.includes(replaceId) ? replaceId : run.party[run.party.length - 1];
+      // Never replace the locked starter champion (heroId); only swap a non-hero ally.
+      const swappable = run.party.filter(id => id !== run.heroId);
+      const out = (replaceId && swappable.includes(replaceId)) ? replaceId : (swappable[swappable.length - 1] || run.party[run.party.length - 1]);
       run.party = run.party.map(id => id === out ? ally.id : id);
     }
     if (!run.fighters.some(c => c.id === ally.id)) run.fighters.push(ally);
@@ -496,11 +532,12 @@
 
   function restore(saved) {
     if (!saved || saved.v !== 1 || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    if (saved.locked == null) saved.locked = saved.phase !== 'build';
     return saved;
   }
 
   root.AVAbyss = {
-    WALL, FLOOR, ROCK, newRun, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
+    WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
     nearFeature, tryExit, offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache, finishFight, partyOf, living, restore,
     planRooms, rollBuild, foeLevel, tile, open, zoneOf, floorPreview,
