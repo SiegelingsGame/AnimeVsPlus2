@@ -31,6 +31,12 @@
     [4.20, 5.80, null, 'Choose one champion. No turning back.'],
     [5.90, 7.15, '', 'THREE CHAMPIONS AWAIT'],
   ];
+  const RESUME_CAPTIONS = [
+    [0.35, 2.05, '', 'THE ABYSS'],
+    [2.25, 4.05, null, 'Twelve floors below the world.'],
+    [4.20, 5.80, null, 'The depths wait where you left off.'],
+    [5.90, 7.15, '', 'BACK INTO THE ABYSS'],
+  ];
 
   function drawBolt(g, x1, y1, x2, y2, glow, core, alpha, seed) {
     if (alpha <= 0.02) return;
@@ -382,9 +388,10 @@
       while (!calm && CUES[cueIdx] && CUES[cueIdx][0] <= t) {
         root.AVAudio?.sfx?.(CUES[cueIdx++][1]);
       }
+      const caps = o.resuming ? RESUME_CAPTIONS : CAPTIONS;
       const line = calm
         ? [0, 1.8, '', 'THE ABYSS']
-        : CAPTIONS.find(c => t >= c[0] && t < c[1]) || null;
+        : caps.find(c => t >= c[0] && t < c[1]) || null;
       if (line !== lastCap) {
         lastCap = line;
         cap.classList.toggle('on', !!line);

@@ -761,6 +761,27 @@
     return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'The Abyss', from: 0, to: 11 };
   }
 
+  /** Deepest stratum index (0..zones.length-1) unveiled so far. Crossing a stratum's last floor reveals the next area. */
+  function revealedZoneIdx(run) {
+    const zones = A().zones || [];
+    if (!zones.length || !run) return 0;
+    const maxIdx = Math.max(0, (run.rooms?.length || A().rooms) - 1);
+    const reached = Math.min(maxIdx, (run.depth || 0) + ((run.step >= 0 || run.room?.resolved) ? 1 : 0));
+    const idx = zones.findIndex(z => reached >= z.from && reached <= z.to);
+    return idx >= 0 ? idx : zones.length - 1;
+  }
+
+  /** Highest 0-based floor depth currently revealed (3 -> 7 -> 11 as strata unlock). */
+  function revealedDepth(run) {
+    const zones = A().zones || [];
+    const z = zones[revealedZoneIdx(run)];
+    return z ? z.to : Math.max(0, (run?.rooms?.length || A().rooms) - 1);
+  }
+
+  function isFloorRevealed(run, depth) {
+    return depth <= revealedDepth(run);
+  }
+
   /** Pure preview of any floor so the point map can show real foes, allies and boss sprites. */
   function floorPreview(run, depth) {
     const kind = run.rooms[depth];
@@ -800,6 +821,6 @@
     offerRecruit, takeRecruit, skipRecruit, takeCache,
     offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,
     finishFight, partyOf, living, restore,
-    planRooms, planTrail, rollBuild, foeLevel, tile, open, zoneOf, floorPreview,
+    planRooms, planTrail, rollBuild, foeLevel, tile, open, zoneOf, revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

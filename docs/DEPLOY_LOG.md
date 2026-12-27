@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #168 · The Abyss zoomed scrollable map, stratum mist reveal, Quit run & always-play cutscene
+**Shipped:**
+- **Zoomed scrollable chasm camera**: The Abyss floor map now opens zoomed in (`2.25×` portrait / `2.15×` landscape) centered on your active stratum, with touch scrolling, mouse drag-to-pan, and smooth cubic-eased downward camera tracking as you clear floors.
+- **Full map / Zoom in toggle**: Floating `#abyss-zoom` pill switches between the full 12-floor overview and the close-up descent view at any time without outer page scroll.
+- **Stratum threshold mist reveal**: Pure threshold rules (`AVAbyss.revealedZoneIdx` / `revealedDepth` / `isFloorRevealed`) seal lower zones behind an animated Abyssal Mist Veil (`LOCKED · CLEAR FLOOR 4/8 TO REVEAL ...`) and hide unreached floor medallions until you clear Floor 4 (unveils Crystal Cavern) and Floor 8 (unveils Rift Core).
+- **Quit run**: Footer **Quit run** button opens a centered paper-arcade confirmation modal over the blurred live chasm map showing hero, floor, and gold; confirming wipes only `animevs_abyss_run_v1` and leaves the adventure save untouched.
+- **Always-play Abyss cutscene**: Clicking **The Abyss** now plays `AVAbyssIntro.play` on both fresh runs and resumed runs/drafts (with resume captions when returning to an active descent, still skippable with **Skip ▸▸**).
+**Compatibility:** Save v23 unchanged; `animevs_abyss_run_v1` schema unchanged (reveal state derives from `depth` + `room.resolved`). Cache tags bumped (`css/style.css?v=abyss24`, `js/data.js?v=abyss10`, `js/abyss.js?v=abyss4`, `js/abyss_intro.js?v=abyss2`, `js/abyss_view.js?v=abyss25`). Battle balance untouched (`simulate.js 1 20` passed).
+**Checks:** `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `node tools/test_abyss_browser.cjs`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main` all passed. Visually inspected Playwright screenshots across iPhone 13 (`390×844`), iPhone SE (`375×667`), and landscape (`844×390`). Not tested on physical iPhone Safari.
+**Reflect:**
+- Catching the stale `mapCfg.wide` orientation cache in the rotated landscape screenshot saved a real portrait↔landscape bug—computing `wide = w > h * 1.15` directly from the live canvas box kept canvas and DOM synced cleanly.
+- Converting the Quit confirmation from a sparse full-page screen to a centered overlay over the blurred live chasm made the flow feel cohesive and kept players grounded in their descent.
+- Risk to watch: touch-scroll momentum inside `.abyss-viewport` on physical iPhone Safari (uses `-webkit-overflow-scrolling: touch` + `overscroll-behavior: contain`) and canvas memory under 3× DPR (capped to `<= 2800px` max canvas dimension).
+**Next time:** Consider a brief unveiling camera pan + lightning burst preview when crossing Floor 4 or Floor 8 for extra payoff, and verify touch scroll feel on a physical iPhone.
+
 ## 2026-12-27 · PR #164 · Fighter Scan as a paper-arcade card
 **Shipped:**
 - The battle Fighter Scan is a white paper card with the HUD's ink outline and hard shadow, not the old dark navy scanner.

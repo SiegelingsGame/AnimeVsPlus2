@@ -117,6 +117,23 @@ assert.equal(z0.id, 'ruin');
 assert.equal(z4.id, 'crystal');
 assert.equal(z11.id, 'rift');
 
+// Stratum threshold reveal progression
+const revRun = X.newRun(77);
+X.begin(revRun);
+assert.equal(X.revealedZoneIdx(revRun), 0);
+assert.equal(X.revealedDepth(revRun), 3);
+assert.equal(X.isFloorRevealed(revRun, 3), true);
+assert.equal(X.isFloorRevealed(revRun, 4), false);
+revRun.depth = 3; revRun.room.resolved = true; // cleared Floor 4 -> reveals Crystal Cavern
+assert.equal(X.revealedZoneIdx(revRun), 1);
+assert.equal(X.revealedDepth(revRun), 7);
+assert.equal(X.isFloorRevealed(revRun, 7), true);
+assert.equal(X.isFloorRevealed(revRun, 8), false);
+revRun.depth = 7; revRun.room.resolved = true; // cleared Floor 8 -> reveals Rift Core
+assert.equal(X.revealedZoneIdx(revRun), 2);
+assert.equal(X.revealedDepth(revRun), 11);
+assert.equal(X.isFloorRevealed(revRun, 11), true);
+
 const snap = JSON.stringify(a);
 const bossPrev = X.floorPreview(a, A.rooms - 1);
 assert.equal(bossPrev.kind, 'boss');
