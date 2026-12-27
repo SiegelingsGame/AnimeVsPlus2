@@ -1,4 +1,4 @@
-# Temporary (run 2): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
+# Temporary (run 3): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
 name: Scratch landscape arcade pictures
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
             tail -3 ../shots/landscape/after-$t.txt
           done
           cd ../before
-          for t in test_menu_navigation_browser; do
+          for t in test_menu_navigation_browser test_landing_settings_browser; do
             (GAME_URL=http://127.0.0.1:8766 timeout 900 node tools/$t.cjs 2>&1 && echo "exit 0" || echo "exit $?") > ../shots/landscape/before-$t.txt
             tail -3 ../shots/landscape/before-$t.txt
           done
