@@ -1174,6 +1174,7 @@
       home:     { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },
       boss:     { synth: 'boss',   files: ['assets/music/break_the_limit.mp3', 'assets/music/never_back_down.mp3'] },
       abyss:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3', 'assets/music/iron_resolve.mp3'] },
+      abyssDescent: { synth: 'cave', files: ['assets/music/shadows_in_the_vents.mp3'] },
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },

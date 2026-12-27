@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   async function open(viewport) {
     const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 });
@@ -18,14 +18,16 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     return page;
   }
   const page = await open({ width: 390, height: 844 });
-  // Play the Abyss intro animation on a fresh run, then skip cleanly into the 3-champion draft
+  // Play the Abyss intro animation on a fresh run, verify Shadows in the Vents starts, then skip cleanly into the 3-champion draft
   await page.evaluate(() => { window.AVIntro = { play: () => {} }; });
   await page.locator('[data-m="abyss"]').click();
   await page.locator('.abyss-intro .abyss-intro-canvas').waitFor();
+  await page.waitForFunction(() => window.AVAudio?.nowPlaying?.()?.file === 'assets/music/shadows_in_the_vents.mp3', null, { timeout: 10000 });
   await page.locator('.abyss-intro .xskip').click();
   await page.locator('#abyss-go').waitFor();
   assert.equal(await page.locator('[data-choice]').count(), 3, '3 starter champion options are offered');
   assert.equal(await page.locator('#abyss-reroll').count(), 0, 'no reroll button once drafted from 3 options');
+  assert.match(await page.locator('#abyss-go').innerText(), /Continue/i, 'right flank shows Continue on draft');
   const firstHero = await page.locator('.abyss-fighter b').innerText();
   assert.ok(firstHero.length > 1, 'the build names a fighter');
   const stageBox = await page.locator('.abyss-stage-canvas').boundingBox();
@@ -43,8 +45,28 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-map').waitFor();
   assert.equal(await page.locator('#abyss-quit').count(), 0, 'locked run has no abandon button');
   assert.match(await page.locator('.abyss-hud').innerText(), /Fight/i);
-  // Backing out to Title and re-entering The Abyss resumes the locked run directly without resetting
-  await page.locator('#back').click();
+  assert.match(await page.locator('#abyss-act').innerText(), /Fight/i, 'right flank shows Fight on a combat floor');
+
+  // Middle FAB opens the slimmed-down Abyss Party screen
+  await page.locator('#abyss-party-btn').click();
+  await page.locator('.abyss-tray-card.is-party').waitFor();
+  const partyText = await page.locator('.abyss-tray-card.is-party').innerText();
+  assert.ok(partyText.includes(secondHero), 'party tray shows the active Abyss fighter');
+  assert.equal(await page.locator('.abyss-p-grow').count(), 3, 'party tray shows title, arm and summon');
+  assert.ok(await page.locator('.abyss-p-moves .abyss-move-chip').count() >= 3, 'party tray shows equipped moves');
+  await page.locator('.abyss-tray-x').click();
+
+  // Left Flank Menu offers Music, Settings and Quit to Title (preserving locked run)
+  await page.locator('#abyss-menu-btn').click();
+  await page.locator('.abyss-tray-card.is-menu').waitFor();
+  assert.match(await page.locator('#abyss-opt-music').innerText(), /Shadows in the Vents/i, 'menu shows currently playing track');
+  await page.locator('#abyss-opt-speed').click();
+  assert.match(await page.locator('#abyss-opt-speed').innerText(), /2×/);
+  await page.locator('#abyss-opt-sound').click();
+  assert.match(await page.locator('#abyss-opt-sound').innerText(), /SFX only/i);
+  await page.locator('#abyss-opt-sound').click();
+  await page.locator('#abyss-opt-sound').click();
+  await page.locator('#abyss-quit-title').click();
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-map').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), new RegExp(secondHero.split(' ')[0]));
