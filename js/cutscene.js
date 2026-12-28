@@ -65,8 +65,11 @@
       finished = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey, true);
+      res = null;
       wrap.classList.add('out');
-      setTimeout(() => wrap.remove(), 180);
+      const drop = () => { cv.width = cv.height = 0; wrap.remove(); };
+      if (root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) drop();
+      else setTimeout(drop, 180);
       active = null;
       done();
     };
