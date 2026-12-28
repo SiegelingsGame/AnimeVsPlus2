@@ -786,3 +786,5 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 ### Continue arcade
 
 Adventure opens fighter creation for new players and the Continue menu for returning players. By default (**Settings → Menu style: Arcade**), both orientations live in the arcade: landscape uses the full 3-TV arcade aisle, and portrait uses a vertical arcade diorama (live cabinet, out-of-order VS Turbo II Abyss cabinet, hanging lights, alley cat, and 2 stacked Theatre CRT TVs) above full-width Continue / New Game / Settings cards and a directly-playable recessed Boombox. Turning the phone swaps cleanly between the portrait diorama and landscape aisle. Switch **Settings → Menu style** to **Simple** at any time to swap back to the classic card-and-boombox menu in both orientations. The cabinet cycles between your saved map or battle and the party pause panel (1P for the scene, 2P for party HP and location). Abyss opens directly from the title.
+
+On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.

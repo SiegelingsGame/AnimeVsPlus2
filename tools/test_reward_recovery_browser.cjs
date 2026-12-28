@@ -68,6 +68,17 @@ const path = require('node:path');
         assert.equal(stored.wins, 1);
         assert.equal(await page.locator('#level-choice-arena').count(), 0);
       }
+      await page.evaluate(() => {
+        const proto = window.AVWorld3D.prototype, sync = proto.syncChunks;
+        proto.syncChunks = function (map) {
+          sync.call(this, map);
+          const { x, y } = this.ex.p;
+          window.firstReturnFrame ??= {
+            count: this.chunks.size,
+            grounded: [...this.chunks.values()].some(c => c.cx === Math.floor(x / 16) && c.cy === Math.floor(y / 16)),
+          };
+        };
+      });
       await page.locator('#x').click();
       // A fresh level-seven fixture also unlocks the level-six portal movie.
       if (recruit === 'brakk') {
@@ -76,6 +87,9 @@ const path = require('node:path');
       }
       await page.waitForSelector('#world-host .x3d');
       assert.deepEqual(await page.locator('#world-host .xcanvas').evaluate(c => [c.width, c.height]), [1, 1]);
+      await page.waitForFunction(() => window.firstReturnFrame);
+      const first = await page.evaluate(() => window.firstReturnFrame);
+      assert.ok(first.grounded && first.count <= 4, JSON.stringify(first));
       const intro = page.locator('.companion-card');
       await intro.waitFor();
       assert.match(await intro.locator('h2').innerText(), recruit === 'kaede' ? /Kaede/i : /Brakk/i);

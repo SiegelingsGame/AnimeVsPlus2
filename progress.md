@@ -6,6 +6,10 @@ Latest request (2026-12-27, portrait vertical arcade diorama + Settings Simple s
 - **Verification** — Passed `node tools/simulate.js 1 20`, `tools/test_portrait_arcade_browser.cjs` (`390×844`, `402×817` with 59px/21px safe areas, `375×667`, `320×568`, TV zapping, direct boombox, Abyss cabinet, rotation, and `Arcade` ⇄ `Simple` swap-back), `tools/test_arcade_style_browser.cjs`, `tools/test_arcade_pullback_browser.cjs`, `tools/test_arcade_sign_browser.cjs`, `tools/test_continue_arcade_browser.cjs`, and `tools/test_abyss_cabinet_browser.cjs`. `tools/test_arcade_aisle_browser.cjs` passed all desktop aisle/lamp/back-row checks and timed out on pre-existing landscape `box.inert = true` at `.bb-skin-key`. Visually inspected live Playwright screenshots on iPhone 13, iPhone SE, `320×568`, and landscape. Not tested on a physical phone.
 - **Godot impact** — Presentation-only (`assets/arcade-aisle-portrait.webp`, `js/arcade.js`, `js/game.js`, `css/style.css`, backdrop key & copy in `js/data.js`; updated `docs/GODOT_PORT.md`). Save v24 unchanged.
 
+Latest request (2026-12-27, Summary return) - Merge, deploy and check mobile compatibility.
+- Implementation - Paint the loading card and stream distant terrain after battle on phones.
+- Verification - Four reward recovery cases and arcade styling passed in Chromium. Physical crash unconfirmed.
+
 Latest request (2026-12-28, mobile crash investigation & memory hardening on post-battle subclass selection)
 - **Implementation** — Investigated mobile crashes after winning a random encounter and picking an ally's Lv 3 subclass (e.g. Kaede → Blood Knight) and fixed the GPU/canvas backing-store leaks and preview memory spikes along `Overworld → Battle3D → Cutscene → Level-up Battle3D preview → Overworld`:
   - **Bounded LPC frame-canvas cache (`js/lpc_sprites.js`):** Converted `canvases` into a bounded LRU cache (`96` on small touch screens, `256` on desktop) and added `AVLpc.trimCache(limit)` that zeroes evicted `<canvas>` backing stores (`width = height = 0`) so 192×192 subclass attack frames cannot accumulate unbounded iOS IOSurface memory.
