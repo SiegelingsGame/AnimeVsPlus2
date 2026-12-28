@@ -71,7 +71,7 @@ const SIZES = [
     assert.match(await page.locator('.clear-confirm h2').textContent(), /Clear all data on this device/);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'clear-stay', 'the safe choice has the focus');
     assert.equal(await page.locator('#clear-data').evaluate(e => getComputedStyle(e).visibility), 'hidden', 'the corner buttons step back for the question');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'confirm-iphone-14-390x844.png') });
+    if (SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(SHOTS, 'confirm-iphone-14-390x844.png') }); } // after the panel's fade-in
     await page.locator('#clear-stay').tap();
     assert.equal(await page.locator('.clear-confirm').count(), 0, 'Keep my data closes the question');
     assert.deepEqual(await gameKeys(), before, 'and nothing was removed');
