@@ -1,1 +1,1 @@
-c111fda Settings: Clear data button beside the mute chip
+db5b967 Test: picture the Clear data question after it fades in
