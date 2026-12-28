@@ -1,5 +1,5 @@
 # Godot port plan
-Use a repeating 52 × 38 texture behind move labels, keyed by element. Keep Arm and selection styling independent from the pattern.
+Stretch each elemental illustration across the button with a light gradient behind labels. Keep Arm and selection styling independent of the artwork.
 
 Swap the battle hand region between the cards and the scan, with a Build and Moves toggle. Preserve the selected actor and keep Close outside the scroll area.
 Anchor the bottom of each Abyss tray and full battle scan to the top of the side buttons, reserving internal padding for the raised center button. Keep the scan beside the battle dock so refreshing the dock never destroys it. No engine or save changes.

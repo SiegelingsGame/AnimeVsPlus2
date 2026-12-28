@@ -5805,8 +5805,14 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .abyss-tree .abyss-dock { margin-bottom:15px }
 }
 
-/* Keep the same glyph size on a short chip and a wide shop row. */
-:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .element-tile {
-  inset: 0; width: auto; height: auto; background: var(--tile) left center;
-  opacity: .27;
+/* Fade only the label side. Keep the right edge saturated at every aspect ratio. */
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .element-scene {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: linear-gradient(95deg,#ffffffce 0%,#ffffffad 34%,#ffffff12 64%,transparent), var(--element-art) center / 100% 100% no-repeat;
 }
+.abyss-move-chip:has(.element-scene) :is(small,strong) {
+  color: var(--ink); text-shadow: 0 1px 1px white, 0 -1px 1px white, 1px 0 1px white, -1px 0 1px white;
+}
+.abyss-move-chip.is-arm > .el-flair-bg { inset: 2px; opacity: .77; }
+.mv.picked > .el-flair-bg { opacity: .45; }
+.draft-kit .abyss-move-chip:has(.element-scene) em { background: #fffef4ed; color: var(--ink); box-shadow: 0 0 0 1px #29133442; }

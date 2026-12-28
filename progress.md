@@ -1,6 +1,6 @@
 Element artwork
 - Distinguish all 25 move elements by shape across draft, Party, shops and combat. Preserve enhancer art and existing state colors.
-- Godot impact — reuse a small tiled texture per element. No changes to rules or saves.
+- Godot impact — stretch one layered illustration across each move button. No changes to rules or saves.
 
 Connected FAB trays (2026-12-28)
 - Fit Full Scan between the top of the hand and the dock. Check card restoration, Build and Moves, and horizontal overflow.

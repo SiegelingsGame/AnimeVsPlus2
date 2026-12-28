@@ -1,5 +1,5 @@
 # AnimeVs Adventure
-Every element has its own move button pattern in Choose Hero, Party, shops and battle. Life uses hearts and Bleed uses drops.
+Each move button has full-width elemental artwork in Choose Hero, Party, shops and battle. Look for a pink heartbeat for Life and dripping crimson for Bleed.
 
 The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. Switch between Build and Moves, then close to return to your selection. Long lists scroll inside the panel.
 
