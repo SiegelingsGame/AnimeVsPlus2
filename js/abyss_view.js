@@ -1070,7 +1070,7 @@
           : '';
         if (m.slot === 'enhancer') {
           const en = D().ENHANCERS?.[m.type];
-          const tgt = { self: 'Self', ally: 'You / Ally', enemy: 'Foe', any: 'Foe or Ally' }[en?.target] || '';
+          const tgt = { self: 'Self', ally: 'You / Ally', enemy: 'Foe', any: 'Foe or Ally', all: 'Any Fighter' }[en?.target] || '';
           const desc = en && D().enhancerWords ? D().enhancerWords(m.type, m.ap) : `Raises ${draftType(m.type)} by ${m.ap}.`;
           return {
             tone: armed ? 'is-arm' : 'is-enh',
