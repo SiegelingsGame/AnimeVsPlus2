@@ -1512,7 +1512,10 @@
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
   // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
   const ABYSS = {
-    gems: { elite: 1, find: 1, loot: 1, milestones: { 6: 2, 12: 3, 18: 5 } },
+    rooms: 100,                // 8 layers (94 stops) + hidden Final Layer (6 stops: Floors 95-100)
+    layer1Rooms: 12,           // Floors 1-12 appear as the whole descent until Floor 12 is cleared
+    mainRooms: 94,             // Floors 1-94 span the 8 Abyssal layers; Floor 94 feels like the end
+    gems: { elite: 1, find: 1, loot: 1, milestones: { 4: 2, 6: 2, 8: 2, 12: 3, 24: 3, 36: 3, 48: 4, 60: 4, 72: 4, 84: 5, 94: 5, 96: 4, 100: 8 } },
     crossings: [
       { name: 'Gem seam', gems: 1 },
       { name: 'Crystal hoard', gems: 2 },
@@ -1534,19 +1537,19 @@
         { id:'edge', name:'Edge', stat:'atk', amount:3, cost:5, effect:'+3 attack' },
         { id:'fang', name:'Fang', stat:'atk', amount:4, cost:12, effect:'+4 attack' },
         { id:'fury', name:'Smoulder', stat:'eliteAtk', amount:4, cost:6, effect:'+4 attack during elite battles' },
-        { id:'scar', name:'Scar', stat:'bossAtk', amount:5, cost:13, effect:'+5 attack against the final boss' },
-        { id:'sunder', name:'Starbreaker', stat:'crit', amount:1, cost:16, effect:'Open the final boss fight with 1 critical strike' },
+        { id:'scar', name:'Scar', stat:'bossAtk', amount:5, cost:13, effect:'+5 attack during boss battles' },
+        { id:'sunder', name:'Starbreaker', stat:'crit', amount:1, cost:16, effect:'Open each boss fight with 1 critical strike' },
       ], [
         { id:'purse', name:'Purse', stat:'gold', amount:6, cost:4, effect:'+6 starting gold' },
         { id:'vault', name:'Vault', stat:'gold', amount:9, cost:10, effect:'+9 starting gold' },
         { id:'bounty', name:'Bounty', stat:'bounty', amount:2, cost:6, effect:'+2 gold per battle won' },
         { id:'cache', name:'Buried Gold', stat:'cache', amount:6, cost:11, effect:'+6 gold in major treasure caches' },
-        { id:'prism', name:'Hidden Prism', stat:'prism', amount:1, cost:15, effect:'Find 1 extra gem on floors 6 and 12' },
+        { id:'prism', name:'Hidden Prism', stat:'prism', amount:1, cost:15, effect:'Find 1 extra gem on milestone floors that are not bosses' },
       ], [
         { id:'ward', name:'Ward', stat:'def', amount:2, cost:4, effect:'+2 defense' },
         { id:'shell', name:'Shell', stat:'def', amount:4, cost:10, effect:'+4 defense' },
         { id:'stone', name:'Stone Skin', stat:'eliteDef', amount:4, cost:6, effect:'+4 defense during elite battles' },
-        { id:'aegis', name:'Aegis', stat:'bossDef', amount:5, cost:11, effect:'+5 defense against the final boss' },
+        { id:'aegis', name:'Aegis', stat:'bossDef', amount:5, cost:11, effect:'+5 defense during boss battles' },
         { id:'eternal', name:'Deathless', stat:'revive', amount:0.12, cost:18, effect:'Once per run, survive a lethal blow with 12% HP' },
       ], [
         { id:'eye', name:'Third Eye', stat:'reveal', amount:1, cost:4, effect:'Reveal the first mystery floor in advance' },
@@ -1556,26 +1559,229 @@
         { id:'void', name:'Rewrite Fate', stat:'recast', amount:1, cost:16, effect:'Reroll one gear loot selection per run' },
       ],
     ],
-    rooms: 18,                 // 6 stops per stratum; Floor 18 is the Boss
     startLevel: 5,             // every move slot is open, same as a premade start
     choices: 3,                // distinct starter builds offered before locking in for the run
     rerolls: 0,                // starters are drafted from choices, then locked until win or loss
     partyMax: 3,
     startGold: 40,
     map: { w: 11, h: 13 },
-    mapView: { zoomTall: 2.6, zoomWide: 2.45 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
+    mapView: { zoomTall: 2.45, zoomWide: 2.3 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
     foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
-    level: { base: 4, perRoom: 0.75, bossBonus: 2 },
-    hpMult: { fight: 0.55, elite: 0.7, boss: 0.85 },
+    level: { base: 4, perRoom: 0.8, bossBonus: 2, finalBossBonus: 4, trueBossBonus: 7 },
+    hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
+    layerGoldScale: 0.18,      // +18% gold payout per deeper layer
+    layerUpgradeScale: 0.25,   // +25% stat upgrade amount per deeper layer
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
     upgrade: { atk: 8, def: 8, hp: 80 },
     predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
-    weights: [                 // flexible stops across the 18-floor unified path (1, 6, 12, 18 are guaranteed fights)
+    weights: [                 // flexible stops across every layer
       ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
       ['summon', 8], ['find', 8], ['minigame', 7], ['shrine', 6],
+    ],
+    // Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Layer 8 Boss (94) and the Final Layer boss rush
+    // (95, 96, 98, 100) are guaranteed Boss fights using real D.MECHANICS boss fight tactics (0-indexed depths).
+    bossFloors: [11, 23, 35, 47, 59, 71, 83, 93, 94, 95, 97, 99],
+    boonFloors: [96, 98],      // Midpoint heal + random boon sanctuaries (Floors 97 & 99) in the Final Layer
+    bossProfiles: {
+      11: {
+        title: 'Rift Core Warden', hpMult: 0.95, gearSlots: 0, layerClear: true, reveal: 'layers',
+        mechanics: ['ENRAGE'],
+        desc: 'Guardian of Floor 12. Enrages below 60% HP with surging ATK & DEF.',
+      },
+      23: {
+        title: 'Ossuary Sovereign', hpMult: 1.05, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'INTIMIDATION'],
+        desc: 'Ruler of the Sunken Ossuary. Opens with Intimidation and drains life via Bloodlust.',
+      },
+      35: {
+        title: 'Crucible Lord', hpMult: 1.12, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['ABSORB_FIRE', 'ENRAGE'],
+        desc: 'Forged in the Crimson Crucible. Absorbs Fire and Enrages as its shell cracks.',
+      },
+      47: {
+        title: 'Astral Warden', hpMult: 1.2, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'DAMAGE_CHECK'],
+        desc: 'Sentinel of the Astral Frost-Sea. Demands Damage Checks and gains Parries on Resolve.',
+      },
+      59: {
+        title: 'Mire Abomination', hpMult: 1.26, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'REGENERATION'],
+        desc: 'Horror of the Whispering Mire. Heals on every strike and rises again the first time it falls.',
+      },
+      71: {
+        title: 'Eclipse Arbiter', hpMult: 1.34, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'DEATH_BLOW'],
+        desc: 'Warden of Eclipse Clockwork. Strikes first with Petrified Fear and warns before Death Blow.',
+      },
+      83: {
+        title: 'Trench Leviathan', hpMult: 1.42, gearSlots: 3, layerClear: true, reveal: null,
+        mechanics: ['INTIMIDATION', 'DAMAGE_CHECK', 'ENRAGE'],
+        desc: 'Terror of the Drowned Horizon. Weakens your party, enforces Damage Checks, and Enrages.',
+      },
+      93: {
+        title: 'The Unseeing End', hpMult: 1.54, gearSlots: 3, layerClear: true, reveal: 'finale',
+        mechanics: ['INTIMIDATION', 'ENRAGE', 'DEATH_BLOW', 'REGENERATION'],
+        desc: 'Final Boss of the 8th Layer (Floor 94). Shatters your guard, unleashes Death Blows, and rises anew.',
+      },
+      94: {
+        title: 'Threshold Tyrant', hpMult: 1.52, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['INTIMIDATION', 'BLOODLUST', 'ENRAGE'],
+        desc: 'Floor 95 Vanguard of the Final Layer. Strikes hard with Intimidation, Bloodlust, and Enrage.',
+      },
+      95: {
+        title: 'Singularity Gatekeeper', hpMult: 1.58, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'BLOODLUST', 'DEATH_BLOW'],
+        desc: 'Floor 96 Warden of the Hidden Final Layer. Commands Parries, Bloodlust, and Death Blow.',
+      },
+      97: {
+        title: 'Herald of the Core', hpMult: 1.66, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'ENRAGE', 'DAMAGE_CHECK', 'REGENERATION'],
+        desc: 'Floor 98 Penultimate Boss guarding the final sanctuary. Strikes first, enforces Damage Checks, and revives.',
+      },
+      99: {
+        title: 'The Abyssal Singularity', hpMult: 1.85, gearSlots: 3, layerClear: false, reveal: null, trueFinal: true,
+        mechanics: ['PETRIFIED_FEAR', 'INTIMIDATION', 'BLOODLUST', 'DAMAGE_CHECK', 'DEATH_BLOW', 'ALMIGHTY_WILL'],
+        desc: 'The True Final Boss on Floor 100. Commands six Abyssal tactics and returns with Almighty Will!',
+      },
+    },
+    // 8 Layers totaling 94 numbered stops, each with distinct art, palette, growing eldritch horror,
+    // progressive darkness (0 -> 1.0), and Layer Completion Awards.
+    layers: [
+      {
+        index: 0, num: 1, id: 'upper', name: 'Upper Chasm', from: 0, to: 11,
+        desc: 'Ruin Shaft, Crystal Cavern, and Rift Core — twelve sunlit-to-cosmic floors.',
+        darkness: [0, 0], lightRadius: [1.2, 1.2],
+        palette: {
+          sky: ['#ffe07d', '#4f2094', '#140529'], wall: ['#d89b5a', '#4b2585', '#1e093f'],
+          accent: '#67f3ff', accent2: '#ff4fa7', glow: '#ffe066', eye: '#ffe066', ink: '#2a0f4a',
+        },
+        monster: { kind: 'leviathan', name: 'Rift Leviathan', scale: 1.0, eyes: 5, limbs: 7 },
+        award: { trophy: 'Abyss Conqueror', gold: 120, atk: 12, def: 12, hp: 120, note: 'You conquered Floor 12!' },
+      },
+      {
+        index: 1, num: 2, id: 'ossuary', name: 'Sunken Ossuary', from: 12, to: 23,
+        desc: 'Emerald bone-catacombs draped in spore mist and coiled by ocular serpents.',
+        darkness: [0.16, 0.25], lightRadius: [0.78, 0.72],
+        palette: {
+          sky: ['#1e5e4b', '#17382f', '#071412'], wall: ['#58735b', '#263d34', '#0e1d19'],
+          accent: '#62f5a8', accent2: '#d9ff66', glow: '#9bff8f', eye: '#d9ff66', ink: '#0d221c',
+        },
+        monster: { kind: 'serpent', name: 'Ocular Bone-Serpent', scale: 1.22, eyes: 8, limbs: 6 },
+        award: { trophy: 'Ossuary Vanquisher', gold: 155, atk: 14, def: 14, hp: 150, note: 'The Sunken Ossuary falls silent.' },
+      },
+      {
+        index: 2, num: 3, id: 'crucible', name: 'Crimson Crucible', from: 24, to: 35,
+        desc: 'Volcanic basalt chasm veined with molten magma and hanging iron chains.',
+        darkness: [0.32, 0.42], lightRadius: [0.66, 0.60],
+        palette: {
+          sky: ['#8a2216', '#460c18', '#140308'], wall: ['#59231d', '#2f0e16', '#140509'],
+          accent: '#ff7b3b', accent2: '#ffcb47', glow: '#ff5126', eye: '#ffdf6b', ink: '#26070c',
+        },
+        monster: { kind: 'maw', name: 'Magma Maw Behemoth', scale: 1.46, eyes: 10, limbs: 9 },
+        award: { trophy: 'Crucible Breaker', gold: 190, atk: 16, def: 16, hp: 180, note: 'The volcanic forge cools behind you.' },
+      },
+      {
+        index: 3, num: 4, id: 'astral', name: 'Astral Frost-Sea', from: 36, to: 47,
+        desc: 'Frozen starlight mirrors and upward aurora currents patrolled by medusoid titans.',
+        darkness: [0.48, 0.58], lightRadius: [0.56, 0.49],
+        palette: {
+          sky: ['#163b6b', '#0f2049', '#050a1c'], wall: ['#2b5485', '#172b59', '#0a122e'],
+          accent: '#63f3ff', accent2: '#9a7bff', glow: '#b8fbff', eye: '#7cf6ff', ink: '#0b1838',
+        },
+        monster: { kind: 'medusa', name: 'Astral Medusoid Titan', scale: 1.70, eyes: 12, limbs: 12 },
+        award: { trophy: 'Astral Navigator', gold: 230, atk: 18, def: 18, hp: 210, note: 'The frozen mirrors shatter beneath your feet.' },
+      },
+      {
+        index: 4, num: 5, id: 'mire', name: 'Whispering Mire', from: 48, to: 59,
+        desc: 'Living organic caverns pulsing with heartbeats and a thousand blinking eyes.',
+        darkness: [0.64, 0.73], lightRadius: [0.46, 0.40],
+        palette: {
+          sky: ['#430e3d', '#24062b', '#0a0210'], wall: ['#5c1c48', '#2f0b2e', '#130417'],
+          accent: '#ff4fb8', accent2: '#b3ff59', glow: '#ff66cb', eye: '#c4ff5e', ink: '#1d051f',
+        },
+        monster: { kind: 'hydra', name: 'Thousand-Eyed Hydra', scale: 1.95, eyes: 16, limbs: 12 },
+        award: { trophy: 'Mire Purger', gold: 270, atk: 20, def: 20, hp: 240, note: 'The whispering walls recoil from your light.' },
+      },
+      {
+        index: 5, num: 6, id: 'eclipse', name: 'Eclipse Clockwork', from: 60, to: 71,
+        desc: 'Fractured reality gears and crimson eclipse rings spun by winged eye-wheels.',
+        darkness: [0.78, 0.86], lightRadius: [0.37, 0.32],
+        palette: {
+          sky: ['#38220d', '#240717', '#07010d'], wall: ['#5c3c1b', '#2b101e', '#10040c'],
+          accent: '#ffb84d', accent2: '#ff3864', glow: '#ffe07d', eye: '#ff4d6d', ink: '#1b0910',
+        },
+        monster: { kind: 'ophanim', name: 'Ophanim Void-Wheel', scale: 2.22, eyes: 20, limbs: 8 },
+        award: { trophy: 'Eclipse Shatterer', gold: 315, atk: 23, def: 23, hp: 275, note: 'The broken gears grind to a halt.' },
+      },
+      {
+        index: 6, num: 7, id: 'trench', name: 'The Drowned Horizon', from: 72, to: 83,
+        desc: 'Crushing pitch-black waters lit only by bioluminescent tentacles and sonar eyes.',
+        darkness: [0.90, 0.95], lightRadius: [0.29, 0.24],
+        palette: {
+          sky: ['#07182e', '#030c1a', '#01040a'], wall: ['#102b47', '#08172b', '#030812'],
+          accent: '#38e8ff', accent2: '#d9faff', glow: '#5ef2ff', eye: '#5ef2ff', ink: '#030b17',
+        },
+        monster: { kind: 'kraken', name: 'Abyssal Trench Kraken', scale: 2.52, eyes: 18, limbs: 14 },
+        award: { trophy: 'Trench Survivor', gold: 365, atk: 26, def: 26, hp: 310, note: 'You breach the crushing floor of the Black Tide.' },
+      },
+      {
+        index: 7, num: 8, id: 'maw', name: 'The Unseeing Maw', from: 84, to: 93,
+        desc: 'Absolute darkness. Nothing exists outside your lantern — only the titan waiting at 94.',
+        darkness: [0.97, 1.0], lightRadius: [0.23, 0.175],
+        palette: {
+          sky: ['#05000c', '#0b0114', '#010003'], wall: ['#170426', '#0c0216', '#030006'],
+          accent: '#ff2e7a', accent2: '#ffe066', glow: '#ff3b82', eye: '#ff2e7a', ink: '#040008',
+        },
+        monster: { kind: 'sovereign', name: 'The Unseeing Sovereign', scale: 2.88, eyes: 24, limbs: 16 },
+        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, atk: 35, def: 35, hp: 350, note: 'Ninety-four floors conquered. The Abyss lies still...' },
+      },
+    ],
+    // Hidden 6-floor Final Layer (Floors 95-100): Boss gauntlet on 95, 96, 98, 100 with midpoint Heals & Boons on 97 & 99.
+    finaleLayer: {
+      index: 8, num: 9, id: 'singularity', name: 'The True Core', from: 94, to: 99,
+      desc: 'Hidden Final Layer (Floors 95–100): Boss gauntlet on 95, 96, 98 & 100 with full-heal Boon sanctuaries at midpoints 97 & 99.',
+      darkness: [0.64, 0.72], lightRadius: [0.46, 0.40],
+      palette: {
+        sky: ['#060012', '#17022b', '#020005'], wall: ['#210538', '#0d011a', '#030008'],
+        accent: '#ffe066', accent2: '#ff2e6e', glow: '#a855ff', eye: '#ffe066', ink: '#080012',
+      },
+      monster: { kind: 'singularity', name: 'The Abyssal Singularity', scale: 3.15, eyes: 28, limbs: 16 },
+    },
+    // Floor 99 Random Boon Event table (all boons revive & full-heal the party before Floor 100).
+    boons: [
+      {
+        id: 'titans_ascension', icon: '⚡', name: "Titan's Ascension", tag: 'PARTY SURGE',
+        desc: 'Full party revival & heal, plus +45 ATK, +45 DEF, and +450 MAX HP to every active fighter.',
+        partyBoost: { atk: 45, def: 45, hp: 450 }, gold: 150, levels: 0, gearKind: null,
+      },
+      {
+        id: 'singularity_crown', icon: '👑', name: 'Crown of the Singularity', tag: 'MYTHIC TITLE',
+        desc: 'Full party revival & heal, +35 ATK/DEF & +300 MAX HP for everyone, +250g, and a rolled Title.',
+        partyBoost: { atk: 35, def: 35, hp: 300 }, gold: 250, levels: 0, gearKind: 'title',
+      },
+      {
+        id: 'astral_arsenal', icon: '🦾', name: 'Astral Arsenal', tag: 'MYTHIC ARM',
+        desc: 'Full party revival & heal, +60 ATK, +25 DEF & +250 MAX HP for everyone, and a rolled Combat Arm.',
+        partyBoost: { atk: 60, def: 25, hp: 250 }, gold: 120, levels: 0, gearKind: 'arm',
+      },
+      {
+        id: 'leviathan_pact', icon: '🐉', name: "Leviathan's Pact", tag: 'MYTHIC SUMMON',
+        desc: 'Full party revival & heal, +40 ATK, +50 DEF & +500 MAX HP for everyone, and a rolled Summon.',
+        partyBoost: { atk: 40, def: 50, hp: 500 }, gold: 120, levels: 0, gearKind: 'pet',
+      },
+      {
+        id: 'chrono_surge', icon: '⏳', name: 'Chrono-Surge', tag: '+5 LEVELS',
+        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +25 ATK & +25 DEF.',
+        partyBoost: { atk: 25, def: 25, hp: 200 }, gold: 180, levels: 5, gearKind: null,
+      },
+      {
+        id: 'void_overdrive', icon: '🔥', name: 'Void Overdrive', tag: 'GLASS CANNON',
+        desc: 'Full party revival & heal, +75 ATK, +30 DEF & +350 MAX HP across the party, plus +300g.',
+        partyBoost: { atk: 75, def: 30, hp: 350 }, gold: 300, levels: 0, gearKind: null,
+      },
     ],
     minigame: {
       games: ['timing', 'shells'],
@@ -1594,32 +1800,40 @@
     },
     summonSkipGold: 15,
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
-    zones: [                   // 0-indexed depth ranges (6 stops per stratum) read by AVAbyss.zoneOf and paintAbyssCanvas
-      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 5, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
-      { id: 'crystal', name: 'Crystal Cavern', from: 6, to: 11, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
-      { id: 'rift', name: 'Rift Core', from: 12, to: 17, desc: 'High-level encounters leading to the Floor 18 Boss.' },
+    // Layer 1's 3 iconic sub-strata (4 stops each -> Floors 1-12) read by AVAbyss.zoneOf and paintAbyssCanvas.
+    zones: [
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 8, to: 11, desc: 'High-stakes encounters leading to the Floor 12 Boss.' },
     ],
     sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
-      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 3-choice loot pick.' },
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 4-choice loot pick.' },
       elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
       shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
       rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet camp. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
       recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
-      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 3 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 4 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
       summon: { name: 'Summon Shrine', short: 'Summon', cta: 'Visit shrine', icon: '🐉', sprite: 'ui_flag', line: 'Three spirits answer. Bind one summon to a fighter.', guide: 'Roll 3 Abyss summons and bind one to any party fighter (replaces current summon), or pass for gold.' },
       find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
       minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
       shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
-      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 18 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
+      boon: { name: 'Heal & Boon', short: 'Boon', cta: 'Heal & Boon', icon: '✦', sprite: 'ui_crown', line: 'Midpoint sanctuary: full party revive, heal, and a random Mythic Boon.', guide: 'Final Layer midpoint sanctuary (Floors 97 & 99): revives & full-heals your party and rolls a massive random Boon!' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'A guardian wielding full boss fight mechanics.', guide: 'Boss showdown with active Boss Tactics. Defeat each 12th-floor boss to earn completion awards and descend deeper!' },
     },
     guide: {
       stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
       rules: [
-        { icon: '🗺️', title: '18 floors · 17 crossings', text: 'Fight on floors 1, 6 and 12. Beat the boss on 18. Roll each small diamond once between floors. Spend gems in Pacts before locking in a champion.' },
+        { icon: '🗺️', title: '12-Stop Descent', text: 'Three strata of 4 stops each. Floor 1 opens with a Fight, and Floor 12 is the Boss. Roll each small diamond once between floors. Spend gems in Pacts before locking in a champion.' },
         { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
-        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 6 and 12.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 4 and 8.' },
         { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },
+      ],
+      deepRules: [
+        { icon: '🕳️', title: '8 Layers · 94 Numbered Stops', text: 'Floor 12 was only Layer 1! Eight distinct Abyssal layers plunge to Floor 94, each with new chasm art, growing eldritch monsters, and deeper darkness.' },
+        { icon: '🕯️', title: 'Encroaching Darkness', text: 'Every layer dims the chasm further until Layer 8 (The Unseeing Maw) shrouds everything outside your token location in pitch black.' },
+        { icon: '👑', title: 'Boss Fight Mechanics Every 12 Floors', text: 'Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Floors 94, 98, and 100 command real Boss Tactics — check the pre-battle card before striking.' },
+        { icon: '🏆', title: 'Layer Completion Awards', text: 'Clearing a layer boss grants a gold bounty, full party recovery, permanent party stat blessings, and a bonus Abyssal Cache pick.' },
       ],
     },
     words: {

@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #192 · The deeper Abyss
+- Eight layers lead to a hidden Floor 100 finale. Pacts and crossing rewards carry through.
+- Compatibility — keep the Adventure save and the v3 Abyss key. Preserve the arcade rotation changes and refresh shared cache tags.
+- Checks — compare the simulator and Node suite with main and exercise the cabinet, Pacts, map and arcade in Chromium. The universe selector has a known baseline failure.
+- Watch old-run migration and the transition from boss rewards to crossings. Check these on physical phones next.
+
 ## 2026-12-28 · PR #191 · Smooth portrait-to-landscape arcade rotation
 **Shipped:**
 - Rotating a phone on Adventure / Continue Adventure now swaps into the landscape 3-TV arcade (and back to the portrait diorama) instead of leaving the portrait room squished sideways.

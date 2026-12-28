@@ -34,7 +34,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
-  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0;
+  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -154,9 +154,13 @@
 
   function guideTrayHtml() {
     const G = A().guide || {};
-    const order = G.stopsOrder || Object.keys(A().kinds || {});
-    const rules = G.rules || [];
+    const deep = !!run?.layer1Revealed;
+    const fin = !!run?.finaleRevealed;
+    const baseOrder = G.stopsOrder || Object.keys(A().kinds || {});
+    const order = fin && !baseOrder.includes('boon') ? [...baseOrder.slice(0, -1), 'boon', 'boss'] : baseOrder;
+    const rules = deep ? [...(G.deepRules || []), ...(G.rules || [])] : (G.rules || []);
     const zones = A().zones || [];
+    const layers = A().layers || [];
     const stopsBody = `<div class="abyss-g-stops" role="list" aria-label="Possible Abyss stops">
       ${order.map(key => {
         const k = A().kinds[key];
@@ -173,18 +177,32 @@
         </div>`;
       }).join('')}
     </div>`;
+    const strataHtml = deep
+      ? `<div class="abyss-g-zones is-layers" aria-label="Abyss layers">
+          ${layers.map(l => `<div class="abyss-g-zone is-layer" style="--lcol:${esc(l.palette?.accent || '#ffe066')}">
+            <small>LAYER ${l.num} · FLOORS ${l.from + 1}–${l.to + 1} · ${Math.round((l.darkness?.[1] || 0) * 100)}% DARK</small>
+            <b>${esc(l.name)}</b>
+            <span>${esc(l.desc || '')}</span>
+          </div>`).join('')}
+          ${fin && A().finaleLayer ? `<div class="abyss-g-zone is-layer is-finale" style="--lcol:#ffe066">
+            <small>FINAL LAYER · FLOORS 95–100</small>
+            <b>${esc(A().finaleLayer.name)}</b>
+            <span>${esc(A().finaleLayer.desc || '')}</span>
+          </div>` : ''}
+        </div>`
+      : `<div class="abyss-g-zones" aria-label="Abyss strata">
+          ${zones.map(z => `<div class="abyss-g-zone is-${esc(z.id)}">
+            <small>FLOORS ${z.from + 1}–${z.to + 1}</small>
+            <b>${esc(z.name)}</b>
+            <span>${esc(z.desc || '')}</span>
+          </div>`).join('')}
+        </div>`;
     const rulesBody = `<div class="abyss-g-rules">
       ${rules.map(r => `<div class="abyss-g-rule">
         <i aria-hidden="true">${esc(r.icon)}</i>
         <div><strong>${esc(r.title)}</strong><p>${esc(r.text)}</p></div>
       </div>`).join('')}
-      <div class="abyss-g-zones" aria-label="Abyss strata">
-        ${zones.map(z => `<div class="abyss-g-zone is-${esc(z.id)}">
-          <small>FLOORS ${z.from + 1}–${z.to + 1}</small>
-          <b>${esc(z.name)}</b>
-          <span>${esc(z.desc || '')}</span>
-        </div>`).join('')}
-      </div>
+      ${strataHtml}
     </div>`;
     return `
       <div class="abyss-tray-head">
@@ -205,7 +223,11 @@
   function partyTrayHtml() {
     const party = activeParty();
     const sp = A().sprites || {};
-    const draftNote = run?.phase === 'build' ? 'Draft preview' : `Floor ${(run?.depth || 0) + 1}/${run?.rooms?.length || A().rooms}`;
+    const visTot = X().visibleTotal(run);
+    const layer = run ? X().layerOf(run.depth || 0) : null;
+    const draftNote = run?.phase === 'build'
+      ? 'Draft preview'
+      : `${run?.layer1Revealed && layer ? `L${layer.num} · ` : ''}Floor ${(run?.depth || 0) + 1}/${visTot}`;
     if (!party.length) {
       return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
     }
@@ -419,11 +441,13 @@
     g.save();
     g.scale(dpr, dpr);
 
-    // 1. Deep velvety Abyssal void sky (low glare, rich depth)
+    // 1. Deep velvety Abyssal void sky tinted by active Abyss layer
+    const activeLayer = run && run.phase !== 'build' ? X().layerOf(run.depth || 0) : null;
+    const lp = activeLayer?.palette;
     const sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#1e0b3d');
-    sky.addColorStop(0.45, '#13062b');
-    sky.addColorStop(1, '#080215');
+    sky.addColorStop(0, lp && activeLayer.index > 0 ? lp.sky[1] : '#1e0b3d');
+    sky.addColorStop(0.45, lp && activeLayer.index > 0 ? lp.wall[2] : '#13062b');
+    sky.addColorStop(1, lp && activeLayer.index > 0 ? lp.sky[2] : '#080215');
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
 
@@ -672,7 +696,7 @@
       <section class="arc-press abyss-hero">
         <p>${esc(A().words.blurb)}</p>
         <p class="small">${A().rooms} rooms. The first is a fight and the last is a boss. Shops, rest rooms, recruits and caches sit between them.</p>
-        ${saved ? `<p class="small"><b>Saved descent:</b> room ${saved.depth + 1} of ${saved.rooms.length}${saved.phase === 'build' ? ' · choosing a build' : ''}.</p>` : ''}
+        ${saved ? `<p class="small"><b>Saved descent:</b> room ${saved.depth + 1} of ${X().visibleTotal(saved)}${saved.phase === 'build' ? ' · choosing a build' : ''}.</p>` : ''}
       </section>`,
       saved
         ? { id: 'abyss-cont', label: 'Continue ▸', sub: A().words.continue }
@@ -1559,27 +1583,62 @@
     return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
   };
 
-  function floorSpot(i, n, wide, seed) {
-    const perZone = Math.max(1, Math.round(n / 3));
-    const z = Math.min(2, Math.floor(i / perZone));
-    const k = i - z * perZone;
-    const count = z === 2 ? Math.max(1, n - perZone * 2) : perZone;
-    const frac = count < 2 ? 0.5 : k / (count - 1);
-    const bands = wide ? [[6.0, 30.5], [38.5, 63.5], [72.0, 93.0]] : [[6.2, 30.2], [38.5, 63.5], [72.0, 93.0]];
-    const [b0, b1] = bands[z];
-    const along = +(b0 + frac * (b1 - b0)).toFixed(2);
-    const jitter = (hash01(seed || 1, i * 17 + 5) - 0.5) * 9;
-    if (wide) {
-      if (i === 0) return { x: along, y: 34 };
-      if (i === n - 1) return { x: along, y: 52 };
-      const y = (i % 2 ? 69 : 30) + jitter * 0.6;
-      return { x: along, y: +Math.max(25, Math.min(75, y)).toFixed(2) };
+  /** Layer-scoped coordinates for stop `localIdx` (0..localCount-1) inside a layer.
+   *  Layer 1 keeps the 3 clean 4-stop bands (Ruin Shaft / Crystal Cavern / Rift Core).
+   *  Layers 2-8 wind smoothly across the chasm; Hidden Finale (99-100) spans a dramatic cosmic bridge. */
+  function floorSpot(localIdx, localCount, wide, seed, layerIdx, globalDepth) {
+    const li = layerIdx || 0;
+    const gd = globalDepth != null ? globalDepth : localIdx;
+    // Hidden Final Layer (6 stops: Floors 95-100) — dramatic serpentine boss gauntlet clear of top toolbar
+    if (li === 8) {
+      const frac = localCount < 2 ? 0.5 : localIdx / (localCount - 1);
+      const along = +(15.0 + frac * 76.0).toFixed(2);
+      if (wide) {
+        if (localIdx === localCount - 1) return { x: along, y: 52 };
+        return { x: along, y: localIdx % 2 ? 68 : 34 };
+      }
+      if (localIdx === localCount - 1) return { x: 52, y: along };
+      return { x: localIdx % 2 ? 70 : 30, y: along };
     }
-    if (i === 0) return { x: 28, y: along };
-    if (i === n - 1) return { x: 54, y: along };
-    const base = i % 2 ? 73 : 27;
-    const x = base + jitter * 0.8;
-    return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: along };
+    // Layer 1 (12 stops across 3 classic strata)
+    if (li === 0) {
+      const perZone = Math.max(1, Math.round(localCount / 3));
+      const z = Math.min(2, Math.floor(localIdx / perZone));
+      const k = localIdx - z * perZone;
+      const count = z === 2 ? Math.max(1, localCount - perZone * 2) : perZone;
+      const frac = count < 2 ? 0.5 : k / (count - 1);
+      const bands = wide ? [[6.5, 30.2], [38.8, 63.2], [72.0, 92.8]] : [[6.5, 30.0], [38.8, 63.2], [72.0, 92.8]];
+      const [b0, b1] = bands[z];
+      const along = +(b0 + frac * (b1 - b0)).toFixed(2);
+      const jitter = (hash01(seed || 1, gd * 17 + 5) - 0.5) * 9;
+      if (wide) {
+        if (localIdx === 0) return { x: along, y: 34 };
+        if (localIdx === localCount - 1) return { x: along, y: 52 };
+        const y = (localIdx % 2 ? 69 : 30) + jitter * 0.6;
+        return { x: along, y: +Math.max(25, Math.min(75, y)).toFixed(2) };
+      }
+      if (localIdx === 0) return { x: 28, y: along };
+      if (localIdx === localCount - 1) return { x: 54, y: along };
+      const base = localIdx % 2 ? 73 : 27;
+      const x = base + jitter * 0.8;
+      return { x: +Math.max(21, Math.min(79, x)).toFixed(2), y: along };
+    }
+    // Layers 2-8 (12 stops each; Layer 8 has 14 stops 85..98): serpentine descent with unique per-layer phase
+    const frac = localCount < 2 ? 0.5 : localIdx / (localCount - 1);
+    const along = +(6.2 + frac * 86.8).toFixed(2);
+    const flip = li % 2 ? 1 : 0;
+    const jitter = (hash01(seed || 1, gd * 23 + li * 97 + 11) - 0.5) * 10;
+    if (wide) {
+      if (localIdx === 0) return { x: along, y: flip ? 64 : 36 };
+      if (localIdx === localCount - 1) return { x: along, y: 52 };
+      const y = ((localIdx + flip) % 2 ? 70 : 30) + jitter * 0.6;
+      return { x: along, y: +Math.max(24, Math.min(76, y)).toFixed(2) };
+    }
+    if (localIdx === 0) return { x: flip ? 70 : 30, y: along };
+    if (localIdx === localCount - 1) return { x: 52, y: along };
+    const base = (localIdx + flip) % 2 ? 73 : 27;
+    const x = base + jitter * 0.85;
+    return { x: +Math.max(20, Math.min(80, x)).toFixed(2), y: along };
   }
 
   function floorSpriteKey(preview, state) {
@@ -1590,7 +1649,7 @@
   }
 
   function intelText(preview, state, ready, stand) {
-    const info = A().kinds[preview.kind];
+    const info = A().kinds[preview.kind] || A().kinds.fight;
     const num = preview.depth + 1;
     if (preview.mystery) {
       if (preview.depth === stand && ready) return `<b>Floor ${run.depth + 1} cleared!</b> Next: Floor ${num} · Mystery (?) — rolls live when you step on it!`;
@@ -1603,7 +1662,13 @@
     }
     const prefix = state === 'ahead' ? `<b>Scout · Floor ${num}</b>` : `<b>Floor ${num}</b>`;
     if (preview.kind === 'boss') {
-      return `${prefix} · Boss · Lv ${preview.level}${preview.lead ? ` · ${preview.lead.name}` : ''}`;
+      const mCount = preview.mechanics?.length || 0;
+      const mTag = mCount ? ` · ${mCount} Boss Tactic${mCount > 1 ? 's' : ''}` : '';
+      const bName = preview.bossTitle ? ` · ${preview.bossTitle}` : (preview.lead ? ` · ${preview.lead.name}` : '');
+      return `${prefix} · ${preview.trueFinal ? 'True Final Boss' : 'Boss'} · Lv ${preview.level}${bName}${mTag}`;
+    }
+    if (preview.kind === 'boon') {
+      return `${prefix} · Heal & Boon Sanctuary · Full party revive, heal, and a random Mythic Boon!`;
     }
     if (preview.kind === 'fight' || preview.kind === 'elite') {
       const names = preview.foes.slice(0, 2).map(f => f.card).join(', ');
@@ -1616,12 +1681,658 @@
     return `${prefix} · ${info.name} · ${info.line}`;
   }
 
-  // Godot: replace with a layered CanvasLayer / Node2D chasm scene (3 depth strata, crystals, cosmic rift, path Line2D, GPUParticles2D, AnimatedSprite2D wildlife).
+  /** Increasingly colossal, species-distinct eldritch monsters for Layers 2-8 & the True Core.
+   *  Godot: per-layer AnimatedSprite2D / Node2D horror scene scaled by layer.monster.scale. */
+  function paintEldritchHorror(g, w, h, wide, layer, timeSec, calm, seed, stormEnv) {
+    const mon = layer.monster || { kind: 'serpent', scale: 1.2, eyes: 8, limbs: 8 };
+    const pal = layer.palette || {};
+    const baseS = (wide ? Math.min(h * 0.22, w * 0.10) : Math.min(w * 0.24, h * 0.115)) * (mon.scale || 1.2);
+    const S = Math.min(Math.max(w, h) * 0.48, baseS);
+    const drift = calm ? 0 : Math.sin(timeSec * 0.32 + layer.index * 1.7) * 0.16;
+    const cx = wide ? w * (0.54 + drift) : w * (0.5 + drift * 0.65);
+    const cy = wide ? h * (0.5 + drift * 0.55) : h * (0.52 + drift * 0.7);
+    const eyeCol = pal.eye || '#ffe066';
+    const accCol = pal.accent || '#67f3ff';
+    const rimCol = stormEnv > 0.08 ? '#ffffff' : (pal.accent2 || accCol);
+
+    g.save();
+    g.translate(cx, cy);
+    // Vast shadow aura dimming the cavern behind the creature
+    const veilR = Math.max(20, S * 1.75);
+    const veil = g.createRadialGradient(0, 0, Math.max(4, S * 0.15), 0, 0, veilR);
+    veil.addColorStop(0, 'rgba(3, 0, 9, 0.78)');
+    veil.addColorStop(0.6, 'rgba(6, 1, 16, 0.42)');
+    veil.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = veil;
+    g.beginPath(); g.arc(0, 0, veilR, 0, Math.PI * 2); g.fill();
+
+    const drawSlitEye = (ox, oy, rx, ry, tilt, col, blinkPhase) => {
+      const bl = (!calm && Math.sin(timeSec * 1.3 + blinkPhase) > 0.94) ? 0.14 : 1;
+      const openY = Math.max(0.8, ry * bl);
+      g.save();
+      g.translate(ox, oy); g.rotate(tilt || 0);
+      const eg = g.createRadialGradient(0, 0, 1, 0, 0, Math.max(4, rx * 2.1));
+      eg.addColorStop(0, col + 'bb');
+      eg.addColorStop(1, col + '00');
+      g.fillStyle = eg; g.beginPath(); g.arc(0, 0, Math.max(4, rx * 2.1), 0, Math.PI * 2); g.fill();
+      g.fillStyle = col;
+      g.beginPath(); g.ellipse(0, 0, Math.max(1.5, rx), openY, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#090014';
+      g.beginPath(); g.ellipse(Math.sin(timeSec * 0.9 + blinkPhase) * rx * 0.15, 0, Math.max(1, rx * 0.2), openY * 0.9, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    };
+
+    g.fillStyle = 'rgba(7, 2, 16, 0.86)';
+    g.strokeStyle = rimCol;
+    g.lineWidth = stormEnv > 0.1 ? 2.6 : 1.7;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+
+    if (mon.kind === 'serpent') {
+      // Layer 2: Ocular Bone-Serpent coiling across the ossuary with rib fins and 8 amber eyes
+      for (let seg = 6; seg >= 0; seg--) {
+        const u = (seg - 3) / 3;
+        const sx = u * S * 1.15;
+        const sy = Math.sin(timeSec * 1.4 + seg * 0.9) * S * 0.34;
+        const sr = S * (0.28 - Math.abs(u) * 0.08);
+        g.beginPath(); g.ellipse(sx, sy, Math.max(6, sr * 1.2), Math.max(5, sr), 0, 0, Math.PI * 2);
+        g.fill(); g.stroke();
+        // Skeletal rib fins
+        for (const side of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(sx, sy + side * sr * 0.7);
+          g.quadraticCurveTo(sx - sr * 0.4, sy + side * sr * 1.9, sx + sr * 0.5, sy + side * sr * 2.1);
+          g.stroke();
+        }
+        drawSlitEye(sx, sy, Math.max(3, sr * 0.42), Math.max(2, sr * 0.25), 0, eyeCol, seg * 1.9);
+      }
+      drawSlitEye(-S * 1.15, Math.sin(timeSec * 1.4) * S * 0.34, S * 0.16, S * 0.09, 0, accCol, 0.5);
+    } else if (mon.kind === 'maw') {
+      // Layer 3: Magma Maw Behemoth — gaping jagged furnace jaws + 9 barbed lava tentacles
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2 + Math.sin(timeSec * 1.2 + k) * 0.12;
+        const len = S * (1.15 + (k % 2) * 0.35);
+        g.beginPath();
+        g.moveTo(Math.cos(a - 0.14) * S * 0.45, Math.sin(a - 0.14) * S * 0.45);
+        g.quadraticCurveTo(Math.cos(a + 0.24) * len * 0.6, Math.sin(a + 0.24) * len * 0.6, Math.cos(a) * len, Math.sin(a) * len);
+        g.quadraticCurveTo(Math.cos(a - 0.18) * len * 0.6, Math.sin(a - 0.18) * len * 0.6, Math.cos(a + 0.14) * S * 0.45, Math.sin(a + 0.14) * S * 0.45);
+        g.closePath(); g.fill(); g.stroke();
+      }
+      // Molten furnace maw core
+      const mg = g.createRadialGradient(0, 0, 2, 0, 0, Math.max(12, S * 0.72));
+      mg.addColorStop(0, 'rgba(255, 190, 70, 0.7)');
+      mg.addColorStop(0.55, 'rgba(255, 62, 26, 0.55)');
+      mg.addColorStop(1, 'rgba(18, 3, 8, 0.92)');
+      g.fillStyle = mg;
+      g.beginPath(); g.arc(0, 0, Math.max(10, S * 0.68), 0, Math.PI * 2); g.fill(); g.stroke();
+      // Ring of jagged obsidian fangs
+      g.fillStyle = '#18050b';
+      for (let f = 0; f < 10; f++) {
+        const a = (f / 10) * Math.PI * 2 + timeSec * 0.18;
+        const r0 = S * 0.68, r1 = S * 0.34;
+        g.beginPath();
+        g.moveTo(Math.cos(a - 0.14) * r0, Math.sin(a - 0.14) * r0);
+        g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        g.lineTo(Math.cos(a + 0.14) * r0, Math.sin(a + 0.14) * r0);
+        g.closePath(); g.fill();
+      }
+      for (let e = 0; e < 10; e++) {
+        const a = (e / 10) * Math.PI * 2 - 0.2;
+        drawSlitEye(Math.cos(a) * S * 0.84, Math.sin(a) * S * 0.84, S * 0.1, S * 0.055, a + Math.PI * 0.5, eyeCol, e * 1.4);
+      }
+    } else if (mon.kind === 'medusa') {
+      // Layer 4: Astral Medusoid Titan — huge translucent star-bell & 12 neural lightning tendrils
+      const pulse = 1 + 0.06 * Math.sin(timeSec * 2.2);
+      for (let k = 0; k < 12; k++) {
+        const frac = (k - 5.5) / 5.5;
+        const bx = frac * S * 0.78, by = S * 0.12, len = S * (1.2 + (1 - Math.abs(frac)) * 0.45);
+        g.strokeStyle = k % 2 ? accCol : pal.accent2 || '#9a7bff';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(bx, by);
+        g.bezierCurveTo(bx + Math.sin(timeSec * 2.5 + k) * S * 0.25, by + len * 0.38, bx - Math.cos(timeSec * 2.1 + k) * S * 0.28, by + len * 0.72, bx + frac * S * 0.22, by + len);
+        g.stroke();
+      }
+      const bg = g.createRadialGradient(0, -S * 0.25, 4, 0, -S * 0.1, Math.max(12, S * 0.95));
+      bg.addColorStop(0, 'rgba(130, 248, 255, 0.38)');
+      bg.addColorStop(0.55, 'rgba(42, 24, 96, 0.78)');
+      bg.addColorStop(1, 'rgba(8, 12, 34, 0.9)');
+      g.fillStyle = bg; g.strokeStyle = accCol; g.lineWidth = 2.2;
+      g.beginPath();
+      g.arc(0, S * 0.08, Math.max(12, S * 0.85 * pulse), Math.PI, 0);
+      g.quadraticCurveTo(0, S * 0.36, -S * 0.85 * pulse, S * 0.08);
+      g.closePath(); g.fill(); g.stroke();
+      for (let e = 0; e < 7; e++) {
+        const a = Math.PI + ((e + 1) / 8) * Math.PI;
+        drawSlitEye(Math.cos(a) * S * 0.52, Math.sin(a) * S * 0.46, S * 0.11, S * 0.065, 0, e === 3 ? '#fff6a8' : eyeCol, e * 1.7);
+      }
+    } else if (mon.kind === 'hydra') {
+      // Layer 5: Thousand-Eyed Hydra — pulsing organic mass with 16 independently glancing eyes on stalks
+      const beat = 1 + 0.07 * Math.pow(Math.max(0, Math.sin(timeSec * 3.1)), 3);
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2 + Math.sin(timeSec * 1.3 + k * 1.1) * 0.14;
+        const len = S * (0.95 + (k % 3) * 0.24) * beat;
+        const ex = Math.cos(a) * len, ey = Math.sin(a) * len;
+        g.strokeStyle = pal.accent || '#ff4fb8'; g.lineWidth = Math.max(3, S * 0.065);
+        g.beginPath(); g.moveTo(0, 0);
+        g.quadraticCurveTo(Math.cos(a + 0.35) * len * 0.55, Math.sin(a + 0.35) * len * 0.55, ex, ey);
+        g.stroke();
+        drawSlitEye(ex, ey, Math.max(4, S * 0.095), Math.max(2.5, S * 0.06), a, k % 2 ? eyeCol : accCol, k * 1.3);
+      }
+      g.fillStyle = 'rgba(26, 4, 30, 0.92)'; g.strokeStyle = accCol; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(0, 0, Math.max(12, S * 0.56 * beat), 0, Math.PI * 2); g.fill(); g.stroke();
+      drawSlitEye(0, 0, S * 0.22, S * 0.12, 0, eyeCol, 0);
+      drawSlitEye(-S * 0.26, -S * 0.18, S * 0.1, S * 0.06, -0.3, accCol, 2.1);
+      drawSlitEye(S * 0.26, -S * 0.18, S * 0.1, S * 0.06, 0.3, accCol, 3.2);
+      drawSlitEye(0, S * 0.26, S * 0.11, S * 0.06, 0, accCol, 4.4);
+    } else if (mon.kind === 'ophanim') {
+      // Layer 6: Ophanim Void-Wheel — gigantic nested counter-rotating winged eye-wheels
+      for (let side of [-1, 1]) {
+        for (let wIdx = 0; wIdx < 2; wIdx++) {
+          const flap = Math.sin(timeSec * 1.5 + wIdx * 1.2) * 0.15;
+          g.save(); g.rotate(side * (wIdx ? -0.35 : 0.35) + flap);
+          g.beginPath();
+          g.moveTo(side * S * 0.25, 0);
+          g.quadraticCurveTo(side * S * 0.95, -S * 0.55, side * S * 1.45, -S * 0.18);
+          g.quadraticCurveTo(side * S * 0.95, S * 0.22, side * S * 0.25, S * 0.12);
+          g.closePath(); g.fill(); g.stroke();
+          g.restore();
+        }
+      }
+      const rings = [[S * 0.95, 0.35, 10, accCol], [S * 0.62, -0.55, 8, pal.accent2 || '#ff3864']];
+      for (const [rad, spd, cnt, col] of rings) {
+        g.save(); g.rotate(timeSec * spd);
+        g.strokeStyle = col; g.lineWidth = Math.max(4, S * 0.075);
+        g.beginPath(); g.arc(0, 0, Math.max(10, rad), 0, Math.PI * 2); g.stroke();
+        for (let e = 0; e < cnt; e++) {
+          const a = (e / cnt) * Math.PI * 2;
+          drawSlitEye(Math.cos(a) * rad, Math.sin(a) * rad, S * 0.085, S * 0.048, a + Math.PI * 0.5, e % 2 ? eyeCol : col, e * 1.1);
+        }
+        g.restore();
+      }
+      drawSlitEye(0, 0, S * 0.24, S * 0.14, 0, '#ffe066', 0);
+    } else if (mon.kind === 'kraken') {
+      // Layer 7: Abyssal Trench Kraken — screen-spanning bioluminescent tentacles & piercing deep-sea eyes
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2 + Math.sin(timeSec * 0.9 + k) * 0.18;
+        const len = S * (1.25 + (k % 3) * 0.28);
+        const c1x = Math.cos(a + 0.32) * len * 0.45, c1y = Math.sin(a + 0.32) * len * 0.45;
+        const c2x = Math.cos(a - 0.28) * len * 0.78, c2y = Math.sin(a - 0.28) * len * 0.78;
+        const tx = Math.cos(a) * len, ty = Math.sin(a) * len;
+        g.strokeStyle = 'rgba(4, 14, 30, 0.92)'; g.lineWidth = Math.max(6, S * 0.11);
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty); g.stroke();
+        g.strokeStyle = accCol; g.lineWidth = 1.8;
+        g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty); g.stroke();
+        // Bioluminescent sucker dots along tentacle
+        g.fillStyle = accCol;
+        for (let d = 1; d <= 4; d++) {
+          const u = d / 5;
+          const sx = (1 - u) * (1 - u) * c1x + 2 * (1 - u) * u * c2x + u * u * tx;
+          const sy = (1 - u) * (1 - u) * c1y + 2 * (1 - u) * u * c2y + u * u * ty;
+          g.beginPath(); g.arc(sx, sy, Math.max(1.5, S * 0.02), 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.fillStyle = '#030a18'; g.strokeStyle = accCol; g.lineWidth = 2.4;
+      g.beginPath(); g.ellipse(0, -S * 0.12, S * 0.52, S * 0.72, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      for (let e = 0; e < 6; e++) {
+        const side = e % 2 ? 1 : -1, row = Math.floor(e / 2);
+        drawSlitEye(side * S * (0.24 + row * 0.06), -S * 0.25 + row * S * 0.2, S * (0.14 - row * 0.02), S * 0.07, side * 0.2, eyeCol, e * 1.5);
+      }
+    } else {
+      // Layer 8 (The Unseeing Sovereign) & Hidden Finale (The Abyssal Singularity): titanic screen-filling horror!
+      const isSing = mon.kind === 'singularity';
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + Math.sin(timeSec * 0.8 + k * 0.9) * 0.12;
+        const len = S * (1.35 + (k % 3) * 0.22);
+        g.strokeStyle = isSing ? (k % 2 ? '#ffe066' : '#ff2e6e') : (k % 2 ? '#ff2e7a' : '#8b46ff');
+        g.lineWidth = Math.max(2.2, S * 0.032);
+        g.beginPath(); g.moveTo(0, 0);
+        g.bezierCurveTo(Math.cos(a + 0.3) * len * 0.45, Math.sin(a + 0.3) * len * 0.45, Math.cos(a - 0.25) * len * 0.8, Math.sin(a - 0.25) * len * 0.8, Math.cos(a) * len, Math.sin(a) * len);
+        g.stroke();
+      }
+      // Crown of towering void horns
+      g.fillStyle = '#040009'; g.strokeStyle = rimCol; g.lineWidth = 2.4;
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(side * S * 0.35, -S * 0.1);
+        g.quadraticCurveTo(side * S * 1.15, -S * 0.55, side * S * 0.92, -S * 1.25);
+        g.quadraticCurveTo(side * S * 0.62, -S * 0.62, side * S * 0.18, -S * 0.5);
+        g.closePath(); g.fill(); g.stroke();
+      }
+      g.beginPath(); g.arc(0, 0, Math.max(16, S * 0.62), 0, Math.PI * 2); g.fill(); g.stroke();
+      // Wave of 16+ glowing eldritch eyes across the mantle
+      drawSlitEye(0, 0, S * 0.28, S * 0.16, 0, '#ffe066', 0);
+      for (let e = 0; e < 14; e++) {
+        const a = (e / 14) * Math.PI * 2 + timeSec * (isSing ? 0.22 : 0.08);
+        const rad = S * (0.44 + (e % 2) * 0.34);
+        drawSlitEye(Math.cos(a) * rad, Math.sin(a) * rad, S * 0.095, S * 0.052, a + Math.PI * 0.5, e % 3 === 0 ? '#ffe066' : eyeCol, e * 0.9);
+      }
+    }
+    g.restore();
+  }
+
+  /** Unique per-stop landmark silhouette beside every numbered floor (1..98) so each stop carries its own art. */
+  function paintStopLandmark(g, pt, depth, layer, timeSec) {
+    const pal = layer.palette || {};
+    const side = depth % 2 ? -1 : 1;
+    const ox = pt.x + side * 34;
+    const oy = pt.y + ((depth % 3) - 1) * 8;
+    const variant = depth % 4;
+    g.save();
+    g.translate(ox, oy);
+    g.fillStyle = pal.wall?.[1] || '#1e093f';
+    g.strokeStyle = pal.accent || '#67f3ff';
+    g.lineWidth = 1.6;
+    if (variant === 0) {
+      // Cracked obelisk / rune stone
+      g.beginPath(); g.moveTo(-7, 12); g.lineTo(-5, -10); g.lineTo(0, -16); g.lineTo(5, -10); g.lineTo(7, 12); g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = pal.glow || '#ffe066'; g.fillRect(-1.5, -6, 3, 8);
+    } else if (variant === 1) {
+      // Glowing brazier / eldritch idol
+      g.beginPath(); g.moveTo(-8, 8); g.lineTo(8, 8); g.lineTo(5, -2); g.lineTo(-5, -2); g.closePath();
+      g.fill(); g.stroke();
+      const fl = 0.85 + 0.2 * Math.sin(timeSec * 6 + depth);
+      g.fillStyle = pal.accent2 || '#ff4fa7';
+      g.beginPath(); g.arc(0, -7 * fl, 5 * fl, 0, Math.PI * 2); g.fill();
+    } else if (variant === 2) {
+      // Twin jagged spires / ribs / shards
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.moveTo(s * 2, 10); g.lineTo(s * 10, -12); g.lineTo(s * 13, 10); g.closePath();
+        g.fill(); g.stroke();
+      }
+    } else {
+      // Hovering rune ring / watcher eye glyph
+      g.rotate(timeSec * 0.4 + depth);
+      g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = pal.eye || '#ffe066';
+      g.beginPath(); g.ellipse(0, 0, 6, 3.2, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
+  /** Progressive darkness overlay centered on the player's active token location.
+   *  Layer 1 = 0% darkness. Layers 2 -> 8 tighten the lantern pool until Layer 8 hides everything outside your token! */
+  function paintDarknessOverlay(g, w, h, active, darkness, lightRadius, layer, timeSec, calm, seed) {
+    if (!active || darkness <= 0.01) return;
+    const flick = calm ? 1 : (0.96 + 0.045 * Math.sin(timeSec * 7.5) + 0.025 * Math.cos(timeSec * 13.1));
+    const minDim = Math.min(w, h);
+    const rOuter = Math.max(62, minDim * lightRadius * flick);
+    const rInner = Math.max(26, rOuter * (darkness >= 0.94 ? 0.34 : 0.46));
+    const maxAlpha = Math.min(0.996, darkness);
+
+    g.save();
+    // Warm flickering soul-lantern halo right around the player's token
+    const halo = g.createRadialGradient(active.x, active.y, 4, active.x, active.y, rOuter * 0.92);
+    halo.addColorStop(0, `rgba(255, 234, 152, ${0.26 * Math.min(1, darkness * 1.15)})`);
+    halo.addColorStop(0.55, `rgba(255, 168, 92, ${0.09 * darkness})`);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(active.x, active.y, rOuter * 0.92, 0, Math.PI * 2); g.fill();
+
+    // Pitch-black Abyssal darkness mask outside the token's lantern radius!
+    const mask = g.createRadialGradient(active.x, active.y, rInner, active.x, active.y, rOuter);
+    mask.addColorStop(0, 'rgba(2, 0, 6, 0)');
+    mask.addColorStop(0.52, `rgba(3, 0, 9, ${(maxAlpha * 0.62).toFixed(3)})`);
+    mask.addColorStop(0.84, `rgba(2, 0, 6, ${(maxAlpha * 0.94).toFixed(3)})`);
+    mask.addColorStop(1, `rgba(1, 0, 4, ${maxAlpha.toFixed(3)})`);
+    g.fillStyle = mask;
+    g.fillRect(0, 0, w, h);
+
+    // In deep Layers 5-8, occasional eerie eldritch eyes silently blink far out in the pitch darkness
+    if (darkness >= 0.55) {
+      const eyeCol = layer.palette?.eye || '#ff2e7a';
+      const pairs = darkness >= 0.9 ? 5 : 3;
+      for (let i = 0; i < pairs; i++) {
+        const cyc = 5.4 + i * 1.3;
+        const id = Math.floor((timeSec + i * 1.7) / cyc);
+        const age = ((timeSec + i * 1.7) % cyc) / 2.6;
+        if (age >= 1) continue;
+        const ex = (0.1 + hash01(seed, 2100 + id * 19 + i) * 0.8) * w;
+        const ey = (0.08 + hash01(seed, 2200 + id * 19 + i) * 0.84) * h;
+        if (Math.hypot(ex - active.x, ey - active.y) < rOuter * 1.15) continue;
+        const blink = (age > 0.44 && age < 0.52) ? 0.12 : 1;
+        const alpha = Math.min(1, Math.sin(age * Math.PI) * 3) * 0.78;
+        g.fillStyle = eyeCol;
+        g.globalAlpha = alpha;
+        g.beginPath(); g.ellipse(ex - 6, ey, 3.8, Math.max(0.8, 2 * blink), 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(ex + 6, ey, 3.8, Math.max(0.8, 2 * blink), 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
+  }
+
+  /** Deep-layer chasm renderer for Layers 2-8 & the Hidden True Core (Floors 13..100). */
+  function paintDeepLayerScene(g, w, h, wide, cfg, layer, timeSec, calm, stormEnv, stormId, drawLightningBolt) {
+    const pal = layer.palette || {};
+    const seed = (cfg.seed + layer.index * 997) >>> 0;
+    const INK = pal.ink || '#140529';
+
+    // 1. Bespoke Layer Sky Gradient + Halftone Texture
+    const bg = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, pal.sky[0]);
+    bg.addColorStop(0.5, pal.sky[1]);
+    bg.addColorStop(1, pal.sky[2]);
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    g.fillStyle = 'rgba(255,255,255,0.045)';
+    const dotStep = wide ? 18 : 16;
+    for (let y = 8; y < h; y += dotStep) {
+      for (let x = (y % (dotStep * 2) ? 8 : 16); x < w; x += dotStep) {
+        g.beginPath(); g.arc(x, y, 1.25, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 2. Layer-Specific Animated Environmental Features
+    g.save();
+    if (layer.id === 'ossuary') {
+      // Emerald slime waterfalls & curved skeletal rib arches
+      for (let f = 0; f < 3; f++) {
+        const u = 0.25 + f * 0.25;
+        g.fillStyle = 'rgba(98, 245, 168, 0.14)';
+        if (wide) g.fillRect(0, h * u, w, 9);
+        else g.fillRect(w * u, 0, 9, h);
+        for (let d = 0; d < 6; d++) {
+          const flow = (timeSec * 0.35 + d / 6 + f * 0.19) % 1;
+          const dx = wide ? flow * w : w * u + 4;
+          const dy = wide ? h * u + 4 : flow * h;
+          g.fillStyle = `rgba(180, 255, 170, ${0.55 * Math.sin(flow * Math.PI)})`;
+          g.beginPath(); g.arc(dx, dy, 2.5, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.strokeStyle = 'rgba(218, 236, 198, 0.32)'; g.lineWidth = 7; g.lineCap = 'round';
+      for (let r = 0; r < 6; r++) {
+        const u = 0.1 + r * 0.16;
+        g.beginPath();
+        if (wide) { g.moveTo(w * u, 0); g.quadraticCurveTo(w * u + 22, h * 0.5, w * u, h); }
+        else { g.moveTo(0, h * u); g.quadraticCurveTo(w * 0.5, h * u + 22, w, h * u); }
+        g.stroke();
+      }
+    } else if (layer.id === 'crucible') {
+      // Molten lava veins & swaying hanging iron chains
+      g.strokeStyle = 'rgba(255, 115, 42, 0.55)'; g.lineWidth = 3;
+      for (let v = 0; v < 5; v++) {
+        const u = 0.12 + v * 0.19;
+        g.beginPath();
+        if (wide) { g.moveTo(w * u, 0); g.lineTo(w * u + 16, h * 0.35); g.lineTo(w * u - 14, h * 0.7); g.lineTo(w * u + 8, h); }
+        else { g.moveTo(0, h * u); g.lineTo(w * 0.35, h * u + 16); g.lineTo(w * 0.7, h * u - 14); g.lineTo(w, h * u + 8); }
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(42, 10, 14, 0.8)'; g.lineWidth = 4; g.setLineDash([8, 6]);
+      for (let c = 0; c < 4; c++) {
+        const sway = Math.sin(timeSec * 1.4 + c * 1.8) * 14;
+        const u = 0.18 + c * 0.22;
+        g.beginPath();
+        if (wide) { g.moveTo(w * u, 0); g.quadraticCurveTo(w * u + sway, h * 0.5, w * u, h); }
+        else { g.moveTo(0, h * u); g.quadraticCurveTo(w * 0.5, h * u + sway, w, h * u); }
+        g.stroke();
+      }
+      g.setLineDash([]);
+    } else if (layer.id === 'astral') {
+      // Shimmering aurora ribbons & floating shattered ice-mirror shards
+      for (let a = 0; a < 3; a++) {
+        const u = 0.22 + a * 0.28;
+        const ag = wide ? g.createLinearGradient(0, h * u, w, h * u) : g.createLinearGradient(w * u, 0, w * u, h);
+        ag.addColorStop(0, 'rgba(99, 243, 255, 0)');
+        ag.addColorStop(0.5, a % 2 ? 'rgba(154, 123, 255, 0.26)' : 'rgba(99, 243, 255, 0.24)');
+        ag.addColorStop(1, 'rgba(99, 243, 255, 0)');
+        g.strokeStyle = ag; g.lineWidth = 22;
+        g.beginPath();
+        for (let s = 0; s <= 10; s++) {
+          const t = s / 10, wave = Math.sin(t * 6 + timeSec * 1.3 + a * 2) * 18;
+          const x = wide ? t * w : w * u + wave, y = wide ? h * u + wave : t * h;
+          if (s === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      for (let m = 0; m < 8; m++) {
+        const mx = hash01(seed, 310 + m) * w;
+        const my = hash01(seed, 350 + m) * h + Math.sin(timeSec * 1.5 + m) * 5;
+        g.save(); g.translate(mx, my); g.rotate(m * 0.7 + timeSec * 0.15);
+        g.fillStyle = 'rgba(184, 251, 255, 0.22)'; g.strokeStyle = '#63f3ff'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 0); g.lineTo(0, 14); g.lineTo(-10, 0); g.closePath();
+        g.fill(); g.stroke(); g.restore();
+      }
+    } else if (layer.id === 'mire') {
+      // Heartbeat-pulsing organic veins & glowing blister pods
+      const beat = 1 + 0.2 * Math.pow(Math.max(0, Math.sin(timeSec * 3.1)), 3);
+      g.strokeStyle = `rgba(255, 79, 184, ${0.28 * beat})`; g.lineWidth = 3.5 * beat;
+      for (let v = 0; v < 6; v++) {
+        const u = 0.08 + v * 0.17;
+        g.beginPath();
+        if (wide) { g.moveTo(w * u, 0); g.bezierCurveTo(w * u + 28, h * 0.35, w * u - 28, h * 0.65, w * u, h); }
+        else { g.moveTo(0, h * u); g.bezierCurveTo(w * 0.35, h * u + 28, w * 0.65, h * u - 28, w, h * u); }
+        g.stroke();
+      }
+      for (let b = 0; b < 10; b++) {
+        const bx = hash01(seed, 410 + b) * w, by = hash01(seed, 440 + b) * h;
+        const br = (5 + (b % 4) * 3) * beat;
+        g.fillStyle = b % 2 ? 'rgba(179, 255, 89, 0.28)' : 'rgba(255, 79, 184, 0.28)';
+        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+      }
+    } else if (layer.id === 'eclipse') {
+      // Rotating tarnished-brass & obsidian clockwork gears embedded in the walls
+      for (let k = 0; k < 5; k++) {
+        const side = k % 2 ? 1 : -1;
+        const gx = wide ? w * (0.12 + k * 0.19) : (side < 0 ? w * 0.08 : w * 0.92);
+        const gy = wide ? (side < 0 ? h * 0.1 : h * 0.9) : h * (0.12 + k * 0.19);
+        const gr = 26 + (k % 3) * 12;
+        g.save(); g.translate(gx, gy); g.rotate(timeSec * (k % 2 ? 0.35 : -0.28));
+        g.strokeStyle = 'rgba(255, 184, 77, 0.45)'; g.lineWidth = 4;
+        g.beginPath(); g.arc(0, 0, gr, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([6, 8]);
+        g.beginPath(); g.arc(0, 0, gr + 6, 0, Math.PI * 2); g.stroke();
+        g.setLineDash([]);
+        for (let s = 0; s < 4; s++) {
+          const a = (s / 4) * Math.PI * 2;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * gr, Math.sin(a) * gr); g.stroke();
+        }
+        g.restore();
+      }
+    } else if (layer.id === 'trench') {
+      // Undulating deep-sea water caustics & expanding sonar rings
+      g.strokeStyle = 'rgba(56, 232, 255, 0.16)'; g.lineWidth = 2.5;
+      for (let r = 0; r < 6; r++) {
+        const y0 = (r / 6) * h + Math.sin(timeSec * 0.8 + r) * 14;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 24) {
+          const y = y0 + Math.sin(x * 0.03 + timeSec * 1.6 + r) * 9;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      const sonar = (timeSec * 0.25) % 1;
+      g.strokeStyle = `rgba(94, 242, 255, ${(1 - sonar) * 0.35})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(w * 0.5, h * 0.5, 20 + sonar * Math.max(w, h) * 0.65, 0, Math.PI * 2); g.stroke();
+    } else if (layer.id === 'maw' || layer.id === 'singularity') {
+      // Fractured crimson-gold reality tears & cosmic void fissures
+      const isSing = layer.id === 'singularity';
+      for (let f = 0; f < (isSing ? 10 : 6); f++) {
+        const fx = hash01(seed, 510 + f) * w, fy = hash01(seed, 540 + f) * h;
+        const ang = hash01(seed, 570 + f) * Math.PI * 2;
+        const len = isSing ? 85 : 48;
+        g.strokeStyle = f % 2 ? (pal.accent || '#ffe066') : (pal.accent2 || '#ff2e7a');
+        g.globalAlpha = isSing ? 0.55 : 0.32;
+        g.lineWidth = isSing ? 2.6 : 1.8;
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    g.restore();
+
+    // 3. Colossal Growing Eldritch Monster looming behind the chasm!
+    paintEldritchHorror(g, w, h, wide, layer, timeSec, calm, seed, stormEnv);
+
+    // 4. Layered Inked Chasm Cliff Walls in Layer Palette
+    const drawWall = (side, depthScale, fill, stroke, steps, seedOff) => {
+      g.beginPath();
+      if (wide) {
+        const yEdge = side < 0 ? 0 : h;
+        g.moveTo(0, yEdge);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, x = t * w;
+          const jagged = (0.045 + hash01(seed, seedOff + side * 40 + i) * 0.085) * h * depthScale;
+          g.lineTo(x, side < 0 ? jagged : h - jagged);
+        }
+        g.lineTo(w, yEdge);
+      } else {
+        const xEdge = side < 0 ? 0 : w;
+        g.moveTo(xEdge, 0);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, y = t * h;
+          const jagged = (0.055 + hash01(seed, seedOff + side * 40 + i) * 0.085) * w * depthScale;
+          g.lineTo(side < 0 ? jagged : w - jagged, y);
+        }
+        g.lineTo(xEdge, h);
+      }
+      g.closePath();
+      g.fillStyle = fill; g.fill();
+      if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); }
+    };
+    const wg = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0, pal.wall[0]); wg.addColorStop(0.5, pal.wall[1]); wg.addColorStop(1, pal.wall[2]);
+    drawWall(-1, 1.45, 'rgba(6, 1, 14, 0.35)', null, 11, 500);
+    drawWall(1, 1.45, 'rgba(6, 1, 14, 0.35)', null, 11, 520);
+    drawWall(-1, 0.9, wg, INK, 16, 560);
+    drawWall(1, 0.9, wg, INK, 16, 580);
+
+    // 5. Compute pixel coordinates for this layer's stops
+    const pts = cfg.spots.map(p => ({ x: (wide ? p.lx : p.px) * w / 100, y: (wide ? p.ly : p.py) * h / 100 }));
+    const active = cfg.activeSpot
+      ? { x: (wide ? cfg.activeSpot.lx : cfg.activeSpot.px) * w / 100, y: (wide ? cfg.activeSpot.ly : cfg.activeSpot.py) * h / 100 }
+      : pts[Math.max(0, Math.min(pts.length - 1, cfg.standLocal || 0))];
+
+    // Per-stop unique landmarks beside every numbered floor!
+    const layerFrom = cfg.layerFrom || 0;
+    for (let i = 0; i < pts.length; i++) {
+      paintStopLandmark(g, pts[i], layerFrom + i, layer, timeSec);
+    }
+
+    // 6. Boss Rift(s) behind every boss stop in this layer (e.g. Floors 96 & 98 in Layer 8; Floor 100 Singularity!)
+    const bossIndices = cfg.bossIndices || (pts.length ? [pts.length - 1] : []);
+    for (const bi of bossIndices) {
+      const bp = pts[bi];
+      if (!bp) continue;
+      const isTrue = layer.id === 'singularity' && bi === pts.length - 1;
+      const rr = isTrue ? Math.min(w, h) * 0.24 : 52;
+      g.save();
+      g.translate(bp.x, bp.y);
+      const aura = g.createRadialGradient(0, 0, 4, 0, 0, rr * 1.65);
+      aura.addColorStop(0, (isTrue ? '#ffe066' : pal.accent2 || '#ff4fa7') + 'cc');
+      aura.addColorStop(0.5, (pal.glow || '#8b46ff') + '66');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = aura; g.beginPath(); g.arc(0, 0, rr * 1.65, 0, Math.PI * 2); g.fill();
+      g.rotate(timeSec * (isTrue ? 0.8 : 0.45));
+      g.strokeStyle = pal.accent || '#ffe066'; g.lineWidth = isTrue ? 3.2 : 2.2;
+      g.setLineDash([8, 6]); g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke();
+      g.rotate(-timeSec * 1.4);
+      g.strokeStyle = pal.accent2 || '#ff2e6e'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, rr * 0.72, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.restore();
+    }
+
+    // Radiant Boon Altar auras behind every midpoint Heal & Boon stop (Floors 97 & 99) in the Hidden Final Layer!
+    if (layer.id === 'singularity') {
+      const boonLocals = cfg.boonIndices || [];
+      for (const bi of boonLocals) {
+        const bp = pts[bi];
+        if (!bp) continue;
+        const bg0 = g.createRadialGradient(bp.x, bp.y, 4, bp.x, bp.y, 62);
+        bg0.addColorStop(0, 'rgba(255, 244, 168, 0.85)');
+        bg0.addColorStop(0.5, 'rgba(99, 243, 255, 0.42)');
+        bg0.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = bg0; g.beginPath(); g.arc(bp.x, bp.y, 62, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 7. Winding stepping-stone & energy path through this layer's stops
+    const sampleBezier = (a, b, t) => {
+      const c1 = wide ? { x: (a.x + b.x) / 2, y: a.y } : { x: a.x, y: (a.y + b.y) / 2 };
+      const c2 = wide ? { x: (a.x + b.x) / 2, y: b.y } : { x: b.x, y: (a.y + b.y) / 2 };
+      const u = 1 - t;
+      return {
+        x: u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x,
+        y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y,
+      };
+    };
+    const traceAll = (fromIdx, toIdx) => {
+      if (toIdx <= fromIdx) return;
+      g.beginPath(); g.moveTo(pts[fromIdx].x, pts[fromIdx].y);
+      for (let i = fromIdx; i < toIdx; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if (wide) { const cx = (a.x + b.x) / 2; g.bezierCurveTo(cx, a.y, cx, b.y, b.x, b.y); }
+        else { const cy = (a.y + b.y) / 2; g.bezierCurveTo(a.x, cy, b.x, cy, b.x, b.y); }
+      }
+    };
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
+    traceAll(0, pts.length - 1); g.strokeStyle = (pal.accent || '#ffe066') + '66'; g.lineWidth = 3; g.stroke();
+
+    const clearedLocal = Math.min(pts.length - 1, (cfg.resolved ? cfg.depth : cfg.depth - 1) - layerFrom);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const done = i < clearedLocal;
+      for (let k = 1; k < 5; k++) {
+        const pt = sampleBezier(pts[i], pts[i + 1], k / 5);
+        g.fillStyle = done ? '#7be0a8' : (pal.accent || '#f7e6ff');
+        g.strokeStyle = INK; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+    }
+    if (clearedLocal >= 1) {
+      traceAll(0, clearedLocal); g.strokeStyle = '#7be0a8'; g.lineWidth = 5; g.stroke();
+    }
+    g.restore();
+
+    // 8. Active floor halo + ambient drifting layer particles + lightning storm
+    if (active) {
+      g.save();
+      g.translate(active.x, active.y);
+      const wave = (timeSec * 0.85) % 1;
+      g.strokeStyle = pal.glow || '#ffe066';
+      g.globalAlpha = (1 - wave) * 0.85;
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 22 + wave * 28, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+    for (let p = 0; p < 24; p++) {
+      const life = (hash01(seed, 800 + p) + timeSec * (0.04 + (p % 3) * 0.015)) % 1;
+      const px = hash01(seed, 850 + p) * w + Math.sin(timeSec * 1.8 + p) * 10;
+      const py = layer.id === 'trench' || layer.id === 'crucible' ? h * (1 - life) : h * life;
+      g.fillStyle = p % 2 ? (pal.accent || '#67f3ff') : (pal.accent2 || '#ffe066');
+      g.globalAlpha = Math.sin(life * Math.PI) * 0.72;
+      g.beginPath(); g.arc(px, py, 1.5 + (p % 3) * 0.75, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (!calm && stormEnv > 0 && pts.length) {
+      const lastPt = pts[pts.length - 1];
+      drawLightningBolt(lastPt.x, lastPt.y, w * (stormId % 2 ? 0.08 : 0.92), h * 0.25, pal.accent2 || '#ff4fa7', '#ffffff', stormEnv * 0.85, seed + stormId * 71);
+    }
+
+    // 9. Scout ping
+    const scoutPt = cfg.scoutSpot
+      ? { x: (wide ? cfg.scoutSpot.lx : cfg.scoutSpot.px) * w / 100, y: (wide ? cfg.scoutSpot.ly : cfg.scoutSpot.py) * h / 100 }
+      : null;
+    if (scoutPt) {
+      const ping = (timeSec * 1.15) % 1;
+      g.save();
+      g.strokeStyle = `rgba(76, 233, 255, ${(1 - ping) * 0.9})`; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(scoutPt.x, scoutPt.y, 20 + ping * 24, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    // 10. Progressive Token-Centered Darkness Overlay (Layers 2-8 -> pitch black outside token in Layer 8!)
+    if (cfg.darkness > 0.01 && active) {
+      paintDarknessOverlay(g, w, h, active, cfg.darkness, cfg.lightRadius || 0.35, layer, timeSec, calm, seed);
+    }
+  }
+
+  // Godot: replace with a layered CanvasLayer / Node2D chasm scene (8 layer palettes, eldritch monsters, boss rift, path Line2D, GPUParticles2D, darkness ShaderMaterial).
   function paintAbyssCanvas(canvas, cfg, timeSec, calm) {
     const rect = cfg.previewSize || canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const w = Math.round(rect.width), h = Math.round(rect.height);
-    // Cap pixel dimension at 2800px so 2.25x zoomed chasm stays razor-sharp without straining mobile GPU memory.
+    // Cap pixel dimension at 2800px so zoomed chasm stays razor-sharp without straining mobile GPU memory.
     const dpr = Math.min(2, window.devicePixelRatio || 1, 2800 / Math.max(1, w, h));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
@@ -1694,6 +2405,14 @@
       }
       g.restore();
     };
+
+    // Route Layers 2-8 & the Hidden Finale through the bespoke deep-layer renderer!
+    const layer = cfg.layer || (X()?.layerOf ? X().layerOf(0) : null);
+    if (layer && layer.index > 0) {
+      paintDeepLayerScene(g, w, h, wide, cfg, layer, timeSec, calm, stormEnv, stormId, drawLightningBolt);
+      g.restore();
+      return;
+    }
 
     // 1. Stratified chasm sky: Sunlit Ruin Shaft -> Crystal Cavern -> Cosmic Rift Core
     const bg = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
@@ -2381,7 +3100,7 @@
     traceAll(0, pts.length - 1); g.strokeStyle = 'rgba(235, 206, 255, 0.45)'; g.lineWidth = 3; g.stroke();
 
     // Stepping-stone pebbles along every segment of the unified path
-    const clearedTo = cfg.resolved ? cfg.depth : cfg.depth - 1;
+    const clearedTo = Math.min(pts.length - 1, cfg.resolved ? cfg.depth : cfg.depth - 1);
     for (let i = 0; i < pts.length - 1; i++) {
       const done = i < clearedTo;
       const isNextLeg = cfg.resolved && i === cfg.depth;
@@ -2620,22 +3339,32 @@
   function previewMap(seed, depth) {
     const canvas = document.createElement('canvas');
     const previewSize = { width: 268, height: 1050 };
-    const n = A().rooms;
-    const spots = Array.from({length:n}, (_,i) => {
-      const {x,y} = floorSpot(i,n,false,seed);
-      return {px:x,py:y};
+    const layer = X().layerOf(depth || 0);
+    const localCount = layer.to - layer.from + 1;
+    const localDepth = Math.max(0, Math.min(localCount - 1, (depth || 0) - layer.from));
+    const spots = Array.from({ length: localCount }, (_, k) => {
+      const { x, y } = floorSpot(k, localCount, false, seed, layer.index, layer.from + k);
+      return { px: x, py: y, lx: x, ly: y };
     });
-    paintAbyssCanvas(canvas, {seed, depth, stand:depth, spots, previewSize}, 0.6, true);
+    const bossIndices = [];
+    for (let k = 0; k < localCount; k++) if (X().isBossFloor(layer.from + k)) bossIndices.push(k);
+    paintAbyssCanvas(canvas, {
+      seed, depth: depth || 0, stand: localDepth, standLocal: localDepth,
+      spots, activeSpot: spots[localDepth], layer, layerFrom: layer.from, bossIndices,
+      darkness: X().darknessAt(depth || 0), lightRadius: X().lightRadiusAt(depth || 0),
+      previewSize,
+    }, 0.6, true);
     const g = canvas.getContext('2d');
     g.scale(canvas.width / previewSize.width, canvas.height / previewSize.height);
-    spots.forEach(({px,py},i) => {
-      const x=px*previewSize.width/100, y=py*previewSize.height/100;
-      g.fillStyle='#140c35';
-      g.strokeStyle=i===depth ? '#fff48f' : i<depth ? '#74ffbb' : '#ff91e0';
-      g.lineWidth=4;
-      g.beginPath(); g.arc(x,y,21,0,Math.PI*2); g.fill(); g.stroke();
-      g.font='900 24px monospace'; g.textAlign='center'; g.textBaseline='middle';
-      g.fillStyle='#fff9dc'; g.fillText(i===n-1 ? '♛' : String(i+1),x,y+1);
+    spots.forEach(({ px, py }, k) => {
+      const globalIdx = layer.from + k;
+      const x = px * previewSize.width / 100, y = py * previewSize.height / 100;
+      g.fillStyle = '#140c35';
+      g.strokeStyle = k === localDepth ? '#fff48f' : k < localDepth ? '#74ffbb' : '#ff91e0';
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(x, y, 21, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.font = '900 22px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#fff9dc'; g.fillText(X().isBossFloor(globalIdx) ? '♛' : String(globalIdx + 1), x, y + 1);
     });
     return canvas;
   }
@@ -2674,24 +3403,67 @@
     </div>`;
   }
 
-  function pointMap(previews, stand, revDepth) {
-    const n = run.rooms.length;
+  function pointMap(previews, stand, revDepth, layer, activeLayerIdx) {
+    const localCount = layer.to - layer.from + 1;
     const hero = X().partyOf(run)[0];
     const heroFace = hero ? host.icon(spriteOf(hero), 28) : '';
     const sp = A().sprites || {};
-    const mv = A().mapView || { zoomTall: 2.6, zoomWide: 2.45 };
+    const mv = A().mapView || { zoomTall: 2.45, zoomWide: 2.3 };
+    const isFinale = layer.index === 8;
     const zoomed = mapZoom === 'close';
+    const isActiveLayer = layer.index === activeLayerIdx;
+    const standLocal = isActiveLayer ? Math.max(0, Math.min(localCount - 1, stand - layer.from)) : localCount - 1;
+    const baseDark = isActiveLayer ? X().darknessAt(stand) : X().darknessAt(layer.to) * 0.42;
+    const lightRadius = isActiveLayer ? X().lightRadiusAt(stand) : Math.max(0.55, X().lightRadiusAt(layer.to));
+
     const spots = [];
-    const points = previews.map((pv, i) => {
-      const info = A().kinds[pv.kind], state = floorState(i);
+    const bossIndices = [];
+    const boonIndices = [];
+    for (let k = 0; k < localCount; k++) {
+      const globalIdx = layer.from + k;
+      const tall = floorSpot(k, localCount, false, run.seed, layer.index, globalIdx);
+      const wide = floorSpot(k, localCount, true, run.seed, layer.index, globalIdx);
+      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+      if (previews[globalIdx]?.kind === 'boss') bossIndices.push(k);
+      if (previews[globalIdx]?.kind === 'boon') boonIndices.push(k);
+    }
+
+    const standFloor = Math.floor(stand);
+    const onCrossing = stand % 1 !== 0;
+    const activeSpot = onCrossing
+      ? null
+      : (spots[standLocal] || spots[0]);
+    const points = spots.map((pt, k) => {
+      const i = layer.from + k;
+      const pv = previews[i];
+      const info = A().kinds[pv.kind] || A().kinds.fight;
+      const state = floorState(i);
       const open = state === 'now' || state === 'next';
       const veiled = i > revDepth;
       const myst = !!pv.mystery && state !== 'hit';
-      const tall = floorSpot(i, n, false, run.seed), wide = floorSpot(i, n, true, run.seed);
-      spots.push({ px: tall.x, py: tall.y, lx: wide.x, ly: wide.y });
+
+      // Progressive DOM medallion darkness matching the token lantern on Layers 2-8.
+      // In Layer 8 (darkness >= 0.96), everything outside your token location vanishes into pitch black!
+      const stepDist = Math.abs(k - (stand - layer.from));
+      let darkVis = 1, inDark = false;
+      if (isActiveLayer && baseDark > 0.05 && Math.abs(i - stand) >= 0.6) {
+        if (baseDark >= 0.96) {
+          darkVis = 0;
+          inDark = true;
+        } else if (baseDark >= 0.85) {
+          darkVis = stepDist <= 1 ? 0.34 : 0.04;
+          inDark = stepDist > 1;
+        } else {
+          const falloff = Math.max(0.14, 1 - baseDark * Math.min(1, stepDist / 3.2));
+          darkVis = +falloff.toFixed(2);
+        }
+      }
+
       const art = myst
         ? '<span class="abyss-qmark" aria-hidden="true">?</span>'
-        : host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
+        : pv.kind === 'boon'
+          ? '<span class="abyss-boon-star" aria-hidden="true">✦</span>'
+          : host.icon(floorSpriteKey(pv, state), pv.kind === 'boss' ? 36 : 30);
       const crest = state === 'hit'
         ? '<s class="abyss-stamp" aria-hidden="true">✓</s>'
         : myst ? ''
@@ -2704,15 +3476,15 @@
               : pv.kind === 'shop'
                 ? '<s class="abyss-awning" aria-hidden="true"></s>'
                 : '';
-      const pawn = i === stand && heroFace
-        ? `<span class="abyss-pawn${tall.x > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
+      const pawn = !onCrossing && i === stand && heroFace
+        ? `<span class="abyss-pawn${pt.px > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
         : '';
-      const label = myst ? 'Mystery' : (info.short || info.name);
+      const label = myst ? 'Mystery' : (pv.trueFinal ? 'True Boss' : (info.short || info.name));
       const kindAttr = myst ? 'mystery' : pv.kind;
-      const ariaName = myst ? 'Mystery stop' : info.name;
-      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${myst ? ' is-mystery' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${scout === i ? ' is-scout' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(kindAttr)}"
-        style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
-        ${veiled ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(ariaName)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
+      const ariaName = myst ? 'Mystery stop' : (pv.trueFinal ? 'True Final Boss' : info.name);
+      return `<button type="button" class="abyss-point is-${state}${veiled ? ' is-veiled' : ''}${inDark ? ' is-in-dark' : ''}${myst ? ' is-mystery' : ''}${pv.kind === 'boss' ? ' is-boss' : ''}${pv.trueFinal ? ' is-true-boss' : ''}${scout === i ? ' is-scout' : ''}${pt.px < 50 ? ' is-left' : ''}${pt.ly < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(kindAttr)}"
+        style="--px:${pt.px};--py:${pt.py};--lx:${pt.lx};--ly:${pt.ly};--dark-vis:${darkVis}"
+        ${veiled || inDark ? 'tabindex="-1" aria-hidden="true"' : `aria-current="${i === stand ? 'step' : 'false'}" aria-label="Floor ${i + 1}, ${esc(ariaName)}${state === 'hit' ? ', cleared' : open ? ', tap to enter' : ', tap to scout'}"`}>
         <span class="abyss-medallion" aria-hidden="true">${art}</span>
         ${crest}
         ${pawn}
@@ -2721,34 +3493,64 @@
       </button>`;
     }).join('');
 
-    // The symmetric cubic passes through the arithmetic midpoint at t = 0.5.
-    const mids = spots.slice(1).map((b, i) => {
-      const a = spots[i];
-      return { px: (a.px+b.px)/2, py: (a.py+b.py)/2, lx: (a.lx+b.lx)/2, ly: (a.ly+b.ly)/2 };
-    });
-    const markers = mids.map((m, i) => {
-      const current = stand === i + 0.5;
-      const done = i < run.depth || (i === run.depth && run.room.crossing);
-      return `<button class="abyss-mid${current ? ' current' : ''}" data-mid="${i}"
+    const mids = [];
+    for (let k = 0; k < spots.length - 1; k++) {
+      const a = spots[k], b = spots[k + 1];
+      mids.push({ floor: layer.from + k, px: (a.px + b.px) / 2, py: (a.py + b.py) / 2, lx: (a.lx + b.lx) / 2, ly: (a.ly + b.ly) / 2 });
+    }
+    if (layer.to < run.rooms.length - 1 && spots.length) {
+      const last = spots[spots.length - 1];
+      mids.push({
+        floor: layer.to,
+        px: last.px,
+        py: Math.max(6, last.py - 7),
+        lx: last.lx,
+        ly: Math.max(6, last.ly - 7),
+      });
+    }
+    const markers = mids.map(m => {
+      const current = stand === m.floor + 0.5;
+      const done = m.floor < run.depth || (m.floor === run.depth && run.room.crossing);
+      return `<button type="button" class="abyss-mid${current ? ' current' : ''}" data-mid="${m.floor}"
         style="--px:${m.px};--py:${m.py};--lx:${m.lx};--ly:${m.ly}"
-        aria-label="Crossing after floor ${i+1}${done ? ', cleared' : ''}"
-        ${i >= revDepth ? 'hidden' : ''} ${current ? 'aria-current="step"' : 'disabled'}><span>${done ? '✓' : '?'}</span></button>`;
+        aria-label="Crossing after floor ${m.floor + 1}${done ? ', cleared' : ''}"
+        ${m.floor >= revDepth ? 'hidden' : ''} ${current ? 'aria-current="step"' : 'disabled'}><span>${done ? '✓' : '?'}</span></button>`;
     }).join('');
-    const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
+    const crossSpot = onCrossing ? mids.find(m => m.floor + 0.5 === stand) : null;
+    const focusSpot = crossSpot || activeSpot || spots[0];
+
+    const zoneTag = layer.index === 0
+      ? `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`
+      : `<span class="abyss-zone-tag z-0 is-deep-tag" style="--lcol:${esc(layer.palette?.accent || '#ffe066')}" aria-hidden="true">${layer.index === 8 ? 'THE TRUE CORE' : `LAYER ${layer.num} · ${esc(layer.name.toUpperCase())}`}</span>`;
+
+    // Compact layer switcher pill shown only after Floor 12 reveals the 8 Layers!
+    const maxLayer = activeLayerIdx;
+    const layerNav = run.layer1Revealed ? `<div class="abyss-layer-pill" aria-label="Layer navigation">
+      <button type="button" class="abyss-lstep" id="abyss-layer-prev"${layer.index <= 0 ? ' disabled' : ''} aria-label="Previous layer">‹</button>
+      <span class="abyss-layer-lbl">${layer.index === 8 ? 'TRUE CORE' : `L${layer.num}/8 · ${esc(layer.name)}`}</span>
+      <button type="button" class="abyss-lstep" id="abyss-layer-next"${layer.index >= maxLayer ? ' disabled' : ''} aria-label="Next layer">›</button>
+    </div>` : '';
+
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
-      activeSpot: spots[stand] || mids[run.depth],
-      html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'}" id="abyss-map" style="--zoom-tall:${mv.zoomTall};--zoom-wide:${mv.zoomWide}" aria-label="Floor map">
+      bossIndices,
+      boonIndices,
+      standLocal,
+      activeSpot: focusSpot,
+      darkness: baseDark,
+      lightRadius,
+      html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'} is-layer-${esc(layer.id)}" id="abyss-map" data-layer="${layer.index}" data-darkness="${baseDark}" style="--zoom-tall:${isFinale ? 1.85 : mv.zoomTall};--zoom-wide:${isFinale ? 1.75 : mv.zoomWide}" aria-label="Floor map">
         <div class="abyss-viewport" id="abyss-viewport">
           <div class="abyss-world" id="abyss-world">
             <canvas class="abyss-canvas" aria-hidden="true"></canvas>
-            ${zones}
+            ${zoneTag}
             ${points}${markers}
           </div>
         </div>
         <div class="abyss-map-tools">
           <button type="button" class="abyss-zoom-btn" id="abyss-zoom" aria-pressed="${!zoomed}">${zoomed ? '🗺️ ' : '🔎 '}${esc(zoomLabel)}</button>
+          ${layerNav}
         </div>
       </div>`,
     };
@@ -2905,7 +3707,7 @@
         ${host.icon(spriteOf(hero), 44)}
         <div>
           <strong>${esc(hero.name)}</strong>
-          <small>Floor ${at + 1} / ${run.rooms.length} · ${host.icon(sp.coin || 'ui_coin', 14)} ${run.gold} gold</small>
+          <small>Floor ${at + 1} / ${X().visibleTotal(run)} · ${host.icon(sp.coin || 'ui_coin', 14)} ${run.gold} gold</small>
         </div>
       </div>` : ''}
       <p>${esc(A().words.quitAsk || 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.')}</p>
@@ -2925,19 +3727,24 @@
   function roomScreen() {
     const party = X().partyOf(run);
     const ready = !!run.room.resolved;
-    const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    const mid = X().pending(run);
+    const at = !mid && ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    const activeLayer = X().layerOf(at);
+    const activeLayerIdx = activeLayer.index;
+    if (viewLayer == null || viewLayer > activeLayerIdx || !run.layer1Revealed) viewLayer = activeLayerIdx;
+    const shownLayer = viewLayer === 8 ? (A().finaleLayer || activeLayer) : ((A().layers || [])[viewLayer] || activeLayer);
+
     const revZone = X().revealedZoneIdx(run);
     const revDepth = X().revealedDepth(run);
-    if (scout != null && (typeof scout !== 'number' || scout < 0 || scout > revDepth)) scout = null;
+    if (scout != null && (typeof scout !== 'number' || scout < shownLayer.from || scout > Math.min(shownLayer.to, revDepth))) scout = null;
 
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
     const activePv = previews[at];
     const shownPv = scout != null ? previews[scout] : activePv;
-    const mid = X().pending(run);
-    const map = pointMap(previews, mid ? run.depth + 0.5 : at, revDepth);
+    const map = pointMap(previews, mid ? run.depth + 0.5 : at, revDepth, shownLayer, activeLayerIdx);
 
     const sameRun = lastCamSeed === run.seed;
-    const prevSpot = sameRun ? lastCamSpot : null;
+    const prevSpot = sameRun && viewLayer === activeLayerIdx ? lastCamSpot : null;
     const prevRevZone = sameRun && lastRevealedZone != null ? lastRevealedZone : revZone;
     lastCamSeed = run.seed;
     lastCamSpot = map.activeSpot;
@@ -2952,27 +3759,38 @@
     const finish = ready && run.depth === run.rooms.length - 1;
     const right = finish
       ? { id: 'abyss-act', label: 'Finish ▸', sub: 'Boss defeated' }
-      : mid ? { id: 'abyss-act', label: 'Roll crossing', sub: `Before floor ${at + 1}` }
+      : mid ? { id: 'abyss-act', label: 'Roll crossing', sub: `Before floor ${at + 2}` }
       : activePv.mystery
       ? { id: 'abyss-act', label: '🎲 Roll Stop', sub: `Floor ${at + 1} · Mystery ?`, fight: false }
-      : isCombat
-        ? {
-            id: 'abyss-act',
-            label: activePv.kind === 'boss' ? '👑 Fight' : '⚔️ Fight',
-            sub: activePv.kind === 'boss' ? `Boss · Floor ${at + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${at + 1}` : `Floor ${at + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
-            fight: true,
-          }
-        : {
-            id: 'abyss-act',
-            label: 'Continue ▸',
-            sub: ready ? `Floor ${at + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`,
-            fight: false,
-          };
+      : activePv.kind === 'boon'
+        ? { id: 'abyss-act', label: '✦ Heal & Boon', sub: `Floor ${at + 1} · Sanctuary`, fight: false }
+        : isCombat
+          ? {
+              id: 'abyss-act',
+              label: activePv.trueFinal ? '☠️ True Boss' : activePv.kind === 'boss' ? '👑 Fight' : '⚔️ Fight',
+              sub: activePv.trueFinal ? `Floor 100 · True Final` : activePv.kind === 'boss' ? `Boss · Floor ${at + 1}` : activePv.kind === 'elite' ? `Elite · Floor ${at + 1}` : `Floor ${at + 1}${activePv.lead ? ` · ${activePv.lead.name}` : ''}`,
+              fight: true,
+            }
+          : {
+              id: 'abyss-act',
+              label: 'Continue ▸',
+              sub: ready ? `Floor ${at + 1} · ${activeKindInfo.name}` : `${activeKindInfo.cta || activeKindInfo.name}`,
+              fight: false,
+            };
 
     const intel = finish ? `Descent cleared · +${run.room.gems || 0} gems`
-      : mid ? `Floor ${at} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · Roll the small diamond`
+      : mid ? `Floor ${at + 1} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · Roll the small diamond`
       : intelText(shownPv, floorState(shownPv.depth), ready, at);
-    shell(mid ? `Crossing · ${at} → ${at+1}` : `Floor ${at + 1} / ${run.rooms.length}`, `
+    const visTotal = X().visibleTotal(run);
+    const headTitle = mid
+      ? `Crossing · ${at + 1} → ${at + 2}`
+      : activeLayerIdx === 8
+        ? `True Core · Floor ${at + 1} / ${visTotal}`
+        : run.layer1Revealed
+          ? `L${activeLayer.num} · Floor ${at + 1} / ${visTotal}`
+          : `Floor ${at + 1} / ${visTotal}`;
+
+    shell(headTitle, `
       ${partyHud(party, { key: activeKindKey, info: activeKindInfo })}
       ${map.html}
       <p class="abyss-intel" id="abyss-intel" role="status">${intel}</p>`,
@@ -2983,8 +3801,11 @@
     const canvas = app().querySelector('.abyss-canvas');
     const mapCfg = {
       seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at,
-      activeSpot: map.activeSpot, scoutSpot: scout != null ? map.spots[scout] : null,
+      standLocal: map.standLocal, activeSpot: map.activeSpot,
+      scoutSpot: scout != null ? map.spots[scout - shownLayer.from] : null,
       revealedZone: revZone, prevRevealedZone: prevRevZone,
+      layer: shownLayer, layerFrom: shownLayer.from, bossIndices: map.bossIndices, boonIndices: map.boonIndices,
+      darkness: map.darkness, lightRadius: map.lightRadius,
     };
     if (canvas) startMapCanvas(canvas, mapCfg);
     wireViewportDrag(viewport);
@@ -3015,9 +3836,15 @@
       };
     }
 
+    const prevLBtn = app().querySelector('#abyss-layer-prev');
+    if (prevLBtn) prevLBtn.onclick = () => { if (viewLayer > 0) { viewLayer -= 1; scout = null; roomScreen(); } };
+    const nextLBtn = app().querySelector('#abyss-layer-next');
+    if (nextLBtn) nextLBtn.onclick = () => { if (viewLayer < activeLayerIdx) { viewLayer += 1; scout = null; roomScreen(); } };
+
     let busy = false;
     const stepIntoActive = () => {
       scout = null;
+      viewLayer = null;
       if (busy || !mapEl.isConnected) return;
       if (mid) {
         const result = X().rollCrossing(run);
@@ -3042,7 +3869,7 @@
       if (i > revDepth) return;
       if (i === at && !mid) return stepIntoActive();
       scout = scout === i ? null : i;
-      mapCfg.scoutSpot = scout != null ? map.spots[scout] : null;
+      mapCfg.scoutSpot = scout != null ? map.spots[scout - shownLayer.from] : null;
       app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
       const pv = previews[scout != null ? scout : at];
       const bar = app().querySelector('#abyss-intel');
@@ -3058,6 +3885,7 @@
   function useFeature() {
     const kind = X().currentKind(run);
     if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !X().isCurrentResolved(run)) return host.fight(run);
+    if (kind === 'boon') return boonScreen();
     if (kind === 'shop') return shopScreen();
     if (kind === 'rest') return restScreen();
     if (kind === 'recruit') return recruitScreen();
@@ -3685,9 +4513,188 @@
     };
   }
 
+  /** Layer Completion Awards screen shown after beating Floor 12, Layers 2-7 bosses, and Floor 98.
+   *  On Floor 12 & Floor 98 it presents a spoiler-free victory celebration, then launches the twist cutscene! */
+  function layerClearScreen(selIdx, targetId) {
+    const rw = run.layerReward;
+    if (!rw) { run.phase = 'room'; return show(); }
+    const party = X().partyOf(run);
+    const offers = run.offers || [];
+    const who = party.find(c => c.id === targetId) || party[0];
+    const idx = Math.max(0, Math.min(offers.length - 1, selIdx || 0));
+    const chosen = offers[idx] || null;
+    const chosenInfo = chosen ? itemDetails(chosen, who) : null;
+    const sp = A().sprites || {};
+
+    const isL1 = rw.reveal === 'layers';
+    const isL8 = rw.reveal === 'finale';
+    const headTitle = isL1 ? 'Abyss Cleared!' : isL8 ? 'Abyss Conquered!' : `Layer ${rw.layerNum} Cleared!`;
+    const bannerTitle = isL1
+      ? `Floor 12 Complete · ${rw.bossTitle} Defeated!`
+      : isL8
+        ? `Floor 94 Final Boss Defeated!`
+        : `Layer ${rw.layerNum} · ${rw.layerName} Complete!`;
+    const ctaSub = isL1 ? 'Claim awards' : isL8 ? 'Claim final awards' : `Descend to Layer ${rw.layerNum + 1}`;
+
+    shell(headTitle, `
+      <div class="abyss-stall abyss-award">
+        <section class="abyss-stall-banner is-award">
+          <span class="abyss-stall-npc">${host.icon(sp.crown || 'ui_crown', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>🏆 ${esc(bannerTitle)}</strong>
+            <small>${esc(rw.note)}</small>
+            <div class="abyss-award-pills">
+              <span>🏅 ${esc(rw.trophy)}</span>
+              <span>🪙 +${rw.gold}g</span>
+              <span>💚 Full Party Heal</span>
+              <span>⚡ +${rw.atk} ATK · +${rw.def} DEF · +${rw.hp} HP (All)</span>
+            </div>
+          </div>
+          ${party.length > 1 ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Completion bonus cache">
+            ${offers.map((o, i) => {
+              const info = itemDetails(o, who);
+              const title = o.kind === 'upgrade' ? `+${o.amount} ${o.stat.toUpperCase()}` : o.name;
+              const on = i === idx;
+              return `<button type="button" class="abyss-stock-row is-${esc(info.tone)}${on ? ' is-sel' : ''}" data-award-offer="${i}" aria-selected="${on}">
+                <span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+                <span class="abyss-stock-meta">
+                  <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(title)}</strong></span>
+                  <em class="abyss-stock-desc">${esc(info.short)}</em>
+                </span>
+                <span class="abyss-price-pill is-free">AWARD</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${compareBoxHtml(chosen ? { ...chosen, name: chosen.kind === 'upgrade' ? `+${chosen.amount} ${chosen.stat.toUpperCase()}` : chosen.name } : null, chosenInfo, who)}
+        </div>
+      </div>`,
+      { id: 'abyss-award-claim', label: 'Claim Awards ▸', sub: ctaSub },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => layerClearScreen(idx, b.dataset.target));
+    app().querySelectorAll('[data-award-offer]').forEach(b => b.onclick = () => layerClearScreen(+b.dataset.awardOffer, who.id));
+    app().querySelector('#abyss-award-claim').onclick = () => {
+      const res = X().claimLayerReward(run, who.id, chosen);
+      viewLayer = null;
+      lastCamSpot = null;
+      saveRun();
+      if (res.reveal === 'layers' && root.AVAbyssIntro?.playLayerReveal) {
+        stopAnim();
+        stopBgAnim();
+        root.AVAbyssIntro.playLayerReveal(() => show(), { seed: run.seed });
+      } else if (res.reveal === 'finale' && root.AVAbyssIntro?.playFinaleReveal) {
+        stopAnim();
+        stopBgAnim();
+        root.AVAbyssIntro.playFinaleReveal(() => show(), { seed: run.seed });
+      } else {
+        show();
+      }
+    };
+  }
+
+  /** Final Layer Midpoint Sanctuary (Floors 97 & 99): full party heal + random Mythic Boon. */
+  function boonScreen(targetId) {
+    const b = X().rollBoon(run);
+    saveRun();
+    if (!b) return show();
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const sp = A().sprites || {};
+    const floorNum = run.depth + 1;
+    const nextFloor = Math.min(run.rooms.length, floorNum + 1);
+
+    if (!b.rolled) {
+      shell(`Floor ${floorNum} · Heal & Boon`, `
+        <div class="abyss-boon">
+          <section class="abyss-boon-card is-unrolled">
+            <span class="abyss-boon-orb" aria-hidden="true">✦</span>
+            <small class="abyss-boon-kicker">FLOOR ${floorNum} · MIDPOINT SANCTUARY</small>
+            <h2>Full Party Heal &amp; Random Boon</h2>
+            <p>Touch the Abyssal Singularity to revive &amp; heal your entire party to 100% HP and draw a random Mythic Boon before Floor ${nextFloor}!</p>
+            <div class="abyss-boon-reel" id="abyss-boon-reel" aria-live="polite">
+              <strong id="abyss-boon-name">✦ Fate Awaits…</strong>
+            </div>
+          </section>
+        </div>`,
+        { id: 'abyss-boon-draw', label: '✦ Heal & Draw', sub: 'Roll random blessing' },
+        `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+      const drawBtn = app().querySelector('#abyss-boon-draw');
+      const reelName = app().querySelector('#abyss-boon-name');
+      drawBtn.onclick = () => {
+        drawBtn.disabled = true;
+        const pool = A().boons || [b];
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+        const done = () => {
+          b.rolled = true;
+          saveRun();
+          host.sfx?.('resolve');
+          boonScreen(who.id);
+        };
+        if (calm || pool.length <= 1) return done();
+        const delays = [60, 70, 85, 105, 135, 175];
+        let step = 0;
+        const tick = () => {
+          if (!reelName.isConnected) return;
+          if (step >= delays.length) return done();
+          const cur = pool[step % pool.length];
+          reelName.textContent = `${cur.icon} ${cur.name}`;
+          host.sfx?.('blip', 0, step % 5);
+          setTimeout(tick, delays[step++]);
+        };
+        tick();
+      };
+      return;
+    }
+
+    const gearInfo = b.gear ? itemDetails(b.gear, who) : null;
+    const perks = [
+      '💚 Full Party Revive & 100% Heal',
+      b.partyBoost?.atk ? `⚔️ +${b.partyBoost.atk} ATK (All)` : null,
+      b.partyBoost?.def ? `🛡️ +${b.partyBoost.def} DEF (All)` : null,
+      b.partyBoost?.hp ? `❤️ +${b.partyBoost.hp} MAX HP (All)` : null,
+      b.levels ? `⭐ +${b.levels} Levels (All)` : null,
+      b.gold ? `🪙 +${b.gold} Gold` : null,
+    ].filter(Boolean);
+
+    shell(`Floor ${floorNum} · Heal & Boon`, `
+      <div class="abyss-stall abyss-boon">
+        <section class="abyss-stall-banner is-boon">
+          <span class="abyss-stall-npc abyss-boon-ico">${esc(b.icon)}</span>
+          <div class="abyss-stall-copy">
+            <strong>${esc(b.name)}</strong>
+            <small>${esc(b.desc)}</small>
+            <div class="abyss-award-pills">${perks.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+          </div>
+          ${b.gear && party.length > 1 ? partyPickerRow(party, who.id) : ''}
+        </section>
+        <div class="abyss-stall-main">
+          ${b.gear
+            ? compareBoxHtml(b.gear, gearInfo, who)
+            : `<section class="abyss-compare">
+                <div class="abyss-compare-head"><span class="abyss-tag is-upgrade">${esc(b.tag || 'BOON')}</span><strong>${esc(b.name)}</strong></div>
+                <p class="abyss-compare-full">${esc(b.desc)}</p>
+              </section>`}
+        </div>
+      </div>`,
+      { id: 'abyss-boon-claim', label: 'Accept Boon ▸', sub: `Face Floor ${nextFloor}` },
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelectorAll('[data-target]').forEach(el => el.onclick = () => boonScreen(el.dataset.target));
+    app().querySelector('#abyss-boon-claim').onclick = () => {
+      X().claimBoon(run, who.id);
+      saveRun();
+      show();
+    };
+  }
+
   function startFreshRun(previewSeed) {
     const beginDraft = () => {
       run = X().newRun(previewSeed);
+      viewLayer = null;
       saveRun();
       rerollFlash = 1;
       show();
@@ -3702,10 +4709,18 @@
   }
 
   function endScreen(won) {
-    shell(won ? 'Descent cleared' : 'The run ended', `
-      <section class="arc-press abyss-hero">
-        <p>${won ? 'You reached the bottom of this Abyss.' : 'The party fell. This descent is over.'}</p>
-        <p class="small">Rooms cleared: ${won ? run.rooms.length : run.cleared} · Gold left: ${run.gold} · ♦ ${wallet().gems} gems</p>
+    const isTrue = won && run.trueVictory;
+    const title = isTrue ? 'True Abyss Conquered!' : won ? 'Descent cleared' : 'The run ended';
+    const headline = isTrue
+      ? 'You conquered all 8 Layers, survived the Hidden Final Layer Boss Gauntlet, and defeated the True Final Boss on Floor 100!'
+      : won
+        ? 'You reached the bottom of this Abyss.'
+        : 'The party fell. This descent is over.';
+    const clearedLayers = (run.clearedLayers || []).length;
+    shell(title, `
+      <section class="arc-press abyss-hero${isTrue ? ' is-true-win' : ''}">
+        <p><b>${esc(headline)}</b></p>
+        <p class="small">Floors cleared: ${won ? run.rooms.length : run.cleared} · Layers cleared: ${clearedLayers}/8 · Gold left: ${run.gold} · ♦ ${wallet().gems} gems</p>
         <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div>
       </section>`,
       { id: 'abyss-again', label: 'Continue ▸', sub: A().words.fresh || 'New descent' },
@@ -3720,6 +4735,7 @@
     host?.music?.();
     if (!run) return startFreshRun();
     if (run.phase === 'build') return buildScreen();
+    if (run.phase === 'layerClear') return layerClearScreen();
     if (run.phase === 'loot') return lootScreen();
     if (run.phase === 'won') return endScreen(true);
     if (run.phase === 'over') return endScreen(false);
@@ -3746,6 +4762,7 @@
     openTray = null;
     partySel = null;
     scout = null;
+    viewLayer = null;
     if (abandon) { clearRun(); mapZoom = 'close'; lastCamSpot = null; lastCamSeed = null; lastRevealedZone = null; }
     else saveRun();
     const back = from;
@@ -3758,6 +4775,7 @@
     host = opts.host;
     from = opts.from || 'title';
     run = null;
+    viewLayer = null;
     mapZoom = 'close';
     const saved = loadRun();
     // Always play the Abyss descent cutscene on clicking The Abyss, then resume or start fresh.
@@ -3766,7 +4784,13 @@
       if (root.AVAbyssIntro?.play) {
         stopAnim();
         host.stopWorld();
-        root.AVAbyssIntro.play(enterSaved, { seed: saved.seed || Date.now(), resuming: saved.phase !== 'build' });
+        const lay = X().layerOf(saved.depth || 0);
+        root.AVAbyssIntro.play(enterSaved, {
+          seed: saved.seed || Date.now(),
+          resuming: saved.phase !== 'build',
+          layerNum: lay?.num,
+          layerName: lay?.name,
+        });
       } else {
         enterSaved();
       }
