@@ -1520,13 +1520,40 @@
       { name: 'Briar snare', damage: 45 },
       { name: 'Toll bridge', toll: 4 },
     ],
+    // Each constellation forks after the first seal. Both sides unlock the greater seal.
+    pacts: ['Blood', 'Ruin', 'Fortune', 'Eternal', 'Void'],
     branches: [
-      [{ id: 'heart', name: 'Heart', stat: 'hp', amount: 60, cost: 4 },
-       { id: 'shell', name: 'Shell', stat: 'def', amount: 4, cost: 10, requires: 'heart' }],
-      [{ id: 'purse', name: 'Purse', stat: 'gold', amount: 6, cost: 4 },
-       { id: 'vault', name: 'Vault', stat: 'gold', amount: 9, cost: 10, requires: 'purse' }],
-      [{ id: 'edge', name: 'Edge', stat: 'atk', amount: 3, cost: 5 },
-       { id: 'fang', name: 'Fang', stat: 'atk', amount: 4, cost: 12, requires: 'edge' }],
+      [
+        { id:'heart', name:'Heart', stat:'hp', amount:60, cost:4, effect:'+60 max HP' },
+        { id:'pulse', name:'Pulse', stat:'heal', amount:12, cost:6, effect:'Recover 12 HP after each victory' },
+        { id:'vein', name:'Iron Veins', stat:'hp', amount:25, cost:6, effect:'+25 max HP' },
+        { id:'flow', name:'Red Tide', stat:'rest', amount:55, cost:9, effect:'Recover 55 HP when leaving a shop' },
+        { id:'feast', name:'Crimson Feast', stat:'feast', amount:140, cost:15, effect:'Recover 140 extra HP after defeating an elite' },
+      ], [
+        { id:'edge', name:'Edge', stat:'atk', amount:3, cost:5, effect:'+3 attack' },
+        { id:'fang', name:'Fang', stat:'atk', amount:4, cost:12, effect:'+4 attack' },
+        { id:'fury', name:'Smoulder', stat:'eliteAtk', amount:4, cost:6, effect:'+4 attack during elite battles' },
+        { id:'scar', name:'Scar', stat:'bossAtk', amount:5, cost:13, effect:'+5 attack against the final boss' },
+        { id:'sunder', name:'Starbreaker', stat:'crit', amount:1, cost:16, effect:'Open the final boss fight with 1 critical strike' },
+      ], [
+        { id:'purse', name:'Purse', stat:'gold', amount:6, cost:4, effect:'+6 starting gold' },
+        { id:'vault', name:'Vault', stat:'gold', amount:9, cost:10, effect:'+9 starting gold' },
+        { id:'bounty', name:'Bounty', stat:'bounty', amount:2, cost:6, effect:'+2 gold per battle won' },
+        { id:'cache', name:'Buried Gold', stat:'cache', amount:6, cost:11, effect:'+6 gold in major treasure caches' },
+        { id:'prism', name:'Hidden Prism', stat:'prism', amount:1, cost:15, effect:'Find 1 extra gem on floors 6 and 12' },
+      ], [
+        { id:'ward', name:'Ward', stat:'def', amount:2, cost:4, effect:'+2 defense' },
+        { id:'shell', name:'Shell', stat:'def', amount:4, cost:10, effect:'+4 defense' },
+        { id:'stone', name:'Stone Skin', stat:'eliteDef', amount:4, cost:6, effect:'+4 defense during elite battles' },
+        { id:'aegis', name:'Aegis', stat:'bossDef', amount:5, cost:11, effect:'+5 defense against the final boss' },
+        { id:'eternal', name:'Deathless', stat:'revive', amount:0.12, cost:18, effect:'Once per run, survive a lethal blow with 12% HP' },
+      ], [
+        { id:'eye', name:'Third Eye', stat:'reveal', amount:1, cost:4, effect:'Reveal the first mystery floor in advance' },
+        { id:'echo', name:'Echo', stat:'reveal', amount:1, cost:6, effect:'Reveal one more mystery floor in advance' },
+        { id:'dust', name:'Stardust', stat:'skip', amount:3, cost:6, effect:'Gain 3 gold when passing on gear loot' },
+        { id:'rift', name:'Rift Sight', stat:'reveal', amount:2, cost:10, effect:'Reveal two more mysteries within unlocked zones' },
+        { id:'void', name:'Rewrite Fate', stat:'recast', amount:1, cost:16, effect:'Reroll one gear loot selection per run' },
+      ],
     ],
     rooms: 18,                 // 6 stops per stratum; Floor 18 is the Boss
     startLevel: 5,             // every move slot is open, same as a premade start
@@ -1588,7 +1615,7 @@
     guide: {
       stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
       rules: [
-        { icon: '🗺️', title: '18 floors · 17 crossings', text: 'Fight on floors 1, 6 and 12. Beat the boss on 18. Roll each small diamond once between floors. Spend gems in Roots before locking in a champion.' },
+        { icon: '🗺️', title: '18 floors · 17 crossings', text: 'Fight on floors 1, 6 and 12. Beat the boss on 18. Roll each small diamond once between floors. Spend gems in Pacts before locking in a champion.' },
         { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
         { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 6 and 12.' },
         { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },

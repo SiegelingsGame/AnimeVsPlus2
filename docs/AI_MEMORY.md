@@ -260,5 +260,5 @@ Adventure selects creation or Continue from the local hero. Portrait phones use 
 
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
 
-### Abyss Roots and crossings
-Keep animevs_abyss_run_v1 as the storage key for v2 runs. A resolved room with no crossing still owes its roll unless it is the boss. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
+### Abyssal Pacts and crossings
+Keep animevs_abyss_run_v1 as the storage key for v3 runs. Older active runs get an empty pacts snapshot. Keep legacy node IDs even when paths change. Roots remains in internal test filenames. A resolved room with no crossing still owes its roll unless it is the boss. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.

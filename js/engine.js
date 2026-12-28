@@ -1159,6 +1159,14 @@
       log(B, `♾️ REGENERATION! ${t.name} rises again with ${fmt(t.hp)} HP!`, 'boss');
       return;
     }
+    if (t.abyssRevive && !t._final) {
+      t.hp = Math.max(1, Math.round(t.maxHp * t.abyssRevive));
+      t.abyssRevive = 0;
+      t.abyssRevived = true;
+      anim(B, { type: 'resolve', actor: t.uid });
+      log(B, `Deathless! ${t.name} returns with ${fmt(t.hp)} HP.`, 'eff');
+      return;
+    }
     t.hp = 0; t.dead = true;
     anim(B, { type: 'ko', actor: t.uid });
     log(B, `💀 ${t.name} has fallen!`, 'ko');

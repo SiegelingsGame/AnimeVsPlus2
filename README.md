@@ -789,16 +789,18 @@ Adventure opens fighter creation for new players and the Continue menu for retur
 
 On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
 
-### Abyss crossings and Roots
+### Crossings and Abyssal Pacts
 
 Tap the small diamond or **Roll crossing** between numbered floors. Each of the 17 crossings rolls once. The six equally likely results are 1 gem, 2 gems, 5 run gold, a spring (+80 HP), a snare (−45 HP, never lethal) or a toll (up to 4 run gold). HP events affect the first living party member. Clearing a cache, find or elite grants 1 gem. Floors 6, 12 and 18 award 2, 3 and 5 gems respectively in place of any elite reward.
 
-Open **♦ Roots** on Choose Hero. Each purchase lasts on this browser through quits, defeats and wins. Each row below is a separate path. Buy its first perk before its second. Each perk applies once at champion lock-in, including the current draft. Active parties and Adventure are unchanged.
+Open **♦ Pacts** on Choose Hero. Tap a seal to inspect it, then choose **Bind pact** to spend gems. Zoom in and drag to inspect small seals. Each path starts near the central crystal and forks. Bind both sides to reach its greater pact, then its final pact. Each seal can be purchased once. Purchases last on this browser through quits, defeats and wins. Champion bonuses apply to the starter chosen at lock-in. Active parties and Adventure stay unchanged.
 
-| Path | First perk | Second perk |
+| Pact | Gem cost from center to tip | Final ability |
 | --- | --- | --- |
-| Survival | Heart (+60 max HP, 4 gems) | Shell (+4 DEF, 10 gems) |
-| Economy | Purse (+6 starting gold, 4 gems) | Vault (+9 starting gold, 10 gems) |
-| Combat | Edge (+3 ATK, 5 gems) | Fang (+4 ATK, 12 gems) |
+| Blood | 4 → (6 + 6) → 9 → 15 | Crimson Feast restores 140 extra HP after elites. |
+| Ruin | 5 → (12 + 6) → 13 → 16 | Starbreaker gives a critical strike at the final boss. |
+| Fortune | 4 → (10 + 6) → 11 → 15 | Hidden Prism adds a gem at floors 6 and 12. |
+| Eternal | 4 → (10 + 6) → 11 → 18 | Deathless survives a lethal blow with 12% HP once per run. |
+| Void | 4 → (6 + 6) → 10 → 16 | Rewrite Fate rerolls one gear choice screen per descent. |
 
-Seeds 1–100 averaged 5.21, 8.77 and 22.07 gems through floors 6, 11 and 18 before the next crossing. These are route simulations assuming victories, not win rates. All six perks cost 45 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF, so the maximum stat gains are about 2–3%. No encounter requires a purchase.
+Seeds 1–100 without upgrades averaged 5.21, 8.77 and 22.07 gems through floors 6, 11 and 18 before the next crossing. These are route simulations assuming victories. All 25 seals cost 229 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF. The full tree adds 85 HP, 7 ATK and 6 DEF before encounter bonuses. No encounter requires a purchase.

@@ -874,6 +874,7 @@
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
     window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot);
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
@@ -6782,6 +6783,7 @@
       for (const e of enc.enemies) e.sprite = spriteForUnit(e);
       const found = practice ? [] : discoverFighters(enc.enemies);
       if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
+      if (spec.type === 'abyssRoom') window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');

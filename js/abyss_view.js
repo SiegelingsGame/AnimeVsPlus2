@@ -985,49 +985,150 @@
   }
 
 
+  // Godot: a ScrollContainer with five radial paths around a single seal.
   function treeDialog(button) {
     const dialog = document.createElement('dialog');
     dialog.className = 'abyss-tree';
-    dialog.setAttribute('aria-label', 'Abyss upgrades');
+    dialog.setAttribute('aria-label', 'Abyssal Pacts');
     app().append(dialog);
-    const draw = () => {
+    const colors = ['#ff7294','#ffaf62','#ffdf72','#64efcf','#bc99ff'];
+    const icons = [
+      'M12 2C10 7 4 11 5 16a7 7 0 0 0 14 0C20 11 14 7 12 2ZM9 15q0 3 3 3',
+      'M4 20L20 4M20 4l-6 2-7 8 3 3 8-7ZM4 13l7 7',
+      'M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21L8 9l4-6 4 6Z',
+      'M12 2L3 6q0 11 9 16 9-5 9-16ZM12 6v11M8 10h8',
+      'M1 12Q12-3 23 12 12 27 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    ];
+    const forkIcons = [
+      ['M1 12h5l3-8 5 16 3-8h6','M5 4l7 16 7-16M3 12h18'],
+      ['M2 4l5 15 6-6 9-9-6 14','M12 2Q-2 16 10 21L8 14l5 4 4-8Q26 18 14 22'],
+      ['M4 21V4h16v17ZM4 8h16M9 13h6M12 10v6','M2 7h20l-4 10H6ZM6 21h12M8 4h8'],
+      ['M4 4h16v9l-8 9-8-9ZM7 8l5 6 5-6','M3 9l5-6h8l5 6v8l-9 4-9-4ZM3 9l9 5 9-5M12 14v7'],
+      ['M4 13a8 8 0 1 0 4-8L4 9M4 3v6h7','M12 1l2 8 8 3-8 2-2 9-2-9-8-2 8-3Z'],
+    ];
+    const point = (a, r, dx = 0) => [250 + r*Math.sin(a) + dx*Math.cos(a), 250 - r*Math.cos(a) + dx*Math.sin(a)];
+    const repeat = (n, fn) => Array.from({length:n}, (_,i) => fn(i*2*Math.PI/n,i)).join('');
+    const branches = A().branches;
+    const nodes = branches.flat();
+    let selected = nodes[0], zoom = false;
+    const geometry = repeat(5, (a,i) => {
+      const path = branches[i];
+      const positions = [[67,0],[112,-36],[112,36],[157,0],[209,0]];
+      const [x,y] = [[250,1],[463,142],[399,462],[101,462],[37,142]][i];
+      return `<g style="color:${colors[i]}">
+        <path d="M250 250 L${point(a-.34,167)} L${point(a,229)} L${point(a+.34,167)}Z" fill="currentColor" fill-opacity=".055" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="${x}" y="${y+4}" text-anchor="middle" fill="currentColor" font-size="18" font-weight="900" letter-spacing="1">${A().pacts[i].toUpperCase()}</text>
+        ${path.map((node,k) => {
+          const pt = point(a,...positions[k]);
+          const links = [[-1],[0],[0],[1,2],[3]][k];
+          return links.map(j => `<path class="bond" data-to="${node.id}" d="M${j < 0 ? [250,250] : point(a,...positions[j])} L${pt}"/>`).join('');
+        }).join('')}
+        ${path.map((node,k) => {
+          const [cx,cy] = point(a,...positions[k]);
+          const shape = ['M0-20L19-6 12 16H-12L-19-6Z','M0-20L20 0 0 20-20 0Z','M0-20L20 0 0 20-20 0Z','M0-21L18-10V10L0 21-18 10V-10Z','M0-26L8-16 23-14 19 0 23 14 8 16 0 26-8 16-23 14-19 0-23-14-8-16Z'][k];
+          return `<g role="button" tabindex="0" data-upgrade="${node.id}" transform="translate(${cx} ${cy})" class="sigil">
+            <circle r="23" fill="transparent"/>
+            <path class="rim" d="${shape}"/>
+            <circle r="14" fill="#160f2d" stroke="currentColor" stroke-opacity=".5"/>
+            <path transform="translate(-10 -10) scale(.83)" d="${forkIcons[i][k-1] || icons[i]}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path class="mark" d="M6 12l4 4 8-9" fill="none" stroke="#fff" stroke-width="4"/>
+          </g>`;
+        }).join('')}</g>`;
+    });
+    dialog.innerHTML = `<header><div><small>THE ABYSS</small><h2>Abyssal Pacts</h2></div>
+      <strong id="gem-count"></strong><button id="roots-done" aria-label="Close pacts">×</button></header>
+      <div class="pact-sky">
+        <svg viewBox="-8 -16 516 508" role="group" aria-label="Five pact paths">
+          <defs><radialGradient id="core-light"><stop stop-color="#fff9ce"/><stop offset=".32" stop-color="#f3bbff"/><stop offset="1" stop-color="#723de4"/></radialGradient></defs>
+          <defs>${colors.map((c,i) => `<radialGradient id="aura${i}"><stop stop-color="${c}" stop-opacity=".36"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
+          ${repeat(5,(a,i) => {
+            const [cx,cy] = point(a,190);
+            return `<circle cx="${cx}" cy="${cy}" r="95" fill="url(#aura${i})"/>`;
+          })}
+          <g fill="none" stroke="#ebc783" stroke-opacity=".32">
+          ${[42,67,118,157,208,223].map(r => `<circle cx="250" cy="250" r="${r}"/>`).join('')}
+          ${repeat(120,(a,i) => `<path d="M${point(a,222)}L${point(a,i%6 ? 218 : 211)}"/>`)}
+          ${repeat(5,a => `<path d="M${point(a,208)}L${point(a+4*Math.PI/5,208)}"/>`)}
+          </g>
+          ${repeat(110,(_,i) => `<circle cx="${hash01(415,i)*520-10}" cy="${hash01(234,i)*500}" r="${i%4 ? .8 : 1.6}" fill="#fff0bb" opacity=".55"/>`)}
+          ${repeat(5,a => {
+            const angle = a + Math.PI/5;
+            const [cx,cy] = point(angle,183);
+            return `<g stroke="#ffd99a" stroke-opacity=".55" fill="none">
+              <path d="M${point(angle,70)} Q${point(angle-.44,164)} ${point(angle,214)} Q${point(angle+.44,164)} ${point(angle,70)}Z"/>
+              <path d="M${point(angle,140)}L${point(angle,226)}"/>
+              <path transform="translate(${cx} ${cy})" fill="#ffe8a5" d="M0-13L3-3 11 0 3 3 0 13-3 3-11 0-3-3Z"/>
+            </g>`;
+          })}
+          ${geometry}
+          <g class="seal-core" fill="#1d1041" stroke="#ffdb91" stroke-width="2">
+            <circle cx="250" cy="250" r="37"/>
+            ${repeat(10,a=>`<path d="M${point(a-.27,28)} L${point(a,43)} L${point(a+.27,28)}Z"/>`)}
+            <path fill="url(#core-light)" d="M250 224L267 250 250 276 233 250Z"/>
+            <path fill="#fff" d="M250 232L254 250 250 268 246 250Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="pact-toolbar"><span id="bound-count"></span><button id="pact-zoom">＋ Zoom</button></div>
+      <section id="pact-detail" aria-live="polite"></section>`;
+    const find = selector => dialog.querySelector(selector);
+    const sky = find('.pact-sky');
+    function draw() {
       const meta = wallet();
-      const nodeCard = node => {
-        const owned = meta.owned.includes(node.id);
-        const locked = node.requires && !meta.owned.includes(node.requires);
-        const need = A().branches.flat().find(n => n.id === node.requires);
-        const status = owned ? '✓ Owned' : locked ? 'Needs ' + need.name :
-          meta.gems < node.cost ? 'Need ' + (node.cost - meta.gems) + ' more' : 'Buy';
-        return `<button data-upgrade="${node.id}" class="${owned ? 'owned' : ''}"
-          ${owned || locked || meta.gems < node.cost ? 'disabled' : ''}>
-          <b>${node.name}</b>+${node.amount} ${node.stat.toUpperCase()}
-          <strong>♦ ${node.cost} · ${status}</strong></button>`;
-      };
-      dialog.innerHTML = `<header><b>Abyss roots</b><span>♦ ${meta.gems} gems</span>
-        <button class="abyss-head-pill" id="roots-done">Done</button></header>
-        <p>Permanent for any Abyss starter. Applied at lock-in.</p>
-        <div class="root-paths">${A().branches.map(path =>
-          '<div>' + path.map(nodeCard).join('<b>↓</b>') + '</div>').join('')}</div>
-        <p>Find gems in crossings, caches, finds and elite fights. Clear floors 6, 12 and 18 for bonuses.</p>`;
-      dialog.querySelector('#roots-done').onclick = () => dialog.close();
-      dialog.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => {
-        if (!b.isConnected || owner() !== sessionOwner) return;
-        const current = wallet();
-        if (X().purchase(current, b.dataset.upgrade)) {
-          persist(current);
-          button.textContent = `♦ ${current.gems} · Roots`;
-          host.sfx?.('coin');
-          draw();
-        }
+      const has = id => meta.owned.includes(id);
+      const needs = id => X().prerequisites(id).filter(n => !has(n.id));
+      find('#gem-count').textContent = `♦ ${meta.gems} gems`;
+      find('#bound-count').textContent = `${meta.owned.length} / ${nodes.length} bound · Tap a seal`;
+      dialog.querySelectorAll('.bond').forEach(el => el.classList.toggle('lit',has(el.dataset.to)));
+      dialog.querySelectorAll('.sigil').forEach((el,i) => {
+        const n = nodes[i], locked = needs(n.id).length > 0;
+        el.classList.toggle('bound',has(n.id));
+        el.classList.toggle('sealed',locked && !has(n.id));
+        el.setAttribute('aria-pressed', String(n === selected));
+        el.setAttribute('aria-label', n.name + (has(n.id) ? ', bound' : locked ? ', locked' : ', available'));
       });
+      const n = selected, index = nodes.indexOf(n), branch = Math.floor(index/5);
+      const missing = needs(n.id);
+      const canBind = !has(n.id) && !missing.length && meta.gems >= n.cost;
+      const status = has(n.id) ? '✓ Bound' : missing.length ? 'Requires ' + missing.map(x => x.name).join(' + ') :
+        meta.gems < n.cost ? 'Need ' + (n.cost-meta.gems) + ' more gems' : 'Bind pact';
+      const detail = find('#pact-detail');
+      detail.style.setProperty('--tint',colors[branch]);
+      detail.innerHTML = `<small>${A().pacts[branch]} · ${['Lesser','Lesser','Lesser','Greater','Final'][index%5]} pact</small>
+        <h3>${n.name}</h3><p>${n.effect}.</p>
+        <button id="bind-pact" ${canBind ? '' : 'disabled'}>${status} · ♦ ${n.cost}</button>
+        <footer>Permanent for any starter at lock-in</footer>`;
+      find('#bind-pact').onclick = e => {
+        if (!e.currentTarget.isConnected || sessionOwner !== owner()) return;
+        const current = wallet();
+        if (!X().purchase(current,n.id)) return;
+        persist(current);
+        button.textContent = `♦ ${current.gems} · Pacts`;
+        host.sfx?.('coin');
+        draw();
+      };
+    }
+    dialog.querySelectorAll('.sigil').forEach((el,i) => {
+      el.onclick = () => { selected = nodes[i]; draw(); };
+      el.onkeydown = e => {
+        if (['Enter',' '].includes(e.key)) { e.preventDefault(); el.onclick(); }
+      };
+    });
+    find('#pact-zoom').onclick = e => {
+      zoom = !zoom;
+      sky.classList.toggle('zoom',zoom);
+      e.currentTarget.textContent = zoom ? '− Fit seal' : '＋ Zoom';
+      const rect = find('[aria-pressed=true]').getBoundingClientRect(), box = sky.getBoundingClientRect();
+      sky.scrollBy(rect.left + rect.width/2 - box.left - box.width/2, rect.top + rect.height/2 - box.top - box.height/2);
     };
+    find('#roots-done').onclick = () => dialog.close();
     draw();
     dialog.onclose = () => dialog.remove();
     dialog.showModal();
   }
 
   function buildScreen() {
-    const rootsButton = `<button class="abyss-lock-pill" id="abyss-roots">♦ ${wallet().gems} · Roots</button>`;
+    const rootsButton = `<button class="abyss-lock-pill" id="abyss-roots">♦ ${wallet().gems} · Pacts</button>`;
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
     let pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
     const pcTrio = choices.length > 1 && window.innerWidth >= 960 && window.innerHeight >= 600;
@@ -3111,8 +3212,11 @@
         </div>
       </div>`,
       { id: 'abyss-take-loot', label: 'Continue ▸', sub: chosen ? `Take ${chosen.kind === 'upgrade' ? 'boost' : chosenInfo.tag.toLowerCase()}` : 'Take loot', disabled: !chosen },
-      `<span class="abyss-head-acts"><button type="button" class="abyss-head-pill" id="abyss-skip">Leave it</button><span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
+      `<span class="abyss-head-acts">${run.pacts.recast ? '<button class="abyss-head-pill" id="recast">Reroll</button>' : ''}<button type="button" class="abyss-head-pill" id="abyss-skip">Leave it</button><span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span></span>`);
 
+    app().querySelector('#recast')?.addEventListener('click', () => {
+      if (X().rerollLoot(run)) { saveRun(); lootScreen(); }
+    });
     app().querySelector('#abyss-skip').onclick = () => { X().skipLoot(run); saveRun(); show(); };
     app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => lootScreen(idx, b.dataset.target));
     app().querySelectorAll('[data-offer]').forEach(b => b.onclick = () => lootScreen(+b.dataset.offer, who.id));

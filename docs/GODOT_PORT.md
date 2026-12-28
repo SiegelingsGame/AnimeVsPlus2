@@ -241,5 +241,6 @@ Adventure selects creation or Continue from the local hero. Portrait phones use 
 
 After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
 
-### Abyss v2 and Roots
+### Abyss v3 and Abyssal Pacts
 Port AVAbyss.crossing with roomSeed salt 9203 and the existing seeded pick. Use a small Control at each connecting curve's t=0.5. Gate the next floor on room.crossing. V1 migration skips the already-cleared outgoing link. Preserve the separate meta v1 JSON per owner (local until a profile provider exists). At lock-in copy lifetime earned into the run and apply owned nodes once. Save the run before banking any positive lifetime difference, reconcile on load, and keep the wallet after deleting a run. Persist post-fight loot before showing results. Render branches with Buttons in a modal Window. No extra viewport or shader is needed.
+Use a ScrollContainer and five radial paths with Line2D bonds, vector icons, zoom and a separate details panel. Snapshot pact effects only at lock-in. V2 active runs get an empty snapshot. Port preparePacts before battle creation and the one-use Deathless check after existing revival hooks. Save consumed revives at battle settlement and rerolls before redisplaying loot.

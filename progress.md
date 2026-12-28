@@ -1,3 +1,8 @@
+Latest request (Abyssal Pacts)
+- Replaced the draft perk grid with a zoomable five-path seal, 25 upgrades and explicit binding. Preserved six earlier purchase IDs and the midpoint rolls.
+- Verified the four Chromium layouts, one-use lethal-hit recovery, 100 routes, migration, simulator and Node suite except the known mobileMenu assertion. No physical phone.
+- Godot impact — port radial controls, v3 snapshot and the Deathless hook.
+
 Latest request (Abyss crossings and permanent Roots)
 - Added 17 seeded quick events between 18 floors, a six-perk tree at draft, separate versioned local gems and a battle result checkpoint. V1 saves retain the intended next stop.
 - Tested 100 scripted routes, four Chromium sizes, cabinet resume, arcade styling and reward recovery. Mobile stability passed with a temporary null-safe wait at line 207. The universe settings test also fails on unchanged main over mobileMenu. No physical device check.
