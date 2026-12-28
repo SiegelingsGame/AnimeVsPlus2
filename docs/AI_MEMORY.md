@@ -20,7 +20,7 @@ The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in 
 
 Run tools/test_world_streaming_browser.cjs on a quiet machine for CPU time in syncChunks. BASELINE_JS can point to a directory containing the previous world3d.js and world3d_land.js. This synthetic camera route excludes GPU rendering. Keep the final terrain publication atomic so dropped jobs cannot leak rock entries. Also run test_world_rock_browser.cjs for teleports and seams.
 
-Run tools/test_mobile_stability_browser.cjs for covered scenes, context restoration, Options keyboard input and interrupted victory saves. tools/test_reward_recovery_browser.cjs checks level 4 Resolve, Chick, Summoning and the return to the world. Keep the world context listener alive between loss and restoration. Destroying it in Explorer.draw can strand the map in 2D.
+Run tools/test_mobile_stability_browser.cjs for covered scenes, context restoration, Options keyboard input and interrupted victory saves. tools/test_reward_recovery_browser.cjs checks level 4 Resolve, Chick, Summoning and the return to the world. Keep the world context listener alive between loss and restoration. Destroying it in Explorer.draw can strand the map in 2D. `AVLpc.canvases` is a bounded LRU (`AVLpc.trimCache`), `Battle3D` owns its own `_lpcTex` map and zeroes owned `canvasTex`/`texCache` canvases on destroy, `Battle3D` `preview: true` stays lightweight on mobile (no ridges/`preloadFx`, capped height/1× overlay DPR), `World3D.releaseParked()` clears `sprCache`, and `mountLevelChoice` detaches `webglcontextlost` before `preview.destroy()` and guards `#confirm-path` against double-taps.
 
 Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
 
@@ -46,7 +46,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-28 (PR #181, mobile title buttons & full-screen mobile Abyss intro).
+Last updated: 2026-12-28 (PR #185, mobile post-battle subclass memory hardening).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -229,6 +229,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-28 · [PR #185](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/185) (via /gamedeploy): Hardened mobile GPU/canvas memory across post-battle subclass selection (bounded `AVLpc.canvases` LRU + `trimCache`, per-instance `Battle3D._lpcTex`, zeroed `canvasTex`/`texCache`/`sprCache`/cutscene canvases, lightweight mobile `Battle3D` `preview: true`, and `mountLevelChoice` double-tap/listener/visibility guards; `?v=mobmem1`). Save v24 unchanged.
 - 2026-12-28 · [PR #181](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/181) (via /gamedeploy): Stacked secondary mobile landscape `.lp-menu` buttons icon-above-label with direct-child `> span` sizing (`1.55fr` `.lead`) and hid `.cine.abyss-intro .cine-bar` on mobile/touch viewports for edge-to-edge full-screen Abyss intro (`css/style.css?v=mobfix2`). Save v24 unchanged.
 - 2026-12-28 · [PR #183](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/183) (via /gamedeploy): Life steal (`D.LIFE_STEAL`, target 'any' from #182) drains a foe past shields, never more than it has left; AI steals only when the heal is used. Owner chose to keep Zagred, Marco (simmerdown/lid) and Muichiro (thousandstep/teacher) harder: `LIFE_STEAL_HARD` in test_world_areas.js, Zagred armed floor 50%. Save v24 unchanged.
 - 2026-12-27 · [PR #178](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/178) (via /gamedeploy): sideways touch screens get the desktop arcade room (`arcadeRoomFits()`, replaces `isDesktopLounge()`; turning re-renders; notch inset and bigger Back on coarse pointers; `sideways3`). The owner asked what an upright version would look like: as is, a thin strip. Save v23 unchanged.

@@ -48,10 +48,23 @@
     if (!c || !img) return false;
     return ['left', 'right'].every(d => !c[d] || img.naturalHeight >= c[d].y + c[d].f);
   }
+  /** Bound the frame-canvas cache on phones so 192px attack frames cannot grow iOS Safari's canvas backing memory unbounded. */
+  const MAX_CANVASES = (() => {
+    try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500 ? 96 : 256; }
+    catch (e) { return 256; }
+  })();
+  function trimCache(limit = MAX_CANVASES) {
+    while (canvases.size > limit) {
+      const oldest = canvases.keys().next().value;
+      const c = canvases.get(oldest);
+      canvases.delete(oldest);
+      if (c) c.width = c.height = 0;
+    }
+  }
   /** Canvas holding one frame (optionally flashed white); null until the sheet image has loaded. */
   function canvas(fr, white) {
     const k = fr.key + (white ? '|w' : '');
-    if (canvases.has(k)) return canvases.get(k);
+    if (canvases.has(k)) { const hit = canvases.get(k); canvases.delete(k); canvases.set(k, hit); return hit; }
     const img = image(fr.id); if (!img) return null;
     const c = document.createElement('canvas'); c.width = c.height = fr.f;
     const g = c.getContext('2d');
@@ -59,6 +72,7 @@
     g.drawImage(img, fr.i * fr.f, fr.y, fr.f, fr.f, 0, 0, fr.f, fr.f);
     if (white) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fr.f, fr.f); }
     canvases.set(k, c);
+    trimCache();
     return c;
   }
   /** Square crop around the standing character (for portraits, icons and cutscenes). */
@@ -108,5 +122,5 @@
   // builder choices: base-class weapon sets and subclasses (specialities follow from the Lv 4 choice)
   function allKeys() { return Object.keys(DATA.sheets).filter(id => !id.startsWith('SPEC_') && !CAST.test(id)).map(id => 'lpc:' + id); }
 
-  root.AVLpc = { BODY_PX, resolve, sheet, frame, holds, canvas, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
+  root.AVLpc = { BODY_PX, resolve, sheet, frame, holds, canvas, trimCache, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
 })(typeof window !== 'undefined' ? window : globalThis);

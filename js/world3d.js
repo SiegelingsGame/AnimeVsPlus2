@@ -80,10 +80,20 @@
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
+  const LOW_END_WORLD = (() => {
+    try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500; }
+    catch (e) { return false; }
+  })();
+  function freeSpriteTex(t) {
+    if (!t) return;
+    t.dispose();
+    if (t.image && typeof t.image.getContext === 'function') t.image.width = t.image.height = 0;
+  }
   function rememberSprite(k, t) {
-    if (sprCache.size >= 512) {
+    const limit = LOW_END_WORLD ? 192 : 512;
+    if (sprCache.size >= limit) {
       const oldest = sprCache.keys().next().value;
-      sprCache.get(oldest).dispose(); sprCache.delete(oldest);
+      freeSpriteTex(sprCache.get(oldest)); sprCache.delete(oldest);
     }
     sprCache.set(k, t);
     return t;
@@ -362,7 +372,7 @@
     const kept = parked; parked = null;
     if (kept && !kept.getContext().isContextLost()) return kept;
     if (kept) kept.dispose();
-    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: 'high-performance' });
+    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: LOW_END_WORLD ? 'default' : 'high-performance' });
   }
   function giveBack(renderer) {
     if (renderer.getContext().isContextLost()) { renderer.dispose(); return; }
@@ -385,6 +395,10 @@
     static releaseParked() {
       const old = parked; parked = null;
       if (old) { old.dispose(); old.forceContextLoss(); }
+      if (sheetReady && sprCache.size) {
+        for (const t of sprCache.values()) freeSpriteTex(t);
+        sprCache.clear();
+      }
     }
     initialize(ex) {
       this.canvas = this.renderer.domElement; this.canvas.className = 'x3d'; this.canvas.style.display = '';

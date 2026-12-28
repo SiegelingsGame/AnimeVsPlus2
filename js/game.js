@@ -3392,9 +3392,14 @@
       ultimate: ['Choose your specialty', `Choose an Ultimate from your ${fighter.subclass?.name || fighter.cls} path.`],
     }[slot];
     let selected = choices.find(choice => choice.type && choice.type === fighter._preferredEnhancer) || choices[0];
-    let preview = null, previewTimer = null, previewFailed = false;
+    let preview = null, previewTimer = null, previewFailed = false, previewCanvas = null, onPreviewLost = null, confirmed = false;
+    const onPreviewVis = () => { if (preview && !preview._dead) preview.pause?.(document.hidden, 'hidden'); };
+    document.addEventListener('visibilitychange', onPreviewVis);
     const stopPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
+      document.removeEventListener('visibilitychange', onPreviewVis);
+      if (previewCanvas && onPreviewLost) previewCanvas.removeEventListener('webglcontextlost', onPreviewLost);
+      previewCanvas = null; onPreviewLost = null;
       if (preview) { preview.destroy(); preview = null; }
     };
     section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3 tabindex="-1">${heading[0]}</h3><p>${esc(heading[1])}</p></div>
@@ -3436,6 +3441,7 @@
         const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
         if (!preview) {
           canvas.style.display = 'block';
+          previewCanvas = canvas; onPreviewLost = fallback;
           canvas.addEventListener('webglcontextlost', fallback, { once: true });
           preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
           const V3 = window.THREE.Vector3;
@@ -3443,7 +3449,11 @@
           const focus = preview.units.get(hero.uid).home.clone().lerp(preview.units.get(foe.uid).home, confirmButton ? 0.5 : 0.25);
           const radius = confirmButton ? 8.3 : 7.2;
           preview.play({ name: 'orbit', dur: Infinity, startAngle: Math.PI / 2, fn: (_, elapsed) => { const angle = Math.PI / 2 + elapsed * 0.00028; return { pos: focus.clone().add(new V3(Math.cos(angle) * radius, 3.7, Math.sin(angle) * radius)), look: focus.clone().add(new V3(0, 0.85, 0)), fov: 37, pullback: 1 }; } });
-        } else preview.setUnitSprite(hero.uid, sprite);
+        } else {
+          preview.clearFx?.();
+          preview.motion.clear();
+          preview.setUnitSprite(hero.uid, sprite);
+        }
         const pulse = () => {
           if (!preview || preview._dead) return;
           const comboElements = selected.element === 'DRACONIC' ? [E.equippedMove(fighter, 'basic')?.element, E.equippedMove(fighter, 'special')?.element].filter(Boolean) : null;
@@ -3473,8 +3483,11 @@
       showPreview();
     }, section);
     confirm.addEventListener('click', () => {
+      if (confirmed) return;
       const move = E.chooseStandardMove(fighter, slot, keyOf(selected), unlocked);
       if (!move) return;
+      confirmed = true;
+      confirm.disabled = true;
       save();
       stopPreview();
       onConfirm(move);
