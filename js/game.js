@@ -1086,10 +1086,11 @@
         <div class="save-team">${rows}</div>
       </section>`);
     let timer, stopped=false;
+    const portrait = !!host.closest('.portrait-lounge');
     function show(status) {
       clearTimeout(timer);
       screen.classList.toggle('show-save',status);
-      if (!stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
+      if (!portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
         timer=setTimeout(()=>show(!status),status?4700:6400);
     }
     show(false);
@@ -1124,6 +1125,49 @@
       ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
+    const portraitPauseHtml = () => {
+      const saveState = snapshot || (existing ? migrate(existing) : null);
+      if (saveState) {
+        const fight = saveState.battleCheckpoint, pos = saveState.world || { map: 'world', x: 0, y: 0 };
+        const map = WD.getMap(pos.map);
+        const location = (map?.kind === 'world' && map.areaAt?.(pos.x, pos.y)) || map?.name || pos.map;
+        const party = (saveState.party || []).map(id => saveState.roster.find(c => c.id === id)).filter(Boolean);
+        const team = fight ? fight.B.units.filter(u => u.side === 'party') : party;
+        const rows = team.slice(0, 3).map(c => {
+          const max = fight ? c.maxHp : maxHpOf(c), hp = fight ? c.hp : hpOf(c);
+          return `<div class="save-member">${pxIcon(fight ? spriteForUnit(c) : spriteForChar(c), 32)}
+            <strong>${esc(c.name)}</strong><small>Lv ${c.level}</small>
+            <i><b style="width:${Math.max(0, Math.min(100, 100 * hp / Math.max(1, max)))}%"></b></i><span>${hp}/${max}</span></div>`;
+        }).join('');
+        return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+          <div class="save-pause portrait-pause">
+            <header><b>Ⅱ PAUSED</b><span>${fight ? 'TURN ' + fight.B.turn : (saveState.gold || 0) + ' G'}</span></header>
+            <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
+            <div class="save-team">${rows}</div>
+          </div>
+          <div class="crt-fx" aria-hidden="true"></div>
+          <span class="crt-power-beam" aria-hidden="true"></span>
+        </section>`;
+      }
+      const town = WD.TOWNS[homeTown(existing)].name;
+      const demo = [
+        { key: 'rec_kaede', name: 'Kaede', lv: 1, hp: '110/110' },
+        { key: 'cls_MAGE', name: 'Mage', lv: 1, hp: '95/95' },
+        { key: 'rec_brakk', name: 'Brakk', lv: 1, hp: '130/130' },
+      ];
+      const rows = demo.map(m => `<div class="save-member">${pxIcon(m.key, 32)}
+        <strong>${esc(m.name)}</strong><small>Lv ${m.lv}</small>
+        <i><b style="width:100%"></b></i><span>${m.hp}</span></div>`).join('');
+      return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+        <div class="save-pause portrait-pause">
+          <header><b>Ⅱ PAUSED</b><span>DEMO</span></header>
+          <div class="save-location">◆ ${esc(town)} <small>READY</small></div>
+          <div class="save-team">${rows}</div>
+        </div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </section>`;
+    };
     const cabLiveHtml = `<div class="arc-cab live" aria-label="Anime VS+">
       <div class="arc-cab-screen" data-crt-power="off">
         <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
@@ -1134,6 +1178,7 @@
       <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
       <span class="arc-stick"></span><span class="arc-stick second"></span>
       <span class="arc-btns">${[1,2,3,4,5,6].map(i=>`<i class="b${i}"></i>`).join('')}</span>
+      ${portraitLounge ? portraitPauseHtml() : ''}
     </div>`;
     const cabBrokenHtml = `<div class="arc-cab broken" data-power="off">
       <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
@@ -1181,9 +1226,7 @@
         </section>
         ${cardsHtml}
         <div class="portrait-av-bay">
-          <i class="vhs-rack left" aria-hidden="true"></i>
           <div class="fighter-boombox in-room" id="bb-inline"></div>
-          <i class="vhs-rack right" aria-hidden="true"></i>
         </div>` : pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
           ${cabLiveHtml}
           ${cabBrokenHtml}
@@ -1238,6 +1281,8 @@
       if (dead || attract) return;
       const cabScreen = host.querySelector('.arc-cab.live .arc-cab-screen');
       if (cabScreen) cabScreen.dataset.crtPower = 'on';
+      const partyPanel = host.querySelector('.cab-party-panel');
+      if (partyPanel) partyPanel.dataset.crtPower = 'on';
       const glass = host.querySelector('#fighter-attract-host');
       attract = snapshot ? savedCabinet(glass, snapshot) : startAttract(glass, existing, { immediateWalk: true });
       if (pendingPause) attract.pause(true);

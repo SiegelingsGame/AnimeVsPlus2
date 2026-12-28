@@ -33,6 +33,7 @@ window.AVArcade = (() => {
       w: 1152, h: 864,
       tube: [130, 184, 374, 202, 402, 400, 166, 402],
       tubeCx: 268, tubeCy: 297, tubeW: 244, tubeH: 205,
+      panel: [191, 513, 453, 503, 453, 699, 191, 732],
       broken: [422, 274, 520, 284, 542, 408, 446, 408],
       marquee: [424, 208, 536, 224, 542, 260, 430, 248],
       tvMain: [819, 202, 1041, 192, 1041, 392, 817, 391],
@@ -245,6 +246,7 @@ window.AVArcade = (() => {
         if (el) project(el, ...args);
       };
       place('.live .arc-cab-screen', 334, 248, cfg.tube);
+      place('.cab-party-panel', 270, 216, cfg.panel);
       place('.broken-screen', 134, 154, cfg.broken);
       place('.main .crt-tube', 263, 232, cfg.tvMain);
       place('.pvm .crt-tube', 220, 165, cfg.tvPvm);

@@ -4880,22 +4880,22 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   content:''; position:absolute; inset:0; border-radius:inherit; background:#fff;
   transform-origin:50% 50%; opacity:0; will-change:transform,opacity;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"] {
   background:#06040d !important; box-shadow:inset 0 0 26px #000 !important;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"]::after {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"]::after {
   opacity:0 !important; animation:none !important;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] > :not(.crt-fx):not(.crt-power-beam) {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"] > :not(.crt-fx):not(.crt-power-beam) {
   visibility:hidden;
 }
 .has-lounge .broken-screen[data-crt-power="off"] > :is(.broken-glitch, .broken-nosig, .fault-bars, .fault-light) {
   visibility:hidden;
 }
-.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam {
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="on"] > .crt-power-beam {
   animation:crtPowerVeil .52s cubic-bezier(.16,1,.3,1) both;
 }
-.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam::before {
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="on"] > .crt-power-beam::before {
   animation:crtWhitePop .52s cubic-bezier(.16,1,.3,1) both;
 }
 .has-lounge:not(.quiet-street) .broken-screen[data-crt-power="on"] > .crt-power-beam {
@@ -5470,27 +5470,44 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .portrait-lounge .fighter-cards .path-art { width:clamp(86px, 27%, 116px); border-left:3px solid var(--ink); overflow:hidden; }
 .portrait-lounge .fighter-cards .path-art > * { scale:.58; }
 
-/* Portrait lower AV stereo bay holding the directly-playable Boombox flanked by VHS spines */
+/* Portrait lower arcade cabinet bay: Pause screen + Party members */
+.portrait-lounge .cab-party-panel {
+  overflow:hidden; border-radius:10px;
+  border:3px solid #090517;
+  background:linear-gradient(145deg, #1b0a3bf5, #2b1358ee);
+  box-shadow:inset 0 0 18px #05010ecc, 0 0 16px #ff4fa744;
+}
+.portrait-lounge .cab-party-panel .save-pause.portrait-pause {
+  position:absolute; inset:0; opacity:1; transform:none;
+  padding:8px 10px; display:flex; flex-direction:column; gap:4px;
+  background:linear-gradient(145deg, #180935f5, #2a1256ec);
+}
+.portrait-lounge .cab-party-panel .save-pause header {
+  border-bottom:2px solid #ff438f; padding-bottom:2px; font-size:13px;
+}
+.portrait-lounge .cab-party-panel .save-pause header b { font-size:23px; line-height:1; }
+.portrait-lounge .cab-party-panel .save-location { height:auto; font-size:13px; line-height:1.2; padding:1px 0; }
+.portrait-lounge .cab-party-panel .save-team { display:grid; gap:4px; flex:1 1 auto; align-content:start; }
+.portrait-lounge .cab-party-panel .save-member {
+  grid-template-columns:30px 1fr auto; gap:1px 6px; padding:3px 6px;
+}
+.portrait-lounge .cab-party-panel .save-member strong { font-size:13px; }
+.portrait-lounge .cab-party-panel .save-member small { font-size:11px; }
+.portrait-lounge .cab-party-panel .save-member i { height:5px; }
+.portrait-lounge .cab-party-panel .save-member span:last-child { font-size:10px; }
+
+/* Portrait lower AV stereo bay holding the full-width directly-playable Boombox */
 .portrait-lounge .portrait-av-bay {
   position:relative; flex:0 0 auto; z-index:4;
-  display:grid; grid-template-columns:22px minmax(0, 1fr) 22px; align-items:stretch; gap:6px;
-  margin:0 6px; padding:6px 6px 5px;
+  display:block;
+  margin:0 8px; padding:5px;
   border-radius:14px 14px 10px 10px;
   border:2px solid #2e154c; border-bottom-color:#0b0416;
   background:linear-gradient(180deg, #1a0b30f2 0%, #0d051af8 100%);
   box-shadow:inset 0 6px 14px #06010fcc, 0 -2px 14px #ff3ea528;
 }
-.portrait-lounge .vhs-rack {
-  display:block; grid-row:1; border-radius:4px; border:2px solid #0b0517;
-  background:
-    linear-gradient(180deg, transparent 0 18%, #ff7cc644 18% 28%, transparent 28% 72%, #6ff4ff38 72% 80%, transparent 80%),
-    repeating-linear-gradient(90deg, #2d184b 0 7px, #0b0518 7px 9px, #3b1e5a 9px 16px, #0b0518 16px 18px);
-  box-shadow:inset 0 2px 6px #0009;
-}
-.portrait-lounge .vhs-rack.left { grid-column:1; }
-.portrait-lounge .vhs-rack.right { grid-column:3; }
 .fighter-start.portrait-lounge .fighter-boombox.in-room {
-  position:relative; grid-column:2; grid-row:1; justify-self:stretch; align-self:stretch;
+  position:relative; grid-column:auto; grid-row:auto; justify-self:stretch; align-self:stretch;
   width:100%; max-width:none; height:auto; padding:0; margin:0; filter:none;
 }
 .portrait-lounge .in-room .boombox::before,
@@ -5518,9 +5535,7 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 
 /* Compact phones (iPhone SE 375x667 & 320x568): keep zero scroll & >=46px buttons */
 @media (max-width: 360px) {
-  .portrait-lounge .portrait-av-bay { grid-template-columns:minmax(0, 1fr); margin:0 4px; padding:4px; }
-  .portrait-lounge .vhs-rack { display:none; }
-  .fighter-start.portrait-lounge .fighter-boombox.in-room { grid-column:1; }
+  .portrait-lounge .portrait-av-bay { margin:0 4px; padding:4px; }
 }
 @media (max-height: 700px) {
   .fighter-start.portrait-lounge .fighter-start-inner { gap:4px; }

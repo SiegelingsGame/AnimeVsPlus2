@@ -50,9 +50,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
           if (r.height < 43.9 || r.width < 43.9) bad.push(`${id} too small ${r.width.toFixed()}x${r.height.toFixed()}`);
           if (chip?.width && r.left < chip.right && r.right > chip.left && r.top < chip.bottom && r.bottom > chip.top) bad.push(`${id} overlaps mute chip`);
         }
-        const bay = box('.portrait-av-bay'), bb = box('.bb-body'), dio = box('.portrait-diorama');
+        const bay = box('.portrait-av-bay'), bb = box('.bb-body'), dio = box('.portrait-diorama'), party = box('.cab-party-panel');
         if (!dio || dio.height < 110) bad.push(`diorama too short (${dio?.height})`);
-        if (!bb || bb.width < 220) bad.push(`boombox crushed (${bb?.width}px)`);
+        if (!party || party.width < 60 || party.height < 30) bad.push(`lower cabinet pause panel missing/tiny (${party?.width}x${party?.height})`);
+        if (document.querySelectorAll('.vhs-rack').length) bad.push('unexpected side bars in portrait av bay');
+        if (!bb || bb.width < innerWidth - 40) bad.push(`boombox not full width (${bb?.width}px in ${innerWidth}px)`);
         if (bay && bay.bottom > innerHeight - bottom + 2) bad.push(`av bay overflows bottom (${bay.bottom.toFixed()} > ${innerHeight - bottom})`);
         return {
           bad,
@@ -60,6 +62,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
           cabs: document.querySelectorAll('.arc-cab').length,
           cat: document.querySelectorAll('.alley-cat').length,
           lamps: document.querySelectorAll('.tube-lamp .fixture').length,
+          partyRows: document.querySelectorAll('.cab-party-panel .save-member').length,
         };
       }, { top, bottom });
       assert.deepEqual(m.bad, [], `${w}x${h}: ${m.bad.join('; ')}`);
@@ -67,6 +70,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       assert.equal(m.cabs, 2, `${w}x${h}: expected 2 cabinets in portrait diorama`);
       assert.equal(m.cat, 1, `${w}x${h}: expected alley cat`);
       assert.equal(m.lamps, 4, `${w}x${h}: expected 4 hanging lamps`);
+      assert.ok(m.partyRows >= 1, `${w}x${h}: expected party member rows in lower cabinet panel`);
       await ctx.close();
       console.log(`${w}x${h} portrait diorama layout passed`);
     }
