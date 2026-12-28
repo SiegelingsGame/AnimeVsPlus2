@@ -1899,18 +1899,19 @@
       case 'STAM': { const g = Math.min(ap, Math.max(0, 100 - t.stamina)); t.stamina += g; msg = `${t.name} +${g} ST`; break; }
       case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp)); msg = `${t.name} heals ${fmt(h)}`; break; }
       case 'LIFE': {
-        // Steals HP from the target (foe or ally) and heals the caster. Allies keep at least 1 HP.
+        // Steals HP from the target (foe or ally) and heals the caster by what was taken (D.LIFE_STEAL).
+        // A foe loses it past shields and blocks, never more than they have left; an ally keeps at least 1 HP.
         if (!t || t === u) { msg = 'has no target to steal life from'; break; }
-        const want = Math.round(ap + 0.09 * t.hp);
+        const LS = D.LIFE_STEAL, want = Math.round(ap + LS.hpShare * t.hp);
         let stolen;
         if (t.side === u.side) {
           stolen = Math.min(want, Math.max(0, t.hp - 1));
           t.hp -= stolen; t.stats.taken += stolen;
           if (stolen) ev(B, t, stolen, 'drain');
         } else {
-          stolen = dealRaw(B, u, t, want, 'drain');
+          stolen = dealRaw(B, u, t, Math.min(want, Math.max(0, t.hp)), 'drain');
         }
-        const h = heal(B, u, stolen);
+        const h = heal(B, u, stolen * LS.heal);
         msg = `steals ${fmt(stolen)} HP from ${t.name}${h ? ` and heals ${fmt(h)}` : ''}`; break;
       }
       case 'DRAIN': {
@@ -2086,10 +2087,10 @@
         return fullTurn || B.round <= A.earlyRounds || low.hp / low.maxHp < A.creationAllyBelow ? low.uid : null;
       }
       case 'LIFE': {
-        // Steal HP from a foe when hurt or when the drain value beats an ordinary attack.
-        const drain = Math.min(target.hp, Math.round(ap + 0.09 * target.hp));
-        const healVal = Math.min(drain, u.maxHp - u.hp);
-        return hpPct < A.healAllyBelow ? target.uid : worth(target, drain + healVal);
+        // Steal HP from a foe when the heal would be used and drain + heal beats the hit it replaces.
+        // (Stealing whenever hurt made bosses with Life, like Marco and Muichiro, far harder than their tuning.)
+        const d = Math.min(target.hp, Math.round(ap + D.LIFE_STEAL.hpShare * target.hp));
+        return u.maxHp - u.hp >= d * D.LIFE_STEAL.heal ? worth(target, d + d * D.LIFE_STEAL.heal) : null;
       }
       case 'WAVE': {
         const v = wavePower(u, m);
