@@ -204,35 +204,33 @@ window.AVArcade = (() => {
     place('.pvm .crt-tube',169,107,[1415,237,1583,232,1583,337,1415,339]);
     place('.retro .crt-tube',169,109,[1415,386,1587,384,1587,494,1415,493]);
     place('#bb-inline',510,296,[1142,574,1501,580,1501,773,1142,761]);
-    if (matchMedia('(pointer: coarse)').matches) {
-      const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
-      player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
-      room.insertAdjacentHTML('beforeend', '<button type="button" class="bb-return" hidden>Back</button>');
-      const expand = player.lastElementChild, back = room.lastElementChild;
-      box.inert = true;
-      let motion;
-      function zoom(open) {
-        const from = getComputedStyle(stage).transform;
-        motion?.cancel();
-        focused = open;
-        fit();
-        if (!calm()) motion = stage.animate([{ transform:from }, { transform:getComputedStyle(stage).transform }],
-          { duration:520, easing:'cubic-bezier(.22,.75,.24,1)' });
-        room.classList.toggle('bb-focused', open);
-        for (const el of host.children) if (el !== player) el.inert = open;
-        box.inert = back.hidden = !open;
-        expand.hidden = open;
-        (open ? back : expand).focus({ preventScroll:true });
-      }
-      expand.onclick = () => zoom(true);
-      back.onclick = () => zoom(false);
-      room.addEventListener('click', e => {
-        if (focused && !player.contains(e.target)) {
-          e.stopPropagation();
-          zoom(false);
-        }
-      }, true);
+    const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
+    player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
+    room.insertAdjacentHTML('beforeend', '<button type="button" class="bb-return" hidden>Back</button>');
+    const expand = player.lastElementChild, back = room.lastElementChild;
+    box.inert = true;
+    let motion;
+    function zoom(open) {
+      const from = getComputedStyle(stage).transform;
+      motion?.cancel();
+      focused = open;
+      fit();
+      if (!calm()) motion = stage.animate([{ transform:from }, { transform:getComputedStyle(stage).transform }],
+        { duration:520, easing:'cubic-bezier(.22,.75,.24,1)' });
+      room.classList.toggle('bb-focused', open);
+      for (const el of host.children) if (el !== player) el.inert = open;
+      box.inert = back.hidden = !open;
+      expand.hidden = open;
+      (open ? back : expand).focus({ preventScroll:true });
     }
+    expand.onclick = () => zoom(true);
+    back.onclick = () => zoom(false);
+    room.addEventListener('click', e => {
+      if (focused && !player.contains(e.target)) {
+        e.stopPropagation();
+        zoom(false);
+      }
+    }, true);
     return observer;
   }
 
