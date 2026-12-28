@@ -1,3 +1,9 @@
+Connected FAB trays (2026-12-28)
+- Fit Full Scan between the top of the hand and the dock. Check card restoration, Build and Moves, and horizontal overflow.
+- Align Abyss Menu, Guide, Party, move details, Pacts and the shared full Fighter Scan with both flanks. Preserve the raised FAB, scroll room, fighter bubbles and standalone menus.
+- Checked the title-to-Abyss battle route at 390×844, 844×390, 375×667 and 1366×768. Also ran the Adventure fighter bubbles fixture and arcade style tests. Simulated insets only, no physical phone.
+- Godot impact — attach panels to the top edge of the dock buttons. No state or rules changes.
+
 Abyss Party, crossings and Seven Deadly Sins (2026-12-28)
 - Party uses Choose Hero details and preserves the fighter and map. A banked crossing stays at its diamond through reload until Continue. Foe Focus refreshes unlocked 7ds summons. Corrected Haki, Scheduled Death and Equivalent Exchange text.
 - Checked Party, saved crossings, layer transition, foe and ally Focus, arcade style, simulation and Node tests. test_universe_select.js also fails on untouched main over mobileMenu. No physical phone.

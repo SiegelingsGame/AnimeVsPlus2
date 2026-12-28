@@ -1,4 +1,7 @@
 # Godot port plan
+Swap the battle hand region between the cards and the scan, with a Build and Moves toggle. Preserve the selected actor and keep Close outside the scroll area.
+Anchor the bottom of each Abyss tray and full battle scan to the top of the side buttons, reserving internal padding for the raised center button. Keep the scan beside the battle dock so refreshing the dock never destroys it. No engine or save changes.
+
 Reuse the Choose Hero detail scene inside Party. Bind the marker to the diamond until the banked crossing is acknowledged, then tween to the next floor. Run v4 adds optional room.crossing.awaitingContinue. Older crossings count as acknowledged. Call the existing summon refresh from the Seven Deadly Sins enemy Focus hook.
 
 
