@@ -4,7 +4,7 @@
  * hand-authored designs), the move's element and the fighter's class — never by the element alone, which made
  * every ranged move the same 'spellcast'.
  *
- * Weapon families: blade, dagger, blunt, hands (melee) · bow, crossbow, sling, boomerang (ranged) · staff (casters).
+ * Weapon families: blade, dagger, blunt, hands (melee) · bow, crossbow, sling, boomerang, gun (ranged) · staff (casters).
  *
  *   PHYSICAL / SWORD /     melee with the weapon. Ranged weapons strike with it too (a bow is swung, a crossbow
  *   BLEED / DRACONIC       rammed) instead of firing; BLEED and DRACONIC glow in the weapon (imbued).
@@ -177,12 +177,12 @@
   };
 
   const FAMILY = {
-    bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger',
+    bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger', pistol: 'gun',
     arming: 'blade', katana: 'blade', rapier: 'blade', scimitar: 'blade', glowsword: 'blade', longsword: 'blade', longsword_alt: 'blade',
     mace: 'blunt', club: 'blunt',
     staff: 'staff', crystal: 'staff', diamond: 'staff', gnarled: 'staff', loop: 'staff', s: 'staff', simple: 'staff', wand: 'staff'
   };
-  const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang'];
+  const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang', 'gun'];
   const HEAVY = ['mace', 'club', 'longsword', 'longsword_alt'];
 
   // Melee approach per weapon: quick blades charge or blink, heavy weapons rush or leap.
@@ -243,6 +243,8 @@
         case 'crossbow': return { melee: false, clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'arrow', projectile: P.bolt };
         case 'sling': return { melee: false, clip: 'attack', move: 'step', release: 0.6, pace: 1, sfx: 'arrow', projectile: P.stone };
         case 'boomerang': return { melee: false, clip: 'attack', move: 'step', release: 0.5, pace: 1.05, sfx: 'swing', projectile: P.boomerang };
+        // a held pistol (sprite builder): it fires its own bullet from the shoot pose, arm out
+        case 'gun': return { melee: false, clip: 'attack', move: 'recoil', release: 0.72, pace: 0.95, sfx: 'gun', projectile: P.bullet };
         case 'dagger': return { melee: false, clip: 'attack', move: 'recoil', release: 0.52, pace: 0.85, sfx: 'swing', projectile: P.dagger };
         case 'blade': case 'blunt': return { melee: false, clip: 'attack', move: 'step', release: 0.55, pace: 1.1, sfx: 'swing', projectile: THROWN[name] };
         case 'staff': return { melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' } };

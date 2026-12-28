@@ -221,7 +221,7 @@
     // a short blob: URL (not a data: URL) because portraits put the sheet URL in inline CSS
     const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
     const held = optionOf('weapon', look.weapon);
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true };
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual || held.guns > 1, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true };
     return { canvas: out, record, look };
   }
 

@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #158 · Pistol and Twin pistols in the weapon choices
+- The sprite builder now offers **Pistol** and **Twin pistols**. The pistol is drawn in the fist on the shoot frames and holstered at the hip otherwise; twin pistols add a belt pistol and fire two guns on Gun moves. Ranged moves with a pistol fire bullets.
+- Compatibility — save v24 unchanged. 12 new kit sheets; every older kit PNG is byte-identical. Cache tags `pistols2` on `js/lpc_kit_data.js`, `js/lpc_custom.js` and `js/attack_styles.js`. Brought up to date with main (PRs #178–#193) before merging; only the docs and cache-tag lines conflicted.
+- Checks — `preflight.sh --quick`: 60 of 61 node tests (`test_universe_select.js` fails on main too), `test_lpc_kit.js` (8284 checks), `test_gun_attacks.js`, and the sprite builder, attack FX, arcade style, training room, LPC, LPC moves and studio layout browser tests on GitHub's headless Chromium. No physical phone test.
+- Reflect — LPC has no gun art, so the pistol is placed from the slingshot's fist position. Watch for a pistol that sits off the hand on unusual body types, and that no holster shows while casting.
+
 ## 2026-12-28 · PR #193 · Pact controls
 - Gold rings distinguish affordable seals. The gold back control and compact inspector fit the updated descent.
 - Compatibility — pacttrim193 refreshes CSS and the view. No changes to saves, prices or bonuses.

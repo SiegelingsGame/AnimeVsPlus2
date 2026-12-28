@@ -1,3 +1,8 @@
+Latest request (2026-12-26, guns in the weapon selection): the owner did not see guns among the sprite builder's weapons.
+- **Implementation** — `Pistol` and `Twin pistols` in `tools/lpc_kit.js`; `pistolArt()` in `tools/build_lpc_kit.js` draws a pixel pistol in the fist on the shoot frames and holstered on the hip elsewhere (twin: a second one in the belt), placed by the slingshot's frames. Family `gun` in `js/attack_styles.js`: ranged moves fire bullets; Gun moves draw one or two pistols as before.
+- **Verification** — `test_lpc_kit.js`; `test_sprite_builder_browser.cjs` checks both choices and their styles. Kit rebuilt: every existing kit PNG came out byte for byte. No physical phone test.
+- **Godot impact** — Two more kit options with ordinary layer sheets; nothing new to port.
+
 Latest request (Abyssal Pacts visual polish)
 - Added the gold gem badge, arcade back button, dashed locks, gold affordable seals and mint bound action. No rule or save changes.
 - Verification — 100 scripted routes and purchase checks. Godot impact — mirror button styles and seal states on existing controls.
