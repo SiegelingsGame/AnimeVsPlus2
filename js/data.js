@@ -503,35 +503,36 @@
   const LIFE_STEAL = { hpShare: 0.09, heal: 1 };
 
   // ---------- Enhancers (20 stamina) ----------
-  // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  // target: 'all' (any living fighter: self, ally or foe) | 'any' (any other living fighter: foe or ally).
+  // ap(level) returns AP for a move learned at that level.
   // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
   const ENHANCERS = {
-    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'any',   desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { armLabel: 'Take Ally Stamina', emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { armLabel: 'Swap Enemy Stats', emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { armLabel: 'Weaken Enemy', emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'enemy', desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
+    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };
   /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
   const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
-    .replace('all your moves gain that much AP', `all your moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
+    .replace(/all (your|their) moves gain that much AP/, `all $1 moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
   const ENHANCER_NAMES = {
     ATK: ['Battle Cry', 'Power Up', 'Warrior Spirit'], DEF: ['Iron Skin', 'Guard Up', 'Stone Wall'],
     STAM: ['Second Wind', 'Deep Breath', 'Adrenaline'], HLT: ['First Aid', 'Healing Light', 'Mend'],
