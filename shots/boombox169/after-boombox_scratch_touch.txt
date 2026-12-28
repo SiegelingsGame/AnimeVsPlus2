@@ -1,0 +1,10 @@
+events {
+  pointerdown: 1,
+  pointermove: 48,
+  pointerup: 1,
+  lostpointercapture: 1
+} first non-move after start: pointerdown,pointerup,lostpointercapture
+song time after each sweep (back, fwd, back, fwd): [ 3.38, 4.06, 4.1, 4.99 ]
+last transform 
+errors []
+touch scratch check FAILED
