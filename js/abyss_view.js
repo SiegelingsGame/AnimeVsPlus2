@@ -242,13 +242,9 @@
     const uTrait = T()?.TRAITS?.[sel.universe] || null;
     const tSum = formatTitleSummary(E().findTitle(sel.gear?.title));
     const aSum = formatArmSummary(E().findArm(sel.gear?.arm));
-    const pSum = formatPetSummary(E().findPet(sel.gear?.pet));
-    const moves = [
-      ['Basic', E().equippedMove(sel, 'basic')],
-      ['Special', E().equippedMove(sel, 'special')],
-      ['Ultimate', E().equippedMove(sel, 'ultimate')],
-      ['Enhancer', E().equippedMove(sel, 'enhancer')],
-    ].filter(([, m]) => m);
+    const pet = E().findPet(sel.gear?.pet) || E().starterSummon(sel);
+    const pSum = formatPetSummary(pet);
+    const { moves } = championDetails(sel);
 
     const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
       ${party.map(c => {
@@ -295,34 +291,34 @@
           <span class="is-spd"><em>SPD</em><b>${st.spd}</b></span>
         </div>
         <div class="abyss-p-gear" aria-label="Equipped gear">
-          <div class="abyss-p-grow is-title">
+          <button type="button" data-inspect="title" class="abyss-p-grow is-title">
             <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', 18)}</span>
             <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(sel.gear?.title || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(tSum.short)}</em>
-          </div>
-          <div class="abyss-p-grow is-arm">
+          </button>
+          <button type="button" data-inspect="arm" class="abyss-p-grow is-arm">
             <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', 18)}</span>
             <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(sel.gear?.arm || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(aSum.short)}</em>
-          </div>
-          <div class="abyss-p-grow is-pet">
+          </button>
+          <button type="button" data-inspect="pet" class="abyss-p-grow is-pet">
             <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', 18)}</span>
-            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(sel.gear?.pet || 'None')}</strong></span>
+            <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(pet?.n || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(pSum.short)}</em>
-          </div>
+          </button>
         </div>
         <div class="abyss-moves-grid abyss-p-moves" aria-label="Moves">
           ${moves.map(([slot, m]) => {
             const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-            return `<div class="abyss-move-chip is-static" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+            return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
               ${host.elFlairBg(m.element || m.type)}
               <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
-            </div>`;
+            </button>`;
           }).join('')}
         </div>
-        ${uTrait ? `<div class="abyss-trait-bar is-static"><span>TRAIT</span><strong>${esc(uTrait.name)}</strong></div>` : ''}
+        ${uTrait ? `<button type="button" data-inspect="trait" class="abyss-trait-bar"><span>TRAIT</span><strong>${esc(uTrait.name)}</strong></button>` : ''}
       </div>`;
   }
 
@@ -393,6 +389,27 @@
       const brBtn = card.querySelector('#abyss-battle-rules');
       if (brBtn) brBtn.onclick = () => { setTray(null); host.openGuide?.(); };
     } else if (isParty) {
+      const sheet = card.querySelector('.abyss-p-sheet');
+      const member = activeParty().find(c => c.id === partySel);
+      card.querySelectorAll('[data-inspect]').forEach(btn => {
+        btn.onclick = () => {
+          const item = inspectItem(btn.dataset.inspect, member, championDetails(member));
+          if (!item) return;
+          const scroll = card.scrollTop;
+          const detail = document.createElement('div');
+          detail.className = 'party-detail';
+          detail.innerHTML = detailPageHtml(item);
+          sheet.replaceWith(detail);
+          const back = detail.querySelector('[data-detail-back]');
+          back.onclick = () => {
+            detail.replaceWith(sheet);
+            card.scrollTop = scroll;
+            btn.focus({preventScroll:true});
+          };
+          card.scrollTop = 0;
+          back.focus({preventScroll:true});
+        };
+      });
       card.querySelectorAll('[data-party-id]').forEach(b => {
         b.onclick = () => { partySel = b.dataset.partyId; renderTray(); };
       });
@@ -685,7 +702,7 @@
       if (document.querySelector('#modal-root')?.firstChild) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const detailBack = app().querySelector('.draft-kit.is-detail [data-detail-back]');
+      const detailBack = app().querySelector(openTray ? '.party-detail [data-detail-back]' : '.draft-kit.is-detail [data-detail-back]');
       if (detailBack) { detailBack.click(); return; }
       if (openTray === 'guide') { openTray = 'menu'; renderTray(); }
       else if (openTray) setTray(null);
@@ -1180,6 +1197,161 @@
     dialog.showModal();
   }
 
+  const championDetails = ch => {
+    const st = E().charStats(ch);
+    const card = E().findCard(ch.card);
+    const clsInfo = D().CLASSES?.[ch.cls] || {};
+    const elInfo = D().ELEMENTS?.[ch.element] || {};
+    const elCol = elInfo.color || '#ff4fa7';
+    const uCols = D().universeColors ? D().universeColors(ch.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+    const uName = D().universeName(ch.universe);
+    const uTrait = T()?.TRAITS?.[ch.universe] || null;
+    const title = E().findTitle(ch.gear?.title);
+    const titleElement = title?.a?.find(a=>a[0] === 'ELEMENTAL BUFF' && D().ELEMENTS[a[2]])?.[2];
+    const tSum = formatTitleSummary(title);
+    const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
+    const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
+    // Preview the battle loadout, including growth, replacement Arms and AP bonuses.
+    const unit = E().makeUnit(ch, 'ally');
+    const arm = unit.arm;
+    const armSlot = arm?.move?.slot || arm?.k?.toLowerCase();
+    const moves = ['basic','special','ultimate','enhancer'].filter(k => unit.moves[k])
+      .map(k => [k[0].toUpperCase()+k.slice(1), unit.moves[k], k === armSlot]);
+    let effect = null;
+    if (arm && !moves.some(m => m[2])) {
+      const field = {SHIELD:'shield', BARRIER:'barrier', PARRY:'parry'}[arm.k];
+      const base = field && E().makeUnit(ch, 'ally', {gear:{...ch.gear,arm:null}});
+      const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
+      effect = { guard:!!field, kind:arm.k, value, label:arm.k+' +'+value };
+    }
+    return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect, titleElement, petType:E().findPet(ch.gear?.pet)?.ty };
+  };
+
+  // Presentation helper: build full structured detail data for the dedicated move/item view.
+  // Godot: swap the move-grid Control for an ItemDetailPage Control in the same PanelContainer.
+  const inspectItem = (key, ch, d) => {
+    const sp = A().sprites || {};
+    if (key === 'title') {
+      const title = E().findTitle(ch.gear?.title);
+      const fullDesc = title ? (T()?.titleDesc ? T().titleDesc(title) : d.tSum.short) : 'No title equipped.';
+      const pills = [];
+      if (title && d.tSum.short) pills.push(d.tSum.short);
+      if (title?.u) pills.push(D().universeName(title.u));
+      return {
+        tone: 'is-title', kind: 'TITLE',
+        iconHtml: host.icon(sp.crown || 'ui_crown', 26),
+        name: ch.gear?.title || 'None',
+        pills, desc: fullDesc || 'Passive bonus.',
+        accent: d.titleElement ? D().ELEMENTS?.[d.titleElement]?.color || '#ffda57' : '#ffda57',
+      };
+    }
+    if (key === 'pet') {
+      const pet = E().findPet(ch.gear?.pet) || E().starterSummon(ch);
+      const partner = pet && host.summonSpriteFor?.({ summon: { name: pet.n, type: pet.ty } });
+      const petEl = pet?.ty ? D().ELEMENTS?.[pet.ty] : null;
+      const petEnh = pet?.ty && !pet.attack ? D().ENHANCERS?.[pet.ty] : null;
+      const pills = pet ? ['0 ST', pet.an || 'Assist', pet.p ? `${pet.p} ${draftType(pet.ty) || 'Power'}` : '', pet.u ? D().universeName(pet.u) : ''].filter(Boolean) : [];
+      let desc = 'No summon equipped.';
+      if (pet) {
+        if (pet.ty === 'HLT') desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to heal an ally in battle.`;
+        else if (['SHIELD', 'BARRIER', 'PARRY'].includes(pet.ty)) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to grant ${pet.ty.toLowerCase()}.`;
+        else if (petEnh) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}): ${petEnh.desc}`;
+        else if (petEl) desc = `Summon strikes with ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}). ${petEl.desc}`;
+        else desc = d.pSum.full;
+      }
+      return {
+        tone: 'is-pet', kind: 'SUMMON',
+        iconHtml: host.icon(partner || sp.flag || 'ui_flag', 28),
+        name: pet?.n || ch.gear?.pet || 'None',
+        pills, desc,
+        accent: petEl?.color || '#6feddf',
+      };
+    }
+    if (key === 'trait' && d.uTrait) {
+      return {
+        tone: 'is-trait', kind: 'TRAIT',
+        name: d.uTrait.name,
+        pills: [d.uName],
+        desc: d.uTrait.desc || '',
+        accent: '#ff66cb',
+      };
+    }
+    if (key === 'arm' && !d.arm) return { kind:'ARM', name:'None', tone:'is-arm', desc:'No arm equipped.' };
+    if (key === 'arm' && d.arm) {
+      const replacement = d.moves.find(([, , armed]) => armed);
+      if (replacement) return inspectItem('move:' + replacement[0], ch, d);
+      const eff = d.effect;
+      const armDescs = {
+        SHIELD: `Starts battle with +${eff?.value ?? d.arm.v} Shield that absorbs incoming damage.`,
+        BARRIER: `Starts battle with +${eff?.value ?? d.arm.v} Barrier charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking Special & Ultimate hits.`,
+        PARRY: `Starts battle with +${eff?.value ?? d.arm.v} Parry charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking incoming strikes.`,
+        SIPHON: `Restores +${eff?.value ?? d.arm.v} stamina when striking in battle.`,
+      };
+      return {
+        tone: 'is-arm', kind: 'COMBAT ARM',
+        iconHtml: host.icon('cls_SWORDSMAN', 26),
+        name: d.arm.n || 'Combat Arm',
+        pills: [eff?.label || d.aSum.short, d.arm.u ? D().universeName(d.arm.u) : ''].filter(Boolean),
+        desc: (eff && armDescs[eff.kind]) || d.aSum.full,
+        accent: '#8ffaff',
+      };
+    }
+    if (key.startsWith('move:')) {
+      const slotName = key.slice(5);
+      const found = d.moves.find(([s]) => s === slotName);
+      if (!found) return null;
+      const [slot, m, armed] = found;
+      const armNote = armed && d.arm
+        ? `${d.arm.n} — ${d.arm.move ? 'Replaces' : 'Boosts'} ${slot}${d.arm.u ? ` (${D().universeName(d.arm.u)})` : ''}.`
+        : '';
+      if (m.slot === 'enhancer') {
+        const en = D().ENHANCERS?.[m.type];
+        const tgt = { self: 'Self', ally: 'You / Ally', enemy: 'Foe', any: 'Foe or Ally', all: 'Any Fighter' }[en?.target] || '';
+        const desc = en && D().enhancerWords ? D().enhancerWords(m.type, m.ap) : `Raises ${draftType(m.type)} by ${m.ap}.`;
+        return {
+          tone: armed ? 'is-arm' : 'is-enh',
+          kind: 'ENHANCER', armBadge: armed ? 'ARM' : '',
+          name: m.name,
+          pills: [`${en?.emoji || '✨'} ${draftType(m.type)}`, `+${m.ap}`, m.type === 'GAMBLE' ? 'All ST' : `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
+          armNote, desc, accent: '#7be0a8',
+        };
+      }
+      const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+      const cost = D().COST?.[m.slot];
+      return {
+        tone: armed ? 'is-arm' : 'is-move',
+        kind: slot.toUpperCase(), armBadge: armed ? 'ARM' : '',
+        name: m.name,
+        pills: [`${mEl?.emoji || '⚔️'} ${draftType(m.element || 'PHYSICAL')}`, `${m.ap} AP`, cost != null ? `${cost} ST` : ''].filter(Boolean),
+        armNote,
+        desc: mEl?.desc || `${m.ap} AP ${draftType(m.element)} move.`,
+        accent: mEl?.color || d.elCol,
+      };
+    }
+    return null;
+  };
+
+  const detailPageHtml = item => `
+    <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
+      <div class="draft-detail-head">
+        ${item.iconHtml ? `<span class="draft-detail-ico">${item.iconHtml}</span>` : ''}
+        <div class="draft-detail-title">
+          <div class="draft-detail-badges">
+            <span class="draft-detail-kind">${esc(item.kind)}</span>
+            ${item.armBadge ? `<span class="draft-detail-arm-tag">🦾 ${esc(item.armBadge)}</span>` : ''}
+            ${item.kind === 'TRAIT' && item.pills?.[0] ? `<span class="draft-detail-pill">${esc(item.pills[0])}</span>` : ''}
+          </div>
+          <h3>${esc(item.name)}</h3>
+        </div>
+      </div>
+      ${item.kind !== 'TRAIT' && item.pills?.length ? `<div class="draft-detail-pills">${item.pills.map(p => `<span class="draft-detail-pill">${esc(p)}</span>`).join('')}</div>` : ''}
+      <div class="draft-detail-body">
+        ${item.armNote ? `<p class="draft-detail-arm-note"><strong>🦾 Arm:</strong> ${esc(item.armNote)}</p>` : ''}
+        <p class="draft-detail-desc">${esc(item.desc)}</p>
+      </div>
+      <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
+    </div>`;
+
   function buildScreen() {
     const rootsButton = `<button class="abyss-lock-pill" id="abyss-roots">♦ ${wallet().gems} · Pacts</button>`;
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
@@ -1194,157 +1366,6 @@
         <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
       </div>`;
     };
-
-    const championDetails = ch => {
-      const st = E().charStats(ch);
-      const card = E().findCard(ch.card);
-      const clsInfo = D().CLASSES?.[ch.cls] || {};
-      const elInfo = D().ELEMENTS?.[ch.element] || {};
-      const elCol = elInfo.color || '#ff4fa7';
-      const uCols = D().universeColors ? D().universeColors(ch.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
-      const uName = D().universeName(ch.universe);
-      const uTrait = T()?.TRAITS?.[ch.universe] || null;
-      const title = E().findTitle(ch.gear?.title);
-      const titleElement = title?.a?.find(a=>a[0] === 'ELEMENTAL BUFF' && D().ELEMENTS[a[2]])?.[2];
-      const tSum = formatTitleSummary(title);
-      const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
-      const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
-      // Preview the battle loadout, including growth, replacement Arms and AP bonuses.
-      const unit = E().makeUnit(ch, 'ally');
-      const arm = unit.arm;
-      const armSlot = arm?.move?.slot || arm?.k?.toLowerCase();
-      const moves = ['basic','special','ultimate','enhancer'].filter(k => unit.moves[k])
-        .map(k => [k[0].toUpperCase()+k.slice(1), unit.moves[k], k === armSlot]);
-      let effect = null;
-      if (arm && !moves.some(m => m[2])) {
-        const field = {SHIELD:'shield', BARRIER:'barrier', PARRY:'parry'}[arm.k];
-        const base = field && E().makeUnit(ch, 'ally', {gear:{...ch.gear,arm:null}});
-        const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
-        effect = { guard:!!field, kind:arm.k, value, label:arm.k+' +'+value };
-      }
-      return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect, titleElement, petType:E().findPet(ch.gear?.pet)?.ty };
-    };
-
-    // Presentation helper: build full structured detail data for the dedicated move/item view.
-    // Godot: swap the move-grid Control for an ItemDetailPage Control in the same PanelContainer.
-    const inspectItem = (key, ch, d) => {
-      if (key === 'title') {
-        const title = E().findTitle(ch.gear?.title);
-        const fullDesc = title ? (T()?.titleDesc ? T().titleDesc(title) : d.tSum.short) : 'No title equipped.';
-        const pills = [];
-        if (title && d.tSum.short) pills.push(d.tSum.short);
-        if (title?.u) pills.push(D().universeName(title.u));
-        return {
-          tone: 'is-title', kind: 'TITLE',
-          iconHtml: host.icon(sp.crown || 'ui_crown', 26),
-          name: ch.gear?.title || 'None',
-          pills, desc: fullDesc || 'Passive bonus.',
-          accent: d.titleElement ? D().ELEMENTS?.[d.titleElement]?.color || '#ffda57' : '#ffda57',
-        };
-      }
-      if (key === 'pet') {
-        const pet = E().findPet(ch.gear?.pet);
-        const partner = pet && host.summonSpriteFor?.({ summon: { name: pet.n, type: pet.ty } });
-        const petEl = pet?.ty ? D().ELEMENTS?.[pet.ty] : null;
-        const petEnh = pet?.ty && !pet.attack ? D().ENHANCERS?.[pet.ty] : null;
-        const pills = pet ? [pet.an || 'Assist', pet.p ? `${pet.p} ${draftType(pet.ty) || 'Power'}` : '', pet.u ? D().universeName(pet.u) : ''].filter(Boolean) : [];
-        let desc = 'No summon equipped.';
-        if (pet) {
-          if (pet.ty === 'HLT') desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to heal an ally in battle.`;
-          else if (['SHIELD', 'BARRIER', 'PARRY'].includes(pet.ty)) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to grant ${pet.ty.toLowerCase()}.`;
-          else if (petEnh) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}): ${petEnh.desc}`;
-          else if (petEl) desc = `Summon strikes with ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}). ${petEl.desc}`;
-          else desc = d.pSum.full;
-        }
-        return {
-          tone: 'is-pet', kind: 'SUMMON',
-          iconHtml: host.icon(partner || sp.flag || 'ui_flag', 28),
-          name: pet?.n || ch.gear?.pet || 'None',
-          pills, desc,
-          accent: petEl?.color || '#6feddf',
-        };
-      }
-      if (key === 'trait' && d.uTrait) {
-        return {
-          tone: 'is-trait', kind: 'TRAIT',
-          name: d.uTrait.name,
-          pills: [d.uName],
-          desc: d.uTrait.desc || '',
-          accent: '#ff66cb',
-        };
-      }
-      if (key === 'arm' && d.arm) {
-        const eff = d.effect;
-        const armDescs = {
-          SHIELD: `Starts battle with +${eff?.value ?? d.arm.v} Shield that absorbs incoming damage.`,
-          BARRIER: `Starts battle with +${eff?.value ?? d.arm.v} Barrier charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking Special & Ultimate hits.`,
-          PARRY: `Starts battle with +${eff?.value ?? d.arm.v} Parry charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking incoming strikes.`,
-          SIPHON: `Restores +${eff?.value ?? d.arm.v} stamina when striking in battle.`,
-        };
-        return {
-          tone: 'is-arm', kind: 'COMBAT ARM',
-          iconHtml: host.icon('cls_SWORDSMAN', 26),
-          name: d.arm.n || 'Combat Arm',
-          pills: [eff?.label || d.aSum.short, d.arm.u ? D().universeName(d.arm.u) : ''].filter(Boolean),
-          desc: (eff && armDescs[eff.kind]) || d.aSum.full,
-          accent: '#8ffaff',
-        };
-      }
-      if (key.startsWith('move:')) {
-        const slotName = key.slice(5);
-        const found = d.moves.find(([s]) => s === slotName);
-        if (!found) return null;
-        const [slot, m, armed] = found;
-        const armNote = armed && d.arm
-          ? `${d.arm.n} — ${d.arm.move ? 'Replaces' : 'Boosts'} ${slot}${d.arm.u ? ` (${D().universeName(d.arm.u)})` : ''}.`
-          : '';
-        if (m.slot === 'enhancer') {
-          const en = D().ENHANCERS?.[m.type];
-          const tgt = { self: 'Self', ally: 'You / Ally', enemy: 'Foe', any: 'Foe or Ally', all: 'Any Fighter' }[en?.target] || '';
-          const desc = en && D().enhancerWords ? D().enhancerWords(m.type, m.ap) : `Raises ${draftType(m.type)} by ${m.ap}.`;
-          return {
-            tone: armed ? 'is-arm' : 'is-enh',
-            kind: 'ENHANCER', armBadge: armed ? 'ARM' : '',
-            name: m.name,
-            pills: [`${en?.emoji || '✨'} ${draftType(m.type)}`, `+${m.ap}`, `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
-            armNote, desc, accent: '#7be0a8',
-          };
-        }
-        const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
-        const cost = D().COST?.[m.slot];
-        return {
-          tone: armed ? 'is-arm' : 'is-move',
-          kind: slot.toUpperCase(), armBadge: armed ? 'ARM' : '',
-          name: m.name,
-          pills: [`${mEl?.emoji || '⚔️'} ${draftType(m.element || 'PHYSICAL')}`, `${m.ap} AP`, cost != null ? `${cost} ST` : ''].filter(Boolean),
-          armNote,
-          desc: mEl?.desc || `${m.ap} AP ${draftType(m.element)} move.`,
-          accent: mEl?.color || d.elCol,
-        };
-      }
-      return null;
-    };
-
-    const detailPageHtml = item => `
-      <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
-        <div class="draft-detail-head">
-          ${item.iconHtml ? `<span class="draft-detail-ico">${item.iconHtml}</span>` : ''}
-          <div class="draft-detail-title">
-            <div class="draft-detail-badges">
-              <span class="draft-detail-kind">${esc(item.kind)}</span>
-              ${item.armBadge ? `<span class="draft-detail-arm-tag">🦾 ${esc(item.armBadge)}</span>` : ''}
-              ${item.kind === 'TRAIT' && item.pills?.[0] ? `<span class="draft-detail-pill">${esc(item.pills[0])}</span>` : ''}
-            </div>
-            <h3>${esc(item.name)}</h3>
-          </div>
-        </div>
-        ${item.kind !== 'TRAIT' && item.pills?.length ? `<div class="draft-detail-pills">${item.pills.map(p => `<span class="draft-detail-pill">${esc(p)}</span>`).join('')}</div>` : ''}
-        <div class="draft-detail-body">
-          ${item.armNote ? `<p class="draft-detail-arm-note"><strong>🦾 Arm:</strong> ${esc(item.armNote)}</p>` : ''}
-          <p class="draft-detail-desc">${esc(item.desc)}</p>
-        </div>
-        <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
-      </div>`;
 
     const bindInspect = (scope, getHeroAndDetails, stopProp) => {
       const closeKit = kit => {
@@ -3457,7 +3478,7 @@
       if (previews[globalIdx]?.kind === 'boon') boonIndices.push(k);
     }
 
-    const standFloor = Math.floor(stand);
+    const pawnHtml = pt => heroFace ? `<span class="abyss-pawn${pt.px > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>` : '';
     const onCrossing = stand % 1 !== 0;
     const activeSpot = onCrossing
       ? null
@@ -3505,9 +3526,7 @@
               : pv.kind === 'shop'
                 ? '<s class="abyss-awning" aria-hidden="true"></s>'
                 : '';
-      const pawn = !onCrossing && i === stand && heroFace
-        ? `<span class="abyss-pawn${pt.px > 50 ? ' on-left' : ' on-right'}" aria-hidden="true"><u class="abyss-arrow">▼</u>${heroFace}<i class="abyss-you">YOU</i></span>`
-        : '';
+      const pawn = i === stand ? pawnHtml(pt) : '';
       const label = myst ? 'Mystery' : (pv.trueFinal ? 'True Boss' : (info.short || info.name));
       const kindAttr = myst ? 'mystery' : pv.kind;
       const ariaName = myst ? 'Mystery stop' : (pv.trueFinal ? 'True Final Boss' : info.name);
@@ -3575,6 +3594,7 @@
             <canvas class="abyss-canvas" aria-hidden="true"></canvas>
             ${zoneTag}
             ${points}${markers}
+            ${crossSpot ? `<div class="crossing-pawn" style="--px:${crossSpot.px};--py:${crossSpot.py};--lx:${crossSpot.lx};--ly:${crossSpot.ly}">${pawnHtml(crossSpot)}</div>` : ''}
           </div>
         </div>
         <div class="abyss-map-tools">
@@ -3586,7 +3606,7 @@
   }
 
   /** Live roulette roll overlay when stepping onto a "?" mystery floor stop. */
-  function rollMysteryFloor(onEnter, minor) {
+  function rollMysteryFloor(onEnter, minor, resume = false) {
     const delta = minor && (minor.gems || minor.gold || minor.hp || 0);
     const line = minor && (delta ? (delta > 0 ? '+' : '') + delta +
       (minor.gems ? ' gems' : minor.gold ? ' gold' : ' HP') : 'No change');
@@ -3634,7 +3654,7 @@
 
     goBtn.onclick = () => { if (ov.isConnected && done) { ov.remove(); onEnter(); } };
 
-    if (calm || !pool.length) {
+    if (resume || calm || !pool.length) {
       finishRoll();
       return;
     }
@@ -3756,7 +3776,8 @@
   function roomScreen() {
     const party = X().partyOf(run);
     const ready = !!run.room.resolved;
-    const mid = X().pending(run);
+    const receipt = run.room.crossing?.awaitingContinue ? run.room.crossing : null;
+    const mid = !!receipt || X().pending(run);
     const at = !mid && ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
     const activeLayer = X().layerOf(at);
     const activeLayerIdx = activeLayer.index;
@@ -3870,7 +3891,21 @@
     const nextLBtn = app().querySelector('#abyss-layer-next');
     if (nextLBtn) nextLBtn.onclick = () => { if (viewLayer < activeLayerIdx) { viewLayer += 1; scout = null; roomScreen(); } };
 
-    let busy = false;
+    // The reward is already banked. Continue only moves the marker.
+    const leaveCrossing = () => {
+      delete run.room.crossing.awaitingContinue;
+      saveRun();
+      show();
+      const world = app().querySelector('#abyss-world');
+      const start = world?.querySelector('[data-mid="' + run.depth + '"]');
+      const pawn = world?.querySelector('.abyss-pawn');
+      if (!start || !pawn || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm') return;
+      const dx = start.offsetLeft - pawn.parentElement.offsetLeft;
+      const dy = start.offsetTop - pawn.parentElement.offsetTop;
+      pawn.animate([{translate:dx+'px '+dy+'px'}, {translate:'0 0'}], {duration:420, easing:'ease-out'});
+    };
+    let busy = !!receipt;
+    if (receipt) rollMysteryFloor(leaveCrossing, receipt, true);
     const stepIntoActive = () => {
       scout = null;
       viewLayer = null;
@@ -3878,9 +3913,10 @@
       if (mid) {
         const result = X().rollCrossing(run);
         if (!result) return;
+        result.awaitingContinue = true;
         busy = true;
         saveRun();
-        return rollMysteryFloor(show, result);
+        return rollMysteryFloor(leaveCrossing, result);
       }
       if (run.room.resolved) {
         const res = X().tryExit(run);
@@ -3905,7 +3941,8 @@
       if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
     };
 
-    if (mid) app().querySelector('.abyss-mid.current').onclick = stepIntoActive;
+    const marker = app().querySelector('.abyss-mid.current');
+    if (marker) marker.onclick = stepIntoActive;
     app().querySelector('#abyss-act').onclick = () => stepIntoActive();
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hitFloor(+b.dataset.floor));
     app().querySelectorAll('[data-open-party]').forEach(b => b.onclick = () => setTray('party', b.dataset.openParty));

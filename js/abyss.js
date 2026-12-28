@@ -418,7 +418,7 @@
     const hero = choices[0];
     const rooms = planRooms(seed);
     return {
-      v: 3, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
+      v: 4, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
       depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
       layer1Revealed: false, finaleRevealed: false, clearedLayers: [], trueVictory: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
@@ -1154,10 +1154,12 @@
       saved.pacts = {};
       saved.v = 3;
     }
+    // Old crossings were already acknowledged. Never replay their rewards.
+    if (saved.v === 3) saved.v = 4;
     return saved;
   }
   function restore(saved) {
-    if (!saved?.room || ![1, 2, 3].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    if (!saved?.room || ![1, 2, 3, 4].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     migrate(saved);
     // An 18-floor descent from the previous Abyss cannot resume on the 100-floor map.
     if (saved.rooms.length !== (A().rooms || 100)) return null;

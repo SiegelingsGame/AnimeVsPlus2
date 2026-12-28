@@ -758,7 +758,7 @@
     kill: (B, t) => { t.hp = 0; t._final = true; handleDeath(B, t); },
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
     summon: (B, u, t, free) => doSummon(B, u, t, free),
-    summonUnlocked,
+    summonUnlocked, refreshSummon,
     rand, randInt, chance, pick, // the only randomness traits may use (seedable)
   };
   function hook(B, name, u, x) {

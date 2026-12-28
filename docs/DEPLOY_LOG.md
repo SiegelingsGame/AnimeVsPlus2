@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #197 · Party details and crossing results
+
+Party and Choose Hero share one inspector. Crossings bank once and wait at the diamond for Continue. Seven Deadly Sins refreshes unlocked summons on foe Focus across modes. Abyss v4 reads older runs and treats old paid crossings as acknowledged. Adventure saves are unchanged. Keep both score1 and partyCrossing4 cache tags.
+
+Checked the crossing reload and Party return on mobile and desktop Chromium, including the layer boundary. Watch the new shared summon refresh in longer battles. No physical phone test.
+
 ## 2026-12-28 · PR #158 · Pistol and Twin pistols in the weapon choices
 - The sprite builder now offers **Pistol** and **Twin pistols**. The pistol is drawn in the fist on the shoot frames and holstered at the hip otherwise; twin pistols add a belt pistol and fire two guns on Gun moves. Ranged moves with a pistol fire bullets.
 - Compatibility — save v24 unchanged. 12 new kit sheets; every older kit PNG is byte-identical. Cache tags `pistols2` on `js/lpc_kit_data.js`, `js/lpc_custom.js` and `js/attack_styles.js`. Brought up to date with main (PRs #178–#193) before merging; only the docs and cache-tag lines conflicted.
