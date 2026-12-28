@@ -546,3 +546,9 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
   .ahud #battle-inspect { left:0; right:0; padding-bottom:11px; }
   .ahud .ah-dock { margin-inline:0; }
 }
+
+.ahud .ah-move[style*="--tile"] { isolation: isolate; }
+.ahud .ah-move[style*="--tile"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--tile) left center; opacity: .19;
+}

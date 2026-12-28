@@ -52,20 +52,49 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = E.fmt;
   const elc = el => `--elc:${(ELEMENTS[el] || {}).color || '#888'}`;
-  /** Motif groups: how silhouettes relate to the Buy button on the right. */
+  // 20-unit silhouettes. Two sizes on a staggered repeat keep short buttons legible.
   const EL_MOTIF = {
-    FIRE: 'surge', ENERGY: 'surge', RECKLESS: 'surge', DRACONIC: 'surge',
-    ICE: 'drift', SLEEP: 'drift', WIND: 'drift', LIGHT: 'drift',
-    ELECTRIC: 'strike', SWORD: 'strike', TIME: 'strike',
-    WATER: 'pool', POISON: 'pool', BLEED: 'pool', LIFE: 'pool', ROT: 'pool',
-    EARTH: 'rise', NATURE: 'rise', PHYSICAL: 'rise',
-    PSYCHIC: 'orbit', GRAVITY: 'orbit', DARK: 'orbit', DEATH: 'orbit',
-    RANGED: 'aim', GUN: 'aim',
+    LIFE: 'M10 18L3 11C-3 4 5 -1 10 5C15 -1 23 4 17 11Z M4 8Q4 4 8 5Q6 6 6 8Z',
+    BLEED: 'M10 0C9 5 3 9 3 13A7 7 0 0 0 17 13C17 9 11 5 10 0 M6 10Q5 15 10 17Q3 17 6 10',
+    FIRE: 'M9 0Q17 4 14 10L17 6Q22 16 12 19Q15 15 10 11Q10 14 7 15L8 19Q-1 16 4 6L6 10Q11 5 9 0',
+    ICE: 'M9 0H11V4L14 2L15 4L11 7V9L18 5L19 7L14 10L19 13L18 15L11 11V13L15 16L14 18L11 16V20H9V16L6 18L5 16L9 13V11L2 15L1 13L6 10L1 7L2 5L9 9V7L5 4L6 2L9 4Z',
+    WATER: 'M0 16C7 15 4 1 15 4Q19 5 20 10Q12 6 13 12Q14 16 20 14Q16 21 7 16L0 18Z',
+    EARTH: 'M0 14L8 2L12 8L15 5L20 14Z M5 10L8 6L11 10L8 9Z M1 16H19L15 19H5Z',
+    ELECTRIC: 'M10 0H18L11 8H17L3 20L8 11H2Z',
+    WIND: 'M1 7H12C18 7 14 0 12 5L9 4C13 -5 24 7 13 9H1Z M4 11H16Q20 11 20 8V13H12C18 18 9 23 7 16L10 15Q12 19 12 15Q12 13 9 13H4Z',
+    PSYCHIC: 'M0 10Q10 -4 20 10Q10 24 0 10M3 10Q10 0 17 10Q10 20 3 10M7 10A3 3 0 1 0 13 10A3 3 0 1 0 7 10',
+    DEATH: 'M5 14C-2 12 1 1 10 1S22 12 15 14V18H12V15H11V18H9V15H8V18H5Z M4 7L9 9Q4 15 4 7M16 7L11 9Q16 15 16 7',
+    LIGHT: 'M10 0L13 7L20 10L13 13L10 20L7 13L0 10L7 7Z M16 0L17 2L20 3L17 4L16 6L15 4L12 3L15 2Z',
+    DARK: 'M13 1A9 9 0 1 0 19 14A8 8 0 0 1 13 1',
+    ROT: 'M1 12Q1 3 10 3T19 12H13L14 18H6L7 12Z M5 8H8V10H5Z M10 5H13V8H10Z M15 9H17V11H15Z',
+    POISON: 'M6 1H14V4H13V8L19 16L17 19H3L1 16L7 8V4H6Z M9 4H11V9L13 12H7L9 9Z M6 14H9V16H6Z',
+    RANGED: 'M19 1L16 10L14 8L7 15L6 19H1V14L5 13L12 6L10 4Z',
+    GUN: 'M1 10A9 9 0 1 1 19 10A9 9 0 1 1 1 10M9 4Q5 4 4 9H7V11H4Q5 16 9 16V13H11V16Q16 15 16 11H13V9H16Q15 4 11 4V7H9Z',
+    NATURE: 'M2 18L5 14Q0 3 19 1Q18 19 7 16L16 4L4 19Z',
+    SLEEP: 'M1 6H13V9L6 16H13V19H1V16L8 9H1Z M12 0H20V2L15 6H20V8H14V5L17 2H12Z',
+    SWORD: 'M19 1L17 7L10 14L7 11L14 4Z M3 9L11 17L9 19L6 16L3 19L1 17L4 14L1 11Z',
+    GRAVITY: 'M3 11A7 7 0 0 1 16 6Z M4 14L17 9A7 7 0 0 1 4 14M0 13L20 5V7L0 15Z',
+    TIME: 'M3 1H17V4H16Q16 7 12 10Q16 13 16 16H17V19H3V16H4Q4 13 8 10Q4 7 4 4H3Z M7 4H13Q13 6 10 9Q7 6 7 4M7 16H13L10 12Z',
+    ENERGY: 'M1 10A9 9 0 1 0 19 10A9 9 0 1 0 1 10M4 10A6 6 0 1 0 16 10A6 6 0 1 0 4 10M7 10L10 6L13 10L10 14Z',
+    PHYSICAL: 'M1 5H4V10H5V3H8V9H9V2H12V9H13V3H16V10H9V13H17V9H19L17 15L14 19H6L1 13Z',
+    RECKLESS: 'M0 1L10 10L0 19L4 10Z M10 1L20 10L10 19L14 10Z',
+    DRACONIC: 'M0 0L7 5L10 3L13 5L20 0L17 11L13 14L12 19H8L7 14L3 11Z M4 7L9 10L8 12Z M16 7L11 10L12 12Z',
   };
+  const elementTiles = {};
+  function elementTile(key) {
+    if (!EL_MOTIF[key]) return '';
+    if (!elementTiles[key]) {
+      const color = ({ LIFE: '#ec277c', LIGHT: '#d99700', SWORD: '#677293', WIND: '#179d93', ICE: '#239fcf', ELECTRIC: '#edaa00' })[key] || ELEMENTS[key].color;
+      const icon = EL_MOTIF[key];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="38" fill="${color}" fill-rule="evenodd"><path transform="translate(2 1) scale(.92)" d="${icon}"/><path transform="translate(30 22) scale(.68)" d="${icon}"/></svg>`;
+      elementTiles[key] = `--tile:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+    }
+    return elementTiles[key];
+  }
   /** Element / enhancer glyph + color for decorative row silhouettes. */
   function elFlair(key) {
     const el = ELEMENTS[key];
-    if (el) return { glyph: el.emoji, color: el.color, motif: EL_MOTIF[key] || 'drift', key };
+    if (el) return { glyph: el.emoji, color: el.color, motif: 'drift', key };
     const en = ENHANCERS[key];
     if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
     return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
@@ -74,26 +103,12 @@
     const f = elFlair(key);
     return `--elflair:'${f.glyph}';--elc:${f.color}`;
   };
-  /** Full-row thematic SVG silhouettes (flames, waves, bolts, peaks…). */
   const EL_FLAIR_SVG = {
-    // Fire / energy — flames rising toward the Buy button
-    surge: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 C18 48 28 22 42 40 C52 18 66 6 78 28 C90 8 108 0 122 24 C138 4 156 2 170 26 C186 6 204 0 222 22 C238 4 256 8 270 30 C286 10 304 4 322 26 C336 12 348 28 360 44 L360 64 Z"/><path d="M48 64 C60 42 74 30 88 48 C100 28 118 18 132 40 C148 22 164 16 178 38 C194 20 214 14 230 36 C246 18 266 22 282 42 C298 24 318 20 340 44 L340 64 Z" opacity=".55"/></svg>`,
-    // Ice / wind — drifting crystals / swirls gathering at the button
     drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
-    // Lightning / sword — jagged bolt arcing into the Buy button
-    strike: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50 L70 18 L58 34 L130 6 L112 28 L200 2 L178 26 L268 8 L248 30 L340 4 L300 36 L360 22 L348 48 L280 40 L220 56 L150 42 L90 58 L40 46 Z"/><path d="M40 60 L90 36 L78 48 L140 24 L126 40 L200 18 L186 36 L270 14 L252 36 L330 16 L310 44 L360 28 L352 52 L280 48 L200 60 L120 52 L60 62 Z" opacity=".5"/></svg>`,
-    // Water / bleed — rolling waves across the row
-    pool: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C40 28 70 56 110 40 C150 24 180 52 220 36 C260 20 300 48 360 30 L360 64 L0 64 Z"/><path d="M0 54 C50 42 90 62 140 50 C190 38 230 60 280 48 C320 40 340 56 360 50 L360 64 L0 64 Z" opacity=".55"/><path d="M20 28 C50 12 80 34 110 20 C140 8 170 30 200 16 C230 4 270 26 310 12 C330 6 350 18 360 14 L360 36 C320 48 280 22 240 36 C200 50 160 28 120 42 C80 54 40 36 0 48 Z" opacity=".35"/></svg>`,
-    // Earth / nature — mountain range cresting toward Buy
-    rise: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L36 34 L58 48 L96 16 L128 40 L168 8 L204 36 L248 4 L286 32 L320 14 L360 40 L360 64 Z"/><path d="M0 64 L48 44 L76 54 L120 30 L156 48 L200 24 L240 46 L280 28 L320 44 L360 36 L360 64 Z" opacity=".5"/></svg>`,
-    // Psychic / gravity — rings orbiting the Buy button
-    orbit: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="300" cy="32" rx="78" ry="28" fill="none" stroke="currentColor" stroke-width="7"/><ellipse cx="300" cy="32" rx="48" ry="16" fill="none" stroke="currentColor" stroke-width="5" opacity=".7"/><circle cx="250" cy="18" r="7"/><circle cx="340" cy="44" r="9"/><circle cx="210" cy="40" r="5" opacity=".7"/><circle cx="160" cy="22" r="4" opacity=".5"/><circle cx="110" cy="38" r="3" opacity=".4"/></svg>`,
-    // Ranged / gun — trail converging on the Buy button
-    aim: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L250 28 L250 36 L0 48 Z" opacity=".45"/><path d="M40 22 L270 12 L270 20 L40 30 Z" opacity=".35"/><path d="M80 48 L290 42 L290 50 L80 56 Z" opacity=".3"/><path d="M250 18 L340 8 L360 18 L340 28 L270 36 Z"/><path d="M260 36 L350 28 L360 38 L345 48 L270 46 Z" opacity=".65"/></svg>`,
-    // Enhancer — rising chevrons into the Buy button
     boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
   };
   const elFlairBg = key => {
+    if (EL_MOTIF[key]) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-tile" style="${elementTile(key)}"></span></span>`;
     const f = elFlair(key);
     const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
     return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
@@ -7201,7 +7216,7 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementTile(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {

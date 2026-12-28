@@ -108,13 +108,7 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
   fill: currentColor; color: var(--elc);
   opacity: .28;
 }
-.el-motif-surge > .el-sil { opacity: .3; }
 .el-motif-drift > .el-sil { opacity: .28; }
-.el-motif-strike > .el-sil { opacity: .32; }
-.el-motif-pool > .el-sil { opacity: .3; }
-.el-motif-rise > .el-sil { opacity: .28; }
-.el-motif-orbit > .el-sil { opacity: .3; stroke: currentColor; }
-.el-motif-aim > .el-sil { opacity: .28; }
 .el-motif-boost > .el-sil { opacity: .3; }
 
 /* Buy button drinks a bit of the element color so flair + CTA feel connected */
@@ -5809,4 +5803,10 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 @media (orientation:portrait) and (max-height:700px), (orientation:landscape) and (max-height:520px) {
   .abyss-tree { --flank-h:44px }
   .abyss-tree .abyss-dock { margin-bottom:15px }
+}
+
+/* Keep the same glyph size on a short chip and a wide shop row. */
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .element-tile {
+  inset: 0; width: auto; height: auto; background: var(--tile) left center;
+  opacity: .27;
 }
