@@ -1,0 +1,23 @@
+ok    Enter and Space act on the button in focus, not on Continue
+ok    arrows walk the title and wrap round
+FAIL  Escape goes back one step from every screen and the focus follows: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.uni-tile').first() to be visible 
+ok    a designed sprite survives Back from the studio
+FAIL  panels keep the keyboard: Tab stays in, Escape closes, the focus goes back: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.custom-studio').first() to be visible 
+FAIL  a double tap opens one screen, two real taps both count: locator.boundingBox: Timeout 6000ms exceeded. Call log: - waiting for locator('#settings-path') 
+ok    reduced motion on the phone: the menus arrive without moving
+ok    667×375: Choose Your Look shows its three fighters and both arrows whole
+ok    360×640: Choose Your Look shows its three fighters and both arrows whole
+ok    320×568: Choose Your Look shows its three fighters and both arrows whole
+ok    the title shows the town of the save, and a broken save shows the first one
+ok    settings: tap, step, save, stay in step with the corner button
+ok    universes: search by shown or saved name, clear, scroll and the dice
+FAIL  402×817: nothing cut off, nothing small, clear of the status bar: locator.tap: Timeout 6000ms exceeded. Call log: - waiting for locator('[data-m="new"]') 
+FAIL  375×667: nothing cut off, nothing small, clear of the status bar: locator.tap: Timeout 6000ms exceeded. Call log: - waiting for locator('[data-m="new"]') 
+FAIL  320×568: nothing cut off, nothing small, clear of the status bar: locator.tap: Timeout 6000ms exceeded. Call log: - waiting for locator('[data-m="new"]') 
+FAIL  874×381: nothing cut off, nothing small, clear of the status bar: locator.tap: Timeout 6000ms exceeded. Call log: - waiting for locator('[data-m="new"]') 
+FAIL  667×375: nothing cut off, nothing small, clear of the status bar: locator.tap: Timeout 6000ms exceeded. Call log: - waiting for locator('[data-m="new"]') 
+FAIL  1920×960: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1440×820: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1280×720: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+11 failed
+exit 1
