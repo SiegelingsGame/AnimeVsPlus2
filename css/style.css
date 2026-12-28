@@ -4874,22 +4874,22 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   content:''; position:absolute; inset:0; border-radius:inherit; background:#fff;
   transform-origin:50% 50%; opacity:0; will-change:transform,opacity;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"] {
   background:#06040d !important; box-shadow:inset 0 0 26px #000 !important;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"]::after {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"]::after {
   opacity:0 !important; animation:none !important;
 }
-.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] > :not(.crt-fx):not(.crt-power-beam) {
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="off"] > :not(.crt-fx):not(.crt-power-beam) {
   visibility:hidden;
 }
 .has-lounge .broken-screen[data-crt-power="off"] > :is(.broken-glitch, .broken-nosig, .fault-bars, .fault-light) {
   visibility:hidden;
 }
-.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam {
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="on"] > .crt-power-beam {
   animation:crtPowerVeil .52s cubic-bezier(.16,1,.3,1) both;
 }
-.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam::before {
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .cab-party-panel, .crt-tube)[data-crt-power="on"] > .crt-power-beam::before {
   animation:crtWhitePop .52s cubic-bezier(.16,1,.3,1) both;
 }
 .has-lounge:not(.quiet-street) .broken-screen[data-crt-power="on"] > .crt-power-beam {
@@ -4925,14 +4925,14 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .has-lounge [data-crt-power="on"] > .crt-power-beam,
   .has-lounge [data-crt-power="on"] > .crt-power-beam::before { animation:none !important; }
 }
-/* Touch screens held sideways get the room too. Extend the scenery behind the notch. */
+/* Touch screens held sideways get the landscape room too. Extend the scenery behind the notch. */
 @media (pointer: coarse) {
-  .fighter-start.has-lounge { left:0; right:0; }
-  /* The room is drawn at about 0.4x on a phone, so Back gets a bigger pill and a finger-sized tap area. */
+  .fighter-start.has-lounge:not(.portrait-lounge) { left:0; right:0; }
+  /* The landscape room is drawn at about 0.4x on a phone, so Back gets a bigger pill and a finger-sized tap area. */
   /* The clip keeps a tab under Back, so its tap area isn't cut at the header's edge. Nothing is painted there. */
-  .fighter-start.has-lounge .arc-head { height:84px; clip-path:polygon(0 0,100% 0,calc(100% - 65px) 100%,300px 100%,300px 150px,0 150px); }
-  .fighter-start.has-lounge .arc-back { position:relative; min-height:62px; padding:0 24px; font-size:27px; }
-  .fighter-start.has-lounge .arc-back::after { content:''; position:absolute; inset:-26px -18px -58px; }
+  .fighter-start.has-lounge:not(.portrait-lounge) .arc-head { height:84px; clip-path:polygon(0 0,100% 0,calc(100% - 65px) 100%,300px 100%,300px 150px,0 150px); }
+  .fighter-start.has-lounge:not(.portrait-lounge) .arc-back { position:relative; min-height:62px; padding:0 24px; font-size:27px; }
+  .fighter-start.has-lounge:not(.portrait-lounge) .arc-back::after { content:''; position:absolute; inset:-26px -18px -58px; }
 }
 .has-lounge .arcade-lounge { position:absolute; inset:0; }
 .has-lounge .arc-head {
@@ -5383,6 +5383,253 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .bb-focused .in-room .bb-deck-info b { white-space:normal; line-height:1.1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .bb-focused .in-room .bb-deck-info small { display:none; }
 
+/* Portrait Arcade Diorama (Layout 2): living 1152 x 864 upper room stage + crisp paper-arcade cards + recessed VHS boombox bay.
+   Godot: VBoxContainer with a SubViewport upper arcade diorama, three paper-arcade Button cards, and the docked Boombox scene. */
+.fighter-start.portrait-lounge {
+  position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; overflow:hidden;
+  padding:max(6px, env(safe-area-inset-top)) env(safe-area-inset-right) max(6px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background:
+    radial-gradient(ellipse 80% 44% at 50% 42%, #ff35a238 0%, transparent 72%),
+    radial-gradient(circle at 18% 68%, #41f2ff22 0 10px, transparent 11px),
+    radial-gradient(circle at 82% 62%, #ff63b728 0 8px, transparent 9px),
+    repeating-linear-gradient(125deg, #270e49 0 18px, #1f0a3c 18px 36px),
+    #140728;
+}
+.fighter-start.portrait-lounge .fighter-start-inner {
+  position:relative; left:auto; top:auto; width:min(540px, 100%); height:100%; max-width:none; max-height:none;
+  display:flex; flex-direction:column; gap:clamp(5px, .9vh, 9px);
+  background:none; box-shadow:none; transform:none;
+}
+.fighter-start.portrait-lounge[data-aisle-bg="loading"] .fighter-start-inner { opacity:1; }
+.fighter-start.portrait-lounge[data-aisle-bg="loading"] .portrait-diorama-stage { opacity:0; }
+.fighter-start.portrait-lounge[data-aisle-bg="ready"] .portrait-diorama-stage { opacity:1; }
+
+.portrait-lounge .arc-head {
+  position:relative; left:auto; top:auto; z-index:6; flex:0 0 auto;
+  height:auto; min-height:44px; padding:2px 54px 2px 10px; gap:8px;
+  display:flex; align-items:center;
+  background:transparent; border:0; clip-path:none;
+}
+.portrait-lounge .arc-head h1 {
+  font:italic 400 clamp(20px, 6.8vw, 36px)/1 'Bebas Neue',Impact,sans-serif;
+  text-transform:uppercase; color:#fff; letter-spacing:.03em;
+  text-shadow:2px 2px 0 #2a0f4a, 0 0 12px #ff3ea555;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.portrait-lounge .arc-head em { color:#ff4fa7; }
+.portrait-lounge .arc-back {
+  flex:none; min-height:44px; padding:0 14px; font-size:15px;
+  background:var(--paper); color:var(--ink); border:3px solid var(--ink);
+  box-shadow:0 4px 0 var(--ink);
+}
+
+.portrait-lounge .portrait-diorama {
+  position:relative; inset:auto; flex:1 1 0; min-height:170px; width:100%; overflow:hidden;
+  border-top:2px solid #ff4fa755; border-bottom:3px solid #090614;
+  background:#120822;
+  box-shadow:0 5px 18px #070213cc;
+}
+.portrait-lounge .portrait-diorama::after {
+  content:''; position:absolute; left:0; right:0; bottom:0; height:18px; z-index:8; pointer-events:none;
+  background:linear-gradient(180deg, transparent, #18082fdd);
+}
+.portrait-lounge:is(.departing,.returning) .portrait-diorama { overflow:visible; z-index:12; }
+.portrait-lounge .portrait-diorama-stage {
+  position:absolute; left:50%; top:50%; width:1152px; height:864px;
+  transform-origin:center;
+  background:#11091f url(../assets/arcade-aisle-portrait.webp) center/100% 100% no-repeat;
+  transition:opacity .18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-lounge .portrait-diorama-stage { transition:none; }
+}
+
+/* Portrait diorama control & ambient coordinates in 1152 x 864 space */
+.portrait-lounge .arc-p-btns { left:246px; top:405px; gap:8px; }
+.portrait-lounge .arc-p-btns b { font-size:12px; padding:2px 8px; }
+.portrait-lounge .arc-stick { left:194px; top:422px; width:44px; height:50px; }
+.portrait-lounge .arc-stick.second { left:328px; top:420px; }
+.portrait-lounge .arc-btns i { top:454px; left:246px; width:24px; height:24px; }
+.portrait-lounge .arc-btns .b2 { left:271px; }
+.portrait-lounge .arc-btns .b3 { left:296px; }
+.portrait-lounge .arc-btns .b4 { top:450px; left:377px; }
+.portrait-lounge .arc-btns .b5 { top:450px; left:401px; }
+.portrait-lounge .arc-btns .b6 { top:450px; left:424px; }
+
+.portrait-lounge .tv-controls { left:814px; top:404px; height:28px; gap:6px; padding:0 6px; }
+.portrait-lounge .mini .tv-controls { left:938px; top:654px; height:24px; }
+.portrait-lounge .abyss-switch {
+  left:396px; top:202px; width:176px; height:425px;
+  clip-path:polygon(0 5%,14% 0,79% 5%,84% 12%,80% 20%,90% 50%,100% 54%,100% 60%,91% 62%,91% 98%,43% 100%,44% 66%,18% 56%,7% 27%);
+}
+.portrait-lounge .turbo-stick { left:456px; top:398px; width:34px; height:36px; }
+.portrait-lounge .turbo-key { top:408px; width:16px; height:26px; }
+.portrait-lounge .turbo-key.key-0 { left:514px; }
+.portrait-lounge .turbo-key.key-1 { left:530px; }
+.portrait-lounge .turbo-key.key-2 { left:546px; }
+.portrait-lounge .turbo-coin { top:470px; width:20px; height:36px; }
+.portrait-lounge .turbo-coin.left-coin { left:498px; }
+.portrait-lounge .turbo-coin.right-coin { left:518px; top:468px; }
+.portrait-lounge .broken > .ooo-note {
+  left:446px; top:308px;
+  transform:translate(42px,305px) skewX(-20deg) rotate(-4deg) scale(1,.36);
+}
+.portrait-lounge:not(.quiet-street) .broken[data-power=booting] > .ooo-note {
+  animation:drop-notice-portrait 1.2s ease-in both;
+}
+@keyframes drop-notice-portrait {
+  0% {transform:translate(0,0) skewX(9deg) rotate(-11deg) scale(1,1)}
+  20% {transform:translate(0,0) skewX(0) rotate(24deg) scale(1,1)}
+  32% {transform:translate(2px,6px) skewX(0) rotate(10deg) scale(1,1)}
+  56% {transform:translate(18px,138px) skewX(0) rotate(-26deg) scale(1,.92)}
+  74% {transform:translate(35px,252px) skewX(-8deg) rotate(14deg) scale(1,.7)}
+  84% {transform:translate(42px,305px) skewX(-20deg) rotate(-4deg) scale(1,.36); animation-timing-function:ease-out}
+  92% {transform:translate(41px,297px) skewX(-18deg) rotate(-2deg) scale(1,.44); animation-timing-function:ease-in}
+  100% {transform:translate(42px,305px) skewX(-20deg) rotate(-4deg) scale(1,.36)}
+}
+.portrait-lounge .open-sign { left:699px; top:199px; width:66px; height:42px; }
+.portrait-lounge .tiny-game { left:622px; top:318px; width:28px; height:48px; }
+.portrait-lounge .sky-visitor { left:578px; top:216px; font-size:24px; }
+.portrait-lounge .extra-life { left:612px; top:300px; font-size:21px; }
+.portrait-lounge .cat-heart { top:534px; font-size:30px; }
+.portrait-lounge .cat-lane { left:468px; top:534px; width:318px; height:128px; }
+.portrait-lounge .floor-spill { left:470px; top:425px; width:310px; height:360px; }
+.portrait-lounge .marquee-shine { left:136px; top:82px; width:266px; height:92px; }
+.portrait-lounge .aisle-life .wall-neon { left:1078px; top:18px; width:82px; height:20px; transform:rotate(-36deg); }
+
+/* Portrait diorama foreground menu cards: true paper-arcade cards over the neon carpet */
+.portrait-lounge .fighter-cards {
+  position:relative; flex:0 0 auto; z-index:4;
+  display:grid; grid-template-rows:repeat(3, minmax(46px, auto));
+  gap:clamp(5px, .8vh, 8px); padding:0 10px;
+}
+.portrait-lounge .fighter-cards .path-card {
+  position:relative; min-height:58px; border-radius:14px;
+  border:3px solid var(--ink);
+  box-shadow:0 4px 0 var(--ink), 0 6px 14px #09021699;
+  animation:none;
+}
+.portrait-lounge .fighter-cards .custom-path { background:#fff3f8; }
+.portrait-lounge .fighter-cards .premade-path { background:#eef7ff; }
+.portrait-lounge .fighter-cards .settings-path { background:#fff9e6; }
+.portrait-lounge:not(.departing) .fighter-cards:not(:has(:hover,:focus-visible)) .path-card:first-child,
+.portrait-lounge .fighter-cards .path-card:is(:hover,:focus-visible) {
+  outline:2px solid #fffcea;
+  box-shadow:0 4px 0 var(--ink), 0 0 14px #ff4fa7aa;
+  z-index:1;
+}
+.fighter-start.portrait-lounge .fighter-cards :is(.path-step, .path-tag) { display:none; }
+.fighter-start.portrait-lounge .fighter-cards small { display:block; font-size:12px; line-height:1.15; color:#3b2059; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.portrait-lounge .fighter-cards .path-copy { padding:5px 10px 5px 14px; gap:2px; min-width:0; }
+.portrait-lounge .fighter-cards .path-copy strong {
+  font:400 clamp(21px, 5.6vw, 26px)/.95 'Bebas Neue',Impact,sans-serif;
+  text-transform:uppercase; letter-spacing:.03em; color:var(--ink);
+}
+.portrait-lounge .fighter-cards .path-art { width:clamp(86px, 27%, 116px); border-left:3px solid var(--ink); overflow:hidden; }
+.portrait-lounge .fighter-cards .path-art > * { scale:.58; }
+
+/* Portrait lower arcade cabinet bay: Pause screen + Party members */
+.portrait-lounge .cab-party-panel {
+  overflow:hidden; border-radius:10px;
+  border:3px solid #090517;
+  background:linear-gradient(145deg, #1b0a3bf5, #2b1358ee);
+  box-shadow:inset 0 0 18px #05010ecc, 0 0 16px #ff4fa744;
+}
+.portrait-lounge .cab-party-panel .save-pause.portrait-pause {
+  position:absolute; inset:0; opacity:1; transform:none;
+  padding:8px 10px; display:flex; flex-direction:column; gap:4px;
+  background:linear-gradient(145deg, #180935f5, #2a1256ec);
+}
+.portrait-lounge .cab-party-panel .save-pause header {
+  border-bottom:2px solid #ff438f; padding-bottom:2px; font-size:13px;
+}
+.portrait-lounge .cab-party-panel .save-pause header b { font-size:23px; line-height:1; }
+.portrait-lounge .cab-party-panel .save-location { height:auto; font-size:13px; line-height:1.2; padding:1px 0; }
+.portrait-lounge .cab-party-panel .save-team { display:grid; gap:4px; flex:1 1 auto; align-content:start; }
+.portrait-lounge .cab-party-panel .save-member {
+  grid-template-columns:30px 1fr auto; gap:1px 6px; padding:3px 6px;
+}
+.portrait-lounge .cab-party-panel .save-member strong { font-size:13px; }
+.portrait-lounge .cab-party-panel .save-member small { font-size:11px; }
+.portrait-lounge .cab-party-panel .save-member i { height:5px; }
+.portrait-lounge .cab-party-panel .save-member span:last-child { font-size:10px; }
+
+/* Portrait lower AV stereo bay holding the full-width directly-playable Boombox */
+.portrait-lounge .portrait-av-bay {
+  position:relative; flex:0 0 auto; z-index:4;
+  display:block;
+  margin:0 8px; padding:5px;
+  border-radius:14px 14px 10px 10px;
+  border:2px solid #2e154c; border-bottom-color:#0b0416;
+  background:linear-gradient(180deg, #1a0b30f2 0%, #0d051af8 100%);
+  box-shadow:inset 0 6px 14px #06010fcc, 0 -2px 14px #ff3ea528;
+}
+.fighter-start.portrait-lounge .fighter-boombox.in-room {
+  position:relative; grid-column:auto; grid-row:auto; justify-self:stretch; align-self:stretch;
+  width:100%; max-width:none; height:auto; padding:0; margin:0; filter:none;
+}
+.portrait-lounge .in-room .boombox::before,
+.portrait-lounge .in-room .boombox::after { display:none; }
+.portrait-lounge .fighter-boombox.in-room .bb-handle {
+  display:block; height:10px; margin-bottom:-7px; border-width:4px;
+}
+.portrait-lounge .fighter-boombox.in-room .bb-body {
+  padding:8px 9px 9px; border-radius:14px; border-width:3px;
+  box-shadow:inset 0 2px 0 #ffffff2a, inset 0 -3px 0 #00000066, 0 4px 0 #090614, 0 0 18px color-mix(in srgb, var(--room-bb-trim) 34%, transparent);
+}
+.portrait-lounge .in-room .bb-top { gap:6px; padding:0 0 5px; border-bottom-width:2px; }
+.portrait-lounge .in-room .bb-face { margin-top:6px; gap:6px; grid-template-columns:.68fr 1fr 1fr .68fr; }
+.portrait-lounge .in-room .bb-deck { padding:5px 4px; gap:3px; }
+.portrait-lounge .in-room .bb-disc { width:min(54px, 14vw); }
+.portrait-lounge .in-room .bb-deck-info b { font-size:11px; }
+.portrait-lounge .in-room .bb-deck-info small { font-size:9px; }
+.portrait-lounge .in-room .bb-play { min-height:24px; font-size:10.5px; padding:2px 6px; }
+.portrait-lounge .in-room .jb-display { padding:4px 7px; }
+.portrait-lounge .in-room .jb-wave { height:20px; }
+.portrait-lounge .in-room .bb-brand b { font-size:17px; letter-spacing:2.5px; }
+.portrait-lounge .in-room .bb-brand small { font-size:8px; letter-spacing:2px; }
+.portrait-lounge .in-room .bb-stop,
+.portrait-lounge .in-room .bb-skin-key { min-height:28px; width:34px; font-size:13px; }
+
+/* Compact phones (iPhone SE 375x667 & 320x568): keep zero scroll & >=46px buttons */
+@media (max-width: 360px) {
+  .portrait-lounge .portrait-av-bay { margin:0 4px; padding:4px; }
+}
+@media (max-height: 700px) {
+  .fighter-start.portrait-lounge .fighter-start-inner { gap:4px; }
+  .portrait-lounge .portrait-diorama { min-height:155px; }
+  .portrait-lounge .fighter-cards { gap:4px; }
+  .portrait-lounge .fighter-cards .path-card { min-height:50px; }
+  .portrait-lounge .fighter-cards .path-copy { padding:4px 8px 4px 12px; }
+  .portrait-lounge .fighter-cards .path-copy strong { font-size:21px; }
+  .fighter-start.portrait-lounge .fighter-cards small { font-size:11px; }
+  .portrait-lounge .fighter-cards .path-art { width:80px; }
+  .portrait-lounge .fighter-cards .path-art > * { scale:.5; }
+  .portrait-lounge .fighter-boombox.in-room .bb-handle { display:none; }
+  .portrait-lounge .fighter-boombox.in-room .bb-body { padding:6px 7px; }
+  .portrait-lounge .in-room .bb-top { padding-bottom:4px; }
+  .portrait-lounge .in-room .bb-face { margin-top:4px; gap:5px; }
+  .portrait-lounge .in-room .bb-disc { width:40px; }
+  .portrait-lounge .in-room .bb-deck-info small { display:none; }
+  .portrait-lounge .in-room .jb-wave { height:15px; }
+  .portrait-lounge .in-room .bb-play { min-height:21px; font-size:10px; }
+}
+@media (max-height: 600px) {
+  .fighter-start.portrait-lounge .fighter-start-inner { gap:3px; }
+  .portrait-lounge .portrait-diorama { min-height:110px; }
+  .portrait-lounge .fighter-cards { gap:3px; }
+  .portrait-lounge .fighter-cards .path-card { min-height:44px; }
+  .fighter-start.portrait-lounge .fighter-cards small { display:none; }
+  .portrait-lounge .fighter-cards .path-art { width:70px; }
+  .portrait-lounge .fighter-cards .path-art > * { scale:.45; }
+  .portrait-lounge .fighter-boombox.in-room .bb-body { padding:4px 6px; }
+  .portrait-lounge .in-room .jb-display { padding:2px 5px; }
+  .portrait-lounge .in-room .jb-wave { height:12px; }
+  .portrait-lounge .in-room .bb-disc { width:32px; }
+  .portrait-lounge .in-room .bb-deck { padding:3px; gap:2px; }
+  .portrait-lounge .in-room .bb-spk { padding:3px 0; gap:3px; }
+  .portrait-lounge .in-room .bb-play { min-height:19px; font-size:9.5px; }
+}
 /* Abyss crossings follow the same axes as the floor medallions. */
 .abyss-mid {
   position:absolute; left:calc(var(--px)*1%); top:calc(var(--py)*1%);

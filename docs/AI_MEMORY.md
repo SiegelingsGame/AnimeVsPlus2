@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Enhancer targeting (`js/data.js`, `js/engine.js`, `js/game.js`): all 22 `ENHANCERS` target enemies or allies — 11 single-target buff/heal/trade/stance enhancers (`ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, `STANCE`) use `target: 'all'` (any living fighter including self) and apply to `t`; 11 steal/offensive/pair enhancers (`LIFE`, `DRAIN`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, `GAMBLE`) use `target: 'any'` (any living fighter other than caster). `BT.practice` auto-targets self for `'all'` enhancers so Sakura's Battle Tutorial `HLT` lesson stays 1-tap.
+
 Abyss Choose Hero (`js/abyss_view.js`, `.draft-kit` in `css/style.css`): clicking any move, title, arm, summon, or trait replaces the move area in place with a full-area `.draft-detail` page (full element/enhancer/title/summon/trait rules + generous `[data-detail-back]` Return button, Escape returns) instead of `#abyss-build-tip`. Keep `.abyss-p-sheet .abyss-trait-bar` scoped to `.abyss-p-sheet` in landscape CSS so it never hijacks `.draft-kit`, and keep `.abyss-move-chip.is-arm::after` scoped to chips so the sheen never overlays `.draft-detail-card.is-arm`. `previewCast` clamps `Math.max(0, now - begin)` and skips non-positive ring radii.
 
 nightStreet draws the exterior in window coordinates. Cat visits share the aisle run clock. floorDrop hands the original seed to the regular Abyss intro after the second cabinet press.
@@ -48,7 +50,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-28 (PR #187, Abyss Choose Hero mobile landscape layout & dedicated move/item detail page).
+Last updated: 2026-12-27 (PR #190, Abyssal Pacts).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -123,6 +125,7 @@ Last updated: 2026-12-28 (PR #187, Abyss Choose Hero mobile landscape layout & d
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+Abyss has 18 numbered stops and 17 crossings. Choose Hero opens Pacts. See the v3 migration notes below.
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.
 Desktop fighter selection uses js/arcade.js for the storefront and cabinet controls. mountArcadeLounge still owns TV tuning and teardown. Skip the opening before testing the cabinet buttons.
@@ -231,6 +234,8 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · PR #190 · Abyssal Pacts and crossings. Run tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
+- 2026-12-28 · [PR #189](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/189) (via /gamedeploy): Updated `DRAIN` and all 22 `ENHANCERS` so every enhancer targets enemies or allies (`'all'` for buff/heal/trade/stance enhancers including self with `RAGE`/`BRACE`/`BZRK`/`CRYSTAL`/`GROWTH`/`STANCE` acting on `t`; `'any'` for steal/offensive/pair enhancers including `DRAIN`, plus urgent foe-Ultimate denial AI; `?v=enhany1`). Save v24 unchanged.
 - 2026-12-28 · [PR #187](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/187) (via /gamedeploy): Fixed Abyss Choose Hero mobile landscape blank gap (scoped `.abyss-p-sheet .abyss-trait-bar`, stretched `.draft-kit`, horizontal safe-area insets on `.abyss-shell`) and replaced `#abyss-build-tip` with a full-area inline `.draft-detail` page + generous `[data-detail-back]` Return button (`?v=abyssdetail1`, `previewCast` negative-radius guard). Save v24 unchanged.
 - 2026-12-28 · [PR #185](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/185) (via /gamedeploy): Hardened mobile GPU/canvas memory across post-battle subclass selection (bounded `AVLpc.canvases` LRU + `trimCache`, per-instance `Battle3D._lpcTex`, zeroed `canvasTex`/`texCache`/`sprCache`/cutscene canvases, lightweight mobile `Battle3D` `preview: true`, and `mountLevelChoice` double-tap/listener/visibility guards; `?v=mobmem1`). Save v24 unchanged.
 - 2026-12-28 · [PR #181](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/181) (via /gamedeploy): Stacked secondary mobile landscape `.lp-menu` buttons icon-above-label with direct-child `> span` sizing (`1.55fr` `.lead`) and hid `.cine.abyss-intro .cine-bar` on mobile/touch viewports for edge-to-edge full-screen Abyss intro (`css/style.css?v=mobfix2`). Save v24 unchanged.
@@ -242,7 +247,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
 - 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
-- 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
@@ -256,7 +260,7 @@ Final clean --quick preflight on 9575eed passed 45/45 on the first run and all t
 
 Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
 
-Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
+Adventure selects creation or Continue from the local hero. `arcadeRoomMode()` in `js/game.js` returns `'landscape'` (`assets/arcade-aisle.png`, 1672×941, 3 CRT TVs), `'portrait'` (`assets/arcade-aisle-portrait.webp`, 1152×864 upper `.portrait-diorama-stage` + `.cab-party-panel` lower-cabinet pause/party screen + 2 stacked CRT TVs + full-width paper-arcade cards + full-width directly-playable `.portrait-av-bay` boombox), or `null` when Settings `mobileMenu === 'simple'`. Portrait diorama projection coordinates live in `ROOMS.portrait` (`js/arcade.js`); keep `.portrait-lounge .broken > .ooo-note` and `@keyframes drop-notice-portrait` aligned with `ROOMS.portrait.signRest`. Turning a device swaps cleanly between portrait and landscape rooms. Test with `tools/test_portrait_arcade_browser.cjs`. Abyss retains its separate entry and save.
 
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
 

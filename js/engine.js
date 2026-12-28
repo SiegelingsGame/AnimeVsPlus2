@@ -1340,10 +1340,12 @@
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
     if (entry.target === 'ally' && (!target || target.dead || target.side !== u.side)) target = u;
     if (entry.target === 'any' && (!target || target.dead || target === u)) target = foesOf(B, u)[0];
+    if (entry.target === 'all' && (!target || target.dead)) target = u;
     if (entry.target === 'self') target = u;
 
     const mv = u.moves[action];
-    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: entry.target === 'any' ? 'enemy' : entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
+    const animSide = entry.target === 'any' || entry.target === 'all' ? (target && target.side !== u.side ? 'enemy' : 'ally') : entry.target;
+    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: animSide, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
     if (mv?.type) enhance(B, u, target, mv, entry.cost);
     else if (mv) attack(B, u, action, target, entry.cost);
     else if (action === 'block') block(B, u);
@@ -1404,7 +1406,8 @@
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);
     const side = summonTarget(s);
-    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: side === 'any' ? 'enemy' : side, name: s.ability || s.name });
+    const animSide = side === 'any' || side === 'all' ? (t && t.side !== u.side ? 'enemy' : 'ally') : side;
+    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: animSide, name: s.ability || s.name });
     if (PROT.includes(s.type)) {
       if (s.type === 'SHIELD') { const v = Math.round(s.power * sc * 2 * boost); u.shield += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${fmt(v)} Shield for ${u.name}.`, 'summon'); }
       if (s.type === 'BARRIER') { const v = u.cls === 'SUMMONER' ? 2 : 1; u.barrier += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Barrier.`, 'summon'); }
@@ -1412,7 +1415,7 @@
     } else if (!s.attack && ENHANCERS[s.type]) {
       const saved = u.moves.enhancer, st = u.stamina;
       u.moves.enhancer = { name: `${s.name}'s ${s.ability}`, type: s.type, ap: Math.round(ENHANCERS[s.type].ap(u.level) * 0.6 * boost) };
-      enhance(B, u, t || foesOf(B, u)[0]);
+      enhance(B, u, t || (side === 'all' ? u : foesOf(B, u)[0]));
       u.moves.enhancer = saved; u.stamina = st;
     } else {
       if (!t || t.dead || t.side === u.side) t = foesOf(B, u)[0];
@@ -1923,23 +1926,29 @@
         msg = `steals ${fmt(stolen)} HP from ${t.name}${h ? ` and heals ${fmt(h)}` : ''}`; break;
       }
       case 'DRAIN': {
-        // Takes an ally's stamina for yourself. Left under the Focus line, the ally Focuses on their next turn.
-        if (t === u) { msg = 'has no ally to drain'; break; }
+        // Takes stamina from a foe or ally for yourself. Left under the Focus line, the target Focuses on their next turn.
+        if (!t || t === u) { msg = 'has no target to drain'; break; }
         const s = Math.min(t.stamina, ap); t.stamina -= s; u.stamina = Math.min(100, u.stamina + s);
         msg = `takes ${s} ST from ${t.name}${needsFocus(t) ? ` — ${t.name} will Focus next turn` : ''}`; break;
       }
-      case 'FLOG': { const s = Math.round(Math.min(t.atk, 3000) * ap / 100); t.atk = Math.max(25, t.atk - s); u.atk += s; msg = `steals ${s} ATK from ${t.name}`; break; }
-      case 'WITHER': { const s = Math.round(Math.min(t.def, 3000) * ap / 100); t.def = Math.max(25, t.def - s); u.def += s; msg = `steals ${s} DEF from ${t.name}`; break; }
-      case 'RAGE': { const s = Math.round(Math.min(u.def, 3000) * ap / 100); u.def = Math.max(25, u.def - s); u.apBuff += s; msg = `-${s} DEF, +${s} AP to all moves`; break; }
-      case 'BRACE': { const s = Math.round(Math.min(u.atk, 3000) * ap / 100); u.atk = Math.max(25, u.atk - s); u.apBuff += s; msg = `-${s} ATK, +${s} AP to all moves`; break; }
-      case 'BZRK': { const s = Math.round(u.hp * ap / 100); u.hp = Math.max(1, u.hp - s); const g = Math.round(s * 0.25); u.atk += g; msg = `-${fmt(s)} HP, +${g} ATK`; break; }
-      case 'CRYSTAL': { const s = Math.round(u.hp * ap / 100); u.hp = Math.max(1, u.hp - s); const g = Math.round(s * 0.25); u.def += g; msg = `-${fmt(s)} HP, +${g} DEF`; break; }
-      case 'GROWTH': {
-        const l = Math.round(u.maxHp * 0.1); u.maxHp -= l; u.hp = Math.min(u.hp, u.maxHp);
-        u.atk += Math.round(ap); u.def += Math.round(ap); u.apBuff += Math.round(ap);
-        msg = `-${fmt(l)} max HP, +${Math.round(ap)} ATK/DEF/AP`; break;
+      case 'FLOG': {
+        if (!t || t === u) { msg = 'has no target to steal ATK from'; break; }
+        const s = Math.round(Math.min(t.atk, 3000) * ap / 100); t.atk = Math.max(25, t.atk - s); u.atk += s; msg = `steals ${s} ATK from ${t.name}`; break;
       }
-      case 'STANCE': { [u.atk, u.def] = [u.def, u.atk]; u.def += Math.round(ap); msg = `swaps ATK/DEF → ATK ${u.atk} / DEF ${u.def}`; break; }
+      case 'WITHER': {
+        if (!t || t === u) { msg = 'has no target to steal DEF from'; break; }
+        const s = Math.round(Math.min(t.def, 3000) * ap / 100); t.def = Math.max(25, t.def - s); u.def += s; msg = `steals ${s} DEF from ${t.name}`; break;
+      }
+      case 'RAGE': { const tgt = t || u, s = Math.round(Math.min(tgt.def, 3000) * ap / 100); tgt.def = Math.max(25, tgt.def - s); tgt.apBuff += s; msg = `${tgt.name} -${s} DEF, +${s} AP to all moves`; break; }
+      case 'BRACE': { const tgt = t || u, s = Math.round(Math.min(tgt.atk, 3000) * ap / 100); tgt.atk = Math.max(25, tgt.atk - s); tgt.apBuff += s; msg = `${tgt.name} -${s} ATK, +${s} AP to all moves`; break; }
+      case 'BZRK': { const tgt = t || u, s = Math.round(tgt.hp * ap / 100); tgt.hp = Math.max(1, tgt.hp - s); const g = Math.round(s * 0.25); tgt.atk += g; msg = `${tgt.name} -${fmt(s)} HP, +${g} ATK`; break; }
+      case 'CRYSTAL': { const tgt = t || u, s = Math.round(tgt.hp * ap / 100); tgt.hp = Math.max(1, tgt.hp - s); const g = Math.round(s * 0.25); tgt.def += g; msg = `${tgt.name} -${fmt(s)} HP, +${g} DEF`; break; }
+      case 'GROWTH': {
+        const tgt = t || u, l = Math.round(tgt.maxHp * 0.1); tgt.maxHp = Math.max(1, tgt.maxHp - l); tgt.hp = Math.min(tgt.hp, tgt.maxHp);
+        tgt.atk += Math.round(ap); tgt.def += Math.round(ap); tgt.apBuff += Math.round(ap);
+        msg = `${tgt.name} -${fmt(l)} max HP, +${Math.round(ap)} ATK/DEF/AP`; break;
+      }
+      case 'STANCE': { const tgt = t || u; [tgt.atk, tgt.def] = [tgt.def, tgt.atk]; tgt.def += Math.round(ap); msg = `${tgt.name} swaps ATK/DEF → ATK ${tgt.atk} / DEF ${tgt.def}`; break; }
       case 'CONFUSE': { [t.atk, t.def] = [t.def, t.atk]; t.def = Math.max(25, t.def - Math.round(ap)); msg = `${t.name} is confused → ATK ${t.atk} / DEF ${t.def}`; break; }
       case 'FEAR': {
         const l = u.universe === 'Chainsawman' ? 0 : Math.round(u.maxHp * 0.1); u.maxHp -= l; u.hp = Math.min(u.hp, u.maxHp);
@@ -1962,8 +1971,14 @@
         t.maxHp = Math.max(1, t.maxHp - v); if (t.hp > t.maxHp) { t.hp = t.maxHp; }
         ev(B, t, v, 'destroy'); msg = `erases ${fmt(v)} of ${t.name}'s max HP`; break;
       }
-      case 'SOULCHAIN': { u.stamina = ap; t.stamina = ap; msg = `chains souls — both ST become ${ap}`; break; }
-      case 'GAMBLE': { const v = randInt(500, Math.max(500, ap)); u.hp = Math.min(u.maxHp, v); t.hp = Math.min(t.maxHp, v); msg = `rolls the dice — both HP become ${fmt(v)}!`; break; }
+      case 'SOULCHAIN': {
+        if (!t || t === u) { msg = 'has no target to chain'; break; }
+        u.stamina = ap; t.stamina = ap; msg = `chains souls with ${t.name} — both ST become ${ap}`; break;
+      }
+      case 'GAMBLE': {
+        if (!t || t === u) { msg = 'has no target to gamble with'; break; }
+        const v = randInt(500, Math.max(500, ap)); u.hp = Math.min(u.maxHp, v); t.hp = Math.min(t.maxHp, v); msg = `rolls the dice with ${t.name} — both HP become ${fmt(v)}!`; break;
+      }
     }
     log(B, `${pre} ${msg}`, 'enh');
   }
@@ -2067,12 +2082,26 @@
     const statPlan = (tgt, foe) => { const c = statChange(u, foe, type, ap); return c ? worth(tgt, statValue(B, u, foe, c.me, c.foe, c.hpCost)) : null; };
     switch (type) {
       case 'DRAIN': {
-        // Take an ally's stamina: push a hurt ally into Focus (it heals them), or reach your own Ultimate.
+        // 1. Urgent: steal stamina from a foe poised to Ultimate when denying it saves more than attacking (outranks blocking).
+        const ultFoe = maxBy(foes.filter(f => {
+          if (losesNextTurn(f) || !f.moves.ultimate || f.stamina < A.ultStamina) return false;
+          const left = f.stamina - Math.min(f.stamina, ap);
+          if (left >= A.ultStamina) return false;
+          const ultHit = estimateHit(B, f, u, 'ultimate');
+          const nextHit = estimateHit(B, f, u, likelySlot({ ...f, stamina: left }));
+          return ultHit >= u.hp || (ultHit - nextHit) / allies.length >= bestHit * A.blockWorth;
+        }), f => estimateHit(B, f, u, 'ultimate'));
+        if (ultFoe) return { uid: ultFoe.uid, urgent: true };
+        // 2. Push a hurt ally into Focus (it heals them).
         const others = allies.filter(a => a !== u && a.stamina > 0);
         const toFocus = others.filter(a => a.hp / a.maxHp < A.healAllyBelow && a.stamina - Math.min(a.stamina, ap) < D.FOCUS_THRESHOLD).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
         if (toFocus) return toFocus.uid;
-        const rich = maxBy(others, a => a.stamina);
-        if (rich && hasUlt && after < A.ultStamina && after + Math.min(rich.stamina, ap) >= A.ultStamina) return worth(rich, ultGain);
+        // 3. Steal stamina (preferring a foe, else an ally) to reach your own Ultimate.
+        const foeRich = maxBy(foes.filter(f => f.stamina > 0), f => f.stamina);
+        const allyRich = maxBy(others, a => a.stamina);
+        const pick = (foeRich && after + Math.min(foeRich.stamina, ap) >= A.ultStamina) ? foeRich
+          : (allyRich && after + Math.min(allyRich.stamina, ap) >= A.ultStamina) ? allyRich : null;
+        if (pick && hasUlt && after < A.ultStamina) return worth(pick, ultGain);
         return null;
       }
       case 'STAM': {
@@ -2155,8 +2184,10 @@
     // 1. Free actions first: summons never spend the turn.
     if (can('summon')) {
       const side = summonTarget(u.summon);
-      const recipient = side === 'ally'
-        ? alliesOf(B, u).filter(ally => ally.hp < ally.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]
+      const recipient = side === 'ally' || side === 'all'
+        ? (['HLT', 'CREATION'].includes(u.summon.type)
+            ? alliesOf(B, u).filter(ally => ally.hp < ally.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]
+            : u)
         : side === 'enemy' || side === 'any' ? target : u;
       if (recipient) return choose('summon', recipient, 'summon');
     }
@@ -2281,7 +2312,7 @@
     if (shot) return choose(shot.slot, shot.target, shot.why ? shot.slot + ':' + shot.why : ['special', 'basic'].includes(shot.slot) ? shot.slot : 'attack');
     if (slots.length && can('block') && u.lastTurnAction !== 'block') return choose('block', null, 'learned:noOpening');
     const support = acts.find(a => a.enabled && a.move?.type);
-    if (support) return choose(support.action, support.target === 'ally' ? u : target, 'enh:' + support.move.type);
+    if (support) return choose(support.action, support.target === 'ally' || support.target === 'all' ? u : target, 'enh:' + support.move.type);
     if (can('blitz')) return choose('blitz', null, 'blitz');
     return choose('block', null, 'fallback');
   }

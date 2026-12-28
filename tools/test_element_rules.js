@@ -118,12 +118,41 @@ console.log('element rules: ok');
   }
   const drainer = mk('Drainer', 'DRAIN'), pal2 = mk('Pal2', 'ATK'), foe2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
   const B2 = E.newBattle([drainer, pal2], [foe2]);
+  assert.equal(E.actionList(B2, drainer).find(a => a.move?.type === 'DRAIN')?.target, 'any', 'DRAIN can aim at a foe or an ally');
+  // DRAIN works on an ally and can push them into Focus.
   drainer.stamina = 40; pal2.stamina = 20;
   assert.equal(E.act(B2, drainer, 'enhancer', pal2.uid).ok, true);
   assert.ok(pal2.stamina < D.FOCUS_THRESHOLD, 'ally drained under the Focus line');
   assert.ok(drainer.stamina > 40 - D.COST.enhancer, 'drainer gains the stamina');
   const hp0 = pal2.hp; pal2.hp = Math.round(pal2.maxHp / 2); B2.queue = [pal2.uid]; E.nextTurn(B2);
   assert.equal(pal2.stamina, D.FOCUS_RECOVERY, 'drained ally Focuses on their next turn'); void hp0;
+  // DRAIN also works on an enemy, stealing their stamina to deny an Ultimate or trigger Focus.
+  drainer.stamina = 50; foe2.stamina = 90;
+  assert.equal(E.act(B2, drainer, 'enhancer', foe2.uid).ok, true);
+  assert.ok(foe2.stamina < 80, 'foe loses stamina below Ultimate cost');
+  assert.ok(drainer.stamina > 50 - D.COST.enhancer, 'drainer gains the foe stamina');
+
+  // Every enhancer can target enemies or allies ('all' includes self; 'any' targets any other fighter).
+  for (const [k, def] of Object.entries(D.ENHANCERS)) {
+    assert.ok(def.target === 'all' || def.target === 'any', `${k} targets enemies or allies (got ${def.target})`);
+  }
+  // Single-target buff/trade/stance enhancers ('all') can target self, an ally, or a foe.
+  const caster = mk('Caster', 'RAGE'), ally3 = mk('Ally3', 'STANCE'), foe3 = E.makeUnit(E.createCharacter({ name: 'Foe3', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const B3 = E.newBattle([caster, ally3], [foe3]);
+  caster.stamina = 100; const foeDef0 = foe3.def, foeAp0 = foe3.apBuff;
+  assert.equal(E.act(B3, caster, 'enhancer', foe3.uid).ok, true);
+  assert.ok(foe3.def < foeDef0 && foe3.apBuff > foeAp0, 'RAGE can target an enemy');
+  caster.stamina = 100; const allyDef0 = ally3.def, allyAp0 = ally3.apBuff;
+  assert.equal(E.act(B3, caster, 'enhancer', ally3.uid).ok, true);
+  assert.ok(ally3.def < allyDef0 && ally3.apBuff > allyAp0, 'RAGE can target an ally');
+  ally3.stamina = 100; foe3.atk = 120; foe3.def = 400;
+  assert.equal(E.act(B3, ally3, 'enhancer', foe3.uid).ok, true);
+  assert.equal(foe3.atk, 400, 'STANCE can swap an enemy ATK and DEF');
+  // Offensive/steal enhancers ('any') can also target an ally as well as an enemy.
+  const flogger = mk('Flogger', 'FLOG'), B4f = E.newBattle([flogger, ally3], [foe3]);
+  flogger.stamina = 100; ally3.atk = 400; const flogAtk0 = flogger.atk;
+  assert.equal(E.act(B4f, flogger, 'enhancer', ally3.uid).ok, true);
+  assert.ok(ally3.atk < 400 && flogger.atk > flogAtk0, 'FLOG can target an ally');
 }
 console.log('life steal and drain enhancers: ok');
 
