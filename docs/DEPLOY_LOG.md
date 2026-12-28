@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #190 · Abyssal Pacts and crossings
+**Shipped**
+- Roll one small event between each pair of numbered floors.
+- Spend permanent gems on five paths at champion selection.
+**Compatibility** — Adventure unchanged. Abyss v3 migrates older runs. The pacts190 tags load the combined portrait arcade, enhancer and Abyss changes.
+**Checks** — 100 scripted routes, four Chromium sizes and reward recovery. The mobileMenu assertion failed on the original base too. Physical phones remain untested.
+**Reflect** — Independent seeds kept the floors intact. Small screens needed extra space around the outer seals. Watch early gem pacing and interrupted loot screens.
+**Next time** — connect the owner adapter when stable character IDs exist.
+
+
 ## 2026-12-28 · PR #189 · Drain and all enhancers can target enemies or allies
 **Shipped:**
 - **DRAIN** and all 22 enhancers can now target enemies or allies: buff, heal, trade, and stance enhancers (`ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, `STANCE`) target any living fighter including self (`target: 'all'`), while steal, offensive, and pair enhancers (`DRAIN`, `LIFE`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, `GAMBLE`) target any other living fighter (`target: 'any'`).

@@ -1,9 +1,24 @@
 Latest request (2026-12-27, smooth portrait-to-landscape arcade rotation on phones)
-- **Implementation** — Fixed iOS Safari / Home Screen PWA rotation getting stuck in `.portrait-lounge` and made rotation between the portrait diorama and landscape arcade seamless (`js/game.js`, `css/style.css`, `index.html?v=arcaderot1`):
+- **Implementation** — Fixed iOS Safari / Home Screen PWA rotation getting stuck in `.portrait-lounge` and made rotation between the portrait diorama and landscape arcade seamless (`js/game.js`, `css/style.css`, `index.html?v=arcaderot2`):
   - **Multi-signal rotation detection (`js/game.js`):** Replaced the single `matchMedia('(orientation: landscape)')` listener with a unified watcher across `matchMedia`, `window resize`, `orientationchange`, `visualViewport.resize`, and `screen.orientation` (cleaned up on view exit via `setView({ destroy })`), using `isLandscapeViewport()` plus short rAF/timeout settle polling so iOS Safari firing `matchMedia`/`orientationchange` ahead of `innerWidth` never drops the rotation.
   - **Smooth crossfade & background preload (`js/game.js`, `css/style.css`):** Quietly preloads the opposite orientation's backdrop once the current room paints, dims the outgoing room (`.is-rotating`), powers on the rotated room's cabinet and CRT screens immediately (`instantPower: true`, no 560ms dark reboot or white power-on flash), and crossfades in over 260ms (`.rotate-in`, disabled under reduced motion / calm FX).
 - **Verification** — Updated and passed `tools/test_portrait_arcade_browser.cjs` (including simulated iOS delayed-`innerWidth` `orientationchange` race and landscape stage refit checks), `tools/test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`. Visually inspected the post-rotation iPhone 13 landscape screenshot. Physical iPhone Safari verification remains open for the owner.
 - **Godot impact** — Presentation-only (`js/game.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). Save v24 unchanged.
+
+Latest request (2026-12-27, merge and deploy Abyssal Pacts)
+- Implementation — preserved the portrait arcade and enhancer targeting while merging the crossings and 25 pacts.
+- Verification — four Chromium sizes, migration and 100 scripted routes. No physical phone testing.
+- Notes for next change — keep the v1 storage key when loading Abyss v3.
+
+Latest request (Abyssal Pacts)
+- Replaced the draft perk grid with a zoomable five-path seal, 25 upgrades and explicit binding. Preserved six earlier purchase IDs and the midpoint rolls.
+- Verified the four Chromium layouts, one-use lethal-hit recovery, 100 routes, migration, simulator and Node suite except the known mobileMenu assertion. No physical phone.
+- Godot impact — port radial controls, v3 snapshot and the Deathless hook.
+
+Latest request (Abyss crossings and permanent Roots)
+- Added 17 seeded quick events between 18 floors, a six-perk tree at draft, separate versioned local gems and a battle result checkpoint. V1 saves retain the intended next stop.
+- Tested 100 scripted routes, four Chromium sizes, cabinet resume, arcade styling and reward recovery. Mobile stability passed with a temporary null-safe wait at line 207. The universe settings test also fails on unchanged main over mobileMenu. No physical device check.
+- Godot impact — pure seeded rules and JSON, with a modal and smaller map markers to port.
 
 Latest request (2026-12-27, portrait vertical arcade diorama + Settings Simple swap-back)
 - **Implementation** — Built the vertical **Portrait Arcade Diorama** (Layout 2) for upright phones (`assets/arcade-aisle-portrait.webp`, `1152×864`, `js/arcade.js`, `js/game.js`, `js/data.js`, `css/style.css`, `?v=portraitarcade3`):

@@ -5630,7 +5630,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .portrait-lounge .in-room .bb-spk { padding:3px 0; gap:3px; }
   .portrait-lounge .in-room .bb-play { min-height:19px; font-size:9.5px; }
 }
-
 /* Smooth crossfade when rotating between the portrait diorama and landscape arcade room.
    Godot: crossfade AnimationPlayer track between PortraitArcadeDiorama and ArcadeRoom scenes. */
 .fighter-start.has-lounge.is-rotating {
@@ -5653,3 +5652,73 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 [data-fx="calm"] .fighter-start.has-lounge.is-rotating { transition:none; }
 [data-fx="calm"] .fighter-start.has-lounge.rotate-in { animation:none !important; }
+
+/* Abyss crossings follow the same axes as the floor medallions. */
+.abyss-mid {
+  position:absolute; left:calc(var(--px)*1%); top:calc(var(--py)*1%);
+  width:20px; height:20px; transform:translate(-50%,-50%) rotate(45deg);
+  padding:0; border:2px solid var(--ink); background:var(--paper); color:var(--ink);
+  z-index:3; font:bold 12px/1 sans-serif; opacity:1; border-radius:4px;
+}
+.abyss-mid:disabled { pointer-events:none }
+.abyss-mid.current { background:var(--arc-yellow); box-shadow:0 0 0 3px var(--arc-pink); cursor:pointer }
+.abyss-mid.current::after { content:""; position:absolute; inset:-12px }
+.is-full .abyss-mid { width:12px; height:12px; font-size:0; border-radius:2px }
+@media (orientation: landscape) and (max-height:520px) {
+  .abyss-mid { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+}
+#abyss-roots { cursor:pointer; min-height:34px }
+.abyss-mid span { display:block; transform:rotate(-45deg) }
+
+/* Pacts: a scrollable vector seal. No extra canvas or animation loop. */
+.abyss-tree {
+  margin:auto; width:min(96vw,590px); height:min(96dvh,calc(100vw + 370px),900px); max-height:98dvh; max-width:98vw;
+  padding:12px; box-sizing:border-box; overflow:hidden; border:2px solid #eec67d; border-radius:22px;
+  background:radial-gradient(ellipse at 48% 38%,#51337d,#23143f 53%,#100d21 90%);
+  box-shadow:inset 0 0 0 4px #190f31,inset 0 0 0 5px #97643d,0 12px 40px #080419;
+  color:#fff5da; font:700 13px/1.3 Inter,sans-serif;
+}
+.abyss-tree[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto }
+.abyss-tree::backdrop { background:#09051aeb }
+.abyss-tree header,.pact-toolbar { display:flex; align-items:center; gap:10px; padding:4px 6px }
+.abyss-tree small { color:#eccb87; font-size:10px; letter-spacing:2px; text-transform:uppercase }
+.abyss-tree h2,.abyss-tree h3 { margin:0; font:normal clamp(25px,6vw,34px)/1 'Bebas Neue',sans-serif; letter-spacing:1px; text-shadow:0 2px #7a416f }
+.abyss-tree header strong { margin-left:auto; color:#ffda87; white-space:nowrap }
+.abyss-tree button { color:#ffedc0; font:800 13px Inter,sans-serif; cursor:pointer; background:#39235d; border:1px solid #ba935d; border-radius:20px; min-height:34px; padding:5px 12px }
+#roots-done { font-size:22px; line-height:1; width:36px; padding:0 }
+.pact-sky { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#a086bb transparent }
+.pact-sky svg { display:block; width:100%; height:100%; user-select:none }
+.pact-sky.zoom svg { width:190%; height:190% }
+.sigil { cursor:pointer; outline:none }
+.sigil .rim { stroke:currentColor; stroke-width:2; fill:#31204c }
+.sigil.sealed .rim { stroke-opacity:.77; fill:#1a142c }
+.sigil.sealed circle+path+circle,.sigil.sealed path[transform] { opacity:.76 }
+.sigil .mark { display:none }
+.sigil.bound .mark { display:block }
+.sigil.bound .rim { fill:currentColor }
+.sigil[aria-pressed=true] .rim,.sigil:focus-visible .rim { stroke:white; stroke-width:4; filter:drop-shadow(0 0 6px currentColor) }
+.bond { stroke:currentColor; stroke-width:3; stroke-dasharray:4 4; opacity:.48 }
+.bond.lit { opacity:1; stroke-dasharray:none; stroke-width:5 }
+@media (prefers-reduced-motion:no-preference) {
+  .bond.lit { animation:pact-flow .6s ease-out }
+  .seal-core { animation:pact-glow 4s ease-in-out infinite alternate }
+  @keyframes pact-flow { from { stroke:white; stroke-dasharray:90; stroke-dashoffset:90 } to { stroke-dasharray:90; stroke-dashoffset:0 } }
+  @keyframes pact-glow { to { opacity:.78 } }
+}
+.pact-toolbar { justify-content:space-between; color:#dcc8ef; font-size:12px }
+#pact-detail { padding:12px; text-align:center; border-radius:14px; background:#100c22d9; border:1px solid var(--tint) }
+#pact-detail small { color:var(--tint) }
+#pact-detail h3 { margin:4px 0 }
+#pact-detail p { margin:6px auto 10px; min-height:2.6em; color:#eee7ff }
+#bind-pact { min-height:40px; width:100%; background:linear-gradient(#ffe8ae,#edb85b); color:#281337; box-shadow:0 3px #815232 }
+#bind-pact:disabled { background:#302440; color:#ecdaba; box-shadow:none; cursor:default }
+#pact-detail footer { margin-top:9px; color:#baaacb; font-size:11px }
+@media (orientation:landscape) {
+  .abyss-tree { width:min(97vw,1030px); height:min(96dvh,680px); grid-template-columns:minmax(0,1fr) min(36vw,330px); gap:6px }
+  .abyss-tree[open] { grid-template-rows:auto 1fr auto }
+  .pact-sky { grid-area:1/1/4/2 }
+  #pact-detail { grid-area:2/2; align-self:center; width:100%; box-sizing:border-box; max-height:100%; overflow:auto }
+  .abyss-tree header { grid-area:1/2; gap:5px }
+  .abyss-tree h2 { font-size:24px }
+  .pact-toolbar { grid-area:3/2 }
+}
