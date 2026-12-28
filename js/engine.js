@@ -2074,8 +2074,15 @@
     const statPlan = (tgt, foe) => { const c = statChange(u, foe, type, ap); return c ? worth(tgt, statValue(B, u, foe, c.me, c.foe, c.hpCost)) : null; };
     switch (type) {
       case 'DRAIN': {
-        // 1. Urgent: steal stamina from a foe poised to Ultimate so it cannot fire next turn (outranks blocking).
-        const ultFoe = maxBy(foes.filter(f => !losesNextTurn(f) && f.stamina >= A.ultStamina && f.stamina - Math.min(f.stamina, ap) < A.ultStamina), f => f.stamina);
+        // 1. Urgent: steal stamina from a foe poised to Ultimate when denying it saves more than attacking (outranks blocking).
+        const ultFoe = maxBy(foes.filter(f => {
+          if (losesNextTurn(f) || !f.moves.ultimate || f.stamina < A.ultStamina) return false;
+          const left = f.stamina - Math.min(f.stamina, ap);
+          if (left >= A.ultStamina) return false;
+          const ultHit = estimateHit(B, f, u, 'ultimate');
+          const nextHit = estimateHit(B, f, u, likelySlot({ ...f, stamina: left }));
+          return ultHit >= u.hp || (ultHit - nextHit) / allies.length >= bestHit * A.blockWorth;
+        }), f => estimateHit(B, f, u, 'ultimate'));
         if (ultFoe) return { uid: ultFoe.uid, urgent: true };
         // 2. Push a hurt ally into Focus (it heals them).
         const others = allies.filter(a => a !== u && a.stamina > 0);
