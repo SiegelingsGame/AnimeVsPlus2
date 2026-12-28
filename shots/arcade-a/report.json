@@ -1,0 +1,629 @@
+[
+ {
+  "name": "after-small-phone-667x375",
+  "deck": true,
+  "narrow": true,
+  "chipOn": true,
+  "create": [
+   18,
+   196,
+   191,
+   48
+  ],
+  "premade": [
+   18,
+   249,
+   191,
+   48
+  ],
+  "settings": [
+   18,
+   302,
+   191,
+   48
+  ],
+  "deckBox": [
+   8,
+   166,
+   211,
+   195
+  ],
+  "chip": [
+   448,
+   312,
+   197,
+   46
+  ],
+  "back": [
+   10,
+   3,
+   59,
+   25
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-iphone-14-844x390",
+  "deck": true,
+  "narrow": true,
+  "chipOn": true,
+  "create": [
+   77,
+   198,
+   191,
+   48
+  ],
+  "premade": [
+   77,
+   251,
+   191,
+   48
+  ],
+  "settings": [
+   77,
+   304,
+   191,
+   48
+  ],
+  "deckBox": [
+   67,
+   168,
+   211,
+   195
+  ],
+  "chip": [
+   588,
+   315,
+   197,
+   46
+  ],
+  "back": [
+   13,
+   4,
+   74,
+   26
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-iphone-pro-max-932x430",
+  "deck": true,
+  "narrow": true,
+  "chipOn": true,
+  "create": [
+   77,
+   238,
+   220,
+   48
+  ],
+  "premade": [
+   77,
+   291,
+   220,
+   48
+  ],
+  "settings": [
+   77,
+   344,
+   220,
+   48
+  ],
+  "deckBox": [
+   67,
+   208,
+   240,
+   195
+  ],
+  "chip": [
+   658,
+   355,
+   197,
+   46
+  ],
+  "back": [
+   14,
+   4,
+   82,
+   28
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-android-800x360",
+  "deck": true,
+  "narrow": false,
+  "chipOn": true,
+  "create": [
+   18,
+   181,
+   235,
+   48
+  ],
+  "premade": [
+   18,
+   234,
+   235,
+   48
+  ],
+  "settings": [
+   18,
+   287,
+   235,
+   48
+  ],
+  "deckBox": [
+   8,
+   151,
+   255,
+   195
+  ],
+  "chip": [
+   554,
+   300,
+   197,
+   46
+  ],
+  "back": [
+   12,
+   3,
+   70,
+   24
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-ipad-1180x820",
+  "deck": false,
+  "narrow": false,
+  "chipOn": true,
+  "create": [
+   177,
+   522,
+   255,
+   83
+  ],
+  "premade": [
+   177,
+   589,
+   255,
+   88
+  ],
+  "settings": [
+   177,
+   657,
+   255,
+   93
+  ],
+  "deckBox": [
+   177,
+   522,
+   255,
+   227
+  ],
+  "chip": [
+   854,
+   683,
+   197,
+   46
+  ],
+  "back": [
+   18,
+   7,
+   104,
+   54
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-desktop-1366x768",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   205,
+   489,
+   296,
+   77
+  ],
+  "premade": [
+   205,
+   552,
+   296,
+   82
+  ],
+  "settings": [
+   205,
+   615,
+   296,
+   87
+  ],
+  "deckBox": [
+   205,
+   489,
+   296,
+   213
+  ],
+  "chip": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "back": [
+   21,
+   9,
+   83,
+   34
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-desktop-1920x1080",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   288,
+   687,
+   416,
+   109
+  ],
+  "premade": [
+   288,
+   776,
+   416,
+   116
+  ],
+  "settings": [
+   288,
+   865,
+   416,
+   122
+  ],
+  "deckBox": [
+   288,
+   687,
+   416,
+   300
+  ],
+  "chip": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "back": [
+   30,
+   12,
+   117,
+   48
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "before-small-phone-667x375",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   100,
+   239,
+   144,
+   38
+  ],
+  "premade": [
+   100,
+   270,
+   144,
+   40
+  ],
+  "settings": [
+   100,
+   300,
+   144,
+   42
+  ],
+  "deckBox": [
+   100,
+   239,
+   144,
+   104
+  ],
+  "back": [
+   10,
+   3,
+   59,
+   25
+  ],
+  "hints": [
+   false,
+   false,
+   false
+  ],
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "before-iphone-14-844x390",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   127,
+   248,
+   183,
+   39
+  ],
+  "premade": [
+   127,
+   280,
+   183,
+   42
+  ],
+  "settings": [
+   127,
+   312,
+   183,
+   44
+  ],
+  "deckBox": [
+   127,
+   248,
+   183,
+   108
+  ],
+  "back": [
+   13,
+   4,
+   74,
+   26
+  ],
+  "hints": [
+   false,
+   false,
+   false
+  ],
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "before-ipad-1180x820",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   177,
+   522,
+   255,
+   83
+  ],
+  "premade": [
+   177,
+   589,
+   255,
+   88
+  ],
+  "settings": [
+   177,
+   657,
+   255,
+   93
+  ],
+  "deckBox": [
+   177,
+   522,
+   255,
+   227
+  ],
+  "back": [
+   18,
+   7,
+   104,
+   54
+  ],
+  "hints": [
+   false,
+   false,
+   false
+  ],
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "before-desktop-1366x768",
+  "deck": false,
+  "narrow": false,
+  "chipOn": false,
+  "create": [
+   205,
+   489,
+   296,
+   77
+  ],
+  "premade": [
+   205,
+   552,
+   296,
+   82
+  ],
+  "settings": [
+   205,
+   615,
+   296,
+   87
+  ],
+  "deckBox": [
+   205,
+   489,
+   296,
+   213
+  ],
+  "back": [
+   21,
+   9,
+   83,
+   34
+  ],
+  "hints": [
+   false,
+   false,
+   false
+  ],
+  "turboStickReachable": true,
+  "turboKeyReachable": true,
+  "createReachable": true,
+  "settingsReachable": true,
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "boombox-chip",
+  "focused": true,
+  "back": true,
+  "errors": []
+ },
+ {
+  "name": "tap-create-and-back",
+  "look": 1,
+  "deck": true,
+  "narrow": true,
+  "chipOn": true,
+  "create": [
+   77,
+   198,
+   191,
+   48
+  ],
+  "premade": [
+   77,
+   251,
+   191,
+   48
+  ],
+  "settings": [
+   77,
+   304,
+   191,
+   48
+  ],
+  "deckBox": [
+   67,
+   168,
+   211,
+   195
+  ],
+  "chip": [
+   569,
+   315,
+   197,
+   46
+  ],
+  "back": [
+   13,
+   4,
+   74,
+   26
+  ],
+  "hints": [
+   true,
+   true,
+   true
+  ],
+  "chipText": "♫Character BuilderNow playing · tap to open",
+  "turboStickReachable": false,
+  "turboKeyReachable": false,
+  "createReachable": false,
+  "settingsReachable": false,
+  "scrolls": false,
+  "errors": []
+ }
+]
