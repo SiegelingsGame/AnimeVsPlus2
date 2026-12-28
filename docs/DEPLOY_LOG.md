@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 - Return from battle Summary on phones
+- Touch devices paint a loading card before rebuilding the map. Small phones start with the four sections nearest the party.
+- No save or balance changes. Both renderer and game use summaryreturn1.
+- Checks included four reward recovery cases at 390x844 and 375x667, party placement, and arcade styling.
+- The first-frame check caught an outdated test server. Confirm cache tags before testing.
+- Watch for distant scenery appearing late. The reported device crash still needs physical phone verification.
+- Godot impact - stage terrain loading after combat.
+
 ## 2026-12-28 · PR #185 · Mobile GPU and canvas memory hardening on post-battle subclass selection
 **Shipped:**
 - Fixed mobile memory spikes and GPU/canvas leaks during post-battle ally subclass selection (e.g. Kaede → Blood Knight): bounded `AVLpc.canvases` as an LRU cache with backing-canvas zeroing, moved `Battle3D` LPC/FX textures to per-instance disposal, cleared/zeroed `Battle3D` `texCache` + owned `canvasTex` canvases, cleared `World3D` `sprCache` on `releaseParked()`, and released `AVCutscenePlayer` frame buffers and canvas backing stores on finish.

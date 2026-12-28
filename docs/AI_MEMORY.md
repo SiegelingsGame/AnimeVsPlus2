@@ -255,3 +255,5 @@ Final clean --quick preflight on 9575eed passed 45/45 on the first run and all t
 Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
 
 Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
+
+Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.

@@ -1,3 +1,7 @@
+Latest request (2026-12-27, Summary return) - Merge, deploy and check mobile compatibility.
+- Implementation - Paint the loading card and stream distant terrain after battle on phones.
+- Verification - Four reward recovery cases and arcade styling passed in Chromium. Physical crash unconfirmed.
+
 Latest request (2026-12-28, mobile crash investigation & memory hardening on post-battle subclass selection)
 - **Implementation** — Investigated mobile crashes after winning a random encounter and picking an ally's Lv 3 subclass (e.g. Kaede → Blood Knight) and fixed the GPU/canvas backing-store leaks and preview memory spikes along `Overworld → Battle3D → Cutscene → Level-up Battle3D preview → Overworld`:
   - **Bounded LPC frame-canvas cache (`js/lpc_sprites.js`):** Converted `canvases` into a bounded LRU cache (`96` on small touch screens, `256` on desktop) and added `AVLpc.trimCache(limit)` that zeroes evicted `<canvas>` backing stores (`width = height = 0`) so 192×192 subclass attack frames cannot accumulate unbounded iOS IOSurface memory.

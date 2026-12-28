@@ -786,3 +786,5 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 ### Continue arcade
 
 Adventure opens fighter creation for new players and the Continue menu for returning players. On desktop both live in the arcade. The cabinet cycles between your saved map or battle and the party pause panel. Use 1P for the scene or 2P for party HP and location. Choose Continue to resume, New Game to pick a fighter, or Settings to adjust options. Portrait phones show the same choices without the arcade. Abyss opens directly from the title.
+
+On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
