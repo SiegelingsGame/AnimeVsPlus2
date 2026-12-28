@@ -235,6 +235,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-28 · PR #193 · Keep the gold affordable state distinct from dashed prerequisites. Use the updated layered map fixtures in test_abyss_roots_browser.cjs.
 - 2026-12-28 · PR #192 · Merged Abyssal Pacts into the 100-floor descent. Layer awards stay on the boss until the crossing rolls. 18-floor runs are discarded; the gem wallet stays.
 - 2026-12-28 · [PR #191](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/191) (via /gamedeploy): Phone rotation on Adventure now remounts the matching arcade room even when iOS fires orientation events before the viewport size flips, with a short crossfade and instant CRT wake (`?v=arcaderot2`). Save v24 unchanged.
 - 2026-12-27 · PR #190 · Abyssal Pacts and crossings. Run tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.

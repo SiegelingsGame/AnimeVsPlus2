@@ -1060,7 +1060,7 @@
         }).join('')}</g>`;
     });
     dialog.innerHTML = `<header><div><small>THE ABYSS</small><h2>Abyssal Pacts</h2></div>
-      <strong id="gem-count"></strong><button id="roots-done" aria-label="Close pacts">×</button></header>
+      <strong id="gem-count"></strong><button id="roots-done" aria-label="Back to Choose Hero">←</button></header>
       <div class="pact-sky">
         <svg viewBox="-8 -16 516 508" role="group" aria-label="Five pact paths">
           <defs><radialGradient id="core-light"><stop stop-color="#fff9ce"/><stop offset=".32" stop-color="#f3bbff"/><stop offset="1" stop-color="#723de4"/></radialGradient></defs>
@@ -1102,14 +1102,15 @@
       const has = id => meta.owned.includes(id);
       const needs = id => X().prerequisites(id).filter(n => !has(n.id));
       find('#gem-count').textContent = `♦ ${meta.gems} gems`;
-      find('#bound-count').textContent = `${meta.owned.length} / ${nodes.length} bound · Tap a seal`;
+      find('#bound-count').textContent = `${meta.owned.length} / ${nodes.length} bound · Tap to inspect`;
       dialog.querySelectorAll('.bond').forEach(el => el.classList.toggle('lit',has(el.dataset.to)));
       dialog.querySelectorAll('.sigil').forEach((el,i) => {
         const n = nodes[i], locked = needs(n.id).length > 0;
         el.classList.toggle('bound',has(n.id));
         el.classList.toggle('sealed',locked && !has(n.id));
+        el.classList.toggle('affordable', !locked && !has(n.id) && meta.gems >= n.cost);
         el.setAttribute('aria-pressed', String(n === selected));
-        el.setAttribute('aria-label', n.name + (has(n.id) ? ', bound' : locked ? ', locked' : ', available'));
+        el.setAttribute('aria-label', n.name + (has(n.id) ? ', bound' : locked ? ', locked' : meta.gems >= n.cost ? ', affordable' : ', needs gems'));
       });
       const n = selected, index = nodes.indexOf(n), branch = Math.floor(index/5);
       const missing = needs(n.id);
@@ -1120,7 +1121,7 @@
       detail.style.setProperty('--tint',colors[branch]);
       detail.innerHTML = `<small>${A().pacts[branch]} · ${['Lesser','Lesser','Lesser','Greater','Final'][index%5]} pact</small>
         <h3>${n.name}</h3><p>${n.effect}.</p>
-        <button id="bind-pact" ${canBind ? '' : 'disabled'}>${status} · ♦ ${n.cost}</button>
+        <button id="bind-pact" class="${has(n.id) ? 'owned' : missing.length ? 'locked' : ''}" ${canBind ? '' : 'disabled'}>${status}${has(n.id) ? '' : ' · ♦ ' + n.cost}</button>
         <footer>Permanent for any starter at lock-in</footer>`;
       find('#bind-pact').onclick = e => {
         if (!e.currentTarget.isConnected || sessionOwner !== owner()) return;

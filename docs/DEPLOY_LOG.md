@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #193 · Pact controls
+- Gold rings distinguish affordable seals. The gold back control and compact inspector fit the updated descent.
+- Compatibility — pacttrim193 refreshes CSS and the view. No changes to saves, prices or bonuses.
+- Checks — four Chromium layouts and repeated purchases. Known universe selector baseline failure.
+- Watch the smallest landscape controls and check tap comfort on physical devices next.
+
 ## 2026-12-28 · PR #192 · The deeper Abyss
 - Eight layers lead to a hidden Floor 100 finale. Pacts and crossing rewards carry through.
 - Compatibility — keep the Adventure save and the v3 Abyss key. Preserve the arcade rotation changes and refresh shared cache tags.

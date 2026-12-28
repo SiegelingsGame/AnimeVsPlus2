@@ -1,3 +1,6 @@
+Latest request (Abyssal Pacts visual polish)
+- Added the gold gem badge, arcade back button, dashed locks, gold affordable seals and mint bound action. No rule or save changes.
+- Verification — 100 scripted routes and purchase checks. Godot impact — mirror button styles and seal states on existing controls.
 Latest request (2026-12-28, merge Abyssal Pacts into the 8-layer 100-floor Abyss)
 - **Implementation** — Merged main's Abyssal Pacts, crossings, gem wallet and v3 run save into the 8-layer descent. Layer 1 still shows 12 floors. Crossings sit between every non-final floor, including after layer awards, so claiming Floor 12 or Floor 94 stays on that boss until the diamond is rolled. Final Layer bosses remain on 95, 96, 98 and 100, with full-heal boons on 97 and 99. An older 18-floor run cannot resume on the new map; the gem wallet is kept.
 - **Godot impact** — Pact, crossing and gem rules stay in pure `js/abyss.js` and `ABYSS` data. Run save is `v: 3` on `animevs_abyss_run_v1`. Adventure save v24 unchanged.
