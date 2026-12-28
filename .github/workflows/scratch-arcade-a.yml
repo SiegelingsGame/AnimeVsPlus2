@@ -1,0 +1,55 @@
+# Temporary: pictures and browser tests for claude/arcade-a-grade. Deleted after.
+name: Scratch arcade A pictures
+on:
+  push:
+    branches: [claude/scratch-arcade-a-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: after
+          ref: claude/arcade-a-grade
+      - uses: actions/checkout@v4
+        with:
+          path: before
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Pictures and tests
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          NODE_PATH: /home/runner/pw/node_modules
+        run: |
+          (cd before && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          (cd after && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          mkdir -p shots/arcade-a
+          (SHOTS="$GITHUB_WORKSPACE/shots/arcade-a" node scratch/.github/scratch/arcade_a_shots.cjs 2>&1 && echo "exit 0" || echo "exit $?") | tee shots/arcade-a/shots.txt
+          if [ "$(cat scratch/.github/scratch/run-tests 2>/dev/null)" = "yes" ]; then
+            for ref in after before; do
+              port=8765; [ $ref = before ] && port=8766
+              cd $GITHUB_WORKSPACE/$ref
+              for t in test_menu_navigation_browser test_arcade_style_browser test_arcade_pullback_browser test_arcade_rotation_browser test_arcade_aisle_browser test_arcade_sign_browser test_abyss_cabinet_browser test_portrait_arcade_browser test_continue_arcade_browser; do
+                (GAME_URL=http://127.0.0.1:$port timeout 900 node tools/$t.cjs 2>&1 && echo "exit 0" || echo "exit $?") > $GITHUB_WORKSPACE/shots/arcade-a/$ref-$t.txt
+                echo "$ref $t: $(tail -1 $GITHUB_WORKSPACE/shots/arcade-a/$ref-$t.txt)"
+              done
+            done
+          fi
+      - name: Keep the pictures on this scratch branch
+        if: always()
+        run: |
+          cd scratch && rm -rf shots/arcade-a && mkdir -p shots && cp -r ../shots/arcade-a shots/arcade-a
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots && git commit -q -m "Scratch: arcade A pictures" && git push -q origin HEAD:claude/scratch-arcade-a-shots
