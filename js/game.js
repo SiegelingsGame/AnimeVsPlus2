@@ -894,6 +894,7 @@
   // Create Your Fighter room backdrops (landscape aisle & portrait diorama): preloaded after the landing page settles and awaited before powering on the CRT screens.
   const arcadeBackdropPromise = { landscape: null, portrait: null };
   const arcadeBackdropReady = { landscape: false, portrait: false };
+  // visualViewport is the size iOS actually painted; innerWidth can lag a rotation by a frame.
   const isLandscapeViewport = () => {
     const vw = Math.round(window.visualViewport?.width || innerWidth);
     const vh = Math.round(window.visualViewport?.height || innerHeight);
@@ -1124,6 +1125,7 @@
 
   function fighterStartScreen(from, returning = false, opts = {}) {
     const rotating = !!opts.rotating;
+    // A rotation can remount before innerWidth flips, so the watcher passes the room it already chose.
     const roomMode = opts.mode !== undefined ? opts.mode : arcadeRoomMode();
     const pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.

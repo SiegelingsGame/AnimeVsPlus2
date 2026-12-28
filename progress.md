@@ -4,6 +4,7 @@ Latest request (2026-12-27, smooth portrait-to-landscape arcade rotation on phon
   - **Smooth crossfade & background preload (`js/game.js`, `css/style.css`):** Quietly preloads the opposite orientation's backdrop once the current room paints, dims the outgoing room (`.is-rotating`), powers on the rotated room's cabinet and CRT screens immediately (`instantPower: true`, no 560ms dark reboot or white power-on flash), and crossfades in over 260ms (`.rotate-in`, disabled under reduced motion / calm FX).
 - **Verification** — Updated and passed `tools/test_portrait_arcade_browser.cjs` (including simulated iOS delayed-`innerWidth` `orientationchange` race and landscape stage refit checks), `tools/test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`. Visually inspected the post-rotation iPhone 13 landscape screenshot. Physical iPhone Safari verification remains open for the owner.
 - **Godot impact** — Presentation-only (`js/game.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). Save v24 unchanged.
+- **Notes for next change** — Keep rotation teardown in `setView({ destroy })`. iOS can report orientation before the viewport size flips, so remount with the watcher’s chosen `opts.mode`, not a fresh `innerWidth` read. `tools/test_portrait_arcade_browser.cjs` covers the delayed `orientationchange` case.
 
 Latest request (2026-12-27, merge and deploy Abyssal Pacts)
 - Implementation — preserved the portrait arcade and enhancer targeting while merging the crossings and 25 pacts.
