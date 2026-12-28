@@ -553,6 +553,8 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
   background: linear-gradient(95deg,#ffffffed,#ffffffc9 42%,#ffffff33 75%), var(--element-art) center / 100% 100% no-repeat;
 }
 .ahud .ah-move:is(.pending,.sneak)::before { opacity: .16; }
-.ahud .ah-move:not(.sneak,.pending,.enh,.locked) :is(.ah-name,.ah-slot,.ah-ap) {
+.ahud .ah-move:not(.sneak,.pending,.locked) :is(.ah-name,.ah-slot,.ah-ap) {
   text-shadow: 0 1px 1px white, 0 -1px 1px white, 1px 0 1px white, -1px 0 1px white;
 }
+.ahud .ah-move.enh .ah-slot { letter-spacing: .02em; color: #155737; }
+.ahud .ah-move.enh .long-enh { font-size: 11px; letter-spacing: -.02em; }

@@ -1,3 +1,7 @@
+Enhancer artwork
+- Render 22 effect compositions using move, fighter or neutral stock colors. Preserve the striped enhancer tag and keep AP legible in Party and combat.
+- Godot impact — reuse the element palette with effect-specific paths. No gameplay, card or save changes.
+
 Element artwork
 - Distinguish all 25 move elements by shape across draft, Party, shops and combat. Preserve enhancer art and existing state colors.
 - Godot impact — stretch one layered illustration across each move button. No changes to rules or saves.

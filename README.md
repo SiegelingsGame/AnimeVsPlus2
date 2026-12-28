@@ -1,5 +1,6 @@
 # AnimeVs Adventure
 Each move button has full-width elemental artwork in Choose Hero, Party, shops and battle. Look for a pink heartbeat for Life and dripping crimson for Bleed.
+Enhancer artwork shows the effect in the move’s colors. Moves without their own element take the fighter’s palette. Unassigned stock uses mint.
 
 The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. Switch between Build and Moves, then close to return to your selection. Long lists scroll inside the panel.
 

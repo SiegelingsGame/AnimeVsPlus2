@@ -5816,3 +5816,7 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .abyss-move-chip.is-arm > .el-flair-bg { inset: 2px; opacity: .77; }
 .mv.picked > .el-flair-bg { opacity: .45; }
 .draft-kit .abyss-move-chip:has(.element-scene) em { background: #fffef4ed; color: var(--ink); box-shadow: 0 0 0 1px #29133442; }
+
+/* Give the enhancer name a full line even in the two-column Party tray. */
+.abyss-p-moves [data-inspect="move:Enhancer"] strong { grid-area: 2 / 1 / 3 / -1; }
+.abyss-p-moves [data-inspect="move:Enhancer"] em { grid-row: 1; padding-block: 0; }

@@ -313,8 +313,8 @@
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
             return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
-              ${host.elFlairBg(m.element || m.type)}
-              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
+              ${host.elFlairBg(m.element || m.type, m, sel)}
+              <small>${m.type ? 'Enh' : esc(slot)} · ${esc(draftType(m.type || m.element))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </button>`;
           }).join('')}
         </div>
@@ -1433,7 +1433,7 @@
               const dot = mEl?.color || '#7be0a8';
               const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
               return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
-                ${host.elFlairBg(m.element || m.type)}
+                ${host.elFlairBg(m.element || m.type, m, ch)}
                 <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? '&nbsp;Arm' : ''}</small>
                 <strong>${esc(m.name)}</strong>
                 <em>${esc(badge)}</em>
