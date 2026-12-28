@@ -1,0 +1,49 @@
+# Temporary: browser tests for PR 169 (boombox sync) merged with main. Deleted after.
+name: Scratch boombox169 tests
+on:
+  push:
+    branches: [claude/scratch-boombox169-tests]
+permissions:
+  contents: write
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: after
+      - uses: actions/checkout@v4
+        with:
+          path: before
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Tests
+        if: always()
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          NODE_PATH: /home/runner/pw/node_modules
+        run: |
+          R="$GITHUB_WORKSPACE/results"; mkdir -p "$R"
+          for side in before after; do
+            (cd $side && python3 -m http.server 8765 >/dev/null 2>&1) & SRV=$!
+            sleep 2
+            cd "$GITHUB_WORKSPACE/$side"
+            for t in boombox_sync arcade_style menu_navigation boombox_scratch_touch portrait_arcade; do
+              f=tools/test_${t}_browser.cjs; [ -f "$f" ] || f=tools/test_${t}.cjs
+              [ -f "$f" ] || { echo "missing" > "$R/$side-$t.txt"; continue; }
+              (timeout 600 node "$f" 2>&1; echo "exit $?") | tail -40 > "$R/$side-$t.txt"
+            done
+            cd "$GITHUB_WORKSPACE"; kill $SRV; sleep 1
+          done
+      - name: Keep the results on this scratch branch
+        if: always()
+        run: |
+          cd after && rm -rf shots/boombox169 && mkdir -p shots && cp -r ../results shots/boombox169
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots && git commit -q -m "Scratch: boombox169 results" && git push -q origin HEAD:claude/scratch-boombox169-tests
