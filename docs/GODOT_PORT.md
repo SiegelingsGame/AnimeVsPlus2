@@ -1,4 +1,7 @@
 # Godot port plan
+
+Arcade rotation — choose the room from the current viewport size on size_changed. Recheck after loading the backdrop and preserve the focused control, music and Continue state. Ignore late orientation hints.
+
 Reuse the Abyss three-button dock for Pacts. The center seal toggles prerequisite details and shows the gem balance. Back and Bind flank it. No save or engine changes.
 
 Every enhancer in `ENHANCERS` targets enemies or allies (`'all'` = any living fighter including self for buffs/heals/trades/stances, `'any'` = any other living fighter for steals/damage/pairs including `DRAIN` and `LIFE`). `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH` and `STANCE` apply to the selected target `t`, and `enhancerPlan` `DRAIN` checks foe Ultimate denial (urgent), hurt-ally Focus, and foe-or-ally Ultimate stamina.

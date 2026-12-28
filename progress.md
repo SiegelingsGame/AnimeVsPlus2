@@ -1,3 +1,7 @@
+Arcade rotation (2026-12-28)
+- Follow the fixed layout viewport and cancel obsolete room swaps. Restore focused buttons and avoid restarting music.
+- WebKit reproduced a wrong-room switch on main with a stale viewport event. Check Continue and Create in one session. Physical iPhone verification remains open.
+
 Pacts dock (2026-12-28)
 - Choose Hero → Pacts now shares the Abyss dock. Inspect shows requirements and Bind uses the existing purchase handler.
 - Checked the arcade style, pure Pact suite and Chromium at 390×844, 844×390, 375×667 and 1366×768. No physical device test.
