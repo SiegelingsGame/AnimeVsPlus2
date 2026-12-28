@@ -1,0 +1,12 @@
+ok    beside the mute chip, clear of the header: iphone-se 375×667
+ok    beside the mute chip, clear of the header: iphone-14 390×844
+ok    beside the mute chip, clear of the header: iphone-pro-max 440×956
+ok    beside the mute chip, clear of the header: iphone-se-sideways 667×375
+ok    beside the mute chip, clear of the header: iphone-14-sideways 844×390
+ok    beside the mute chip, clear of the header: iphone-pro-max-sideways 956×440
+ok    beside the mute chip, clear of the header: ipad 1180×820
+ok    beside the mute chip, clear of the header: desktop 1366×768
+ok    asks first, Keep my data keeps it, Clear data clears this game only and starts fresh
+ok    Escape closes the question and the focus returns to the button
+Clear data passed.
+exit 0

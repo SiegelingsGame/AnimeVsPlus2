@@ -1,0 +1,2 @@
+Device data reset passed (8 storage keys, all prefixed "animevs").
+exit 0
