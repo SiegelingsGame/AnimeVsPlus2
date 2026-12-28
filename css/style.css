@@ -5473,21 +5473,18 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .has-lounge.arcade-deck:not(.departing):not(.quiet-street) .fighter-cards:not(:has(:hover,:focus-visible)) .path-card:first-child { animation:deck-glow 1.6s ease-in-out infinite alternate; }
 @keyframes deck-glow { to { box-shadow:0 3px 0 var(--ink), 0 0 16px 5px #ffb43acc, 0 0 30px #ff3888cc; } }
-.has-lounge.arcade-deck .fighter-cards .path-copy { gap:2px; padding:0 6px 0 12px; }
-.has-lounge.arcade-deck .fighter-cards .path-copy strong { font:italic 400 22px/.95 'Bebas Neue',Impact,sans-serif; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.has-lounge.arcade-deck .fighter-cards .path-copy small {
-  display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  font:700 11.5px/1.15 Inter,sans-serif;
+.fighter-start.has-lounge.arcade-deck .fighter-cards .path-copy { gap:2px; padding:0 6px 0 12px; }
+.fighter-start.has-lounge.arcade-deck .fighter-cards .path-copy strong { font:italic 400 20px/.9 'Bebas Neue',Impact,sans-serif; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fighter-start.has-lounge.arcade-deck .fighter-cards .path-copy small {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; text-wrap:balance;
+  font:700 10.5px/1.04 Inter,sans-serif; color:#3b2059;
 }
 .has-lounge.arcade-deck .fighter-cards .path-art { width:58px; border-left:3px solid var(--ink); border-radius:0 9px 9px 0; }
 .has-lounge.arcade-deck .fighter-cards .path-art > * { scale:.5; }
 .has-lounge.arcade-deck.departing .fighter-cards .picked { outline:3px solid #fff; box-shadow:0 0 18px 8px #ff9918; }
 .has-lounge.arcade-deck.deck-narrow .fighter-cards .path-art { display:none; }
 .has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy { padding:0 8px 0 11px; gap:1px; }
-.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy strong { font-size:19px; line-height:.9; }
-.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy small {
-  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; font-size:10.5px; line-height:1.04;
-}
+.fighter-start.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy strong { font-size:19px; }
 .has-lounge.arcade-deck.deck-narrow .fighter-cards::after { right:9px; font-size:9px; letter-spacing:.08em; }
 .bb-focused.arcade-deck .fighter-cards { visibility:hidden; }
 
