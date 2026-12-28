@@ -5382,3 +5382,39 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .bb-focused .in-room .bb-deck-info b { font-size:14px; }
 .bb-focused .in-room .bb-deck-info b { white-space:normal; line-height:1.1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .bb-focused .in-room .bb-deck-info small { display:none; }
+
+/* Abyss crossings follow the same axes as the floor medallions. */
+.abyss-mid {
+  position:absolute; left:calc(var(--px)*1%); top:calc(var(--py)*1%);
+  width:20px; height:20px; transform:translate(-50%,-50%) rotate(45deg);
+  padding:0; border:2px solid var(--ink); background:var(--paper); color:var(--ink);
+  z-index:3; font:bold 12px/1 sans-serif; opacity:1; border-radius:4px;
+}
+.abyss-mid:disabled { pointer-events:none }
+.abyss-mid.current { background:var(--arc-yellow); box-shadow:0 0 0 3px var(--arc-pink); cursor:pointer }
+.abyss-mid.current::after { content:""; position:absolute; inset:-12px }
+.is-full .abyss-mid { width:12px; height:12px; font-size:0; border-radius:2px }
+@media (orientation: landscape) and (max-height:520px) {
+  .abyss-mid { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+}
+#abyss-roots { cursor:pointer; min-height:34px }
+.abyss-tree {
+  margin:auto; width:min(94vw,520px); max-height:90dvh; padding:12px; box-sizing:border-box;
+  border:4px solid var(--ink); border-radius:18px; background:var(--paper); color:var(--ink);
+  box-shadow:0 6px var(--ink); overflow:auto; font:700 13px/1.3 Inter,sans-serif; text-align:center;
+}
+.abyss-tree::backdrop { background:#160c29bb }
+.abyss-tree header { display:flex; align-items:center; gap:10px }
+.abyss-tree header b { font:26px/1 'Bebas Neue',sans-serif; text-shadow:2px 2px var(--arc-yellow) }
+.abyss-tree header span { color:#94235c }
+.root-paths { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+.root-paths div { display:grid; grid-template-rows:1fr 24px 1fr; align-items:center }
+.root-paths button {
+  display:grid; align-content:center; gap:4px; height:100%; padding:8px 2px;
+  border:3px solid var(--ink); border-radius:12px; background:var(--arc-yellow); color:var(--ink);
+  box-shadow:0 3px var(--ink); font:bold 12px/1.2 Inter,sans-serif; cursor:pointer;
+}
+.root-paths button b { font-size:16px }
+.root-paths button:disabled { background:white; color:#524962; opacity:1; cursor:default }
+.root-paths button.owned { background:#92f2ce; color:var(--ink) }
+.abyss-mid span { display:block; transform:rotate(-45deg) }

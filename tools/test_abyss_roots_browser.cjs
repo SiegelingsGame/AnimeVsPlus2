@@ -1,0 +1,73 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try {
+    for (const [width,height] of [[390,844],[844,390],[375,667],[1366,768]]) {
+      const p = await browser.newPage({ viewport:{ width,height }, hasTouch: width < 1000 });
+      const errors = [];
+      p.on('pageerror', e => { errors.push(e.message); console.log(e.message); });
+      const shot = async name => {
+        if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + name + width + '.png' });
+      };
+      const enter = async () => {
+        await p.goto(url);
+        await p.evaluate(() => { window.AVIntro = null; });
+        await p.click('[data-m=abyss]');
+      };
+      await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+      await enter();
+      await p.waitForSelector('#abyss-roots');
+      await p.evaluate(() => {
+        const meta = AVAbyss.profile();
+        meta.gems = meta.earned = 14;
+        localStorage.setItem('animevs_abyss_meta_v1', JSON.stringify(meta));
+      });
+      await p.click('#abyss-roots');
+      assert(await p.isDisabled('[data-upgrade=shell]'));
+      await p.locator('[data-upgrade=heart]').evaluate(b => { for(let i=0;i<12;i++) b.click(); });
+      await shot('roots');
+      await p.click('[data-upgrade=shell]');
+      await p.click('#roots-done');
+      await p.click('#abyss-go');
+      await p.waitForSelector('#abyss-map');
+      await p.evaluate(() => {
+        const r = AVAbyssView.current();
+        if (r.fighters[0].bonus.hp !== 60) throw Error('missing bonus');
+        AVAbyssView.checkpointBattle(true, []);
+      });
+      await enter();
+      await p.click('#abyss-skip');
+      await p.waitForSelector('.abyss-mid.current');
+      for (const view of ['close','full']) {
+        await p.waitForTimeout(450);
+        assert.equal(await p.locator('[data-mid]').count(), 17);
+        assert.equal(await p.locator('[data-floor]').count(), 18);
+        await shot(view);
+        await p.click('#abyss-zoom');
+      }
+      await p.locator('#abyss-act').evaluate(b => { for(let i=0;i<12;i++) b.click(); });
+      const saved = await p.evaluate(() => JSON.stringify(AVAbyssView.loadRun()));
+      assert(JSON.parse(saved).room.crossing);
+      await enter();
+      await p.waitForSelector('#abyss-map');
+      assert.equal(await p.evaluate(() => JSON.stringify(AVAbyssView.loadRun())), saved);
+      assert.equal(await p.locator('.abyss-mid.current').count(), 0);
+      await p.click('#abyss-menu-btn');
+      await p.click('#abyss-quit');
+      await p.click('#abyss-quit-yes');
+      await p.waitForSelector('[data-m=abyss]');
+      await p.evaluate(() => {
+        const meta = JSON.parse(localStorage.getItem('animevs_abyss_meta_v1'));
+        if (meta.gems !== meta.earned - 14 || meta.owned.length !== 2 || AVAbyssView.loadRun()) throw Error('bad quit');
+        window.AVAbyssProfileId = () => 'second';
+      });
+      await p.click('[data-m=abyss]');
+      assert.match(await p.innerText('#abyss-roots'), /0/);
+      assert.deepEqual(errors, []);
+      await p.close();
+      console.log(width, height, 'passed');
+    }
+  } finally { await browser.close(); }
+})();

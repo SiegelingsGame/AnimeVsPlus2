@@ -1511,6 +1511,23 @@
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
   // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
   const ABYSS = {
+    gems: { elite: 1, find: 1, loot: 1, milestones: { 6: 2, 12: 3, 18: 5 } },
+    crossings: [
+      { name: 'Gem seam', gems: 1 },
+      { name: 'Crystal hoard', gems: 2 },
+      { name: 'Lost purse', gold: 5 },
+      { name: 'Cool spring', heal: 80 },
+      { name: 'Briar snare', damage: 45 },
+      { name: 'Toll bridge', toll: 4 },
+    ],
+    branches: [
+      [{ id: 'heart', name: 'Heart', stat: 'hp', amount: 60, cost: 4 },
+       { id: 'shell', name: 'Shell', stat: 'def', amount: 4, cost: 10, requires: 'heart' }],
+      [{ id: 'purse', name: 'Purse', stat: 'gold', amount: 6, cost: 4 },
+       { id: 'vault', name: 'Vault', stat: 'gold', amount: 9, cost: 10, requires: 'purse' }],
+      [{ id: 'edge', name: 'Edge', stat: 'atk', amount: 3, cost: 5 },
+       { id: 'fang', name: 'Fang', stat: 'atk', amount: 4, cost: 12, requires: 'edge' }],
+    ],
     rooms: 18,                 // 6 stops per stratum; Floor 18 is the Boss
     startLevel: 5,             // every move slot is open, same as a premade start
     choices: 3,                // distinct starter builds offered before locking in for the run
@@ -1571,7 +1588,7 @@
     guide: {
       stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
       rules: [
-        { icon: '🗺️', title: '18-Stop Unified Path', text: 'Three strata of 6 stops each. Floor 1 opens with a Fight, each stratum ends with a Fight or Elite (Floors 6 & 12), and Floor 18 is the Boss.' },
+        { icon: '🗺️', title: '18 floors · 17 crossings', text: 'Fight on floors 1, 6 and 12. Beat the boss on 18. Roll each small diamond once between floors. Spend gems in Roots before locking in a champion.' },
         { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
         { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 6 and 12.' },
         { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },

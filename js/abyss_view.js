@@ -5,7 +5,27 @@
  */
 (function (root) {
   'use strict';
-  const KEY = 'animevs_abyss_run_v1';
+  // No identity provider today. A future stable profile ID scopes both slots.
+  function owner() {
+    const id = root.AVAbyssProfileId?.();
+    return id == null ? 'local' : 'profile:' + id;
+  }
+  const slot = id => id === 'local' ? '' : ':' + encodeURIComponent(id);
+  const runKey = id => 'animevs_abyss_run_v1' + slot(id);
+  const metaKey = id => 'animevs_abyss_meta_v1' + slot(id);
+  let sessionOwner;
+  function wallet(id = sessionOwner) {
+    let raw;
+    try { raw = localStorage.getItem(metaKey(id)); }
+    catch { return X().profile(id); }
+    if (!raw) return X().profile(id);
+    const data = JSON.parse(raw);
+    if (data.v !== 1 || data.owner !== id) throw Error('Unknown Abyss profile');
+    return data;
+  }
+  function persist(meta) {
+    localStorage.setItem(metaKey(meta.owner), JSON.stringify(meta));
+  }
   const A = () => root.AVData.ABYSS;
   const X = () => root.AVAbyss;
   const D = () => root.AVData;
@@ -28,15 +48,27 @@
   function unbindEsc() { if (escOn) { window.removeEventListener('keydown', escOn, true); escOn = null; } }
 
   function loadRun() {
-    try { return X().restore(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return null; }
+    try {
+      const id = owner();
+      const saved = X().restore(JSON.parse(localStorage.getItem(runKey(id)) || 'null'));
+      if (saved) {
+        const meta = wallet(id);
+        if (saved.earned > meta.earned) { X().bank(meta, saved); persist(meta); }
+      }
+      return saved;
+    } catch (e) { return null; }
   }
   function saveRun() {
     try {
-      if (!run || run.phase === 'over' || run.phase === 'won') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify(run));
+      if (!run || run.phase === 'over' || run.phase === 'won') localStorage.removeItem(runKey(sessionOwner));
+      else {
+        localStorage.setItem(runKey(sessionOwner), JSON.stringify(run));
+        const meta = wallet();
+        if (run.earned > meta.earned) { X().bank(meta, run); persist(meta); }
+      }
     } catch (e) { /* storage unavailable */ }
   }
-  function clearRun() { run = null; try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+  function clearRun() { run = null; try { localStorage.removeItem(runKey(sessionOwner)); } catch (e) { /* ignore */ } }
 
   const app = () => document.getElementById('app');
   const spriteOf = c => host.sprite(c);
@@ -613,13 +645,15 @@
         <div class="abyss-tray-card" role="dialog" aria-modal="true" aria-label=""></div>
       </div>
     </main>`;
+    const roots = app().querySelector('#abyss-roots');
+    if (roots) roots.onclick = () => treeDialog(roots);
     startAbyssBackdrop(app().querySelector('.abyss-bg-canvas'));
     app().querySelector('#back')?.addEventListener('click', () => leave(false));
     app().querySelector('#abyss-menu-btn')?.addEventListener('click', () => setTray('menu'));
     app().querySelector('#abyss-party-btn')?.addEventListener('click', () => setTray('party'));
     app().querySelector('.abyss-tray-scrim')?.addEventListener('click', () => setTray(null));
     escOn = e => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || document.querySelector('.abyss-tree[open]')) return;
       if (document.querySelector('#modal-root')?.firstChild) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -951,7 +985,49 @@
   }
 
 
+  function treeDialog(button) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'abyss-tree';
+    dialog.setAttribute('aria-label', 'Abyss upgrades');
+    app().append(dialog);
+    const draw = () => {
+      const meta = wallet();
+      const nodeCard = node => {
+        const owned = meta.owned.includes(node.id);
+        const locked = node.requires && !meta.owned.includes(node.requires);
+        const need = A().branches.flat().find(n => n.id === node.requires);
+        const status = owned ? '✓ Owned' : locked ? 'Needs ' + need.name :
+          meta.gems < node.cost ? 'Need ' + (node.cost - meta.gems) + ' more' : 'Buy';
+        return `<button data-upgrade="${node.id}" class="${owned ? 'owned' : ''}"
+          ${owned || locked || meta.gems < node.cost ? 'disabled' : ''}>
+          <b>${node.name}</b>+${node.amount} ${node.stat.toUpperCase()}
+          <strong>♦ ${node.cost} · ${status}</strong></button>`;
+      };
+      dialog.innerHTML = `<header><b>Abyss roots</b><span>♦ ${meta.gems} gems</span>
+        <button class="abyss-head-pill" id="roots-done">Done</button></header>
+        <p>Permanent for any Abyss starter. Applied at lock-in.</p>
+        <div class="root-paths">${A().branches.map(path =>
+          '<div>' + path.map(nodeCard).join('<b>↓</b>') + '</div>').join('')}</div>
+        <p>Find gems in crossings, caches, finds and elite fights. Clear floors 6, 12 and 18 for bonuses.</p>`;
+      dialog.querySelector('#roots-done').onclick = () => dialog.close();
+      dialog.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => {
+        if (!b.isConnected || owner() !== sessionOwner) return;
+        const current = wallet();
+        if (X().purchase(current, b.dataset.upgrade)) {
+          persist(current);
+          button.textContent = `♦ ${current.gems} · Roots`;
+          host.sfx?.('coin');
+          draw();
+        }
+      });
+    };
+    draw();
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+  }
+
   function buildScreen() {
+    const rootsButton = `<button class="abyss-lock-pill" id="abyss-roots">♦ ${wallet().gems} · Roots</button>`;
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
     let pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
     const pcTrio = choices.length > 1 && window.innerWidth >= 960 && window.innerHeight >= 600;
@@ -1243,7 +1319,7 @@
           </div>
         </div>`,
         { id: 'abyss-go', label: 'Continue ▸', sub: `Lock in ${selected.name}` },
-        `<span class="abyss-lock-pill" id="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
+        rootsButton);
 
       rerollFlash = 0;
       const entries = choices.map((_, i) => ({
@@ -1274,8 +1350,6 @@
           const pill = cardEl.querySelector('.abyss-choice-pill');
           if (pill) pill.textContent = on ? '✓ SELECTED' : `OPTION ${i + 1}`;
         });
-        const lockEl = app().querySelector('#abyss-lock-pill');
-        if (lockEl) lockEl.textContent = `🔒 ${idx + 1}/${choices.length}`;
         const goSub = app().querySelector('#abyss-go small');
         if (goSub) goSub.textContent = `Lock in ${ch.name}`;
         const fabFace = app().querySelector('#abyss-party-btn .abyss-fab-face');
@@ -1290,7 +1364,7 @@
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCard(+cardEl.dataset.choice); }
         };
       });
-      app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx); saveRun(); show(); };
+      app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx, wallet()); saveRun(); show(); };
       return;
     }
 
@@ -1343,7 +1417,7 @@
         ${draftStrip}
       </div>`,
       { id: 'abyss-go', label: 'Continue ▸', sub: A().words.descend || 'Lock in & descend' },
-      `<span class="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
+      rootsButton);
 
     rerollFlash = 0;
     const canvas = app().querySelector('.abyss-stage-canvas');
@@ -1367,13 +1441,13 @@
         buildScreen();
       };
     });
-    app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx); saveRun(); show(); };
+    app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx, wallet()); saveRun(); show(); };
   }
 
   function floorState(i) {
     if (i < run.depth || (i === run.depth && run.room.resolved)) return 'hit';
     if (i === run.depth) return 'now';
-    if (i === run.depth + 1 && run.room.resolved) return 'next';
+    if (i === run.depth + 1 && run.room.resolved && !X().pending(run)) return 'next';
     return 'ahead';
   }
 
@@ -2546,17 +2620,30 @@
       </button>`;
     }).join('');
 
+    // The symmetric cubic passes through the arithmetic midpoint at t = 0.5.
+    const mids = spots.slice(1).map((b, i) => {
+      const a = spots[i];
+      return { px: (a.px+b.px)/2, py: (a.py+b.py)/2, lx: (a.lx+b.lx)/2, ly: (a.ly+b.ly)/2 };
+    });
+    const markers = mids.map((m, i) => {
+      const current = stand === i + 0.5;
+      const done = i < run.depth || (i === run.depth && run.room.crossing);
+      return `<button class="abyss-mid${current ? ' current' : ''}" data-mid="${i}"
+        style="--px:${m.px};--py:${m.py};--lx:${m.lx};--ly:${m.ly}"
+        aria-label="Crossing after floor ${i+1}${done ? ', cleared' : ''}"
+        ${i >= revDepth ? 'hidden' : ''} ${current ? 'aria-current="step"' : 'disabled'}><span>${done ? '✓' : '?'}</span></button>`;
+    }).join('');
     const zones = `<span class="abyss-zone-tag z-0" aria-hidden="true">${esc((A().zones || [])[0]?.name || 'Ruin Shaft')}</span>`;
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
-      activeSpot: spots[stand],
+      activeSpot: spots[stand] || mids[run.depth],
       html: `<div class="abyss-map ${zoomed ? 'is-zoomed' : 'is-full'}" id="abyss-map" style="--zoom-tall:${mv.zoomTall};--zoom-wide:${mv.zoomWide}" aria-label="Floor map">
         <div class="abyss-viewport" id="abyss-viewport">
           <div class="abyss-world" id="abyss-world">
             <canvas class="abyss-canvas" aria-hidden="true"></canvas>
             ${zones}
-            ${points}
+            ${points}${markers}
           </div>
         </div>
         <div class="abyss-map-tools">
@@ -2567,11 +2654,14 @@
   }
 
   /** Live roulette roll overlay when stepping onto a "?" mystery floor stop. */
-  function rollMysteryFloor(onEnter) {
-    const res = X().revealFloor(run, run.depth);
-    saveRun();
+  function rollMysteryFloor(onEnter, minor) {
+    const delta = minor && (minor.gems || minor.gold || minor.hp || 0);
+    const line = minor && (delta ? (delta > 0 ? '+' : '') + delta +
+      (minor.gems ? ' gems' : minor.gold ? ' gold' : ' HP') : 'No change');
+    const res = minor || X().revealFloor(run, run.depth);
+    if (!minor) saveRun();
     const finalKind = res.kind;
-    const finalInfo = A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
+    const finalInfo = minor ? { ...minor, icon: '♦', sprite: 'ui_coin', line } : A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
     const isCombat = finalKind === 'fight' || finalKind === 'elite' || finalKind === 'boss';
     const pool = (A().weights || []).map(([k]) => k).filter(k => A().kinds[k]);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
@@ -2581,7 +2671,7 @@
     const ov = document.createElement('div');
     ov.className = 'abyss-roll';
     ov.innerHTML = `<div class="abyss-roll-card" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
-      <small class="abyss-roll-kicker">FLOOR ${run.depth + 1} · MYSTERY STOP</small>
+      <small class="abyss-roll-kicker">${minor ? "CROSSING" : "FLOOR " + (run.depth + 1) + " · MYSTERY STOP"}</small>
       <div class="abyss-roll-reel">
         <span class="abyss-roll-ico">${host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44)}</span>
         <strong class="abyss-roll-name">${esc(finalInfo.name)}</strong>
@@ -2606,23 +2696,23 @@
       lineEl.textContent = finalInfo.guide || finalInfo.line;
       reelEl.classList.add('is-locked');
       goBtn.disabled = false;
-      goBtn.textContent = isCombat ? `⚔️ Fight now!` : `Enter ${finalInfo.short || finalInfo.name} ▸`;
+      goBtn.textContent = minor ? "Continue ▸" : isCombat ? `⚔️ Fight now!` : `Enter ${finalInfo.short || finalInfo.name} ▸`;
       host.sfx?.(isCombat ? 'encounter' : 'coin');
     };
 
-    goBtn.onclick = () => { ov.remove(); onEnter(); };
+    goBtn.onclick = () => { if (ov.isConnected && done) { ov.remove(); onEnter(); } };
 
     if (calm || !pool.length) {
       finishRoll();
       return;
     }
-    const delays = [55, 60, 65, 75, 90, 110, 140, 180];
+    const delays = minor ? [50, 65, 85, 120] : [55, 60, 65, 75, 90, 110, 140, 180];
     let stepIdx = 0;
     const tick = () => {
       if (!ov.isConnected || done) return;
       if (stepIdx >= delays.length) return finishRoll();
       const k = pool[(stepIdx + run.depth) % pool.length];
-      const info = A().kinds[k];
+      const info = minor ? { ...A().crossings[stepIdx % A().crossings.length], icon: "♦", sprite: "ui_coin" } : A().kinds[k];
       icoEl.innerHTML = host.icon(info.sprite || 'cls_SWORDSMAN', 44);
       nameEl.textContent = `${info.icon} ${info.name}`;
       host.sfx?.('blip', 0, stepIdx % 5);
@@ -2701,7 +2791,7 @@
   function openQuitOverlay() {
     if (app().querySelector('.abyss-quit-bg')) return;
     const hero = X().partyOf(run)[0];
-    const at = run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    const at = !X().pending(run) && run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
     const sp = A().sprites || {};
     const wrap = document.createElement('div');
     wrap.className = 'abyss-quit-bg';
@@ -2742,7 +2832,8 @@
     const previews = run.rooms.map((_, i) => X().floorPreview(run, i));
     const activePv = previews[at];
     const shownPv = scout != null ? previews[scout] : activePv;
-    const map = pointMap(previews, at, revDepth);
+    const mid = X().pending(run);
+    const map = pointMap(previews, mid ? run.depth + 0.5 : at, revDepth);
 
     const sameRun = lastCamSeed === run.seed;
     const prevSpot = sameRun ? lastCamSpot : null;
@@ -2751,13 +2842,17 @@
     lastCamSpot = map.activeSpot;
     lastRevealedZone = revZone;
 
-    const activeKindKey = activePv.mystery ? 'mystery' : activePv.kind;
-    const activeKindInfo = activePv.mystery
+    const activeKindKey = mid ? 'crossing' : activePv.mystery ? 'mystery' : activePv.kind;
+    const activeKindInfo = mid ? { name: 'Crossing' } : activePv.mystery
       ? { name: 'Mystery ?', cta: 'Roll mystery stop' }
       : (A().kinds[activePv.kind] || A().kinds.fight);
 
     const isCombat = !activePv.mystery && (activePv.kind === 'fight' || activePv.kind === 'elite' || activePv.kind === 'boss');
-    const right = activePv.mystery
+    const finish = ready && run.depth === run.rooms.length - 1;
+    const right = finish
+      ? { id: 'abyss-act', label: 'Finish ▸', sub: 'Boss defeated' }
+      : mid ? { id: 'abyss-act', label: 'Roll crossing', sub: `Before floor ${at + 1}` }
+      : activePv.mystery
       ? { id: 'abyss-act', label: '🎲 Roll Stop', sub: `Floor ${at + 1} · Mystery ?`, fight: false }
       : isCombat
         ? {
@@ -2773,11 +2868,14 @@
             fight: false,
           };
 
-    shell(`Floor ${at + 1} / ${run.rooms.length}`, `
+    const intel = finish ? `Descent cleared · +${run.room.gems || 0} gems`
+      : mid ? `Floor ${at} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · Roll the small diamond`
+      : intelText(shownPv, floorState(shownPv.depth), ready, at);
+    shell(mid ? `Crossing · ${at} → ${at+1}` : `Floor ${at + 1} / ${run.rooms.length}`, `
       ${partyHud(party, { key: activeKindKey, info: activeKindInfo })}
       ${map.html}
-      <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
-      right);
+      <p class="abyss-intel" id="abyss-intel" role="status">${intel}</p>`,
+      right, `<span class="abyss-lock-pill">♦ ${wallet().gems}</span>`);
 
     const mapEl = app().querySelector('#abyss-map');
     const viewport = app().querySelector('#abyss-viewport');
@@ -2816,14 +2914,24 @@
       };
     }
 
+    let busy = false;
     const stepIntoActive = () => {
       scout = null;
+      if (busy || !mapEl.isConnected) return;
+      if (mid) {
+        const result = X().rollCrossing(run);
+        if (!result) return;
+        busy = true;
+        saveRun();
+        return rollMysteryFloor(show, result);
+      }
       if (run.room.resolved) {
         const res = X().tryExit(run);
         saveRun();
         if (res.event === 'won') return show();
       }
       if (X().isMystery(run, run.depth)) {
+        busy = true;
         return rollMysteryFloor(() => useFeature());
       }
       return useFeature();
@@ -2831,7 +2939,7 @@
 
     const hitFloor = i => {
       if (i > revDepth) return;
-      if (i === at) return stepIntoActive();
+      if (i === at && !mid) return stepIntoActive();
       scout = scout === i ? null : i;
       mapCfg.scoutSpot = scout != null ? map.spots[scout] : null;
       app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
@@ -2840,6 +2948,7 @@
       if (bar) bar.innerHTML = intelText(pv, floorState(pv.depth), ready, at);
     };
 
+    if (mid) app().querySelector('.abyss-mid.current').onclick = stepIntoActive;
     app().querySelector('#abyss-act').onclick = () => stepIntoActive();
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hitFloor(+b.dataset.floor));
     app().querySelectorAll('[data-open-party]').forEach(b => b.onclick = () => setTray('party', b.dataset.openParty));
@@ -3492,12 +3601,12 @@
     shell(won ? 'Descent cleared' : 'The run ended', `
       <section class="arc-press abyss-hero">
         <p>${won ? 'You reached the bottom of this Abyss.' : 'The party fell. This descent is over.'}</p>
-        <p class="small">Rooms cleared: ${won ? run.rooms.length : run.cleared} · Gold left: ${run.gold}</p>
+        <p class="small">Rooms cleared: ${won ? run.rooms.length : run.cleared} · Gold left: ${run.gold} · ♦ ${wallet().gems} gems</p>
         <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div>
       </section>`,
       { id: 'abyss-again', label: 'Continue ▸', sub: A().words.fresh || 'New descent' },
       `<button type="button" class="abyss-head-pill" id="abyss-done">${esc(A().words.leave)}</button>`);
-    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(runKey(sessionOwner)); } catch (e) { /* ignore */ }
     app().querySelector('#abyss-again').onclick = () => startFreshRun();
     app().querySelector('#abyss-done').onclick = () => leave(true);
   }
@@ -3541,6 +3650,7 @@
   }
 
   function open(opts) {
+    sessionOwner = owner();
     host = opts.host;
     from = opts.from || 'title';
     run = null;
@@ -3562,15 +3672,14 @@
   }
 
   /** Called by the host after an Abyss battle. */
-  function afterBattle(win, snapshot) {
+  function checkpointBattle(win, snapshot) {
     if (!run) run = loadRun();
-    if (!run) return lobby();
+    if (!run) return;
     X().finishFight(run, win, snapshot);
     saveRun();
-    show();
   }
 
   function current() { return run; }
 
-  root.AVAbyssView = { open, afterBattle, current, loadRun, previewMap, KEY };
+  root.AVAbyssView = { open, checkpointBattle, afterBattle: show, current, loadRun, previewMap, get KEY() { return runKey(owner()); } };
 })(typeof window !== 'undefined' ? window : globalThis);

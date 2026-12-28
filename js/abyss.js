@@ -143,6 +143,10 @@
     return { depth: d, kind: run.rooms[d] };
   }
   function resolveCurrent(run) {
+    if (run.room.resolved) return;
+    const rewards = A().gems;
+    run.room.gems = rewards.milestones[run.depth + 1] || rewards[currentKind(run)] || 0;
+    run.earned += run.room.gems;
     run.room.resolved = true;
     run.room.used = true;
     if (Array.isArray(run.revealed)) run.revealed[run.depth] = true;
@@ -271,7 +275,7 @@
     const hero = choices[0];
     const rooms = planRooms(seed);
     return {
-      v: 1, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
+      v: 2, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
       depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
       offers: null, shop: null, recruit: null, summon: null, find: null, minigame: null, shrine: null,
@@ -300,9 +304,58 @@
     return run;
   }
 
-  function begin(run, index) {
+  // Lifetime earnings are monotone. Replaying a saved checkpoint cannot credit it twice.
+  function profile(owner = 'local') {
+    return { v: 1, owner, earned: 0, gems: 0, owned: [] };
+  }
+  function bank(meta, run) {
+    if (run.earned > meta.earned) {
+      meta.gems += run.earned - meta.earned;
+      meta.earned = run.earned;
+    }
+  }
+  function purchase(meta, id) {
+    const node = A().branches.flat().find(n => n.id === id);
+    if (!node || meta.owned.includes(id) || meta.gems < node.cost ||
+        (node.requires && !meta.owned.includes(node.requires))) return false;
+    meta.gems -= node.cost;
+    meta.owned.push(id);
+    return true;
+  }
+
+  const pending = run => run.phase === 'room' && run.room.resolved &&
+    run.depth < run.rooms.length - 1 && !run.room.crossing;
+
+  function crossing(seed, depth) {
+    return rngFrom(roomSeed(seed, depth, 9203)).pick(A().crossings);
+  }
+  function rollCrossing(run) {
+    if (!pending(run)) return null;
+    const event = crossing(run.seed, run.depth);
+    const hero = living(run)[0];
+    const gold = event.gold || -Math.min(run.gold, event.toll || 0);
+    let hp = 0;
+    if (hero && (event.heal || event.damage)) {
+      const max = E.charStats(hero).maxHp;
+      const before = hero.hp == null ? max : hero.hp;
+      hero.hp = Math.max(1, Math.min(max, before + (event.heal || -event.damage)));
+      hp = hero.hp - before;
+    }
+    run.gold += gold;
+    run.earned += event.gems || 0;
+    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0 };
+    return run.room.crossing;
+  }
+
+  function begin(run, index, meta = profile()) {
     if (run.phase !== 'build') return run;
     if (index != null) selectChoice(run, index);
+    run.earned = meta.earned;
+    for (const node of A().branches.flat()) {
+      if (!meta.owned.includes(node.id)) continue;
+      if (node.stat === 'gold') run.gold += node.amount;
+      else wear(run, run.heroId, { kind: 'upgrade', stat: node.stat, amount: node.amount });
+    }
     run.locked = true;
     run.choices = null;
     run.rerolls = 0;
@@ -416,6 +469,7 @@
   }
 
   function tryExit(run) {
+    if (pending(run)) return { run, event: 'crossing' };
     if (!run.room.resolved) return { run, event: 'locked' };
     if (run.depth >= run.rooms.length - 1) {
       run.phase = 'won'; run.won = true;
@@ -655,6 +709,7 @@
 
   /** After a battle. `party` is the living snapshot: [{id, hp, level, xp, moves, equipped, bonus, gear}]. */
   function finishFight(run, win, snapshot) {
+    if (run.phase !== 'room' || run.room.used || run.room.resolved) return run;
     for (const row of snapshot || []) {
       const c = run.fighters.find(f => f.id === row.id);
       if (!c) continue;
@@ -737,8 +792,18 @@
     return { depth, kind, mystery, level, zone, foes, lead };
   }
 
+  function migrate(saved) {
+    if (saved.v === 1) {
+      // A resolved v1 room already pointed at the following major stop.
+      if (saved.room.resolved) saved.room.crossing = { skipped: true };
+      saved.earned = 0;
+      saved.v = 2;
+    }
+    return saved;
+  }
   function restore(saved) {
-    if (!saved || saved.v !== 1 || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    if (!saved?.room || ![1, 2].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    migrate(saved);
     if (saved.locked == null) saved.locked = saved.phase !== 'build';
     if (!Array.isArray(saved.revealed) || saved.revealed.length !== saved.rooms.length) {
       saved.revealed = saved.rooms.map(() => true);
@@ -747,6 +812,7 @@
   }
 
   root.AVAbyss = {
+    profile, bank, purchase, pending, crossing, rollCrossing,
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
     nearFeature, tryExit, currentKind, isCurrentResolved, isMystery, revealFloor,
     offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,

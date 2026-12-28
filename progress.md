@@ -1,3 +1,8 @@
+Latest request (Abyss crossings and permanent Roots)
+- Added 17 seeded quick events between 18 floors, a six-perk tree at draft, separate versioned local gems and a battle result checkpoint. V1 saves retain the intended next stop.
+- Tested 100 scripted routes, four Chromium sizes, cabinet resume, arcade styling and reward recovery. Mobile stability passed with a temporary null-safe wait at line 207. The universe settings test also fails on unchanged main over mobileMenu. No physical device check.
+- Godot impact — pure seeded rules and JSON, with a modal and smaller map markers to port.
+
 Latest request (2026-12-28, mobile Abyss Choose Hero landscape space & dedicated move/item detail page)
 - **Implementation** — Reworked Abyss Choose Hero (`js/abyss_view.js`, `css/style.css`, `index.html?v=abyssdetail1`) to eliminate wasted landscape space and make long trait/move/item rules completely readable on mobile and desktop:
   - **Landscape layout fix (`css/style.css`):** Scoped `.abyss-p-sheet .abyss-trait-bar` in the `@media (orientation: landscape) and (max-height: 520px)` party-sheet rule so it no longer forces `.draft-kit` into a cramped 2-column grid, removed `#abyss-build-tip`, stretched `.draft-kit` to fill 100% of `.abyss-build-panels`, added horizontal `safe-area-inset` padding on `.abyss-shell`, and scoped the Arm sheen to `.abyss-move-chip.is-arm::after`.

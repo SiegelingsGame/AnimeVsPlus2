@@ -788,3 +788,17 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 Adventure opens fighter creation for new players and the Continue menu for returning players. On desktop both live in the arcade. The cabinet cycles between your saved map or battle and the party pause panel. Use 1P for the scene or 2P for party HP and location. Choose Continue to resume, New Game to pick a fighter, or Settings to adjust options. Portrait phones show the same choices without the arcade. Abyss opens directly from the title.
 
 On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
+
+### Abyss crossings and Roots
+
+Tap the small diamond or **Roll crossing** between numbered floors. Each of the 17 crossings rolls once. The six equally likely results are 1 gem, 2 gems, 5 run gold, a spring (+80 HP), a snare (−45 HP, never lethal) or a toll (up to 4 run gold). HP events affect the first living party member. Clearing a cache, find or elite grants 1 gem. Floors 6, 12 and 18 award 2, 3 and 5 gems respectively in place of any elite reward.
+
+Open **♦ Roots** on Choose Hero. Each purchase lasts on this browser through quits, defeats and wins. Each row below is a separate path. Buy its first perk before its second. Each perk applies once at champion lock-in, including the current draft. Active parties and Adventure are unchanged.
+
+| Path | First perk | Second perk |
+| --- | --- | --- |
+| Survival | Heart (+60 max HP, 4 gems) | Shell (+4 DEF, 10 gems) |
+| Economy | Purse (+6 starting gold, 4 gems) | Vault (+9 starting gold, 10 gems) |
+| Combat | Edge (+3 ATK, 5 gems) | Fang (+4 ATK, 12 gems) |
+
+Seeds 1–100 averaged 5.21, 8.77 and 22.07 gems through floors 6, 11 and 18 before the next crossing. These are route simulations assuming victories, not win rates. All six perks cost 45 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF, so the maximum stat gains are about 2–3%. No encounter requires a purchase.

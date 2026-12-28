@@ -240,3 +240,6 @@ Use a read-only SubViewport for the desktop Continue cabinet and alternate it wi
 Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
 
 After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
+
+### Abyss v2 and Roots
+Port AVAbyss.crossing with roomSeed salt 9203 and the existing seeded pick. Use a small Control at each connecting curve's t=0.5. Gate the next floor on room.crossing. V1 migration skips the already-cleared outgoing link. Preserve the separate meta v1 JSON per owner (local until a profile provider exists). At lock-in copy lifetime earned into the run and apply owned nodes once. Save the run before banking any positive lifetime difference, reconcile on load, and keep the wallet after deleting a run. Persist post-fight loot before showing results. Render branches with Buttons in a modal Window. No extra viewport or shader is needed.

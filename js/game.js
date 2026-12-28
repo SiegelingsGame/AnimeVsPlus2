@@ -874,6 +874,7 @@
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot);
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
       lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
@@ -881,10 +882,9 @@
       story: null, storyNote: null, spin: null,
       continueLabel: win ? 'Take loot' : 'End run',
       onContinue: () => {
-        const standing = snapshot.some(row => runPartyHas(row));
         BT = null; closeModal();
         if (abyssHold) S = abyssHold.adventure;
-        window.AVAbyssView.afterBattle(win && standing, snapshot);
+        window.AVAbyssView.afterBattle();
       },
       menuLabel: null, openMenu: null,
     });
@@ -927,9 +927,18 @@
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
     const firstBoot = !booted;
     const abyssSave = window.AVAbyssView?.loadRun?.();
+    const abyssLabel = () => {
+      if (!abyssSave) return T.menu.find(m => m.id === 'abyss').small;
+      if (abyssSave.phase === 'build') return 'Continue the build';
+      const floor = abyssSave.depth + 1;
+      if (window.AVAbyss.pending(abyssSave)) return `Crossing ${floor} → ${floor + 1}`;
+      if (abyssSave.phase === 'loot') return `Floor ${floor} loot`;
+      if (abyssSave.room.resolved && floor === abyssSave.rooms.length) return 'Finish descent';
+      return `Floor ${floor + Number(abyssSave.room.resolved)} of ${abyssSave.rooms.length}`;
+    };
     const small = {
       adventure: !hero ? null : () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
-      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
+      abyss: () => `<small>${esc(abyssLabel())}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
