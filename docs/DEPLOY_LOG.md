@@ -15,7 +15,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 **Compatibility** Save v24 adds an optional checkpoint. Older saves reopen on their map. Refreshed game, data, arcade and stylesheet cache tags. No balance edits.
 
-**Checks** Local browser checks covered creation, settings, save integrity, battle reload, retreat and Abyss entry. See the PR for final preflight results.
+**Checks** Local browser checks covered creation, settings, save integrity, battle reload, retreat and Abyss entry. The world-area check failed on both the branch and main. Landscape testing caught an unnecessary map build when previewing a town. See the PR for final preflight results.
 
 **Reflection** The 2D map keeps the player visible on the small CRT. Watch for issues resuming unusual encounters and rotating phones.
 

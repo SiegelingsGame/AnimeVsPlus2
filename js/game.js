@@ -985,7 +985,9 @@
     const run = (m, b) => {
       if (m === 'cont' || m === 'new') {
         AU.sfx('start');
-        if (hero && arcadeRoomFits()) withWorld(() => fighterStartScreen(null, true));
+        // Only the overworld preview needs the full map before the cabinet opens.
+        warmWorld();
+        if (hero && existing.world?.map === 'world' && arcadeRoomFits()) withWorld(() => fighterStartScreen(null, true));
         else fighterStartScreen(null, !!hero);
       } else if (m === 'abyss') {
         AU.sfx('start');
