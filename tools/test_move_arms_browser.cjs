@@ -56,15 +56,24 @@ const hook = `
     await page.evaluate(() => testArms.seed());
     const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
     const openGear = async () => {
+      // Discard the fixture fight so this gear check starts on the map.
+      await page.evaluate(key => {
+        const state = JSON.parse(localStorage.getItem(key));
+        if (state?.battleCheckpoint) {
+          state.battleCheckpoint = null;
+          localStorage.setItem(key, JSON.stringify(state));
+        }
+      }, key);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('[data-m="cont"]').click();
+      await page.locator('#create-path').click();
       await page.locator('.xmenu').click();
       await page.locator('[data-tab="gear"]').click();
       await page.locator('[data-sub="gear|arms"]').click();
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 23); // Legacy arms must survive every later migration (the followed goal, town visits, map memory).
+    assert.equal(saved.v, 24); // Legacy arms must survive every later migration (the followed goal, town visits, map memory).
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');

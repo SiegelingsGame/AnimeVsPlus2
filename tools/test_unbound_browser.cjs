@@ -49,7 +49,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await page.keyboard.press('Escape'); await page.speech(); assert.match((await page.says()).lines[1], /level 6/); await page.waitForTimeout(1500); await page.shot('plan'); await page.read();
       assert.doesNotMatch(await page.goal(), /sister/i, 'then the main story'); assert((await page.keys())['beat:unbound:letter']);
       await page.waitForFunction(() => { const n = __AVX.npcs.find(n => n.name === 'Guard Holt'); return Math.abs(n.x - n.home.x) + Math.abs(n.y - n.home.y) <= 2 && !n.path?.length; }, null, { timeout: 90000 });
-      await page.reload(); await page.click('[data-m="cont"]'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(2500); assert.equal(await page.says(), null, 'nothing repeats on Continue');
+      await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(2500); assert.equal(await page.says(), null, 'nothing repeats on Continue');
       assert.deepEqual(page.errors, []); await page.close(); console.log('ok    new game: Holt, the letter, then the road north');
     }
     if (!ONLY || ONLY === 'lesson') {

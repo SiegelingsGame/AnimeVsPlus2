@@ -92,11 +92,106 @@ window.AVArcade = (() => {
     frame(start);
   }
 
-  function fitRoom(room, host) {
+  // Back out of a menu: the same camera path as enter, played in reverse. The new room
+  // is live in #app from the first frame; the old menu shrinks back onto the glass and
+  // fades into the cabinet's own picture. Godot: play the push-in tween backwards.
+  const PULL = {zoom:1800, fade:380};
+  function leave(app, menu) {
+    const room = app.querySelector('.fighter-start.has-lounge');
+    if (!room || !menu || room.classList.contains('quiet-street')) return;
+    const stage = room.querySelector('.fighter-start-inner');
+    const bounds = stage.getBoundingClientRect();
+    const w = innerWidth, h = innerHeight;
+    const x = bounds.width / 1672, y = bounds.height / 941;
+    const flat = [0,0,w,0,w,h,0,h];
+    const fromGlass = new DOMMatrix(projection(w,h,tubeCorners)).inverse();
+    const rest = ['left','top','transformOrigin','transform'].map(k=>[k,stage.style[k]]);
+    const glass = document.createElement('div');
+    glass.className = 'tube-exit';
+    glass.inert = true;
+    glass.setAttribute('aria-hidden','true');
+    glass.append(menu);
+    app.after(glass);
+    room.classList.add('returning');
+    stage.classList.add('on-camera');
+    Object.assign(stage.style,{left:'0',top:'0',transformOrigin:'0 0'});
+    // The new room's first frames compile shaders and decode video, which can stall
+    // the page. Count time in capped steps so the pull-back slows down rather than skipping.
+    let raf, elapsed = 0, last;
+    function finish() {
+      cancelAnimationFrame(raf);
+      removeEventListener('resize',finish);
+      removeEventListener('keydown',skip,true);
+      removeEventListener('pointerdown',finish,true);
+      glass.remove();
+      room.classList.remove('returning');
+      stage.classList.remove('on-camera');
+      for (const [k,v] of rest) stage.style[k] = v;
+    }
+    function skip(e) {
+      if (e.key==='Escape' || e.key==='Enter' || e.key===' ') {
+        e.preventDefault(); e.stopImmediatePropagation(); finish();
+      }
+    }
+    function frame(now) {
+      if (!room.isConnected) return finish();
+      elapsed += Math.min(120,Math.max(0,now-(last ?? now)));
+      last = now;
+      const t = Math.min(1,elapsed/PULL.zoom);
+      const ease = 1-t*t*(3-2*t);
+      const zoom = Math.pow(Math.max(w/(325*x),h/(231*y)),ease);
+      const left = (bounds.left+357*x)*(1-ease)+w*.5*ease-357*x*zoom;
+      const top = (bounds.top+352*y)*(1-ease)+h*.5*ease-352*y*zoom;
+      const mix = Math.min(1,Math.max(0,(ease-.28)/.72));
+      const corners = tubeCorners.map((v,i)=>{
+        const projected = i%2 ? top+v*y*zoom : left+v*x*zoom;
+        return projected*(1-mix)+flat[i]*mix;
+      });
+      const camera = new DOMMatrix(projection(w,h,corners));
+      stage.style.transform = camera.multiply(fromGlass).toString();
+      glass.style.transform = camera.toString();
+      glass.style.setProperty('--glass',1-mix);
+      // Once the menu is back on the glass, let it fade into the attract picture.
+      const fade = Math.max(0,(elapsed-PULL.zoom)/PULL.fade);
+      glass.style.opacity = 1-Math.min(1,fade);
+      if (fade>=1) return finish();
+      raf=requestAnimationFrame(frame);
+    }
+    addEventListener('resize',finish);
+    addEventListener('keydown',skip,true);
+    addEventListener('pointerdown',finish,true);
+    frame(performance.now());
+  }
+
+  // WebGL previews go blank once their view is torn down, so keep each canvas's
+  // last picture for the menu that is about to shrink back into the cabinet.
+  function freeze(menu) {
+    for (const canvas of menu.querySelectorAll('canvas')) {
+      if (!canvas.width || !canvas.height || !canvas.offsetParent) continue;
+      const still = document.createElement('canvas');
+      still.width = canvas.width; still.height = canvas.height;
+      still.className = canvas.className;
+      still.style.cssText = canvas.style.cssText;
+      const box = canvas.getBoundingClientRect();
+      if (!still.style.width) { still.style.width = box.width+'px'; still.style.height = box.height+'px'; }
+      try { still.getContext('2d').drawImage(canvas,0,0); } catch { continue; }
+      canvas.replaceWith(still);
+    }
+    return menu;
+  }
+
+  function fitRoom(room, host, calm) {
     const stage=host.parentElement;
+    let focused = false;
     const fit=()=>{
+      if (stage.classList.contains('on-camera')) return;
       const x=room.clientWidth/1672, y=room.clientHeight/941;
-      stage.style.transform='translate(-50%,-50%) scale('+Math.min(x,y*1.17)+','+Math.min(y,x*1.27)+')';
+      const sideways = matchMedia('(pointer: coarse) and (orientation: landscape)').matches;
+      const scale = Math.min(room.clientWidth / 460, room.clientHeight / 250);
+      // Centre the projected shelf (1322, 674) relative to the room centre.
+      stage.style.transform = focused
+        ? `translate(-50%,-50%) scale(${scale}) translate(-486px,-203.5px)`
+        : `translate(-50%,-50%) scale(${sideways ? x : Math.min(x,y*1.17)},${Math.min(y,x*1.27)})`;
     };
     fit();
     const observer=new ResizeObserver(fit);
@@ -109,6 +204,33 @@ window.AVArcade = (() => {
     place('.pvm .crt-tube',169,107,[1415,237,1583,232,1583,337,1415,339]);
     place('.retro .crt-tube',169,109,[1415,386,1587,384,1587,494,1415,493]);
     place('#bb-inline',510,296,[1142,574,1501,580,1501,773,1142,761]);
+    const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
+    player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
+    room.insertAdjacentHTML('beforeend', '<button type="button" class="bb-return" hidden>Back</button>');
+    const expand = player.lastElementChild, back = room.lastElementChild;
+    box.inert = true;
+    let motion;
+    function zoom(open) {
+      const from = getComputedStyle(stage).transform;
+      motion?.cancel();
+      focused = open;
+      fit();
+      if (!calm()) motion = stage.animate([{ transform:from }, { transform:getComputedStyle(stage).transform }],
+        { duration:520, easing:'cubic-bezier(.22,.75,.24,1)' });
+      room.classList.toggle('bb-focused', open);
+      for (const el of host.children) if (el !== player) el.inert = open;
+      box.inert = back.hidden = !open;
+      expand.hidden = open;
+      (open ? back : expand).focus({ preventScroll:true });
+    }
+    expand.onclick = () => zoom(true);
+    back.onclick = () => zoom(false);
+    room.addEventListener('click', e => {
+      if (focused && !player.contains(e.target)) {
+        e.stopPropagation();
+        zoom(false);
+      }
+    }, true);
     return observer;
   }
 
@@ -379,6 +501,22 @@ window.AVArcade = (() => {
   }
 
 
+  // The fallen OUT OF ORDER sign lifts off the carpet, hovers while the floor cracks,
+  // then spirals into the opening and is gone just before the camera falls (t=1.03 s).
+  // Its origin sits at 610,371 in room space, so 275,362 is the centre of the hole.
+  // Godot: a Tween on the sign's Sprite2D position, rotation and scale.
+  function suckSign(sign) {
+    if (!sign) return;
+    sign.style.zIndex='15';
+    sign.animate([
+      {transform:'translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)',filter:'none',easing:'ease-out'},
+      {offset:.3,transform:'translate(46px,336px) skewX(-6deg) rotate(9deg) scale(.96,.86)',filter:'drop-shadow(0 0 6px #bd27ff)',easing:'ease-in-out'},
+      {offset:.46,transform:'translate(62px,326px) skewX(2deg) rotate(-7deg) scale(.94,.92)',filter:'drop-shadow(0 0 10px #d750ff)',easing:'ease-in'},
+      {offset:.76,transform:'translate(196px,318px) skewX(12deg) rotate(250deg) scale(.5,.42)',filter:'drop-shadow(0 0 14px #ff6ce0)',opacity:1,easing:'ease-in'},
+      {transform:'translate(275px,362px) skewX(0) rotate(640deg) scale(0,0)',filter:'drop-shadow(0 0 4px #bd27ff)',opacity:.2}
+    ],{duration:1000,fill:'forwards'});
+  }
+
   // Godot: crack the floor in room coordinates, then drive the camera through
   // the opening. Keep the existing intro responsible for the actual descent.
   function floorDrop(cab,seed,launch,audio) {
@@ -394,6 +532,7 @@ window.AVArcade = (() => {
     floor.style.cssText='position:absolute;inset:0;z-index:14;pointer-events:none;clip-path:polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)';
     room.querySelector('.cat-lane')?.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
     stage.append(floor);
+    suckSign(cab.querySelector(':scope > .ooo-note'));
     const g=floor.getContext('2d'),start=performance.now();
     const bounds=stage.getBoundingClientRect();
     const focusX=bounds.left+885*bounds.width/1672,focusY=bounds.top+733*bounds.height/941;
@@ -610,7 +749,7 @@ window.AVArcade = (() => {
   function mount(host, attract, audio, render, calm, launch) {
     const room = host.closest('.fighter-start');
     const live = host.querySelector('.arc-cab.live'), broken = host.querySelector('.broken');
-    const observer=fitRoom(room,host);
+    const observer=fitRoom(room,host,calm);
     room.classList.toggle('quiet-street',calm());
     const runner=calm() ? null : animateAisle(host,audio);
     const demo = document.createElement('canvas');
@@ -646,7 +785,9 @@ window.AVArcade = (() => {
       });
       if (run) el.addEventListener('click',()=>{audio.sfx('click'); run();});
     }
-    const next = ['Next town',()=>tour(1)], prev = ['Previous town',()=>tour(-1)], duel=['Show combat',fight];
+    const next = attract.show ? ['Show saved game',()=>attract.show(false)] : ['Next town',()=>tour(1)];
+    const prev = attract.show ? next : ['Previous town',()=>tour(-1)];
+    const duel = attract.show ? ['Show party and location',()=>attract.show(true)] : ['Show combat',fight];
     live.querySelectorAll('.arc-stick:not(.second),.arc-p-btns b:first-child,.b3,.b6').forEach(el=>bind(el,...next));
     live.querySelectorAll('.b1,.b4').forEach(el=>bind(el,...prev));
     live.querySelectorAll('.arc-p-btns b:last-child,.b2,.b5,.arc-stick.second').forEach(el=>bind(el,...duel));
@@ -660,5 +801,5 @@ window.AVArcade = (() => {
       destroy() { runner?.cancel(); observer.disconnect(); clearInterval(timer); abyss.destroy(); }
     };
   }
-  return {mount, enter};
+  return {mount, enter, leave, freeze};
 })();
