@@ -1467,6 +1467,18 @@
     ],
     app: { group: 'app', icon: '📲', label: 'Play as an app', says: 'Put the game on your Home Screen.', steps: 'Show steps', install: 'Install app', installed: 'Installed' },
     theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Openings', says: 'All the opening films, any time.' },
+    // The button beside the mute chip, and the panel that asks first. Clears this device only (js/device_data.js).
+    clear: {
+      icon: '🗑️', label: 'Clear data', aria: 'Clear all game data on this device',
+      says: 'Start fresh: wipes this device’s saves and settings.',
+      ask: {
+        title: 'Clear all data on this device?',
+        text: 'Your adventure, Abyss runs and gems, fighters you’ve met, settings and songs are deleted from this device. This can’t be undone.',
+        stay: 'Keep my data', go: 'Clear data',
+      },
+      done: 'Data cleared. Starting fresh…',
+      failed: 'This browser wouldn’t let the game clear its data. Try clearing site data in your browser settings.',
+    },
   };
 
   // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.
