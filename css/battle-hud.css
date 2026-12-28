@@ -284,7 +284,7 @@
 /* ---------- fighter scan: a paper card like the battle menu and the log ----------
    Opaque paper, a 3 px ink outline and a hard ink shadow, like every other HUD card, so the dark navy scanner from
    style.css no longer shows here and nothing behind it (party cards, the "Enemy turn" banner) reads through. */
-.ahud .battle-inspect { z-index: 7; top: auto; left: -2px; right: -2px; width: auto; bottom: calc(100% - (var(--ah-dock-h) - var(--flank-h)) / 2); max-height: min(440px, 70dvh, 100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; padding: 9px 10px 22px; scroll-padding-bottom: 22px; border: 3px solid var(--ink); border-radius: 16px 16px 0 0; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); pointer-events: auto; scrollbar-color: #c9b6e6 transparent; }
+.ahud .battle-inspect { z-index: 7; top: auto; left: -2px; right: -2px; width: auto; bottom: calc(100% - (var(--ah-dock-h) - var(--flank-h)) / 2); max-height: none; overflow: hidden; padding: 4px 8px 17px; border: 3px solid var(--ink); border-radius: 16px 16px 0 0; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); pointer-events: auto; scrollbar-color: #c9b6e6 transparent; }
 .ahud .battle-inspect .inspect-kicker { display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--arc-yellow); font-size: 9.5px; font-weight: 900; letter-spacing: .16em; line-height: 15px; }
 .ahud .battle-inspect .inspect-head { align-items: center; margin-bottom: 4px; }
 .ahud .battle-inspect h3 { min-width: 0; color: var(--ink); font: 25px/1 'Bebas Neue', sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); overflow-wrap: anywhere; }
@@ -517,3 +517,32 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 .ahud .tutorial-next:not(:disabled) { position:relative; z-index:1; outline:5px solid #00a565; outline-offset:-2px; animation:tutorial-next .8s ease-in-out infinite alternate; }
 @keyframes tutorial-next { from { outline-offset:-4px; } to { outline-offset:1px; } }
 @media (prefers-reduced-motion: reduce) { .ahud .tutorial-next:not(:disabled) { animation:none; } }
+
+/* Swap the hand for a scan without unmounting the selected fighter or move deck. */
+.ahud .ah-bottom:has(#battle-inspect:not([hidden])) :is(.ah-party, .ah-deck) { visibility: hidden; }
+.ahud #battle-inspect:not([hidden]) { display: flex; flex-direction: column; }
+.ahud #battle-inspect .inspect-head { flex:none; flex-wrap:nowrap; gap:5px; margin:0 0 3px; }
+.ahud #battle-inspect h3 { margin:0; font-size:20px; line-height:1; }
+.ahud #battle-inspect .inspect-kicker { margin:0; padding-inline:5px; }
+.ahud #scan-page { border:2px solid var(--ink); background:var(--arc-yellow); color:var(--ink); border-radius:14px; padding:4px 9px; font:900 12px Inter,sans-serif; cursor:pointer; }
+.ahud #battle-inspect .inspect-content { min-height:0; overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:1fr auto; align-content:start; gap:3px; }
+.ahud .inspect-content > :not(.inspect-meta, .inspect-hp) { grid-column:1 / -1; }
+.ahud #battle-inspect .inspect-meta { flex-wrap:wrap; letter-spacing:0; }
+.ahud #battle-inspect .inspect-hp { margin:0; font-size:11px; }
+.ahud #battle-inspect .inspect-meter { height:7px; margin:0; }
+.ahud #battle-inspect .inspect-stats { margin:0; gap:3px; }
+.ahud #battle-inspect .inspect-stats > div { display:flex; justify-content:center; align-items:center; gap:3px; flex-wrap:wrap; }
+.ahud #battle-inspect .inspect-affinities { padding:2px 0; line-height:1.2; }
+.ahud #battle-inspect .inspect-grid { grid-template-columns:minmax(0, 1.65fr) minmax(0, 1fr); padding-top:3px; }
+.ahud #battle-inspect .inspect-compact { gap:2px; }
+.ahud #battle-inspect :is(.inspect-compact > span, .inspect-effect-total, .scan-key, .inspect-affinities > span) {
+  overflow:visible; white-space:normal; overflow-wrap:anywhere; line-height:1.25; text-align:left;
+}
+.ahud #battle-inspect .inspect-affinities > span { flex-wrap:wrap; }
+.ahud #battle-inspect .inspect-moves { margin:0; padding-top:3px; }
+.ahud #battle-inspect[data-page="build"] .inspect-moves,
+.ahud #battle-inspect[data-page="moves"] .inspect-grid { display:none; }
+@media (orientation:landscape) and (max-height:560px) {
+  .ahud #battle-inspect { left:0; right:0; padding-bottom:11px; }
+  .ahud .ah-dock { margin-inline:0; }
+}

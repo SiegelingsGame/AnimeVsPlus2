@@ -7417,12 +7417,38 @@
     return true;
   }
 
+  // Use the card/deck footprint, leaving the turn tracker, arena and dock in place.
+  function fitFighterScan(panel) {
+    if (!panel.isConnected || panel.hidden) return;
+    const rail = document.getElementById('side-party');
+    const row = rail.getBoundingClientRect();
+    const flank = document.querySelector('#ah-dock .ah-flank').getBoundingClientRect();
+    const tracker = document.getElementById('ah-turns');
+    // Portrait plates are raised with a transform. Use their resting height, not the idle bob.
+    const raised = tracker.offsetHeight ? 0 : Math.max(0, ...Array.from(
+      rail.querySelectorAll('.bp.up'), card => card.offsetHeight + 2 - row.height));
+    panel.style.height = (flank.top - row.top + raised) + 'px';
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
-    if (renderOrbit(u)) { panel.hidden = true; return; }
-    panel.hidden = !u;
-    if (!u) { hideScanTooltip(); return; }
+    panel.hidden = renderOrbit(u) || !u;
+    if (panel.hidden) {
+      panel.scanObserver?.disconnect();
+      delete panel.dataset.fighter;
+      panel.scanObserver = null;
+      if (!u) hideScanTooltip();
+      return;
+    }
+    if (!panel.scanObserver && window.ResizeObserver) {
+      panel.scanObserver = new ResizeObserver(() => fitFighterScan(panel));
+      for (const node of document.querySelectorAll('#side-party, .ah-stage, #ah-dock')) panel.scanObserver.observe(node);
+    }
+    if (panel.dataset.fighter !== String(u.uid)) panel.dataset.page = 'build';
+    panel.dataset.fighter = u.uid;
+    panel.querySelector('#scan-page').textContent = panel.dataset.page === 'moves' ? 'Build' : 'Moves';
+    fitFighterScan(panel);
     panel.querySelector('h3').textContent = u.name;
     // Foes' affinities stay hidden until the party learns them: by hitting them, or with Psychic insight.
     const foe = u.side === 'enemy';
@@ -7480,7 +7506,7 @@
             <div class="ah-deck" id="actions"></div>
             <div class="ah-dock-wrap">
               <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
-                <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+                <div class="row inspect-head"><span class="inspect-kicker">SCAN</span><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button id="scan-page" type="button">Moves</button><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
                 <div class="inspect-content"></div>
               </aside>
               <div class="ah-dock" id="ah-dock"></div>
@@ -7621,6 +7647,14 @@
         BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
+    });
+    on('#scan-page', 'click', btn => {
+      hideScanTooltip();
+      const panel = btn.closest('.battle-inspect');
+      const moves = panel.dataset.page !== 'moves';
+      panel.dataset.page = moves ? 'moves' : 'build';
+      btn.textContent = moves ? 'Build' : 'Moves';
+      panel.querySelector('.inspect-content').scrollTop = 0;
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
     on('#ah-orbit', 'click', (_, e) => {
@@ -7799,12 +7833,11 @@
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
     if (!BT || !BT.scene || !BT.scene.setInsets) return;
-    const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), stage = $app.querySelector('.battle .ah-stage'), rail = document.getElementById('side-party'), inspect = document.getElementById('battle-inspect');
+    const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), stage = $app.querySelector('.battle .ah-stage'), rail = document.getElementById('side-party');
     if (!box || !top || !stage || !rail) return;
     const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = stage.getBoundingClientRect(), r = rail.getBoundingClientRect();
     const beside = c.left > b.left + b.width * 0.35; // stage column on the right (phone held sideways)
-    const ir = inspect && !inspect.hidden ? inspect.getBoundingClientRect() : null;
-    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
+    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? b.right - c.left : 0, left: 0 });
   }
 
 

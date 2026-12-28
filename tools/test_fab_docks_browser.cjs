@@ -93,12 +93,41 @@ const assert = require('node:assert/strict'),
       await p.click('.prebattle-actions #go');
       await p.waitForSelector('#bfab[data-uid]');
       await p.waitForTimeout(2200);
+      await p.waitForSelector('#ah-turns .ah-turn.party.now', { state: 'attached' });
+      const hand = await p.evaluate(() => {
+        const rail = document.querySelector('#side-party');
+        const cards = [...rail.querySelectorAll('.bp')];
+        const row = rail.getBoundingClientRect();
+        const turns = document.querySelector('#ah-turns').getBoundingClientRect();
+        return {
+          top: turns.height ? row.top : Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
+          turns: turns.bottom,
+          ids: cards.map(c => c.dataset.uid),
+          actor: document.querySelector('#bfab').dataset.uid,
+        };
+      });
       await p.click('#bfab');
       await p.waitForSelector('#battle-inspect:visible, .ao-btn[data-orbit=full]:visible');
       if (await p.isHidden('#battle-inspect')) await p.click('.ao-btn[data-orbit=full]');
       await p.waitForSelector('#battle-inspect:visible');
       await check('Scan');
+      const fit = await p.evaluate(() => {
+        const panel = document.querySelector('#battle-inspect');
+        const body = panel.querySelector('.inspect-content');
+        return { top: panel.getBoundingClientRect().top, scroll: body.scrollHeight - body.clientHeight,
+          overflow: body.scrollWidth - body.clientWidth };
+      });
+      console.log('hand/scan', width, hand.top, fit);
+      if (Math.abs(hand.top - fit.top) > 1 || fit.top < hand.turns || fit.overflow) gaps.push({hand,fit});
+      assert(await p.isHidden('#side-party .bp'));
+      await p.click('#scan-page');
+      assert(await p.isVisible('.inspect-moves'));
+      await p.click('#scan-page');
+      assert(await p.isVisible('.inspect-grid'));
       await p.click('#close-inspect');
+      assert.deepEqual(await p.locator('#side-party .bp').evaluateAll(cards => cards.map(c => c.dataset.uid)), hand.ids);
+      assert.equal(await p.getAttribute('#bfab', 'data-uid'), hand.actor);
+      assert(await p.locator('#side-party .bp').first().isVisible());
       assert(await p.isHidden('#battle-inspect'));
       assert.deepEqual(errors, []);
       await p.close();

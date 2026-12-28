@@ -1,4 +1,5 @@
 Connected FAB trays (2026-12-28)
+- Fit Full Scan between the top of the hand and the dock. Check card restoration, Build and Moves, and horizontal overflow.
 - Align Abyss Menu, Guide, Party, move details, Pacts and the shared full Fighter Scan with both flanks. Preserve the raised FAB, scroll room, fighter bubbles and standalone menus.
 - Checked the title-to-Abyss battle route at 390×844, 844×390, 375×667 and 1366×768. Also ran the Adventure fighter bubbles fixture and arcade style tests. Simulated insets only, no physical phone.
 - Godot impact — attach panels to the top edge of the dock buttons. No state or rules changes.

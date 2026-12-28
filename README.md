@@ -1,5 +1,5 @@
 # AnimeVs Adventure
-The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Scroll inside a panel to reach longer entries.
+The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. Switch between Build and Moves, then close to return to your selection. Long lists scroll inside the panel.
 
 In the Abyss, open Party and tap a move, gear item, or trait for its full details. Return or Escape keeps the selected fighter. A crossing keeps your marker until Continue, even after reload. Seven Deadly Sins fighters refill unlocked summon charges when a foe focuses, in addition to their existing stat gains.
 
