@@ -13,7 +13,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - The AI steals from a foe only when it is hurt enough to use the heal and drain + heal beats its best hit.
 - Zagred, Marco (Simmerdown boss) and Muichiro (Thousandstep boss) keep the full drain, by the owner's choice, so they are harder than their Dec tuning.
 **Compatibility:** save v23 unchanged. `js/data.js` and `js/engine.js` tags → `lifesteal1`. New table `D.LIFE_STEAL`. Balance: those three bosses got harder (Marco vs an all-fire party about 25–47%, Muichiro vs a wall party about 27–38%, Zagred armed about 57%).
-**Checks:** every `tools/test_*.js` (node) and `simulate.js 1 20` pass on the merged head, including test_world_areas.js, which failed on main after #182. Not tried in a browser or on a phone.
+**Checks:** every `tools/test_*.js` (node) and `simulate.js 1 20` pass on the merged head, including test_world_areas.js, which failed on main after #182. `test_arcade_style_browser.cjs` passed on GitHub Actions (scratch branch `claude/scratch-life-steal-tests`, run on a2d2c71); this session had no browser, so the local preflight could not run it. Not tried on a phone.
 **Reflect:**
 - Another agent (#182) fixed Life on the same afternoon; the merge kept its foe-or-ally targeting and added the cap, the AI rule and the tests.
 - The balance checks for the three Life bosses were loosened on the owner's word (`LIFE_STEAL_HARD`, Zagred 50%); watch whether players find Marco unfair with an all-fire team.
