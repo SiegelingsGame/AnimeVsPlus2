@@ -195,6 +195,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Rock in front of the 3D camera** sinks in a soft bowl (`cutTerrain`), boulders go with it (`cutSceneryTrees`), and the camera rises a little (`rockView`). `wall.lower` only stores the height; `Land.settleAll` then moves the mesh.
 - **Pre-battle panel:** buttons go in `.prebattle-actions`, which never scrolls. Anything to read goes in `.prebattle-body`.
 - A map can have its own ground with `m.paving` (main towns in `js/town_layouts.js`, portal towns in `js/world_quest_data.js`), in 2D and 3D.
+- **Boombox spinning record:** in `mountBoombox` (`js/game.js`), a deck may spin only when its loaded song matches `AU.nowPlaying().file`. When area music plays a song neither deck holds, Deck A syncs to it in memory (without clobbering `animevs_boombox_v1`) unless the player just swapped a disc while that same area song kept playing. Test: `tools/test_boombox_sync_browser.cjs`.
 
 ## Wave charge
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
