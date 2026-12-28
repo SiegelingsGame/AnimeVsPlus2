@@ -309,11 +309,11 @@
         </div>
         <div class="abyss-moves-grid abyss-p-moves" aria-label="Moves">
           ${moves.map(([slot, m]) => {
-            const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+            const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-            return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
-              ${host.elFlairBg(m.element || m.type, m, sel)}
+            return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
+              ${host.elFlairBg(m.type || m.element, m)}
               <small>${m.type ? 'Enh' : esc(slot)} · ${esc(draftType(m.type || m.element))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </button>`;
           }).join('')}
@@ -1316,7 +1316,7 @@
           armNote, desc, accent: '#7be0a8',
         };
       }
-      const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+      const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
       const cost = D().COST?.[m.slot];
       return {
         tone: armed ? 'is-arm' : 'is-move',
@@ -1429,12 +1429,12 @@
           </button>
           <div class="abyss-moves-grid">
             ${d.moves.map(([slot, m, armed]) => {
-              const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+              const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
               const dot = mEl?.color || '#7be0a8';
               const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-              return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
-                ${host.elFlairBg(m.element || m.type, m, ch)}
-                <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? '&nbsp;Arm' : ''}</small>
+              return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
+                ${host.elFlairBg(m.type || m.element, m)}
+                <small>${esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? '&nbsp;Arm' : ''}</small>
                 <strong>${esc(m.name)}</strong>
                 <em>${esc(badge)}</em>
               </button>`;

@@ -159,106 +159,104 @@
   // Shadow, body and highlight paths in the same 200 × 56 frame as EL_ART.
   // Direction and silhouette describe the effect independently of the palette.
   const ENH_ART = {
-    ATK: [
+    ATK: ['ffbd97 ff542e 982534 f8482c ffff82',
       'M0 56L79 40L125 0L175 34L140 26L162 56Z',
       'M23 56L125 6L164 34L131 23L145 56L119 39L86 56Z',
       'M54 56L125 12L146 28L126 22L108 56L111 33Z M155 56L166 38L180 56Z M69 30L95 6L89 23Z'],
-    DEF: [
+    DEF: ['bdeaff 4684f9 263893 489aed cfffff',
       'M0 0H200V10L164 11Q159 44 121 56Q79 42 75 11L0 18Z',
       'M0 0Q85 22 121 0Q153 23 200 0L157 19Q148 44 121 51Q91 39 82 15Z',
       'M0 12Q89 24 121 7Q148 24 200 9Q178 21 147 20Q141 38 121 45Q102 38 94 20L0 15 M102 20Q113 36 121 37V13Z M121 37Q135 32 141 20L121 13Z'],
-    STAM: [
+    STAM: ['b6ffef 2ac790 007479 22da9c ffff90',
       'M0 8Q83 50 106 21T150 12L200 0V43L147 53Q103 26 83 39T0 46Z',
       'M0 3Q93 60 115 14Q135 -8 166 24L200 5L171 41Q139 6 124 38T0 32',
       'M0 12Q99 61 116 22Q135 0 162 28Q133 10 120 29T0 12 M77 51L92 27H101L86 51Z M96 51L112 27H121L105 51Z M116 51L132 27H141L125 51Z M137 51L153 27H162L147 51Z'],
-    HLT: [
+    HLT: ['ffdced ff81b6 d13486 ff76ac ffffdf',
       'M0 30Q80 79 110 21L121 0L135 31Q155 58 200 12V56H0',
       'M0 51Q97 64 100 0Q122 39 122 47Q129 13 153 0Q131 57 200 34V56H0',
       'M0 46Q94 62 114 40L121 0L129 40Q150 59 200 31Q168 59 114 54Z M93 4L96 15L106 18L96 21L93 32L90 21L79 18L90 15Z M151 11L155 23L168 26L155 29L151 41L148 29L137 26L148 23Z'],
-    LIFE: [
+    LIFE: ['ffaeba da1f64 81083c ec3050 ffae9e',
       'M0 6Q91 56 114 30C78 -9 128 0 130 15C151 -12 181 9 143 33L99 56H0',
       'M0 24Q67 64 124 34Q99 2 130 23Q155 1 147 23Q129 54 0 49',
       'M0 40Q86 64 131 29C166 -1 124 43 105 14Q100 31 122 30Q88 52 0 37 M100 33L85 28L94 39L80 48L104 43Z M154 36Q144 52 156 51Q164 47 154 36'],
-    DRAIN: [
+    DRAIN: ['b1edff 4369ef 303493 2689ed 75ffff',
       'M0 12H89L110 0H166L140 20L200 15L120 56H75L90 35L0 44Z',
       'M0 22L99 17L132 0H147L119 23L166 19L103 56L117 32L0 38',
       'M0 29L95 25L130 7L109 29L143 25L97 52L105 35L0 32 M153 0L132 15L166 9L179 0 M136 42L170 30L144 52Z'],
-    FLOG: [
+    FLOG: ['ffd8a2 de683b 752135 d94830 fffa98',
       'M0 25L125 3L99 23L166 0L137 25L200 18L128 44L67 56L90 32L0 45Z',
       'M0 29L86 22L75 31L155 7L118 31L170 27L78 52L99 32Z',
       'M0 30L103 19L83 30L149 16L110 31L149 30L86 44L102 32Z M132 51L159 39L152 48Z M101 10L118 0L97 3Z'],
-    WITHER: [
+    WITHER: ['d6ed9c 87953d 59442a 9f8b3f ffe883',
       'M0 10L93 28L81 0L119 8L139 0L131 24L200 8L156 39L82 56L94 38L0 42Z',
       'M0 28L103 33L92 9L115 15L112 25L132 9L123 34L161 21L141 39L0 48Z',
       'M0 37L92 27L83 34L120 32L101 46L109 38Z M96 12L115 19L108 27Z M146 5L135 29L165 13L150 14Z M115 54L137 40L148 44Z'],
-    RAGE: [
+    RAGE: ['ff9c83 d71c37 6f1438 ff3319 ffe75b',
       'M0 1L86 18L79 0L109 19L147 0L134 19L200 9L147 32L172 56L109 44L65 56L98 33Z',
       'M0 17L93 28L110 35L91 50L134 37L159 53L136 26L178 18L134 25L141 7L118 26L94 9L101 25Z',
       'M0 27L116 31L111 19L126 28L140 16L131 31L155 28L135 35L146 49L124 36L95 46L112 35Z M85 9L67 0L75 16Z'],
-    BRACE: [
+    BRACE: ['ffdfb1 cb843a 6e4036 ce7136 fff8a1',
       'M0 52L96 30L55 0L116 17L122 0H200V9L148 26L200 50L132 39L128 56L113 35Z',
       'M0 41L98 26L73 9L117 24L128 5L135 24L200 2L143 28L181 48L132 34L128 53L115 32Z',
       'M0 37L105 26L79 13L122 26L128 11L131 25L155 19L134 30L160 41L128 34L124 46L118 30Z M151 0L141 18L167 5Z'],
-    BZRK: [
+    BZRK: ['ff94a5 c42f55 601438 e83154 ffb748',
       'M0 56Q68 51 96 3Q126 39 141 0L137 27L200 0L144 56Z',
       'M0 56Q72 42 95 15Q113 59 137 14L127 46L177 6L144 56Z',
       'M20 56Q68 48 96 26Q81 54 113 45L128 17L124 49L161 16L137 56Z M88 5C93 21 76 24 83 10Z M150 20L169 0H158Z'],
-    CRYSTAL: [
+    CRYSTAL: ['e2deff 8e74ea 4b309a 977aff bfffff',
       'M0 56Q76 49 96 11L112 30L125 0L142 28L165 9L157 43L200 24V56Z',
       'M0 56Q93 36 95 24L109 56L125 7L136 51L159 17L149 54L200 38V56Z',
       'M49 56Q94 41 94 33Q91 50 112 53L125 8L126 52L145 28L135 56Z M86 12Q73 34 87 30Q95 27 86 12 M152 7L144 19L137 8Z'],
-    GROWTH: [
+    GROWTH: ['caffb0 4bc975 12694c 55d454 e2ff83',
       'M0 56Q89 53 92 11Q111 41 121 34Q108 10 135 0L132 33Q156 5 200 6L150 42L179 56Z',
       'M0 56Q90 40 92 24Q99 37 123 44Q110 21 132 5L127 42Q156 14 183 11Q171 34 136 44L172 56Z',
       'M0 56Q78 46 105 44L121 48Q118 26 130 9L127 42Q148 23 179 13Q146 33 132 46L159 56L126 50L111 56Z M88 0Q76 18 88 17Q97 14 88 0'],
-    STANCE: [
+    STANCE: ['b0faff 37bbb3 154969 23adbb f2fff0',
       'M0 0H90L133 41L150 24L147 56H123L77 13L0 18 M0 56H90L133 15L150 32L147 0H123L77 43L0 38',
       'M0 6H87L134 50L145 37L143 56H124L79 10H0 M0 49H89L133 6L145 16L142 0H125L76 46H0',
       'M0 9H83L132 53H121L73 13H0 M200 8H131L88 48H101L136 12H200Z'],
-    CONFUSE: [
+    CONFUSE: ['e1b7ff b64eed 662183 e458dd ffeebb',
       'M0 42L85 31L103 0L133 19L154 6L140 56L112 37L94 56L66 28L0 34Z',
       'M0 7L85 27L132 11L115 32L171 56L119 44L134 31L68 49L96 18L0 33Z',
       'M0 28L76 18L108 39L132 5L125 35L200 10L137 40L115 27L99 55L90 26Z M102 0L116 14L91 8Z'],
-    FEAR: [
+    FEAR: ['a997d0 392749 160f30 4a315c d889ff',
       'M0 0H200V42L165 29L134 49L121 31L108 49L78 28L0 48Z',
       'M0 0L78 16L99 34L96 6L120 26L154 0L148 32L200 6V0 M0 56L99 43L123 50L169 37L200 56',
       'M77 12L113 30L104 33Z M131 31L164 9L141 33Z M0 54L116 50L121 41L127 50L200 56Z'],
-    WAVE: [
+    WAVE: ['a8eaff 3278dc 1e408a 1caaec cfffff',
       'M0 0Q77 10 91 44Q113 12 86 0H113Q136 36 103 56H0 M124 6Q166 29 121 52Q140 29 124 6 M157 14Q185 29 156 43Q169 29 157 14',
       'M0 9Q87 13 91 48Q126 32 95 0Q156 33 70 56H0 M119 8Q150 29 116 51Q135 26 119 8 M152 17Q173 28 148 41Q161 29 152 17',
       'M0 26Q57 7 91 46Q108 27 87 0Q133 31 84 55Q64 20 0 36 M116 8Q146 28 110 51Q132 25 116 8 M145 17Q166 28 142 40Q156 29 145 17'],
-    BLAST: [
+    BLAST: ['ffe680 ff7222 be2228 ff610f fff984',
       'M0 56L65 44L55 32L79 41L77 24L93 36L101 8L111 32L141 0L139 27L190 5L161 42L200 36V56Z',
       'M0 56L70 47L67 42L88 48L89 31L102 41L102 22L117 39L133 10L131 42L173 21L146 48L200 43V56Z',
       'M23 56L88 50L82 40L96 51L103 34L114 49L128 21L126 48L165 31L141 53L200 50V56Z M150 10L163 0H153Z'],
-    CREATION: [
+    CREATION: ['fff9bf ecac49 b37321 ffc448 ffffff',
       'M0 42L93 22L110 4L136 2L154 25L200 10V39L151 34L137 54L110 53L93 36Z',
       'M0 25L102 25L114 8L135 10L147 30L131 47L111 42L99 32Z M72 5L88 9L80 18Z M155 35L178 46L158 54Z',
       'M0 32L109 25L124 7L137 24L200 29L138 33L124 48L110 34Z M91 5L99 2L106 13L94 16Z M146 10L153 1L164 7L154 16Z'],
-    DESTRUCTION: [
+    DESTRUCTION: ['caa4e5 592d83 230e3a 7c42bd f17bff',
       'M0 25L93 28L67 0L112 11L136 0L133 16L176 0L145 28L200 44L132 40L151 56L113 45L68 56L99 35Z',
       'M0 15L94 27L83 4L109 18L95 38L68 46L86 32Z M145 19L173 6L151 33L179 45L138 38Z M105 49L119 43L125 56H98Z',
       'M73 0L110 19L89 16Z M156 8L135 21L142 9Z M149 48L132 38L168 46Z M60 56L108 37L93 49Z M115 0L121 13L130 0Z'],
-    SOULCHAIN: [
+    SOULCHAIN: ['b1fff3 4791e9 33459d 2cabc8 ffffff',
       'M0 23H78A21 21 0 1 1 78 34H0 M200 23H157A21 21 0 1 0 157 34H200',
       'M0 28Q58 24 83 12Q101 0 118 26Q136 56 151 30L200 27Q164 26 151 43Q129 57 114 32Q96 3 83 25Z',
       'M0 28L84 26Q94 1 117 25Q143 51 150 26L200 27L150 32Q133 54 113 28Q94 11 86 32Z M0 30L83 32Q98 56 119 32Q143 7 151 32L200 29L150 26Q136 2 114 29Q96 47 86 26Z'],
-    GAMBLE: [
+    GAMBLE: ['ffe585 fc62ac 672371 eb3295 fff873',
       'M0 32L85 21L111 0L132 17L159 4L148 27L200 21L162 44L171 56L115 41L89 56L75 37Z',
       'M0 25L94 26L110 5L127 27L154 11L134 36L167 56L118 38L98 48L107 30Z',
       'M0 30H87L110 11L122 28L151 13L130 32L167 44L132 40L110 56L117 36L108 20L90 34Z M149 0L167 6L152 10Z M96 35L101 44L90 48L84 40Z'],
   };
   const elementScenes = {};
-  // Enhancers normally have a type only. Unassigned shop stock uses mint.
-  function elementArt(key, move, fighter) {
-    const effect = move?.type && ENH_ART[move.type];
-    const element = effect ? move.element || fighter?.element : key;
-    const artwork = EL_ART[element];
-    if (!artwork && !effect) return '';
-    const id = effect ? move.type + ':' + (artwork ? element : 'mint') : key;
+  // An enhancer's type owns its entire scene, including its colors.
+  function elementArt(key, move) {
+    const type = move?.type;
+    const artwork = type ? ENH_ART[type] : EL_ART[key];
+    if (!artwork) return '';
+    const id = type ? 'enh:' + type : key;
     if (!elementScenes[id]) {
-      const palette = artwork?.[0] || 'ceffe7 50cb9e 145765 259d82 f1ffbe';
-      const paths = effect || artwork.slice(1);
+      const [palette, ...paths] = artwork;
       const [start, end, ...inks] = palette.split(' ');
       const layers = paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
@@ -267,31 +265,31 @@
     return elementScenes[id];
   }
   /** Element / enhancer glyph + color for decorative row silhouettes. */
-  function elFlair(key) {
-    const el = ELEMENTS[key];
+  function elFlair(key, move) {
+    const el = !move?.type && ELEMENTS[key];
     if (el) return { glyph: el.emoji, color: el.color, motif: 'drift', key };
     const en = ENHANCERS[key];
     if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
     return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
   }
-  const elFlairStyle = key => {
-    const f = elFlair(key);
+  const elFlairStyle = (key, move) => {
+    const f = elFlair(key, move);
     return `--elflair:'${f.glyph}';--elc:${f.color}`;
   };
   const EL_FLAIR_SVG = {
     drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
     boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
   };
-  const elFlairBg = (key, move, fighter) => {
-    const art = elementArt(key, move, fighter);
+  const elFlairBg = (key, move) => {
+    const art = elementArt(key, move);
     if (art) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene" style="${art}"></span></span>`;
-    const f = elFlair(key);
+    const f = elFlair(key, move);
     const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
     return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
   };
   const buyBtn = (i, price, mv, disabled) => {
-    const key = (mv && (mv.element || mv.type)) || 'PHYSICAL';
-    return `<button class="btn small el-buy" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
+    const key = (mv && (mv.type || mv.element)) || 'PHYSICAL';
+    return `<button class="btn small el-buy" style="${elFlairStyle(key, mv)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
@@ -3197,7 +3195,7 @@
     const rank = m.armLevel ? ` · Lv ${m.armLevel}` : '';
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type, m, who)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
+      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type, m)}" title="${esc(en.desc)}">${elFlairBg(m.type, m)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
     return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
@@ -3615,7 +3613,7 @@
             : `<button class="btn small" data-eq="${slot}|${esc(n)}" ${locked ? 'disabled' : ''}>${locked ? `Lv ${D.SLOT_UNLOCK[m.slot]}` : 'Equip'}</button>`;
           if (slot === 'arm') {
             // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
-            const key = m ? m.element || m.type : r.e || r.k;
+            const key = m ? m.type || m.element : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
@@ -3629,12 +3627,12 @@
               ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
-              return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key, m, c)}
+              return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key, m)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key, m)}
                 <div class="arm-main">${heading}
                   <div class="arm-sub">${esc(armSub)}</div></div>
                 <span class="arm-acts">${worn ? '<span class="tag">Worn</span>' : `<span class="arm-essence">✨+${essence}</span><span class="pick-box" aria-hidden="true">${on ? '✓' : ''}</span>`}</span></button>`;
             }
-            return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key, m, c)}
+            return `<div class="mv el-flair arm-row" style="${elFlairStyle(key, m)}">${elFlairBg(key, m)}
               <div class="arm-main">${heading}
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
                 ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
@@ -7384,7 +7382,7 @@
         // Wave needs one header line so its MAX row never crowds the move name on short phones.
         const heading = compact || m.type === 'WAVE' ? slot : 'Enh · ' + m.type;
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
-        return `<button style="${elementArt(m.type, m, u)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
