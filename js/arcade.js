@@ -264,7 +264,7 @@ window.AVArcade = (() => {
     // come forward as a full-size control deck (phones held sideways). Godot: swap the cabinet's
     // projected Buttons for an unscaled CanvasLayer VBoxContainer anchored bottom left.
     // The deck stays left of VS Turbo II (design x 550), so its secret parts can still be pressed.
-    const DECK = { cardH: 74, minTap: 46, leftX: 16, rightX: 550, wide: 250 };
+    const DECK = { cardH: 74, minTap: 46, leftX: 16, rightX: 550, wide: 290 };
     const placeDeck = (sx, sy, deck) => {
       room.classList.toggle('arcade-deck', deck);
       if (!deck) { room.classList.remove('deck-narrow'); return project(cards, 367, 235, cfg.cards); }
