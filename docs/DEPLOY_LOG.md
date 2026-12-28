@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #187 · Abyss Choose Hero mobile landscape layout & dedicated move/item detail page
+**Shipped:**
+- Fixed the large blank space on mobile landscape **Choose Hero** by scoping `.abyss-p-sheet .abyss-trait-bar` so the Party tray rule no longer compresses `.draft-kit`, removing `#abyss-build-tip`, stretching `.draft-kit` to 100% of the right column, and adding horizontal safe-area insets on `.abyss-shell`.
+- Replaced the cramped bottom description bar with an inline full-area `.draft-detail` page inside `.draft-kit`: tapping any move, title, combat arm, summon, or universe trait shows full element/enhancer/title/summon/trait rules text with zero clipping and a generous full-width **← Return to Moves & Gear** button (`Escape` also returns) while keeping live `previewCast` playback.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tags bumped to `?v=abyssdetail1` on `css/style.css` and `js/abyss_view.js` in `index.html`.
+**Checks:** `simulate.js 1 20`, `test_abyss.js`, `test_abyss_browser.cjs` (`390×844`, `375×667`, `844×390`, `1440×860`, `0` errors), `test_arcade_style_browser.cjs`, Playwright visual inspection across iPhone 13 / iPhone SE portrait & landscape + Desktop (`0px` page and detail-body overflow even on 284-char traits), and `preflight.sh` against `origin/main`. Physical iPhone Safari testing not run.
+**Reflect:**
+- Scoping `.abyss-p-sheet .abyss-trait-bar` and `.abyss-move-chip.is-arm::after`, plus clamping `previewCast` against negative rAF timestamps, eliminated three subtle presentation bugs caught directly in Playwright runs and screenshots.
+- Risk to watch: very long future trait descriptions on 320 px narrow portrait phones rely on internal `.draft-detail-body` scrolling.
+**Next time:** Consider making the Abyss Party tray moves/traits tappable with the same inline detail page.
+
 ## 2026-12-27 - Return from battle Summary on phones
 - Touch devices paint a loading card before rebuilding the map. Small phones start with the four sections nearest the party.
 - No save or balance changes. Both renderer and game use summaryreturn1.
