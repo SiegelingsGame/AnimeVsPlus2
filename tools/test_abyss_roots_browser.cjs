@@ -49,8 +49,8 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await p.waitForSelector('.abyss-mid.current');
       for (const view of ['close','full']) {
         await p.waitForTimeout(450);
-        assert.equal(await p.locator('[data-mid]').count(), 17);
-        assert.equal(await p.locator('[data-floor]').count(), 18);
+        assert.equal(await p.locator('[data-mid]').count(), 12);
+        assert.equal(await p.locator('[data-floor]').count(), 12);
         await shot(view);
         await p.click('#abyss-zoom');
       }

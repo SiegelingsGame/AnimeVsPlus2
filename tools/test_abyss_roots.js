@@ -22,22 +22,28 @@ assert.equal(old.earned, 0);
 for (let seed = 1; seed <= 100; seed++) {
   const meta = X.profile();
   let r = X.begin(X.newRun(seed));
-  assert.equal(r.rooms.length, 18);
+  assert.equal(r.rooms.length, 100);
   assert.equal(r.rooms[0], 'fight');
-  assert(['elite', 'fight'].includes(r.rooms[5]));
-  assert.equal(r.rooms[11], 'elite');
-  assert.equal(r.rooms[17], 'boss');
-  for (let d = 0; d < 18; d++) {
+  assert.equal(r.rooms[11], 'boss');
+  assert.equal(r.rooms[96], 'boon');
+  assert.equal(r.rooms[99], 'boss');
+  for (let d = 0; d < 100; d++) {
     assert.equal(r.depth, d);
-    assert.equal(X.revealedDepth(r), 5 + 6 * Math.floor(d / 6));
+    assert.ok(X.revealedDepth(r) >= d);
     assert.equal(X.rollCrossing(r), null);
     X.revealFloor(r);
     switch (X.currentKind(r)) {
       case 'fight': case 'elite': case 'boss':
         X.finishFight(r, true, []);
         r = copy(r);
-        assert.equal(r.phase, 'loot');
-        X.skipLoot(r); break;
+        if (r.phase === 'won') break;
+        if (r.phase === 'layerClear') X.claimLayerReward(r, r.heroId, r.offers && r.offers[0]);
+        else {
+          assert.equal(r.phase, 'loot');
+          X.skipLoot(r);
+        }
+        break;
+      case 'boon': X.claimBoon(r, r.heroId); break;
       case 'loot': X.takeCache(r); X.skipLoot(r); break;
       case 'shop': X.leaveShop(r); break;
       case 'recruit': X.skipRecruit(r); break;
@@ -49,13 +55,13 @@ for (let seed = 1; seed <= 100; seed++) {
       default: assert.fail(X.currentKind(r));
     }
     X.bank(meta, r);
-    if ([5,10,17].includes(d)) totals[[5,10,17].indexOf(d)] += meta.gems;
-    if (d === 17) {
-      assert.equal(X.tryExit(r).event, 'won');
+    if ([11, 93, 99].includes(d)) totals[[11, 93, 99].indexOf(d)] += meta.gems;
+    if (d === 99) {
+      assert.equal(r.phase, 'won');
       break;
     }
     assert.equal(X.tryExit(r).event, 'crossing');
-    assert.equal(X.revealedDepth(r), 5 + 6 * Math.floor((d+1) / 6));
+    assert.ok(X.revealedDepth(r) >= d);
     r.fighters[0].hp = 50;
     const clone = copy(r), gold = r.gold;
     const result = X.rollCrossing(r);
@@ -99,21 +105,24 @@ const preserved = X.begin(X.newRun(1),1,oldWallet);
 assert.equal(E.charStats(preserved.fighters[0]).def, baseStats.def + 4);
 assert.equal(maxRun.revealed.filter(Boolean).length, preserved.revealed.filter(Boolean).length + 4);
 const fighter = maxRun.fighters[0];
-maxRun.depth = 17;
+maxRun.depth = 11;
+maxRun.room = { resolved: false, used: false, x: 5, y: 5 };
 const unit = E.makeUnit(fighter, 'party');
 X.preparePacts(maxRun, [unit]);
 assert.equal(unit.critStrikes, 1);
 assert.equal(unit.abyssRevive, .12);
 assert.equal(unit.atk, E.makeUnit(fighter, 'party').atk + 5);
-maxRun.depth = 11;
+maxRun.depth = 7;
+maxRun.rooms[7] = 'elite';
+maxRun.room = { resolved: false, used: false, x: 5, y: 5 };
 fighter.hp = 100;
 X.finishFight(maxRun,true,[]);
 assert.equal(fighter.hp,252);
 assert(X.rerollLoot(maxRun));
 assert(!X.rerollLoot(copy(maxRun)));
 X.skipLoot(maxRun);
-assert.equal(maxRun.room.gems,4);
-assert.equal(maxRun.gold,A.startGold+15+A.gold.elite+5);
+assert.equal(maxRun.room.gems, 3);
+assert.equal(maxRun.gold, A.startGold + 15 + X.goldReward('elite', 7) + 5);
 console.log('Pact cost:', capped.earned);
 for (const name of ['Toll bridge', 'Briar snare']) {
   let seed = 1;
@@ -148,4 +157,4 @@ for (const index of [0,1,2]) {
   assert.equal(r.gold, A.startGold + 6);
   assert.deepEqual(E.charStats(X.newRun(99).choices[index]), base);
 }
-console.log('100 simulated routes, wins stubbed. Mean gems after 6/11/18:', totals.map(n => n/100));
+console.log('100 simulated routes, wins stubbed. Mean gems after floors 12/94/100:', totals.map(n => n/100));

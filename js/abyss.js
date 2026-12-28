@@ -1,7 +1,7 @@
 /* The Abyss — roguelike run rules.
  * Pure logic: no DOM, canvas, audio or localStorage. Runs in the browser and in Node.
  * Randomness uses its own mulberry32 stream (same function as the battle engine) so a seed
- * rebuilds the same descent. Battle rolls still go through AVEngine.
+ * rebuilds the same 100-floor / 8-layer descent. Battle rolls still go through AVEngine.
  * Godot: AbyssRun.gd reading ABYSS from data, with the same seed and room list.
  */
 (function (root) {
@@ -82,32 +82,132 @@
     return rows[rows.length - 1][0];
   }
 
+  /** Layer metadata for any 0-based floor depth (0..93 -> Layers 1-8, 94..99 -> Hidden Final Layer). */
+  function layerOf(depth) {
+    const d = Math.max(0, depth | 0);
+    const mainRooms = A().mainRooms || 94;
+    if (d >= mainRooms && A().finaleLayer) return A().finaleLayer;
+    const layers = A().layers || [];
+    return layers.find(l => d >= l.from && d <= l.to) || layers[layers.length - 1] || {
+      index: 0, num: 1, id: 'upper', name: 'Upper Chasm', from: 0, to: 11, darkness: [0, 0], lightRadius: [1.2, 1.2],
+    };
+  }
+  const layerIdxOf = depth => layerOf(depth).index;
+  const bossProfile = depth => (A().bossProfiles && A().bossProfiles[depth]) || null;
+  const isBossFloor = depth => !!bossProfile(depth);
+
+  /** Smooth progressive darkness level (0.0 on Layer 1 -> 1.0 on deep Layer 8). */
+  function darknessAt(depth) {
+    const l = layerOf(depth);
+    const [d0, d1] = l.darkness || [0, 0];
+    const span = Math.max(1, l.to - l.from);
+    const t = Math.max(0, Math.min(1, (depth - l.from) / span));
+    return +(d0 + (d1 - d0) * t).toFixed(4);
+  }
+
+  /** Shrinking token light radius fraction (1.2 on Layer 1 -> 0.175 on Floor 98 so only the token is visible). */
+  function lightRadiusAt(depth) {
+    const l = layerOf(depth);
+    const [r0, r1] = l.lightRadius || [1.2, 1.2];
+    const span = Math.max(1, l.to - l.from);
+    const t = Math.max(0, Math.min(1, (depth - l.from) / span));
+    return +(r0 + (r1 - r0) * t).toFixed(4);
+  }
+
+  /** Total floors shown to the player without spoiling unreached twists (12 -> 94 -> 100). */
+  function visibleTotal(run) {
+    const l1 = A().layer1Rooms || 12;
+    const main = A().mainRooms || 94;
+    const total = run?.rooms?.length || A().rooms || 100;
+    if (!run) return Math.min(l1, total);
+    if (run.finaleRevealed || (run.depth || 0) >= main) return total;
+    if (run.layer1Revealed || (run.depth || 0) >= l1) return Math.min(main, total);
+    return Math.min(l1, total);
+  }
+
+  /** Upgrade stat value scaled gently by layer depth so late-layer boosts stay meaningful. */
+  function upgradeAmount(stat, depth) {
+    const base = (A().upgrade && A().upgrade[stat]) || 8;
+    const li = Math.min(7, layerIdxOf(depth || 0));
+    return Math.round(base * (1 + li * (A().layerUpgradeScale || 0)));
+  }
+
+  /** Gold payout scaled gently by layer depth. */
+  function goldReward(kind, depth) {
+    const base = (A().gold && A().gold[kind]) || A().gold.fight;
+    const li = Math.min(8, layerIdxOf(depth || 0));
+    return Math.round(base * (1 + li * (A().layerGoldScale || 0)));
+  }
+
+  /** Fixed predetermined floor indices across the 100-floor Abyss. */
+  function fixedStops(n) {
+    const fixed = new Set([0, n - 1]);
+    for (const z of (A().zones || [])) if (z.to > 0 && z.to < n - 1) fixed.add(z.to);
+    for (const bf of (A().bossFloors || [])) if (bf >= 0 && bf < n) fixed.add(bf);
+    for (const bnf of (A().boonFloors || [96, 98])) if (bnf >= 0 && bnf < n) fixed.add(bnf);
+    for (const l of (A().layers || [])) {
+      if (l.index > 0) {
+        const mid = Math.floor((l.from + l.to) / 2);
+        if (mid > l.from && mid < l.to) fixed.add(mid);
+      }
+    }
+    return fixed;
+  }
+
   function planRooms(seed) {
     const rng = rngFrom(roomSeed(seed, 0, 7));
     const n = A().rooms, kinds = Array(n).fill(null);
-    // Floor 1, each stratum end (Floors 6 & 12), and Floor 18 Boss are guaranteed predetermined fights.
+    const fixed = fixedStops(n);
+
     kinds[0] = 'fight';
-    kinds[n - 1] = 'boss';
-    const endFights = new Set([0, n - 1]);
+    // Layer 1 sub-stratum threshold guards (Floors 4 & 8)
     for (const z of (A().zones || [])) {
-      if (z.to > 0 && z.to < n - 1) {
-        kinds[z.to] = z.to >= 11 ? 'elite' : (rng.chance(0.5) ? 'elite' : 'fight');
-        endFights.add(z.to);
+      if (z.to > 0 && z.to < 11) {
+        kinds[z.to] = z.to >= 7 ? 'elite' : (rng.chance(0.5) ? 'elite' : 'fight');
       }
     }
-    const flex = [];
-    for (let i = 1; i < n - 1; i++) {
-      if (endFights.has(i)) continue;
-      kinds[i] = weighted(rng, A().weights);
-      flex.push(i);
+    // Mid-layer combat checkpoints in Layers 2-8
+    for (const l of (A().layers || [])) {
+      if (l.index > 0) {
+        const mid = Math.floor((l.from + l.to) / 2);
+        if (mid > l.from && mid < l.to && !isBossFloor(mid)) {
+          kinds[mid] = rng.chance(0.65) ? 'elite' : 'fight';
+        }
+      }
     }
-    const need = ['rest', 'shop', 'recruit', 'loot', 'summon', 'find', 'minigame'];
-    for (const kind of need) {
-      if (kinds.includes(kind)) continue;
-      const openSlots = flex.filter(i => !need.includes(kinds[i]) || kinds.filter(k => k === kinds[i]).length > 1);
-      const slot = rng.pick(openSlots.length ? openSlots : flex);
-      kinds[slot] = kind;
+    // Every 12th floor (12..84, 96), Layer 8 Boss (94), and Final Layer bosses (95, 96, 98, 100)
+    for (const bf of (A().bossFloors || [])) {
+      if (bf >= 0 && bf < n) kinds[bf] = 'boss';
     }
+    // Final Layer midpoint Heal & Random Boon sanctuaries (Floors 97 & 99)
+    for (const bnf of (A().boonFloors || [96, 98])) {
+      if (bnf >= 0 && bnf < n) kinds[bnf] = 'boon';
+    }
+    kinds[n - 1] = 'boss';
+
+    // Fill flexible stops layer-by-layer so every layer has rich stop variety
+    const layers = A().layers || [{ index: 0, from: 0, to: n - 1 }];
+    for (const l of layers) {
+      const flex = [];
+      for (let i = l.from; i <= Math.min(l.to, n - 1); i++) {
+        if (kinds[i]) continue;
+        kinds[i] = weighted(rng, A().weights);
+        flex.push(i);
+      }
+      const need = l.index === 0
+        ? ['rest', 'shop', 'recruit', 'loot', 'summon', 'find', 'minigame']
+        : ['rest', 'shop', 'recruit', 'loot', 'shrine'];
+      for (const kind of need) {
+        const inLayer = [];
+        for (let i = l.from; i <= Math.min(l.to, n - 1); i++) if (kinds[i] === kind) inLayer.push(i);
+        if (inLayer.length) continue;
+        const openSlots = flex.filter(i => !need.includes(kinds[i]) || flex.filter(j => kinds[j] === kinds[i]).length > 1);
+        const slot = rng.pick(openSlots.length ? openSlots : flex);
+        if (slot != null) kinds[slot] = kind;
+      }
+    }
+    // Fill any stray null slot defensively
+    for (let i = 0; i < n; i++) if (!kinds[i]) kinds[i] = fixed.has(i) ? 'fight' : weighted(rng, A().weights);
     return kinds;
   }
 
@@ -116,19 +216,24 @@
     const n = rooms.length;
     const rng = rngFrom(roomSeed(seed, 0, 709));
     const share = A().predeterminedShare != null ? A().predeterminedShare : 0.4;
-    const fixed = new Set([0, n - 1]);
-    for (const z of (A().zones || [])) if (z.to > 0 && z.to < n - 1) fixed.add(z.to);
+    const fixed = fixedStops(n);
     const rev = rooms.map((_, i) => fixed.has(i) ? true : rng.chance(share));
-    // Guarantee a lively mix of predetermined stops and "?" mystery stops on every descent.
-    const flex = [];
-    for (let i = 1; i < n - 1; i++) if (!fixed.has(i)) flex.push(i);
-    let shown = flex.filter(i => rev[i]).length;
-    let hiddenCount = flex.length - shown;
-    for (const i of flex) {
-      if (shown < 2 && !rev[i]) { rev[i] = true; shown++; hiddenCount--; }
-    }
-    for (const i of flex) {
-      if (hiddenCount < 5 && rev[i]) { rev[i] = false; hiddenCount++; shown--; }
+
+    // Guarantee a lively mix of predetermined and "?" mystery stops inside every layer
+    const layers = A().layers || [{ index: 0, from: 0, to: n - 1 }];
+    for (const l of layers) {
+      const flex = [];
+      for (let i = l.from; i <= Math.min(l.to, n - 1); i++) if (!fixed.has(i)) flex.push(i);
+      let shown = flex.filter(i => rev[i]).length;
+      let hiddenCount = flex.length - shown;
+      const minShown = Math.min(2, flex.length);
+      const minHidden = Math.min(l.index === 0 ? 4 : 3, Math.max(0, flex.length - minShown));
+      for (const i of flex) {
+        if (shown < minShown && !rev[i]) { rev[i] = true; shown++; hiddenCount--; }
+      }
+      for (const i of flex) {
+        if (hiddenCount < minHidden && rev[i]) { rev[i] = false; hiddenCount++; shown--; }
+      }
     }
     return rev;
   }
@@ -155,6 +260,7 @@
   function clearTransient(run) {
     run.shop = null; run.recruit = null; run.offers = null;
     run.summon = null; run.find = null; run.minigame = null; run.shrine = null;
+    run.layerReward = null; run.boon = null;
   }
 
   const WALL = 1, FLOOR = 0, ROCK = 2;
@@ -232,7 +338,6 @@
     const seen = reachable(map, map.spawn.x, map.spawn.y);
     const need = [map.exit, map.feature, ...map.foes];
     for (const p of need) if (!seen.has(p.x + ',' + p.y)) {
-      // Open a straight link if a rock sealed the spot.
       let x = p.x, y = p.y;
       while (x !== 5) { map.tiles[idx(map, x, y)] = FLOOR; x += x < 5 ? 1 : -1; }
       while (y !== map.spawn.y) { map.tiles[idx(map, x, y)] = FLOOR; y += y < map.spawn.y ? 1 : -1; }
@@ -242,7 +347,29 @@
 
   function foeLevel(depth, kind) {
     const L = A().level;
-    return Math.max(1, Math.round(L.base + depth * L.perRoom) + (kind === 'boss' ? L.bossBonus : 0));
+    const prof = bossProfile(depth);
+    const bonus = kind === 'boss'
+      ? (prof?.trueFinal ? (L.trueBossBonus ?? L.bossBonus) : (depth === 93 || depth === 97) ? (L.finalBossBonus ?? L.bossBonus) : L.bossBonus)
+      : 0;
+    return Math.max(1, Math.round(L.base + depth * L.perRoom) + bonus);
+  }
+
+  /** Pick a deterministic, non-repeating boss card for each boss floor in a run. */
+  function pickBossCard(seed, depth) {
+    const pool = bosses();
+    const fallback = fighters();
+    const list = pool.length ? pool : fallback;
+    const used = new Set();
+    for (const bf of (A().bossFloors || [])) {
+      if (bf >= depth) break;
+      const r = rngFrom(roomSeed(seed, bf, 19));
+      const avail = list.filter(c => !used.has(c.n));
+      const chosen = r.pick(avail.length ? avail : list);
+      if (chosen) used.add(chosen.n);
+    }
+    const rng = rngFrom(roomSeed(seed, depth, 19));
+    const avail = list.filter(c => !used.has(c.n));
+    return rng.pick(avail.length ? avail : list);
   }
 
   function roomFoes(run) {
@@ -250,11 +377,26 @@
     const rng = rngFrom(stopSeed(run, 19));
     const level = foeLevel(run.depth, kind);
     if (kind === 'boss') {
-      const pool = bosses();
-      const card = pool.length ? rng.pick(pool) : rng.pick(fighters());
-      return [{ card: card.n, level, boss: true }];
+      const card = pickBossCard(run.seed, run.depth);
+      const prof = bossProfile(run.depth);
+      const mechanics = prof ? prof.mechanics.filter(k => D.MECHANICS && D.MECHANICS[k]) : ['ENRAGE'];
+      const gRng = rngFrom(stopSeed(run, 23));
+      const slots = prof?.gearSlots || 0;
+      const gear = {
+        title: slots >= 1 ? pickGear(gRng, 'title') : null,
+        arm: slots >= 2 ? pickGear(gRng, 'arm') : null,
+        pet: slots >= 3 ? pickGear(gRng, 'pet') : null,
+      };
+      return [{
+        card: card.n,
+        level,
+        boss: true,
+        mechanics,
+        hpMult: prof?.hpMult || A().hpMult.boss,
+        gear,
+      }];
     }
-    const tierHi = Math.min(10, 2 + Math.floor(run.depth * 0.5) + (kind === 'elite' ? 2 : 0));
+    const tierHi = Math.min(10, 2 + Math.floor(run.depth * 0.35) + (kind === 'elite' ? 2 : 0));
     const tierLo = Math.max(1, tierHi - 2);
     let pool = fighters().filter(c => c.t >= tierLo && c.t <= tierHi);
     if (!pool.length) pool = fighters();
@@ -265,7 +407,7 @@
       let card = rng.pick(pool), guard = 0;
       while (used.has(card.n) && guard++ < 12) card = rng.pick(pool);
       used.add(card.n);
-      out.push({ card: card.n, level, boss: false });
+      out.push({ card: card.n, level, boss: false, mechanics: [] });
     }
     return out;
   }
@@ -278,8 +420,10 @@
     return {
       v: 3, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
       depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
+      layer1Revealed: false, finaleRevealed: false, clearedLayers: [], trueVictory: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
       offers: null, shop: null, recruit: null, summon: null, find: null, minigame: null, shrine: null,
+      layerReward: null, boon: null,
       cleared: 0, won: false,
       room: { resolved: false, used: false, x: 5, y: A().map.h - 2 },
     };
@@ -437,23 +581,25 @@
       || (run.room.x === map.feature.x && run.room.y === map.feature.y);
   }
 
-  function rerollLoot(run) {
-    if (run.phase !== 'loot' || !run.pacts.recast) return false;
-    run.pacts.recast--;
-    offerLoot(run, false, true);
-    return true;
-  }
-  function offerLoot(run, rich, recast = false) {
+  function buildOffers(run, rich, recast = false) {
     const rng = rngFrom(stopSeed(run, recast ? 971 : rich ? 41 : 29));
     const upgradeKeys = Object.keys(A().upgrade);
     const stat = rng.pick(upgradeKeys);
-    const offers = [
+    return [
       { kind: 'title', name: pickGear(rng, 'title') },
       { kind: 'arm', name: pickGear(rng, 'arm') },
       { kind: 'pet', name: pickGear(rng, 'pet') },
-      { kind: 'upgrade', stat, amount: A().upgrade[stat] },
-    ];
-    run.offers = offers.filter(o => o.kind === 'upgrade' || o.name);
+      { kind: 'upgrade', stat, amount: upgradeAmount(stat, run.depth) },
+    ].filter(o => o.kind === 'upgrade' || o.name);
+  }
+
+  function rerollLoot(run) {
+    if (run.phase !== 'loot' || !run.pacts.recast) return false;
+    run.pacts.recast--;
+    return offerLoot(run, false, true);
+  }
+  function offerLoot(run, rich, recast = false) {
+    run.offers = buildOffers(run, rich, recast);
     run.phase = 'loot';
     return run;
   }
@@ -493,7 +639,8 @@
     if (pending(run)) return { run, event: 'crossing' };
     if (!run.room.resolved) return { run, event: 'locked' };
     if (run.depth >= run.rooms.length - 1) {
-      run.phase = 'won'; run.won = true;
+      run.phase = 'won'; run.won = true; run.trueVictory = true;
+      run.cleared = run.rooms.length;
       return { run, event: 'won' };
     }
     run.cleared = run.depth + 1;
@@ -510,9 +657,10 @@
     const rng = rngFrom(stopSeed(run, 53));
     const upgradeKeys = Object.keys(A().upgrade);
     const stat = rng.pick(upgradeKeys);
+    const amt = upgradeAmount(stat, run.depth);
     run.shop = [
       { id: 'heal', kind: 'heal', name: 'Field dressing', price: A().shop.heal, line: 'Heal the party.' },
-      { id: 'upgrade', kind: 'upgrade', stat, amount: A().upgrade[stat], name: stat === 'hp' ? 'Life tonic' : stat === 'atk' ? 'Power seed' : 'Guard seed', price: A().shop.upgrade, line: `+${A().upgrade[stat]} ${stat.toUpperCase()} for one fighter.` },
+      { id: 'upgrade', kind: 'upgrade', stat, amount: amt, name: stat === 'hp' ? 'Life tonic' : stat === 'atk' ? 'Power seed' : 'Guard seed', price: A().shop.upgrade, line: `+${amt} ${stat.toUpperCase()} for one fighter.` },
       { id: 'title', kind: 'title', name: pickGear(rng, 'title'), price: A().shop.gear, line: 'Replace a title.' },
       { id: 'arm', kind: 'arm', name: pickGear(rng, 'arm'), price: A().shop.gear, line: 'Replace an arm.' },
       { id: 'pet', kind: 'pet', name: pickGear(rng, 'pet'), price: A().shop.gear, line: 'Replace a summon.' },
@@ -591,7 +739,6 @@
     const ally = offer.fighter;
     if (run.party.length < A().partyMax) run.party.push(ally.id);
     else {
-      // Never replace the locked starter champion (heroId); only swap a non-hero ally.
       const swappable = run.party.filter(id => id !== run.heroId);
       const out = (replaceId && swappable.includes(replaceId)) ? replaceId : (swappable[swappable.length - 1] || run.party[run.party.length - 1]);
       run.party = run.party.map(id => id === out ? ally.id : id);
@@ -611,7 +758,7 @@
 
   function takeCache(run) {
     if (currentKind(run) !== 'loot' || isCurrentResolved(run)) return run;
-    run.gold += A().gold.loot + (run.pacts.cache || 0);
+    run.gold += goldReward('loot', run.depth) + (run.pacts.cache || 0);
     run.room.used = true;
     return offerLoot(run, false);
   }
@@ -659,7 +806,7 @@
       run.find = { type: 'elixir', title: 'Abyssal Elixir', desc: `Restores ${Math.round(F.elixirHeal * 100)}% of missing HP across your party and adds +${F.elixirGold} gold.`, heal: F.elixirHeal, gold: F.elixirGold };
     } else if (roll === 'crystal') {
       const stat = rng.pick(Object.keys(A().upgrade));
-      const amount = A().upgrade[stat];
+      const amount = upgradeAmount(stat, run.depth);
       const label = stat === 'hp' ? 'MAX HP' : stat.toUpperCase();
       run.find = { type: 'crystal', title: `${label} Soul Crystal`, desc: `Absorb its light for a permanent +${amount} ${label} boost on one fighter.`, offer: { kind: 'upgrade', stat, amount } };
     } else {
@@ -694,7 +841,7 @@
       game: rng.pick(games),
       seed: stopSeed(run, 109),
       stat,
-      amount: A().upgrade[stat],
+      amount: upgradeAmount(stat, run.depth),
       settled: false,
       result: null,
     };
@@ -704,13 +851,13 @@
     const mg = openMinigame(run);
     if (mg.settled) return mg.result;
     const rewards = A().minigame?.rewards || [{ tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false }];
-    const idx = Math.max(0, Math.min(rewards.length - 1, tier | 0));
-    const rw = rewards[idx];
+    const i = Math.max(0, Math.min(rewards.length - 1, tier | 0));
+    const rw = rewards[i];
     run.gold += rw.gold || 0;
     if (rw.heal > 0) restParty(run, rw.heal);
     if (rw.boost) wear(run, fighterId || run.heroId, { kind: 'upgrade', stat: mg.stat, amount: mg.amount });
     mg.settled = true;
-    mg.result = { tier: idx, label: rw.label, gold: rw.gold || 0, heal: rw.heal || 0, boost: rw.boost ? { stat: mg.stat, amount: mg.amount } : null };
+    mg.result = { tier: i, label: rw.label, gold: rw.gold || 0, heal: rw.heal || 0, boost: rw.boost ? { stat: mg.stat, amount: mg.amount } : null };
     resolveCurrent(run);
     run.phase = 'room';
     return mg.result;
@@ -720,7 +867,15 @@
   function openShrine(run) {
     if (run.shrine) return run.shrine;
     const S = A().shrine || { bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10, tributeGold: 30, tributeHp: 110 };
-    run.shrine = { ...S, used: false };
+    const mult = 1 + Math.min(7, layerIdxOf(run.depth)) * (A().layerUpgradeScale || 0);
+    run.shrine = {
+      bloodHpShare: S.bloodHpShare,
+      bloodAtk: Math.round(S.bloodAtk * mult),
+      bloodDef: Math.round(S.bloodDef * mult),
+      tributeGold: S.tributeGold,
+      tributeHp: Math.round(S.tributeHp * mult),
+      used: false,
+    };
     return run.shrine;
   }
   function useShrine(run, choice, fighterId) {
@@ -745,7 +900,95 @@
     return run;
   }
 
-  /** After a battle. `party` is the living snapshot: [{id, hp, level, xp, moves, equipped, bonus, gear}]. */
+  /** Final Layer Midpoint Sanctuary (Floors 97 & 99): full party heal + distinct seeded random Mythic Boon. */
+  function rollBoon(run) {
+    if (run.boon) return run.boon;
+    const pool = A().boons || [];
+    if (!pool.length) return null;
+    const used = new Set();
+    for (const bnf of (A().boonFloors || [96, 98])) {
+      if (bnf >= run.depth) break;
+      const prevRng = rngFrom(roomSeed(run.seed, bnf, 131));
+      const availPrev = pool.filter(x => !used.has(x.id));
+      const prevPick = prevRng.pick(availPrev.length ? availPrev : pool);
+      if (prevPick) used.add(prevPick.id);
+    }
+    const rng = rngFrom(stopSeed(run, 131));
+    const avail = pool.filter(x => !used.has(x.id));
+    const picked = rng.pick(avail.length ? avail : pool);
+    const gear = picked.gearKind ? { kind: picked.gearKind, name: pickGear(rng, picked.gearKind) } : null;
+    run.boon = {
+      id: picked.id,
+      icon: picked.icon,
+      name: picked.name,
+      tag: picked.tag,
+      desc: picked.desc,
+      partyBoost: { ...(picked.partyBoost || {}) },
+      gold: picked.gold || 0,
+      levels: picked.levels || 0,
+      gear: gear && gear.name ? gear : null,
+      rolled: false,
+    };
+    return run.boon;
+  }
+
+  function claimBoon(run, fighterId) {
+    const b = rollBoon(run);
+    if (!b) { resolveCurrent(run); run.phase = 'room'; return run; }
+    // Every Floor 99 boon revives & fully heals the party before Floor 100
+    restParty(run, 1);
+    run.gold += b.gold || 0;
+    for (const c of partyOf(run)) {
+      c.hp = null;
+      if (b.partyBoost) {
+        for (const stat of ['atk', 'def', 'hp']) {
+          if (b.partyBoost[stat]) wear(run, c.id, { kind: 'upgrade', stat, amount: b.partyBoost[stat] });
+        }
+      }
+      if (b.levels > 0) {
+        c.level = (c.level || 1) + b.levels;
+        c.classTier = D.tierForLevel(c.level);
+        while (c.pendingChoices?.length) {
+          const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
+          if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
+        }
+      }
+    }
+    if (b.gear) wear(run, fighterId || run.heroId, b.gear);
+    run.boon = null;
+    resolveCurrent(run);
+    run.phase = 'room';
+    return run;
+  }
+
+  /** Layer Completion Awards: applied when claiming the completion screen after Floors 12, 24..84, or 98. */
+  function claimLayerReward(run, fighterId, offer) {
+    const rw = run.layerReward;
+    if (!rw) return { reveal: null, depth: run.depth, nextLayer: layerIdxOf(run.depth) };
+    run.gold += rw.gold || 0;
+    restParty(run, 1);
+    for (const c of partyOf(run)) {
+      c.hp = null;
+      if (rw.atk) wear(run, c.id, { kind: 'upgrade', stat: 'atk', amount: rw.atk });
+      if (rw.def) wear(run, c.id, { kind: 'upgrade', stat: 'def', amount: rw.def });
+      if (rw.hp) wear(run, c.id, { kind: 'upgrade', stat: 'hp', amount: rw.hp });
+    }
+    if (offer) wear(run, fighterId || run.heroId, offer);
+    run.clearedLayers = Array.isArray(run.clearedLayers) ? run.clearedLayers : [];
+    if (!run.clearedLayers.includes(rw.layerIndex)) run.clearedLayers.push(rw.layerIndex);
+    if (rw.reveal === 'layers') run.layer1Revealed = true;
+    if (rw.reveal === 'finale') run.finaleRevealed = true;
+    const reveal = rw.reveal || null;
+    const fromLayer = rw.layerIndex;
+    resolveCurrent(run);
+    run.layerReward = null;
+    run.offers = null;
+    // Stay on the cleared boss so the crossing before the next floor can still roll.
+    run.phase = 'room';
+    return { reveal, fromLayer, nextLayer: layerIdxOf(Math.min(run.rooms.length - 1, run.depth + 1)), depth: run.depth };
+  }
+
+  /** After a battle. `snapshot` is [{id, hp, level, xp, moves, equipped, bonus, gear}]. */
   function finishFight(run, win, snapshot) {
     if (run.phase !== 'room' || run.room.used || run.room.resolved) return run;
     for (const row of snapshot || []) {
@@ -765,53 +1008,117 @@
     }
     const kind = currentKind(run);
     healStarter(run, (run.pacts.heal || 0) + (kind === 'elite' ? run.pacts.feast || 0 : 0));
-    run.gold += (A().gold[kind] || A().gold.fight) + (run.pacts.bounty || 0);
+    run.gold += goldReward(kind, run.depth) + (run.pacts.bounty || 0);
     run.room.resolved = false;
     run.room.used = true;
     const map = roomMap(run);
     if (map.foes[0]) { run.room.x = map.foes[0].x; run.room.y = map.foes[0].y; }
+
+    const prof = bossProfile(run.depth);
+    if (kind === 'boss' && prof?.trueFinal) {
+      resolveCurrent(run);
+      run.cleared = run.rooms.length;
+      run.won = true;
+      run.trueVictory = true;
+      run.phase = 'won';
+      return run;
+    }
+    if (kind === 'boss' && prof?.layerClear) {
+      const layer = layerOf(run.depth);
+      const aw = layer.award || { trophy: `Layer ${layer.num} Cleared`, gold: 120, atk: 12, def: 12, hp: 120, note: 'Layer cleared!' };
+      run.offers = buildOffers(run, true);
+      run.layerReward = {
+        depth: run.depth,
+        floor: run.depth + 1,
+        layerIndex: layer.index,
+        layerNum: layer.num,
+        layerName: layer.name,
+        bossTitle: prof.title,
+        trophy: aw.trophy,
+        gold: aw.gold,
+        atk: aw.atk,
+        def: aw.def,
+        hp: aw.hp,
+        note: aw.note,
+        reveal: prof.reveal || null,
+      };
+      run.phase = 'layerClear';
+      return run;
+    }
     return offerLoot(run, kind !== 'fight');
   }
 
   function encounter(run) {
     const kind = run.rooms[run.depth];
     const foes = roomFoes(run);
-    const hpMult = A().hpMult[kind] || A().hpMult.fight;
-    return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · Room ${run.depth + 1}` };
+    const prof = kind === 'boss' ? bossProfile(run.depth) : null;
+    const hpMult = prof?.hpMult || A().hpMult[kind] || A().hpMult.fight;
+    const mechanics = foes[0]?.mechanics?.slice() || [];
+    const floorNum = run.depth + 1;
+    const title = kind === 'boss' && prof
+      ? `${prof.trueFinal ? '☠️' : '👑'} Floor ${floorNum} ${prof.trueFinal ? 'True Final Boss' : 'Boss'} · ${prof.title}`
+      : `${A().kinds[kind].icon} ${A().kinds[kind].name} · Floor ${floorNum}`;
+    return {
+      kind,
+      level: foes[0].level,
+      foes,
+      hpMult,
+      mechanics,
+      desc: prof?.desc || '',
+      bossTitle: prof?.title || null,
+      trueFinal: !!prof?.trueFinal,
+      layerClear: !!prof?.layerClear,
+      title,
+    };
   }
 
   function zoneOf(depth) {
     const zones = A().zones || [];
-    return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'The Abyss', from: 0, to: 17 };
+    if (depth < (A().layer1Rooms || 12)) {
+      return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3 };
+    }
+    const l = layerOf(depth);
+    return { id: l.id, name: l.name, from: l.from, to: l.to };
   }
 
-  /** Deepest stratum index (0..zones.length-1) unveiled so far. Crossing a stratum's last floor reveals the next area. */
+  /** Deepest Layer 1 sub-stratum index (0..2) unveiled so far. */
   function revealedZoneIdx(run) {
     const zones = A().zones || [];
     if (!zones.length || !run) return 0;
-    const maxIdx = Math.max(0, (run.rooms?.length || A().rooms) - 1);
-    const reached = Math.min(maxIdx, (run.depth || 0) + (run.room?.resolved ? 1 : 0));
+    const l1Max = (A().layer1Rooms || 12) - 1;
+    const reached = Math.min(l1Max, (run.depth || 0) + (run.room?.resolved ? 1 : 0));
     const idx = zones.findIndex(z => reached >= z.from && reached <= z.to);
     return idx >= 0 ? idx : zones.length - 1;
   }
 
-  /** Highest 0-based floor depth currently revealed (5 -> 11 -> 17 as strata unlock). */
+  /** Highest 0-based floor depth currently revealed (3 -> 7 -> 11 on Layer 1; active layer end on Layers 2-8; 99 in Final Layer). */
   function revealedDepth(run) {
-    const zones = A().zones || [];
-    const z = zones[revealedZoneIdx(run)];
-    return z ? z.to : Math.max(0, (run?.rooms?.length || A().rooms) - 1);
+    if (!run) return 3;
+    const l1 = A().layer1Rooms || 12;
+    const main = A().mainRooms || 94;
+    const maxIdx = Math.max(0, (run.rooms?.length || A().rooms) - 1);
+    if (run.finaleRevealed || (run.depth || 0) >= main) return maxIdx;
+    if (!run.layer1Revealed && (run.depth || 0) < l1) {
+      const zones = A().zones || [];
+      const z = zones[revealedZoneIdx(run)];
+      return z ? z.to : l1 - 1;
+    }
+    const reached = Math.min(main - 1, (run.depth || 0) + (run.room?.resolved ? 1 : 0));
+    return layerOf(reached).to;
   }
 
   function isFloorRevealed(run, depth) {
     return depth <= revealedDepth(run);
   }
 
-  /** Pure preview of any floor so the point map can show real foes, allies and boss sprites. */
+  /** Pure preview of any floor so the point map can show real foes, allies, boons and boss sprites. */
   function floorPreview(run, depth) {
     const kind = run.rooms[depth];
     const mystery = isMystery(run, depth);
     const level = foeLevel(depth, kind);
     const zone = zoneOf(depth);
+    const layer = layerOf(depth);
+    const prof = kind === 'boss' ? bossProfile(depth) : null;
     let foes = [], lead = null;
     if (!mystery && (kind === 'fight' || kind === 'elite' || kind === 'boss')) {
       foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth });
@@ -828,7 +1135,12 @@
         if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
       }
     }
-    return { depth, kind, mystery, level, zone, foes, lead };
+    return {
+      depth, kind, mystery, level, zone, layer, foes, lead,
+      mechanics: prof ? prof.mechanics.slice() : [],
+      bossTitle: prof?.title || null,
+      trueFinal: !!prof?.trueFinal,
+    };
   }
 
   function migrate(saved) {
@@ -847,10 +1159,18 @@
   function restore(saved) {
     if (!saved?.room || ![1, 2, 3].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     migrate(saved);
+    // An 18-floor descent from the previous Abyss cannot resume on the 100-floor map.
+    if (saved.rooms.length !== (A().rooms || 100)) return null;
+    if (!saved.pacts || typeof saved.pacts !== 'object') saved.pacts = {};
+    if (saved.earned == null) saved.earned = 0;
     if (saved.locked == null) saved.locked = saved.phase !== 'build';
     if (!Array.isArray(saved.revealed) || saved.revealed.length !== saved.rooms.length) {
       saved.revealed = saved.rooms.map(() => true);
     }
+    if (saved.layer1Revealed == null) saved.layer1Revealed = (saved.depth || 0) >= (A().layer1Rooms || 12);
+    if (saved.finaleRevealed == null) saved.finaleRevealed = (saved.depth || 0) >= (A().mainRooms || 94);
+    if (!Array.isArray(saved.clearedLayers)) saved.clearedLayers = [];
+    if (saved.trueVictory == null) saved.trueVictory = false;
     return saved;
   }
 
@@ -861,7 +1181,10 @@
     offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache,
     offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,
+    rollBoon, claimBoon, claimLayerReward,
     finishFight, partyOf, living, restore,
-    planRooms, planRevealed, rollBuild, foeLevel, tile, open, zoneOf, revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
+    planRooms, planRevealed, rollBuild, foeLevel, tile, open, zoneOf, layerOf, layerIdxOf,
+    isBossFloor, bossProfile, darknessAt, lightRadiusAt, visibleTotal, upgradeAmount, goldReward,
+    revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4091,8 +4091,8 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-zone-tag.z-1 { top: 35.5%; background: #c5fbff; }
 .abyss-zone-tag.z-2 { top: 69.5%; background: #ffc9e6; }
 
-.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 38px; height: 38px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
-.abyss-point.is-veiled { opacity: 0; pointer-events: none; }
+.abyss-point { --ray-a: #ff8e8e; --ray-b: #ffd9d9; position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 38px; height: 38px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); opacity: var(--dark-vis, 1); transform: translate(-50%, -50%); cursor: pointer; touch-action: manipulation; transition: opacity .45s ease; }
+.abyss-point.is-veiled, .abyss-point.is-in-dark { opacity: 0 !important; pointer-events: none; }
 .abyss-map.is-full .abyss-point.is-now, .abyss-map.is-full .abyss-point.is-next { width: 44px; height: 44px; }
 .abyss-map.is-full .abyss-point[data-kind="boss"] { width: 48px; height: 48px; }
 .abyss-map.is-full .abyss-point .pxi { transform: scale(.82); }
@@ -4728,6 +4728,36 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-mg-card h2 { margin: 0; font: 400 30px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; color: var(--ink); text-shadow: 3px 3px 0 var(--arc-yellow); }
 .abyss-mg-rewards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; width: min(290px, 100%); }
 .abyss-mg-rewards li { padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 11px; background: #fff; font: 800 13px/1.2 Inter, sans-serif; box-shadow: 0 3px 0 var(--ink); }
+
+/* 8-Layer Abyss: layer badge/switcher, Floor 99 Boon & Floor 100 True Boss medallions, Layer Completion Awards & Boon altar */
+.abyss-layer-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; border: 2.5px solid var(--ink); border-radius: 999px; background: rgba(20, 6, 40, .92); color: #fff; box-shadow: 0 3px 0 var(--ink); max-width: min(210px, 56vw); }
+.abyss-layer-lbl { padding: 0 5px; font: 900 10.5px/1.15 Inter, sans-serif; color: var(--arc-yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+.abyss-lstep { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font: 900 14px/1 Inter, sans-serif; cursor: pointer; touch-action: manipulation; }
+.abyss-lstep:disabled { opacity: .35; cursor: default; }
+.abyss-zone-tag.is-deep-tag { background: rgba(16, 4, 34, .92); color: var(--lcol, #ffe066); border-color: var(--lcol, #ffe066); }
+.abyss-point[data-kind="boon"] { --ray-a: #ffe066; --ray-b: #d6fbff; }
+.abyss-point[data-kind="boon"] .abyss-medallion { box-shadow: 0 5px 0 var(--ink), 0 0 0 3px #ffe066, 0 0 20px rgba(255, 224, 102, .9); }
+.abyss-point[data-kind="boon"] small { background: var(--arc-yellow); color: var(--ink); }
+.abyss-boon-star { font: 900 28px/1 Inter, sans-serif; color: #2a0f4a; text-shadow: 0 2px 0 #fff, 0 0 10px #ffe066; }
+.abyss-point.is-true-boss { --ray-a: #ff2e6e; --ray-b: #ffe066; width: 64px; height: 64px; }
+.abyss-point.is-true-boss .abyss-medallion { border-width: 4px; box-shadow: 0 6px 0 var(--ink), 0 0 0 4px #ffe066, 0 0 26px rgba(255, 46, 110, .95); }
+.abyss-point.is-true-boss small { background: #14021f; color: var(--arc-yellow); border-color: var(--arc-yellow); }
+
+.abyss-stall-banner.is-award { background: linear-gradient(135deg, #fff6bf 0%, #ffe066 55%, #ffc8e8 100%); }
+.abyss-stall-banner.is-boon { background: linear-gradient(135deg, #fff4b8 0%, #c8f9ff 52%, #e9d2ff 100%); }
+.abyss-award-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.abyss-award-pills span { padding: 2px 7px; border: 2px solid var(--ink); border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--ink); font: 900 10px/1.2 Inter, sans-serif; box-shadow: 0 2px 0 var(--ink); }
+.abyss-boon { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.abyss-boon-card { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px 16px; text-align: center; border: 3px solid var(--ink); border-radius: 18px; background: linear-gradient(160deg, #fff9dc 0%, #f1e6ff 60%, #dff9ff 100%); box-shadow: 0 6px 0 var(--ink); color: var(--ink); }
+.abyss-boon-orb { display: grid; place-items: center; width: 68px; height: 68px; border: 3.5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, #fff 0 36%, var(--arc-yellow) 70%, #ff4fa7 100%); font: 900 34px/1 Inter, sans-serif; color: var(--ink); box-shadow: 0 5px 0 var(--ink), 0 0 24px rgba(255, 224, 102, .8); }
+.abyss-boon-kicker { padding: 3px 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--arc-yellow); font: 900 10.5px/1.1 Inter, sans-serif; letter-spacing: .08em; }
+.abyss-boon-card h2 { margin: 0; font: 400 clamp(26px, 6vw, 36px)/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; color: var(--ink); text-shadow: 3px 3px 0 var(--arc-yellow); }
+.abyss-boon-card p { margin: 0; max-width: 380px; font: 700 13px/1.35 Inter, sans-serif; color: var(--arc-muted); }
+.abyss-boon-reel { margin-top: 4px; padding: 10px 18px; min-width: min(280px, 100%); border: 3px solid var(--ink); border-radius: 14px; background: #140529; color: var(--arc-yellow); font: 900 16px/1.2 Inter, sans-serif; box-shadow: 0 4px 0 var(--ink); }
+.abyss-boon-ico { display: grid; place-items: center; width: 44px; height: 44px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font-size: 24px; box-shadow: 0 3px 0 var(--ink); }
+.abyss-g-zone.is-layer { border-left: 6px solid var(--lcol, var(--arc-yellow)); }
+.abyss-g-zone.is-finale { background: linear-gradient(135deg, #fff5be, #ffe0f2); }
+.abyss-hero.is-true-win { background: linear-gradient(160deg, #fff8d2 0%, #f5e6ff 60%, #ffe0ef 100%); }
 
 @media (max-height: 700px) and (orientation: portrait) {
   .abyss-map.is-full .abyss-point { width: 32px; height: 32px; }
@@ -5630,6 +5660,29 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .portrait-lounge .in-room .bb-spk { padding:3px 0; gap:3px; }
   .portrait-lounge .in-room .bb-play { min-height:19px; font-size:9.5px; }
 }
+/* Smooth crossfade when rotating between the portrait diorama and landscape arcade room.
+   Godot: crossfade AnimationPlayer track between PortraitArcadeDiorama and ArcadeRoom scenes. */
+.fighter-start.has-lounge.is-rotating {
+  opacity:0; transition:opacity .12s ease-out; pointer-events:none;
+}
+.fighter-start.has-lounge.rotate-in:not(.quiet-street) {
+  animation:arcadeRotateIn .26s cubic-bezier(.22,.8,.28,1) both;
+}
+.fighter-start.has-lounge.rotate-in [data-crt-power="on"] > .crt-power-beam,
+.fighter-start.has-lounge.rotate-in [data-crt-power="on"] > .crt-power-beam::before {
+  animation:none !important;
+}
+@keyframes arcadeRotateIn {
+  from { opacity:0; transform:scale(.985); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fighter-start.has-lounge.is-rotating { transition:none; }
+  .fighter-start.has-lounge.rotate-in { animation:none !important; }
+}
+[data-fx="calm"] .fighter-start.has-lounge.is-rotating { transition:none; }
+[data-fx="calm"] .fighter-start.has-lounge.rotate-in { animation:none !important; }
+
 /* Abyss crossings follow the same axes as the floor medallions. */
 .abyss-mid {
   position:absolute; left:calc(var(--px)*1%); top:calc(var(--py)*1%);
