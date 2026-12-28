@@ -156,43 +156,133 @@
       'M0 7L120 25L111 11L139 16L188 3L137 25L163 30L128 33L107 52L86 48L107 39L87 25Z',
       'M95 24L138 30L112 37Z M111 27L116 29L114 35Z M129 18L167 2L139 22Z M91 48L121 42L111 50L112 45L105 52L104 46Z'],
   };
-  const elementScenes = {};
-  function elementArt(key) {
-    if (!EL_ART[key]) return '';
-    if (!elementScenes[key]) {
-      const [palette, ...paths] = EL_ART[key];
-      const [start, end, ...inks] = palette.split(' ');
-      const layers = paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
-      elementScenes[key] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+  // A shared instrument face keeps these effects distinct from elemental attacks.
+  // HP = rose, stamina = cyan, attack = copper, defense = ivory, move power = gold.
+  function enhancerFace(type) {
+    const hp = '#ff628b', st = '#59e5eb', atk = '#ff9055', def = '#fff2d3', ap = '#ffd15e';
+    const ink = '#101725', rim = '#8192a3', dim = '#435168';
+    const fill = (color, d) => `<path fill="${color}" fill-rule="evenodd" d="${d}"/>`;
+    const line = (color, width, d) => `<path fill="none" stroke="${color}" stroke-width="${width}" d="${d}"/>`;
+    const ring = (x, y, r, color, width = 3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+    const block = (x,y,w,h,c) => fill(c, `M${x} ${y}h${w}v${h}h-${w}Z`);
+    const row = (n, fn) => Array.from({length:n}, (_,i) => fn(i)).join('');
+    const at = (x,y,size,art) => `<g transform="translate(${x} ${y}) scale(${size})">${art}</g>`;
+    const blade = (x,y,size,c=atk) => at(x,y,size,
+      fill(c,'M2 26L9 19L5 15L8 12L12 16L26 2L35 0L32 10L18 22L22 26L19 29L15 25L8 32Z') +
+      line(ink,2,'M14 21L30 6'));
+    const plate = (x,y,size,c=def) => at(x,y,size,
+      fill(c,'M0 4L16 0L32 4V14Q31 25 16 33Q1 25 0 14Z') +
+      fill(ink,'M5 8L16 5L27 8V15Q25 23 16 27Q7 22 5 15Z') + fill(c,'M16 9L23 11V15L16 22Z'));
+    const arrow = (x,y,c=def) => at(x,y,1,fill(c,'M0 5H10V0L20 8L10 16V11H0Z'));
+    const gain = (x,y,c) => at(x,y,1,fill(c,'M0 5H5V0H10V5H15V10H10V15H5V10H0Z'));
+    const charge = (x,y,n,c) => row(4,i=>block(x+7*i,y,5,14,i<n?c:dim));
+    const hpCost = block(76,24,28,9,dim)+block(76,24,11,9,hp)+line(hp,3,'M92 19L100 37M100 19L92 37');
+    const power = ring(142,28,14,ap,4)+fill(ap,'M133 31L142 17L151 31H146V38H138V31Z');
+    const transfer = line(def,3,'M113 20L121 28L113 36M121 20L129 28L121 36');
+    switch (type) {
+      case 'ATK': return row(6,i=>block(71+i*14,43-i*6,10,5+i*6,i<3?dim:atk)) +
+        line(ink,8,'M76 40L104 30L136 11') + blade(94,7,1.23,def) + gain(139,9,ap);
+      case 'DEF': return plate(79,9,1.15,dim)+plate(94,8,1.2,rim)+plate(110,6,1.32,def) +
+        line(st,3,'M108 44L130 51L153 40');
+      case 'STAM': return line(rim,3,'M76 14H147V42H76ZM151 22V34') +
+        row(7,i=>at(79+i*9,18,1,fill(i<5?st:dim,'M0 20L5 0H12L7 20Z'))) +
+        line(def,2,'M68 9H115M124 47H163');
+      case 'HLT': return block(58,22,110,13,dim)+block(58,22,46,13,hp)+
+        row(4,i=>block(109+i*14,22,10,13,'#ae4a72'))+ring(124,28,18,ink,9)+
+        ring(124,28,18,def,3)+block(111,15,26,26,ink)+at(113,17,1.45,gain(0,0,hp));
+      case 'LIFE': return line(rim,3,'M79 10H102V46H79ZM133 10H156V46H133Z')+
+        block(83,36,15,7,hp)+block(137,19,15,24,hp)+arrow(107,20,hp)+
+        line(def,2,'M83 18H98M137 33H141L145 25L149 33H153');
+      case 'DRAIN': return charge(75,14,1,st)+charge(130,29,4,st)+
+        line(st,4,'M76 34H106L117 22H145')+arrow(131,14,st)+line(def,3,'M82 41H97');
+      case 'FLOG': return blade(78,19,.68,rim)+transfer+blade(128,9,1.08)+
+        line(atk,3,'M77 13H97M89 44H118M126 48H154');
+      case 'WITHER': return plate(76,12,.98,rim)+
+        line(ink,5,'M98 10L88 29L105 25')+transfer+
+        row(3,i=>at(132+i*3,11+i*10,.78,fill(def,'M0 0L16 6L31 0V8L16 14L0 8Z')));
+      case 'RAGE': return plate(79,12,.95)+line(hp,4,'M77 42L111 12')+arrow(109,20,atk)+power;
+      case 'BRACE': return blade(76,11,1)+line(hp,4,'M78 12L107 42')+arrow(109,20,def)+power;
+      case 'BZRK': return hpCost+arrow(108,20,hp)+blade(125,8,1.12)+
+        line(ap,3,'M118 42L127 33L136 42M118 49L127 40L136 49');
+      case 'CRYSTAL': return hpCost+arrow(107,20,hp)+plate(128,10,1.08)+
+        line(st,3,'M124 12V29Q128 44 145 50Q161 44 165 29V12');
+      case 'GROWTH': return hpCost+line(rim,3,'M105 28H117V14H125M117 28V42H125M117 28H125')+
+        [atk,def,ap].map((c,i)=>block(125,10+14*i,21+i*7,8,c)).join('')+gain(151,7,ap);
+      case 'STANCE': return blade(87,17,.7)+plate(135,16,.7)+
+        line(st,4,'M81 20L92 11H130M159 35L148 45H108')+arrow(119,3,st)+
+        fill(st,'M120 42H111V37L101 45L111 52V48H120Z')+gain(115,21,def);
+      case 'CONFUSE': return blade(79,7,.75)+plate(132,27,.74)+
+        line(hp,4,'M78 44H100L134 11H153M96 14L137 44')+
+        fill(def,'M110 19L118 26L110 33ZM130 19L122 26L130 33Z')+block(136,15,18,4,hp);
+      case 'FEAR': return fill(ink,'M64 0H180L152 27L140 8L105 10L90 30Z M77 56L98 36L156 56Z')+
+        [atk,def,ap].map((c,i)=>block(103,13+i*12,41,7,dim)+block(103,13+i*12,29-i*10,7,c)).join('')+
+        line(hp,4,'M151 12L141 22L151 32M158 12L148 22L158 32');
+      case 'WAVE': return line(rim,2,'M0 28H200')+
+        [21,12,7,4].map((h,i)=>at(85+i*20,28,1,line(i<2?ap:def,4,`M0 0H4V-${h}H12V${h}H18V0`))).join('');
+      case 'BLAST': return [4,10,18].map((r,i)=>ring(78+i*30,28,r,[rim,def,ap][i],i+2)).join('')+
+        ring(138,28,10,atk)+block(134,24,8,8,def)+line(atk,3,'M138 3V11M138 45V53M113 28H123M152 28H162');
+      case 'CREATION': return line(def,3,'M64 18H111V38H64M118 18H153V38H118')+
+        block(64,22,43,12,hp)+row(3,i=>block(116+i*11,22,8,12,st))+
+        line(st,3,'M109 11H145M109 45H145')+arrow(136,3,st)+arrow(136,37,st);
+      case 'DESTRUCTION': return line(def,3,'M70 17H115L109 26L117 31L110 39H70')+
+        block(70,22,35,12,hp)+fill(hp,'M122 12L135 9L131 21L116 26ZM120 32L134 28L140 42L126 41ZM145 14L158 19L142 26Z')+
+        line(def,3,'M105 10L96 17M105 47L96 40');
+      case 'SOULCHAIN': return line(st,3,'M90 18V10H146V18M90 38V46H146V38')+
+        charge(73,21,3,st)+charge(135,21,3,st)+ring(111,28,9,def)+ring(122,28,9,ap);
+      case 'GAMBLE': return line(hp,3,'M57 28H95L111 12H165M95 28L111 44H165')+
+        '<g transform="rotate(-12 110 28)">'+block(95,13,29,29,ap)+block(98,16,23,23,ink)+'</g>'+
+        '<g transform="rotate(13 132 29)">'+block(116,13,32,32,def)+
+        [[121,18],[138,18],[129,27],[121,35],[138,35]].map(([x,y])=>block(x,y,5,5,ink)).join('')+'</g>';
     }
-    return elementScenes[key];
+  }
+
+  function enhancerPanel(face) {
+    const rails = '<path stroke="#e6b670" stroke-width="1.5" fill="none" d="M0 4H74L81 1H160L167 4H200M0 52H74L81 55H160L167 52H200"/>';
+    const ticks = '<path stroke="#8192a3" opacity=".55" stroke-dasharray="2 6" stroke-width="4" d="M0 8H75M166 48H200"/>';
+    return `<path fill="#283246" d="M0 0H200V56H0Z"/><path fill="#161d2b" d="M0 0H98L70 56H0ZM182 0H200V56H156Z"/>${rails}${ticks}${face}`;
+  }
+  const elementScenes = {};
+  // An enhancer's type owns its entire scene, including its colors.
+  function elementArt(key, move) {
+    const type = move?.type;
+    const id = type ? 'enh:' + type : key;
+    if (!elementScenes[id]) {
+      const face = type && enhancerFace(type);
+      if (type ? !face : !EL_ART[key]) return '';
+      const [palette, ...paths] = type ? ['161d2b 283246'] : EL_ART[key];
+      const [start, end, ...inks] = palette.split(' ');
+      const layers = type ? enhancerPanel(face) : paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
+      elementScenes[id] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+    }
+    return elementScenes[id];
   }
   /** Element / enhancer glyph + color for decorative row silhouettes. */
-  function elFlair(key) {
-    const el = ELEMENTS[key];
+  function elFlair(key, move) {
+    const el = !move?.type && ELEMENTS[key];
     if (el) return { glyph: el.emoji, color: el.color, motif: 'drift', key };
     const en = ENHANCERS[key];
     if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
     return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
   }
-  const elFlairStyle = key => {
-    const f = elFlair(key);
+  const elFlairStyle = (key, move) => {
+    const f = elFlair(key, move);
     return `--elflair:'${f.glyph}';--elc:${f.color}`;
   };
   const EL_FLAIR_SVG = {
     drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
     boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
   };
-  const elFlairBg = key => {
-    if (EL_ART[key]) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene" style="${elementArt(key)}"></span></span>`;
-    const f = elFlair(key);
+  const elFlairBg = (key, move) => {
+    const art = elementArt(key, move);
+    if (art) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene${move?.type ? ' enh-face' : ''}" style="${art}"></span></span>`;
+    const f = elFlair(key, move);
     const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
     return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
   };
   const buyBtn = (i, price, mv, disabled) => {
-    const key = (mv && (mv.element || mv.type)) || 'PHYSICAL';
-    return `<button class="btn small el-buy" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
+    const key = (mv && (mv.type || mv.element)) || 'PHYSICAL';
+    return `<button class="btn small el-buy" style="${elFlairStyle(key, mv)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
@@ -3098,7 +3188,7 @@
     const rank = m.armLevel ? ` · Lv ${m.armLevel}` : '';
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
+      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type, m)}" title="${esc(en.desc)}">${elFlairBg(m.type, m)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
     return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
@@ -3516,7 +3606,7 @@
             : `<button class="btn small" data-eq="${slot}|${esc(n)}" ${locked ? 'disabled' : ''}>${locked ? `Lv ${D.SLOT_UNLOCK[m.slot]}` : 'Equip'}</button>`;
           if (slot === 'arm') {
             // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
-            const key = m ? m.element || m.type : r.e || r.k;
+            const key = m ? m.type || m.element : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
@@ -3530,12 +3620,12 @@
               ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
-              return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key)}
+              return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key, m)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key, m)}
                 <div class="arm-main">${heading}
                   <div class="arm-sub">${esc(armSub)}</div></div>
                 <span class="arm-acts">${worn ? '<span class="tag">Worn</span>' : `<span class="arm-essence">✨+${essence}</span><span class="pick-box" aria-hidden="true">${on ? '✓' : ''}</span>`}</span></button>`;
             }
-            return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key)}
+            return `<div class="mv el-flair arm-row" style="${elFlairStyle(key, m)}">${elFlairBg(key, m)}
               <div class="arm-main">${heading}
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
                 ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
@@ -7283,9 +7373,9 @@
         const compact = m.type === 'DESTRUCTION';
         const name = compact ? 'Destruction' : m.name;
         // Wave needs one header line so its MAX row never crowds the move name on short phones.
-        const heading = compact || m.type === 'WAVE' ? slot : slot + ' · ' + m.type;
+        const heading = compact || m.type === 'WAVE' ? slot : 'Enh · ' + m.type;
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
-        return `<button class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);

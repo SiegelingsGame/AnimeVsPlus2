@@ -1,3 +1,7 @@
+Enhancer artwork
+- Show enhancer mechanics with gauges, transfers and swaps on dark instrument panels. Brace trades attack for move power and Rage trades defense for move power.
+- Godot impact — cache one scene per enhancer type. No gameplay, card or save changes.
+
 Element artwork
 - Distinguish all 25 move elements by shape across draft, Party, shops and combat. Preserve enhancer art and existing state colors.
 - Godot impact — stretch one layered illustration across each move button. No changes to rules or saves.

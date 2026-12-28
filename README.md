@@ -1,5 +1,6 @@
 # AnimeVs Adventure
 Each move button has full-width elemental artwork in Choose Hero, Party, shops and battle. Look for a pink heartbeat for Life and dripping crimson for Bleed.
+Enhancers have no element. Their dark panels use rose for HP, cyan for stamina, copper for attack, ivory for defense and gold for move power.
 
 The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. Switch between Build and Moves, then close to return to your selection. Long lists scroll inside the panel.
 
