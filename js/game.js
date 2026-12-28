@@ -540,7 +540,7 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
@@ -911,7 +911,10 @@
   }
   /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
    *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
-  const arcadeRoomFits = () => matchMedia('(pointer: coarse)').matches ? innerWidth > innerHeight : innerWidth >= 900 && innerHeight >= 640;
+  const touchMenu = matchMedia('(pointer: coarse)');
+  const arcadeRoomFits = () => touchMenu.matches
+    ? innerWidth > innerHeight && defaultSettings().mobileMenu !== 'simple'
+    : innerWidth >= 900 && innerHeight >= 640;
 
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
@@ -1623,9 +1626,9 @@
     const face = (t, value, pips = '') => `<i class="set-ico" aria-hidden="true">${t.icon}</i><span class="set-label">${esc(t.label)}</span><b class="set-value">${esc(value)}</b>${pips}`;
     const app = IG && (IG.isStandalone() ? B.app.installed : IG.canInstall() ? B.app.install : B.app.steps);
     const tiles = [
-      ...B.tiles.map(t => ({ t, attrs: `data-setting="${t.key}"`, html: face(t, '', `<span class="set-pips" aria-hidden="true">${t.options.map(() => '<u></u>').join('')}</span>`) })),
+      ...B.tiles.filter(t => t.key !== 'mobileMenu' || touchMenu.matches).map(t => ({ t, attrs: `data-setting="${t.key}"`, html: face(t, '', `<span class="set-pips" aria-hidden="true">${t.options.map(() => '<u></u>').join('')}</span>`) })),
       ...(IG ? [{ t: B.app, attrs: `id="install-guide"${IG.isStandalone() ? ' disabled' : ''}`, html: face(B.app, app) }] : []),
-      ...(window.AVIntro ? [{ t: B.theatre, attrs: 'id="open-theatre"', html: face(B.theatre, B.theatre.value, '<span class="set-film" aria-hidden="true"></span>') }] : []),
+      ...(window.AVIntro ? [{ t: B.theatre, attrs: 'id="open-theatre"', html: face(B.theatre, touchMenu.matches ? B.theatre.shortValue : B.theatre.value, '<span class="set-film" aria-hidden="true"></span>') }] : []),
     ];
     // Godot: a GridContainer of Buttons and one Label, all from AVData.SETTINGS_BOARD.
     $app.innerHTML = `<main class="setup-shell settings-shell" data-keys="list">

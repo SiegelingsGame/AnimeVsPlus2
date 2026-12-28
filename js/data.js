@@ -1457,9 +1457,13 @@
       { key: 'effects', group: 'picture', icon: '💥', label: 'Effects', options: [['full', 'Full', 'All flashes and screen shake.'], ['reduced', 'Reduced', 'Fewer flashes, no shake.']] },
       { key: 'cutscenes', group: 'picture', icon: '🎞️', label: 'Cutscenes', options: [['all', 'Every Ult.', 'Every Ultimate gets its cut-in.'], ['first', 'First only', 'Once per fighter.'], ['off', 'Off', 'No cut-ins.']] },
       { key: 'graphics', group: 'picture', icon: '🖥️', label: 'Graphics', options: GRAPHICS.order.map(k => [k, GRAPHICS.presets[k].label, `${GRAPHICS.presets[k].blurb}.`]) },
+      { key: 'mobileMenu', group: 'picture', icon: '🕹️', label: 'Mobile menu', options: [
+        ['arcade', 'Arcade', 'Turn sideways for the arcade room. Portrait uses the simple menu.'],
+        ['simple', 'Simple', 'Show the fighter menu as cards in both orientations.'],
+      ] },
     ],
     app: { group: 'app', icon: '📲', label: 'Play as an app', says: 'Put the game on your Home Screen.', steps: 'Show steps', install: 'Install app', installed: 'Installed' },
-    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Watch the openings', says: 'All the opening films, any time.' },
+    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Watch the openings', shortValue: 'Openings', says: 'All the opening films, any time.' },
   };
 
   // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.

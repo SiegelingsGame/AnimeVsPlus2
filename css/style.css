@@ -3780,6 +3780,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .setting-tile { container-type: size; min-width: 0; min-height: 0; padding: 0; overflow: visible; }
 .setting-tile[data-group="battle"] { background: #fff4c2; } .setting-tile[data-group="talk"] { background: #def7ea; } .setting-tile[data-group="picture"] { background: #e6e8ff; } .setting-tile[data-group="app"] { background: #fff; }
 .setting-tile[data-group="theatre"] { grid-column: span 2; background: linear-gradient(120deg, #ffd3e8, #ff9ccd); }
+.settings-grid:has([data-setting="mobileMenu"]) [data-group="theatre"] { grid-column:auto; }
+.settings-grid:has([data-setting="mobileMenu"]) .set-film { display:none; }
 .set-ico { position: absolute; right: 8px; top: 7px; font: normal 22px/1 sans-serif; }
 .set-label { position: absolute; left: 11px; top: 9px; font: 800 13px/1.15 Inter, sans-serif; color: var(--arc-text); }
 .set-value { position: absolute; left: 11px; bottom: 21px; font: 400 27px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }

@@ -1532,3 +1532,4 @@ Latest request (2026-12-23, bigger portal worlds) — The worlds behind the port
 Original prompt: Expand the landscape mobile arcade through the safe zones and focus the boombox on tap.
 Removed horizontal insets and width cap on sideways touch screens. Tested the live player dialog, disc picker and return in Chromium touch emulation at 844x390 and 667x320 with a sparse asset checkout.
 Follow-up: Replaced the dialog with an in-scene camera zoom to the shelf. Verified disc picker, Back, outside tap and restored full room bounds in touch emulation.
+Mobile menu setting on current main dc7a12a plus local shelf zoom. Tested Simple, reload, Arcade, boombox and portrait at 667x320 and 844x390. Theatre uses a single mobile tile.
