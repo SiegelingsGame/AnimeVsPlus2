@@ -67,7 +67,7 @@ check('LIFE steals HP from a tough foe when the heal is needed', { enhancer: 'LI
 check('no LIFE at full HP, where the heal would be wasted', { enhancer: 'LIFE' }, {}, (B, u, t) => {
   u.stamina = 60; t.hp = 3000; t.maxHp = 3000; t.def = 2000; t.atk = 100; t.stamina = 20;
 }, { why: 'special' });
-check('LIFE never aims at an ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+check('LIFE aims at the foe, not a hurt ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
   const a = addAlly(B); a.hp = Math.round(a.maxHp * 0.25); u.hp = Math.round(u.maxHp * 0.3); t.hp = 3000; t.maxHp = 3000; t.def = 2000; t.atk = 100; t.stamina = 20;
 }, { action: 'enhancer', why: 'enh:LIFE', target: '@foe' });
 check('STAM to reach 80 for the Ultimate', { enhancer: 'STAM' }, {}, (B, u, t) => {
