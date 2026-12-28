@@ -1,3 +1,18 @@
+Latest request (2026-12-27, merge and deploy Abyssal Pacts)
+- Implementation — preserved the portrait arcade and enhancer targeting while merging the crossings and 25 pacts.
+- Verification — four Chromium sizes, migration and 100 scripted routes. No physical phone testing.
+- Notes for next change — keep the v1 storage key when loading Abyss v3.
+
+Latest request (Abyssal Pacts)
+- Replaced the draft perk grid with a zoomable five-path seal, 25 upgrades and explicit binding. Preserved six earlier purchase IDs and the midpoint rolls.
+- Verified the four Chromium layouts, one-use lethal-hit recovery, 100 routes, migration, simulator and Node suite except the known mobileMenu assertion. No physical phone.
+- Godot impact — port radial controls, v3 snapshot and the Deathless hook.
+
+Latest request (Abyss crossings and permanent Roots)
+- Added 17 seeded quick events between 18 floors, a six-perk tree at draft, separate versioned local gems and a battle result checkpoint. V1 saves retain the intended next stop.
+- Tested 100 scripted routes, four Chromium sizes, cabinet resume, arcade styling and reward recovery. Mobile stability passed with a temporary null-safe wait at line 207. The universe settings test also fails on unchanged main over mobileMenu. No physical device check.
+- Godot impact — pure seeded rules and JSON, with a modal and smaller map markers to port.
+
 Latest request (2026-12-27, portrait vertical arcade diorama + Settings Simple swap-back)
 - **Implementation** — Built the vertical **Portrait Arcade Diorama** (Layout 2) for upright phones (`assets/arcade-aisle-portrait.webp`, `1152×864`, `js/arcade.js`, `js/game.js`, `js/data.js`, `css/style.css`, `?v=portraitarcade3`):
   - **Portrait diorama stage (`ROOMS.portrait` in `js/arcade.js`, `.portrait-lounge` in `css/style.css`):** Full-viewport no-scroll vertical stack with safe-area-aware header, upper living `1152×864` illustrated arcade diorama (angled live `ANIME VS+` town/saved-game cabinet with the `Ⅱ PAUSED` screen & party members projected into its lower `.cab-party-panel` bay, weathered `VS TURBO II` Out-of-Order Abyss cabinet with falling sign & floor drop, 4 tappable swaying hanging lamps, night skyline street, `OPEN` sign, back-row pixel-pop screens, running/peeking alley cat, and 2 stacked Theatre CRT TVs with channel zapping & `Theatre ▸`), 3 crisp full-width paper-arcade menu cards (`CONTINUE` / `NEW GAME` / `SETTINGS` or `CREATE YOUR VS FIGHTER` / `SELECT A PREMADE` / `SETTINGS`) with CRT push-in (`AVArcade.enter`) and Back pull-back (`AVArcade.leave`), and a full-width directly-playable `ANIME VS+ BOOMBOX` in `.portrait-av-bay` (no side bars).

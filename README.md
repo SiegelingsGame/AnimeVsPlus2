@@ -788,3 +788,19 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 Adventure opens fighter creation for new players and the Continue menu for returning players. By default (**Settings → Menu style: Arcade**), both orientations live in the arcade: landscape uses the full 3-TV arcade aisle, and portrait uses a vertical arcade diorama (live cabinet with the pause screen and party members in its lower panel, out-of-order VS Turbo II Abyss cabinet, hanging lights, alley cat, and 2 stacked Theatre CRT TVs) above full-width Continue / New Game / Settings cards and a full-width directly-playable Boombox. Turning the phone swaps cleanly between the portrait diorama and landscape aisle. Switch **Settings → Menu style** to **Simple** at any time to swap back to the classic card-and-boombox menu in both orientations. The cabinet cycles between your saved map or battle and the party pause panel (1P for the scene, 2P for party HP and location). Abyss opens directly from the title.
 
 On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
+
+### Crossings and Abyssal Pacts
+
+Tap the small diamond or **Roll crossing** between numbered floors. Each of the 17 crossings rolls once. The six equally likely results are 1 gem, 2 gems, 5 run gold, a spring (+80 HP), a snare (−45 HP, never lethal) or a toll (up to 4 run gold). HP events affect the first living party member. Clearing a cache, find or elite grants 1 gem. Floors 6, 12 and 18 award 2, 3 and 5 gems respectively in place of any elite reward.
+
+Open **♦ Pacts** on Choose Hero. Tap a seal to inspect it, then choose **Bind pact** to spend gems. Zoom in and drag to inspect small seals. Each path starts near the central crystal and forks. Bind both sides to reach its greater pact, then its final pact. Each seal can be purchased once. Purchases last on this browser through quits, defeats and wins. Champion bonuses apply to the starter chosen at lock-in. Active parties and Adventure stay unchanged.
+
+| Pact | Gem cost from center to tip | Final ability |
+| --- | --- | --- |
+| Blood | 4 → (6 + 6) → 9 → 15 | Crimson Feast restores 140 extra HP after elites. |
+| Ruin | 5 → (12 + 6) → 13 → 16 | Starbreaker gives a critical strike at the final boss. |
+| Fortune | 4 → (10 + 6) → 11 → 15 | Hidden Prism adds a gem at floors 6 and 12. |
+| Eternal | 4 → (10 + 6) → 11 → 18 | Deathless survives a lethal blow with 12% HP once per run. |
+| Void | 4 → (6 + 6) → 10 → 16 | Rewrite Fate rerolls one gear choice screen per descent. |
+
+Seeds 1–100 without upgrades averaged 5.21, 8.77 and 22.07 gems through floors 6, 11 and 18 before the next crossing. These are route simulations assuming victories. All 25 seals cost 229 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF. The full tree adds 85 HP, 7 ATK and 6 DEF before encounter bonuses. No encounter requires a purchase.

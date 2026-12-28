@@ -50,7 +50,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-28 (PR #189, Drain and all enhancers target enemies or allies).
+Last updated: 2026-12-27 (PR #190, Abyssal Pacts).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -125,6 +125,7 @@ Last updated: 2026-12-28 (PR #189, Drain and all enhancers target enemies or all
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+Abyss has 18 numbered stops and 17 crossings. Choose Hero opens Pacts. See the v3 migration notes below.
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.
 Desktop fighter selection uses js/arcade.js for the storefront and cabinet controls. mountArcadeLounge still owns TV tuning and teardown. Skip the opening before testing the cabinet buttons.
@@ -233,6 +234,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · PR #190 · Abyssal Pacts and crossings. Run tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
 - 2026-12-28 · [PR #189](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/189) (via /gamedeploy): Updated `DRAIN` and all 22 `ENHANCERS` so every enhancer targets enemies or allies (`'all'` for buff/heal/trade/stance enhancers including self with `RAGE`/`BRACE`/`BZRK`/`CRYSTAL`/`GROWTH`/`STANCE` acting on `t`; `'any'` for steal/offensive/pair enhancers including `DRAIN`, plus urgent foe-Ultimate denial AI; `?v=enhany1`). Save v24 unchanged.
 - 2026-12-28 · [PR #187](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/187) (via /gamedeploy): Fixed Abyss Choose Hero mobile landscape blank gap (scoped `.abyss-p-sheet .abyss-trait-bar`, stretched `.draft-kit`, horizontal safe-area insets on `.abyss-shell`) and replaced `#abyss-build-tip` with a full-area inline `.draft-detail` page + generous `[data-detail-back]` Return button (`?v=abyssdetail1`, `previewCast` negative-radius guard). Save v24 unchanged.
 - 2026-12-28 · [PR #185](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/185) (via /gamedeploy): Hardened mobile GPU/canvas memory across post-battle subclass selection (bounded `AVLpc.canvases` LRU + `trimCache`, per-instance `Battle3D._lpcTex`, zeroed `canvasTex`/`texCache`/`sprCache`/cutscene canvases, lightweight mobile `Battle3D` `preview: true`, and `mountLevelChoice` double-tap/listener/visibility guards; `?v=mobmem1`). Save v24 unchanged.
@@ -261,3 +263,6 @@ Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries 
 Adventure selects creation or Continue from the local hero. `arcadeRoomMode()` in `js/game.js` returns `'landscape'` (`assets/arcade-aisle.png`, 1672×941, 3 CRT TVs), `'portrait'` (`assets/arcade-aisle-portrait.webp`, 1152×864 upper `.portrait-diorama-stage` + `.cab-party-panel` lower-cabinet pause/party screen + 2 stacked CRT TVs + full-width paper-arcade cards + full-width directly-playable `.portrait-av-bay` boombox), or `null` when Settings `mobileMenu === 'simple'`. Portrait diorama projection coordinates live in `ROOMS.portrait` (`js/arcade.js`); keep `.portrait-lounge .broken > .ooo-note` and `@keyframes drop-notice-portrait` aligned with `ROOMS.portrait.signRest`. Turning a device swaps cleanly between portrait and landscape rooms. Test with `tools/test_portrait_arcade_browser.cjs`. Abyss retains its separate entry and save.
 
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
+
+### Abyssal Pacts and crossings
+Keep animevs_abyss_run_v1 as the storage key for v3 runs. Older active runs get an empty pacts snapshot. Keep legacy node IDs even when paths change. Roots remains in internal test filenames. A resolved room with no crossing still owes its roll unless it is the boss. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
