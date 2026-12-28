@@ -4025,7 +4025,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* The Abyss: illustrated 3-stratum chasm map on the arcade stage. The shell never scrolls; the map takes the spare height.
    Godot: an Abyss scene with a CanvasLayer chasm backdrop, floor medallion buttons, and the same paper-arcade HUD. */
-.abyss-shell { --abyss-dock-h: 74px; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); background: #0c041e; overflow: hidden; }
+.abyss-shell { --abyss-dock-h: 74px; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: #0c041e; overflow: hidden; }
 .abyss-shell::before { display: none; }
 .abyss-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
 .abyss-shell > .arc-head, .abyss-shell > .abyss-body { position: relative; z-index: 1; }
@@ -4291,9 +4291,6 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-trait-bar span { flex: none; padding: 1px 6px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--arc-pink); color: #fff; font: 900 8px/1.2 Inter, sans-serif; letter-spacing: .05em; }
 .abyss-trait-bar strong { min-width: 0; font: 800 11px/1.2 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.abyss-gear-row.is-picked, .abyss-move-chip.is-picked, .abyss-trait-bar.is-picked { background: #fff9cc; box-shadow: 0 2px 0 var(--ink), 0 0 0 2px var(--arc-pink); }
-.abyss-build-tip { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; min-height: 28px; }
-
 .abyss-reroll-btn { flex: 1.05; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding-inline: 10px; }
 .abyss-reroll-left { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--ink); font: 900 12px/1 Inter, sans-serif; font-style: normal; box-shadow: 0 2px 0 var(--ink); }
 .abyss-reroll-btn:disabled { opacity: .52; cursor: not-allowed; }
@@ -4331,12 +4328,11 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-move-chip { padding: 3px 6px 3px 9px; }
   .abyss-move-chip strong { font-size: 10px; }
   .abyss-trait-bar { padding: 3px 7px; }
-  .abyss-build-tip { padding: 4px 8px; font-size: 10.5px; min-height: 0; display: block; white-space: nowrap; }
   .abyss-reroll-btn { min-height: 40px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .abyss-build { display: grid; grid-template-columns: 0.92fr 1.18fr; grid-template-rows: minmax(0, 1fr) auto; gap: 5px 7px; align-items: stretch; }
+  .abyss-build { display: grid; grid-template-columns: 0.9fr 1.2fr; grid-template-rows: minmax(0, 1fr) auto; gap: 5px 8px; align-items: stretch; }
   .abyss-draft-row { grid-column: 1 / -1; gap: 6px; }
   .abyss-draft-btn { padding: 3px 7px; }
   .abyss-draft-ico { width: 24px; height: 24px; }
@@ -4345,18 +4341,17 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-stage-hero .pxi { transform: scale(.82); }
   .abyss-stage-id b { font-size: 22px; }
   .abyss-stats { padding: 4px 7px; gap: 4px; }
-  .abyss-build-panels { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; overflow: hidden; }
+  .abyss-build-panels { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
   .abyss-panel { padding: 4px 7px; gap: 3px; }
   .abyss-panel-head h2 { font-size: 14px; }
   .abyss-gear-list { gap: 3px; }
-  .abyss-gear-row { padding: 2px 6px; grid-template-columns: 22px minmax(0, 1fr) auto; }
-  .abyss-gear-ico { width: 22px; height: 22px; }
-  .abyss-gear-meta strong { font-size: 10.5px; }
-  .abyss-moves-grid { gap: 3px; }
-  .abyss-move-chip { padding: 2px 6px 2px 9px; }
-  .abyss-move-chip strong { font-size: 10px; }
-  .abyss-trait-bar { padding: 2px 7px; }
-  .abyss-build-tip { padding: 4px 8px; font-size: 10.5px; min-height: 0; display: block; white-space: nowrap; }
+  .abyss-gear-row { padding: 4px 8px; grid-template-columns: 24px minmax(0, 1fr) auto; }
+  .abyss-gear-ico { width: 24px; height: 24px; }
+  .abyss-gear-meta strong { font-size: 11.5px; }
+  .abyss-moves-grid { gap: 5px; }
+  .abyss-move-chip { padding: 4px 8px 4px 10px; }
+  .abyss-move-chip strong { font-size: 11px; }
+  .abyss-trait-bar { padding: 4px 8px; }
   .abyss-reroll-btn { min-height: 38px; }
 }
 
@@ -4669,8 +4664,8 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-tray-card { width: min(560px, calc(100% - 24px)); gap: 6px; padding: 8px 10px; }
   .abyss-tray-head h3 { font-size: 22px; }
   .abyss-p-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: start; }
-  .abyss-p-id, .abyss-p-stats { grid-column: 1; }
-  .abyss-p-gear, .abyss-p-moves, .abyss-trait-bar { grid-column: 2; }
+  .abyss-p-sheet .abyss-p-id, .abyss-p-sheet .abyss-p-stats { grid-column: 1; }
+  .abyss-p-sheet .abyss-p-gear, .abyss-p-sheet .abyss-p-moves, .abyss-p-sheet .abyss-trait-bar { grid-column: 2; }
   .abyss-p-gear { grid-row: 1; }
   .abyss-p-moves { grid-row: 2; }
   .abyss-buy-inline { min-height: 30px; font-size: 17px; padding: 4px 10px; }
@@ -4771,7 +4766,6 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .abyss-trio-card .abyss-gear-row,
   .abyss-trio-card .abyss-move-chip { background: #fbf9ff; }
   .abyss-trio-card .abyss-gear-fx { max-width: 112px; }
-  .abyss-build.is-trio .abyss-build-tip { padding: 7px 14px; font-size: 12.5px; min-height: 0; display: block; white-space: nowrap; }
 }
 
 /* ---- The sister's letter (js/unbound.js) and the search in the Quests tab. Godot: a paper NinePatchRect with a red Line2D around it. */
@@ -5235,19 +5229,55 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .has-lounge .in-room .jb-key:active { box-shadow:inset 0 2px #4a203d; }
 
-/* One inspectable build per starter. The shield stays with its wearer. */
-.abyss-panel.draft-kit { display:grid; gap:6px; padding:7px; background:#2a1046; }
-.draft-kit .abyss-gear-row.is-title { background:linear-gradient(105deg,#ffda57,#fff2bd); }
-.draft-kit .abyss-gear-row.is-pet { background:linear-gradient(105deg,#6feddf,#e0fffc); }
-.draft-kit .abyss-trait-bar { background:linear-gradient(105deg,#ff9bcc,#fbe5ff); }
-.draft-kit .abyss-move-chip { background:linear-gradient(115deg,color-mix(in srgb,var(--mc) 29%,white),#fff); }
+/* One inspectable build per starter. The shield stays with its wearer.
+   Clicking any move/item swaps the full move area to a dedicated detail page with a Return button.
+   Godot: PanelContainer switching visibility between the build GridContainer and an ItemDetailPage VBoxContainer. */
+.abyss-panel.draft-kit { position:relative; display:grid; padding:7px; background:#2a1046; overflow:hidden; }
+.draft-kit-main { display:grid; gap:6px; min-height:0; }
+.draft-kit.is-detail .draft-kit-main { visibility:hidden; pointer-events:none; }
+.draft-kit .abyss-gear-row.is-title { background:linear-gradient(105deg,#ffda57,#fff2bd); padding:6px 8px; }
+.draft-kit .abyss-gear-row.is-pet { background:linear-gradient(105deg,#6feddf,#e0fffc); padding:6px 8px; }
+.draft-kit .abyss-trait-bar { background:linear-gradient(105deg,#ff9bcc,#fbe5ff); padding:6px 9px; }
+.draft-kit .abyss-move-chip { background:linear-gradient(115deg,color-mix(in srgb,var(--mc) 29%,white),#fff); padding:6px 8px 6px 11px; }
 .draft-kit .abyss-move-chip.is-arm { grid-template-columns:minmax(0,1fr) auto; background:linear-gradient(115deg,#ffc6ea,#fff0a3); box-shadow:inset 0 0 0 2px #ff49ab,0 0 7px #ff4a9d; }
-.draft-kit .is-arm small { color:#861352; }
-.draft-kit .is-arm::after { content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 35%,#fff9,transparent 65%); transform:translateX(-100%); pointer-events:none; }
+.draft-kit .abyss-move-chip.is-arm small { color:#861352; }
+.draft-kit .abyss-move-chip.is-arm::after { content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 35%,#fff9,transparent 65%); transform:translateX(-100%); pointer-events:none; }
 @media (prefers-reduced-motion:no-preference) {
-  html:not([data-fx=calm]) .draft-kit .is-arm::after { animation:arm-sheen 4s infinite; }
+  html:not([data-fx=calm]) .draft-kit .abyss-move-chip.is-arm::after { animation:arm-sheen 4s infinite; }
 }
 @keyframes arm-sheen { 25%,100% {transform:translateX(100%)} }
+
+/* Dedicated move / item / trait detail page occupying the full .draft-kit move area */
+.draft-detail { position:absolute; inset:0; z-index:2; padding:5px; display:flex; flex-direction:column; min-height:0; }
+.draft-detail[hidden] { display:none; }
+.draft-detail-card { flex:1; min-height:0; display:flex; flex-direction:column; gap:5px; padding:7px 10px 7px; border:2.5px solid var(--ink); border-radius:11px; background:linear-gradient(180deg,#fff 0,var(--paper) 100%); color:var(--ink); box-shadow:0 3px 0 var(--ink); overflow:hidden; }
+.draft-detail-card.is-title { background:linear-gradient(180deg,#fff8d6 0,var(--paper) 58%); }
+.draft-detail-card.is-pet { background:linear-gradient(180deg,#dcfffb 0,var(--paper) 58%); }
+.draft-detail-card.is-trait { background:linear-gradient(180deg,#ffe4f4 0,var(--paper) 58%); }
+.draft-detail-card.is-arm { background:linear-gradient(180deg,#ffe0f0 0,#fff9db 44%,var(--paper) 100%); }
+.draft-detail-card.is-move { background:linear-gradient(180deg,color-mix(in srgb,var(--dc,#ff4fa7) 20%,#fff) 0,var(--paper) 58%); }
+.draft-detail-card.is-enh { background:linear-gradient(180deg,#e4ffef 0,var(--paper) 58%); }
+.draft-detail-head { flex:none; display:flex; align-items:center; gap:8px; min-width:0; }
+.draft-detail-ico { flex:none; width:34px; height:34px; display:grid; place-items:center; border:2px solid var(--ink); border-radius:9px; background:#fff; box-shadow:0 2px 0 var(--ink); }
+.draft-detail-ico .pxi { image-rendering:pixelated; }
+.draft-detail-title { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.draft-detail-badges { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.draft-detail-kind { display:inline-block; padding:2px 7px; border:2px solid var(--ink); border-radius:6px; background:var(--arc-yellow); color:var(--ink); font:900 9px/1.15 Inter,sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+.draft-detail-card.is-trait .draft-detail-kind { background:var(--arc-pink); color:#fff; }
+.draft-detail-card.is-pet .draft-detail-kind { background:#6feddf; }
+.draft-detail-card.is-arm .draft-detail-kind { background:#ff9bcc; }
+.draft-detail-card.is-enh .draft-detail-kind { background:var(--arc-mint); }
+.draft-detail-arm-tag { display:inline-block; padding:2px 6px; border:1.5px solid var(--ink); border-radius:6px; background:linear-gradient(115deg,#ffc6ea,#fff0a3); color:#7a104a; font:900 9px/1.15 Inter,sans-serif; letter-spacing:.04em; }
+.draft-detail-title h3 { margin:0; font:900 14.5px/1.15 Inter,sans-serif; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.draft-detail-pills { flex:none; display:flex; flex-wrap:wrap; gap:5px; }
+.draft-detail-pill { display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border:1.5px solid var(--ink); border-radius:999px; background:#fff; color:var(--ink); font:800 10.5px/1.2 Inter,sans-serif; box-shadow:0 1px 0 var(--ink); }
+.draft-detail-body { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:1px 2px 1px 0; display:flex; flex-direction:column; gap:4px; }
+.draft-detail-arm-note { margin:0; padding:3px 7px; border:1.5px solid var(--ink); border-radius:8px; background:linear-gradient(115deg,#ffd6ef,#fff4c2); color:#640e3d; font:700 11px/1.28 Inter,sans-serif; }
+.draft-detail-desc { margin:0; font:600 12.5px/1.34 Inter,sans-serif; color:var(--arc-text); }
+.draft-detail-back { flex:none; width:100%; min-height:44px; padding:8px 14px; border:3px solid var(--ink); border-radius:11px; background:linear-gradient(180deg,#fff9c4 0,var(--arc-yellow) 100%); color:var(--ink); font:900 13.5px/1 Inter,sans-serif; letter-spacing:.02em; box-shadow:0 3px 0 var(--ink); cursor:pointer; touch-action:manipulation; transition:transform .1s ease,box-shadow .1s ease; }
+.draft-detail-back:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+.draft-detail-back:focus-visible { outline:3px solid var(--arc-pink); outline-offset:2px; }
+
 .draft-avatar { position:relative; display:grid; place-items:center; }
 .draft-avatar.guarded::before { content:''; position:absolute; inset:-12%; border:2px solid #96ffff; border-radius:50% 50% 48% 48%; background:radial-gradient(transparent 46%,#40faff63); box-shadow:0 0 14px #1befff,inset 0 0 15px #62ffff; }
 .abyss-stage-hero .draft-effect { position:absolute; right:1%; top:52%; z-index:3; pointer-events:auto; display:block; width:auto; background:#8ffaff; font:900 10px/1.1 Inter,sans-serif; padding:5px; }
@@ -5255,7 +5285,35 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .draft-kit .abyss-move-chip { padding:7px 9px 7px 12px; }
   .draft-kit .abyss-move-chip strong,.draft-kit .abyss-gear-meta strong,.draft-kit .abyss-trait-bar strong { font-size:13px; }
 }
-@media (max-height:700px) { .abyss-panel.draft-kit { gap:3px; padding:4px; } }
+@media (max-height:700px) and (orientation:portrait) {
+  .abyss-panel.draft-kit { padding:5px; }
+  .draft-kit-main { gap:4px; }
+  .draft-kit .abyss-gear-row.is-title,.draft-kit .abyss-gear-row.is-pet { padding:5px 7px; }
+  .draft-kit .abyss-move-chip { padding:5px 7px 5px 10px; }
+  .draft-kit .abyss-trait-bar { padding:5px 8px; }
+  .draft-detail { padding:4px; }
+  .draft-detail-card { gap:4px; padding:6px 8px 6px; }
+  .draft-detail-ico { width:28px; height:28px; }
+  .draft-detail-title h3 { font-size:13.5px; }
+  .draft-detail-pill { font-size:9.5px; padding:1.5px 6px; }
+  .draft-detail-desc { font-size:11.5px; line-height:1.29; }
+  .draft-detail-back { min-height:40px; font-size:12.5px; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .abyss-panel.draft-kit { flex:1 1 0; height:100%; min-height:0; padding:6px; }
+  .draft-kit-main { height:100%; min-height:0; gap:5px; grid-template-rows:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr) minmax(0,.88fr); }
+  .draft-kit-main.no-trait { grid-template-rows:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr); }
+  .draft-kit-main .abyss-moves-grid { min-height:0; height:100%; grid-template-rows:repeat(2,minmax(0,1fr)); gap:5px; }
+  .draft-kit-main .abyss-gear-row,.draft-kit-main .abyss-move-chip,.draft-kit-main .abyss-trait-bar { min-height:0; height:100%; padding-block:3px; }
+  .draft-kit-main .abyss-gear-meta strong,.draft-kit-main .abyss-trait-bar strong { font-size:12px; }
+  .draft-kit-main .abyss-move-chip strong { font-size:11.5px; }
+  .draft-detail { padding:5px; }
+  .draft-detail-card { gap:4px; padding:7px 10px 6px; }
+  .draft-detail-ico { width:30px; height:30px; }
+  .draft-detail-title h3 { font-size:14.5px; }
+  .draft-detail-desc { font-size:12.5px; line-height:1.35; }
+  .draft-detail-back { min-height:42px; font-size:13px; }
+}
 .draft-kit .abyss-move-chip em { grid-row:1; font-size:9px; padding:0 3px; border:0; background:none; }
 .draft-kit .abyss-move-chip strong { grid-row:2; grid-column:1/-1; }
 .draft-kit .abyss-gear-row:not(.is-arm) { grid-template-columns:26px minmax(0,1fr); }

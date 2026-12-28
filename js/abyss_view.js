@@ -623,6 +623,8 @@
       if (document.querySelector('#modal-root')?.firstChild) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      const detailBack = app().querySelector('.draft-kit.is-detail [data-detail-back]');
+      if (detailBack) { detailBack.click(); return; }
       if (openTray === 'guide') { openTray = 'menu'; renderTray(); }
       else if (openTray) setTray(null);
       else setTray('menu');
@@ -890,7 +892,7 @@
     function draw(now) {
       if (!layer.isConnected) return;
       if (now-begin>=duration) { layer.remove(); return; }
-      const t=calm ? .55 : (now-begin)/duration;
+      const t=calm ? .55 : Math.max(0, (now-begin)/duration);
       const power=Math.sin(t*Math.PI), action=clamp((t-.18)/.45);
       const charge=Math.sin(Math.PI*action), impact=clamp((t-.54)/.42);
       const melee=move?.slot==='basic';
@@ -903,6 +905,7 @@
       g.globalAlpha=.85*power;g.fillStyle=glow;g.fillRect(-90,-90,180,180);
       g.restore();
       const ring=(cx,cy,r,alpha,flat=1)=>{
+        if (r<=0 || alpha<=0) return;
         g.save();g.globalAlpha=alpha;g.strokeStyle=color;g.shadowColor=color;g.shadowBlur=9;g.lineWidth=4;
         g.beginPath();g.ellipse(cx,cy,r,r*flat,0,0,Math.PI*2);g.stroke();g.restore();
       };
@@ -987,52 +990,216 @@
         const field = {SHIELD:'shield', BARRIER:'barrier', PARRY:'parry'}[arm.k];
         const base = field && E().makeUnit(ch, 'ally', {gear:{...ch.gear,arm:null}});
         const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
-        effect = { guard:!!field, label:arm.k+' +'+value };
+        effect = { guard:!!field, kind:arm.k, value, label:arm.k+' +'+value };
       }
       return { st, card, clsInfo, elInfo, elCol, uCols, uName, uTrait, tSum, aSum, pSum, moves, arm, effect, titleElement, petType:E().findPet(ch.gear?.pet)?.ty };
     };
 
+    // Presentation helper: build full structured detail data for the dedicated move/item view.
+    // Godot: swap the move-grid Control for an ItemDetailPage Control in the same PanelContainer.
+    const inspectItem = (key, ch, d) => {
+      if (key === 'title') {
+        const title = E().findTitle(ch.gear?.title);
+        const fullDesc = title ? (T()?.titleDesc ? T().titleDesc(title) : d.tSum.short) : 'No title equipped.';
+        const pills = [];
+        if (title && d.tSum.short) pills.push(d.tSum.short);
+        if (title?.u) pills.push(D().universeName(title.u));
+        return {
+          tone: 'is-title', kind: 'TITLE',
+          iconHtml: host.icon(sp.crown || 'ui_crown', 26),
+          name: ch.gear?.title || 'None',
+          pills, desc: fullDesc || 'Passive bonus.',
+          accent: d.titleElement ? D().ELEMENTS?.[d.titleElement]?.color || '#ffda57' : '#ffda57',
+        };
+      }
+      if (key === 'pet') {
+        const pet = E().findPet(ch.gear?.pet);
+        const partner = pet && host.summonSpriteFor?.({ summon: { name: pet.n, type: pet.ty } });
+        const petEl = pet?.ty ? D().ELEMENTS?.[pet.ty] : null;
+        const petEnh = pet?.ty && !pet.attack ? D().ENHANCERS?.[pet.ty] : null;
+        const pills = pet ? [pet.an || 'Assist', pet.p ? `${pet.p} ${draftType(pet.ty) || 'Power'}` : '', pet.u ? D().universeName(pet.u) : ''].filter(Boolean) : [];
+        let desc = 'No summon equipped.';
+        if (pet) {
+          if (pet.ty === 'HLT') desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to heal an ally in battle.`;
+          else if (['SHIELD', 'BARRIER', 'PARRY'].includes(pet.ty)) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to grant ${pet.ty.toLowerCase()}.`;
+          else if (petEnh) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}): ${petEnh.desc}`;
+          else if (petEl) desc = `Summon strikes with ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}). ${petEl.desc}`;
+          else desc = d.pSum.full;
+        }
+        return {
+          tone: 'is-pet', kind: 'SUMMON',
+          iconHtml: host.icon(partner || sp.flag || 'ui_flag', 28),
+          name: pet?.n || ch.gear?.pet || 'None',
+          pills, desc,
+          accent: petEl?.color || '#6feddf',
+        };
+      }
+      if (key === 'trait' && d.uTrait) {
+        return {
+          tone: 'is-trait', kind: 'TRAIT',
+          name: d.uTrait.name,
+          pills: [d.uName],
+          desc: d.uTrait.desc || '',
+          accent: '#ff66cb',
+        };
+      }
+      if (key === 'arm' && d.arm) {
+        const eff = d.effect;
+        const armDescs = {
+          SHIELD: `Starts battle with +${eff?.value ?? d.arm.v} Shield that absorbs incoming damage.`,
+          BARRIER: `Starts battle with +${eff?.value ?? d.arm.v} Barrier charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking Special & Ultimate hits.`,
+          PARRY: `Starts battle with +${eff?.value ?? d.arm.v} Parry charge${(eff?.value ?? d.arm.v) === 1 ? '' : 's'} blocking incoming strikes.`,
+          SIPHON: `Restores +${eff?.value ?? d.arm.v} stamina when striking in battle.`,
+        };
+        return {
+          tone: 'is-arm', kind: 'COMBAT ARM',
+          iconHtml: host.icon('cls_SWORDSMAN', 26),
+          name: d.arm.n || 'Combat Arm',
+          pills: [eff?.label || d.aSum.short, d.arm.u ? D().universeName(d.arm.u) : ''].filter(Boolean),
+          desc: (eff && armDescs[eff.kind]) || d.aSum.full,
+          accent: '#8ffaff',
+        };
+      }
+      if (key.startsWith('move:')) {
+        const slotName = key.slice(5);
+        const found = d.moves.find(([s]) => s === slotName);
+        if (!found) return null;
+        const [slot, m, armed] = found;
+        const armNote = armed && d.arm
+          ? `${d.arm.n} — ${d.arm.move ? 'Replaces' : 'Boosts'} ${slot}${d.arm.u ? ` (${D().universeName(d.arm.u)})` : ''}.`
+          : '';
+        if (m.slot === 'enhancer') {
+          const en = D().ENHANCERS?.[m.type];
+          const tgt = { self: 'Self', ally: 'You / Ally', enemy: 'Foe', any: 'Foe or Ally' }[en?.target] || '';
+          const desc = en && D().enhancerWords ? D().enhancerWords(m.type, m.ap) : `Raises ${draftType(m.type)} by ${m.ap}.`;
+          return {
+            tone: armed ? 'is-arm' : 'is-enh',
+            kind: 'ENHANCER', armBadge: armed ? 'ARM' : '',
+            name: m.name,
+            pills: [`${en?.emoji || '✨'} ${draftType(m.type)}`, `+${m.ap}`, `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
+            armNote, desc, accent: '#7be0a8',
+          };
+        }
+        const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+        const cost = D().COST?.[m.slot];
+        return {
+          tone: armed ? 'is-arm' : 'is-move',
+          kind: slot.toUpperCase(), armBadge: armed ? 'ARM' : '',
+          name: m.name,
+          pills: [`${mEl?.emoji || '⚔️'} ${draftType(m.element || 'PHYSICAL')}`, `${m.ap} AP`, cost != null ? `${cost} ST` : ''].filter(Boolean),
+          armNote,
+          desc: mEl?.desc || `${m.ap} AP ${draftType(m.element)} move.`,
+          accent: mEl?.color || d.elCol,
+        };
+      }
+      return null;
+    };
+
+    const detailPageHtml = item => `
+      <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
+        <div class="draft-detail-head">
+          ${item.iconHtml ? `<span class="draft-detail-ico">${item.iconHtml}</span>` : ''}
+          <div class="draft-detail-title">
+            <div class="draft-detail-badges">
+              <span class="draft-detail-kind">${esc(item.kind)}</span>
+              ${item.armBadge ? `<span class="draft-detail-arm-tag">🦾 ${esc(item.armBadge)}</span>` : ''}
+              ${item.kind === 'TRAIT' && item.pills?.[0] ? `<span class="draft-detail-pill">${esc(item.pills[0])}</span>` : ''}
+            </div>
+            <h3>${esc(item.name)}</h3>
+          </div>
+        </div>
+        ${item.kind !== 'TRAIT' && item.pills?.length ? `<div class="draft-detail-pills">${item.pills.map(p => `<span class="draft-detail-pill">${esc(p)}</span>`).join('')}</div>` : ''}
+        <div class="draft-detail-body">
+          ${item.armNote ? `<p class="draft-detail-arm-note"><strong>🦾 Arm:</strong> ${esc(item.armNote)}</p>` : ''}
+          <p class="draft-detail-desc">${esc(item.desc)}</p>
+        </div>
+        <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
+      </div>`;
+
+    const bindInspect = (scope, getHeroAndDetails, stopProp) => {
+      const closeKit = kit => {
+        if (!kit) return;
+        const main = kit.querySelector('.draft-kit-main');
+        const detail = kit.querySelector('.draft-detail');
+        kit.classList.remove('is-detail');
+        delete kit.dataset.openInspect;
+        if (detail) { detail.hidden = true; detail.innerHTML = ''; }
+        if (main) { main.inert = false; main.removeAttribute('aria-hidden'); }
+      };
+      scope.querySelectorAll('[data-inspect]').forEach(btn => {
+        btn.onclick = e => {
+          if (stopProp) e.stopPropagation();
+          const holder = btn.closest('.abyss-trio-card, .abyss-build');
+          const kit = holder?.querySelector('.draft-kit');
+          if (!kit) return;
+          const [ch, d] = getHeroAndDetails(btn);
+          previewCast(btn, ch, d);
+          const key = btn.dataset.inspect;
+          if (kit.classList.contains('is-detail') && kit.dataset.openInspect === key) {
+            closeKit(kit);
+            return;
+          }
+          const item = inspectItem(key, ch, d);
+          if (!item) return;
+          const main = kit.querySelector('.draft-kit-main');
+          const detail = kit.querySelector('.draft-detail');
+          if (!main || !detail) return;
+          detail.innerHTML = detailPageHtml(item);
+          detail.hidden = false;
+          kit.classList.add('is-detail');
+          kit.dataset.openInspect = key;
+          main.inert = true;
+          main.setAttribute('aria-hidden', 'true');
+          const back = detail.querySelector('[data-detail-back]');
+          if (back) {
+            back.onclick = ev => {
+              if (stopProp) ev.stopPropagation();
+              closeKit(kit);
+              btn.focus?.();
+            };
+          }
+          if (stopProp) detail.onclick = ev => ev.stopPropagation();
+        };
+      });
+    };
+
     const stageHero = (ch,d,size) => `<div class="abyss-stage-hero">
       <span class="draft-avatar${d.effect?.guard ? ' guarded' : ''}">${host.icon(spriteOf(ch),size)}</span>
-      ${d.effect ? `<button type="button" class="abyss-gear-row is-arm draft-effect" data-tip="${esc(d.aSum.full)}">${d.effect.guard ? '⬟' : '✦'} ${esc(d.effect.label)}</button>` : ''}
+      ${d.effect ? `<button type="button" class="abyss-gear-row is-arm draft-effect" data-inspect="arm">${d.effect.guard ? '⬟' : '✦'} ${esc(d.effect.label)}</button>` : ''}
     </div>`;
 
     const gearAndMovesHtml = (ch, d, compact) => `
       <section class="abyss-panel draft-kit" aria-label="Starting build">
-          <button type="button" class="abyss-gear-row is-title" data-tip="${esc(d.tSum.full)}">
+        <div class="draft-kit-main${d.uTrait ? '' : ' no-trait'}">
+          <button type="button" class="abyss-gear-row is-title" data-inspect="title">
             <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
             <span class="abyss-gear-meta"><small>Title · ${esc(d.titleElement ? draftType(d.titleElement) : d.tSum.short)}</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
           </button>
-        <div class="abyss-moves-grid">
-          ${d.moves.map(([slot, m, armed]) => {
-            const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
-            const dot = mEl?.color || '#7be0a8';
-            const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-            const tip = m.slot === 'enhancer'
-              ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
-              : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
-            return `<button type="button" data-cast="${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" data-tip="${esc(armed ? d.arm.n + ' — ' + (d.arm.move ? 'Replaces ' : 'Boosts ') + slot + '. ' + tip : tip)}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
-              ${host.elFlairBg(m.element || m.type)}
-              <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? '&nbsp;Arm' : ''}</small>
-              <strong>${esc(m.name)}</strong>
-              <em>${esc(badge)}</em>
-            </button>`;
-          }).join('')}
-        </div>
-          <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(d.pSum.full)}">
+          <div class="abyss-moves-grid">
+            ${d.moves.map(([slot, m, armed]) => {
+              const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+              const dot = mEl?.color || '#7be0a8';
+              const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
+              return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.element || m.type)}">
+                ${host.elFlairBg(m.element || m.type)}
+                <small>${esc(slot)} · ${esc(draftType(m.element || m.type))}${armed ? '&nbsp;Arm' : ''}</small>
+                <strong>${esc(m.name)}</strong>
+                <em>${esc(badge)}</em>
+              </button>`;
+            }).join('')}
+          </div>
+          <button type="button" class="abyss-gear-row is-pet" data-inspect="pet">
             <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
             <span class="abyss-gear-meta"><small>Summon · ${esc(draftType(d.petType) || 'Assist')}</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
             <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
           </button>
-        ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${d.uTrait.name} — ${d.uTrait.desc}`)}">
-          <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
-        </button>` : ''}
+          ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-inspect="trait">
+            <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
+          </button>` : ''}
+        </div>
+        <div class="draft-detail" hidden aria-live="polite"></div>
       </section>`;
-
-    const defaultTip = pcTrio
-      ? `<b>Compare all ${choices.length} champions</b> · Click any card to pick your starter, or tap any gear/move to inspect`
-      : `<b>${choices.length} champions</b> · Pick one — locked in until you win or fall`;
 
     if (pcTrio) {
       const details = choices.map(championDetails);
@@ -1074,7 +1241,6 @@
           <div class="abyss-trio-grid" role="radiogroup" aria-label="Choose one of three champions">
             ${trioCards}
           </div>
-          <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
         </div>`,
         { id: 'abyss-go', label: 'Continue ▸', sub: `Lock in ${selected.name}` },
         `<span class="abyss-lock-pill" id="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
@@ -1090,25 +1256,10 @@
         return false;
       });
 
-      const tipEl = app().querySelector('#abyss-build-tip');
-      let pickedBtn = null;
-      app().querySelectorAll('[data-tip]').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const idx = Number(btn.closest('[data-choice]').dataset.choice);
-          previewCast(btn, choices[idx], details[idx]);
-          if (pickedBtn === btn) {
-            btn.classList.remove('is-picked');
-            pickedBtn = null;
-            if (tipEl) tipEl.innerHTML = defaultTip;
-            return;
-          }
-          if (pickedBtn) pickedBtn.classList.remove('is-picked');
-          btn.classList.add('is-picked');
-          pickedBtn = btn;
-          if (tipEl) tipEl.textContent = btn.dataset.tip;
-        };
-      });
+      bindInspect(app(), btn => {
+        const idx = Number(btn.closest('[data-choice]').dataset.choice);
+        return [choices[idx], details[idx]];
+      }, true);
 
       const pickCard = idx => {
         if (idx === pickedIdx) return;
@@ -1188,7 +1339,6 @@
 
         <div class="abyss-build-panels">
           ${gearAndMovesHtml(hero, d, false)}
-          <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
         </div>
         ${draftStrip}
       </div>`,
@@ -1205,23 +1355,7 @@
       });
     }
 
-    const tipEl = app().querySelector('#abyss-build-tip');
-    let pickedBtn = null;
-    app().querySelectorAll('[data-tip]').forEach(btn => {
-      btn.onclick = () => {
-        previewCast(btn, hero, d);
-        if (pickedBtn === btn) {
-          btn.classList.remove('is-picked');
-          pickedBtn = null;
-          if (tipEl) tipEl.innerHTML = defaultTip;
-          return;
-        }
-        if (pickedBtn) pickedBtn.classList.remove('is-picked');
-        btn.classList.add('is-picked');
-        pickedBtn = btn;
-        if (tipEl) tipEl.textContent = btn.dataset.tip;
-      };
-    });
+    bindInspect(app(), () => [hero, d], false);
 
     app().querySelectorAll('[data-choice]').forEach(btn => {
       btn.onclick = () => {
