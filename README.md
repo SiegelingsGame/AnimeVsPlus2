@@ -127,6 +127,8 @@ The fighter entry page offers **Create Your Vs Fighter**, **Select A Premade**, 
 
 The landing-page town tour uses a higher, wider view in landscape, with the menu in one row on phones. Portrait retains its closer view.
 
+**Clear data** (🗑️, beside the mute button at the top of Settings) asks first, then deletes everything the game keeps on this device: the adventure, Abyss runs and gems, fighters you've met, settings, sound and boombox songs. The game restarts at a fresh title. Other games on the same site keep their data. Clearing an online account comes later.
+
 Settings fit on one screen in either orientation: tap a tile to step to its next choice (Left and Right step both ways on a keyboard), and the green screen says what it does. Theatre and installation help are tiles too. Changes save immediately. Settings save default manual/auto battle control, battle speed, whether enemy cards show in battle (hidden by default), sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
 ## Class enhancers and mastery
