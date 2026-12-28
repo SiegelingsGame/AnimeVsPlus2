@@ -32,12 +32,12 @@ jobs:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
           NODE_PATH: /home/runner/pw/node_modules
         run: |
-          (cd before && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          (cd after && python3 -m http.server 8765 >/dev/null 2>&1 &)
           sleep 2
           R="$GITHUB_WORKSPACE/shots/clear-data"; mkdir -p "$R"
-          cd before
-          git log --oneline -1 > "$R/main-head.txt"
-          (GAME_URL=http://127.0.0.1:8766 timeout 900 node tools/test_menu_navigation_browser.cjs 2>&1; echo "exit $?") > "$R/main-menu_navigation.txt"
+          cd after
+          git log --oneline -1 > "$R/head.txt"
+          (SHOTS="$R/shots" timeout 900 node tools/test_clear_data_browser.cjs 2>&1; echo "exit $?") | tee "$R/clear_data.txt"
       - name: Keep the results on this scratch branch
         if: always()
         run: |
