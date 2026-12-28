@@ -1528,3 +1528,10 @@ Latest request (2026-12-23, bigger portal worlds) — The worlds behind the port
 - **Remaining issues** — No physical phone test. Light has not reviewed round 3. Three live world quest fights are much harder for untrained fighters above level 6 than their study says: see the end of the plan.
 - **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
 - **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
+
+
+### Continue arcade
+
+Added the desktop Continue cabinet, party overlay and v24 adventure turn checkpoints. Tested browser save integrity, position restore, settings return, mid-fight reload and retreat. Fixed a delayed boombox lookup during cabinet zoom.
+
+Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.

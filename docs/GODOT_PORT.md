@@ -231,3 +231,10 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 ### Five Bells
 
 Export the resolved Naruto area records and tile rows after loading areas_naruto and shinobi_operations, before world_areas. Preserve the dedicated journey:shinobi portal ID. Map the five flags to nonblocking cells and call cross on tile entry. The choice dialog invokes resolve. Restore patrol and gate visibility from ws.keys and ws.gone, including the temporary replay override. Keep the scenario board as the sole owner of scenario progress. Existing shop, encounter, journal, map memory and gear systems apply. Recreate the orders card in the map panel and emit a visibility update on replay.
+
+
+### Continue arcade
+
+Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
+
+Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.

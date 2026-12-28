@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const PORT = 18000 + Math.floor(Math.random() * 1000);
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'output');
-const ART = '/opt/cursor/artifacts';
+const ART = process.platform === 'win32' ? path.join(OUT, 'shop-artifacts') : '/opt/cursor/artifacts';
 
 async function waitForServer(url, ms = 15000) {
   const start = Date.now();
@@ -44,7 +44,7 @@ async function enterWorldAt(page, world) {
     localStorage.setItem(key, JSON.stringify(state));
   }, world);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-m="cont"]').click();
+  await page.locator('[data-m="cont"]').click(); await page.click('#create-path');
   await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 10000 });
 }
 
@@ -58,7 +58,7 @@ async function tapA(page, times = 1) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   fs.mkdirSync(ART, { recursive: true });
-  const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], {
+  const server = spawn(process.platform === 'win32' ? 'python' : 'python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], {
     cwd: ROOT, stdio: 'ignore',
   });
   try {

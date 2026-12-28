@@ -25,7 +25,7 @@ async function enterGuild(page, patch) {
     localStorage.setItem(key, JSON.stringify(state));
   }, { key: KEY, patch });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-m="cont"]').click();
+  await page.locator('[data-m="cont"]').click(); await page.click('#create-path');
   await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 15000 });
   await page.evaluate(() => document.querySelector('.xa')?.click());
   await page.waitForTimeout(250);
