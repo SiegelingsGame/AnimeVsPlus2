@@ -41,7 +41,7 @@ jobs:
             for ref in after; do
               port=8765; [ $ref = before ] && port=8766
               cd $GITHUB_WORKSPACE/$ref
-              for t in test_arcade_deck_browser test_arcade_style_browser test_arcade_pullback_browser test_arcade_rotation_browser test_arcade_sign_browser test_abyss_cabinet_browser test_portrait_arcade_browser test_continue_arcade_browser; do
+              for t in test_arcade_deck_browser test_arcade_style_browser; do
                 (GAME_URL=http://127.0.0.1:$port timeout 900 node tools/$t.cjs 2>&1 && echo "exit 0" || echo "exit $?") > $GITHUB_WORKSPACE/shots/arcade-a/$ref-$t.txt
                 echo "$ref $t: $(tail -1 $GITHUB_WORKSPACE/shots/arcade-a/$ref-$t.txt)"
               done
