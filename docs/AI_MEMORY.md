@@ -50,7 +50,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-28 (PR #191, smooth arcade rotation).
+Last updated: 2026-12-28 (PR #158, Pistol and Twin pistols weapons).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -235,6 +235,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-28 · [PR #158](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/158) (via /gamedeploy): Pistol and Twin pistols in the sprite builder (`tools/lpc_kit.js`, `pistolArt()` in `tools/build_lpc_kit.js`, family `gun`). Rebuild the kit with `node tools/build_lpc_kit.js`; older kit PNGs must stay byte-identical.
 - 2026-12-28 · PR #193 · Keep the gold affordable state distinct from dashed prerequisites. Use the updated layered map fixtures in test_abyss_roots_browser.cjs.
 - 2026-12-28 · PR #192 · Merged Abyssal Pacts into the 100-floor descent. Layer awards stay on the boss until the crossing rolls. 18-floor runs are discarded; the gem wallet stays.
 - 2026-12-28 · [PR #191](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/191) (via /gamedeploy): Phone rotation on Adventure now remounts the matching arcade room even when iOS fires orientation events before the viewport size flips, with a short crossfade and instant CRT wake (`?v=arcaderot2`). Save v24 unchanged.
@@ -244,9 +245,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-28 · [PR #185](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/185) (via /gamedeploy): Hardened mobile GPU/canvas memory across post-battle subclass selection (bounded `AVLpc.canvases` LRU + `trimCache`, per-instance `Battle3D._lpcTex`, zeroed `canvasTex`/`texCache`/`sprCache`/cutscene canvases, lightweight mobile `Battle3D` `preview: true`, and `mountLevelChoice` double-tap/listener/visibility guards; `?v=mobmem1`). Save v24 unchanged.
 - 2026-12-28 · [PR #181](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/181) (via /gamedeploy): Stacked secondary mobile landscape `.lp-menu` buttons icon-above-label with direct-child `> span` sizing (`1.55fr` `.lead`) and hid `.cine.abyss-intro .cine-bar` on mobile/touch viewports for edge-to-edge full-screen Abyss intro (`css/style.css?v=mobfix2`). Save v24 unchanged.
 - 2026-12-28 · [PR #183](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/183) (via /gamedeploy): Life steal (`D.LIFE_STEAL`, target 'any' from #182) drains a foe past shields, never more than it has left; AI steals only when the heal is used. Owner chose to keep Zagred, Marco (simmerdown/lid) and Muichiro (thousandstep/teacher) harder: `LIFE_STEAL_HARD` in test_world_areas.js, Zagred armed floor 50%. Save v24 unchanged.
-- 2026-12-27 · [PR #178](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/178) (via /gamedeploy): sideways touch screens get the desktop arcade room (`arcadeRoomFits()`, replaces `isDesktopLounge()`; turning re-renders; notch inset and bigger Back on coarse pointers; `sideways3`). The owner asked what an upright version would look like: as is, a thin strip. Save v23 unchanged.
-- 2026-12-27 · [PR #182](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/182) (via /gamedeploy): Scaled non-boss Lv 1–4 fights while the party is Lv 1–4 (`EARLY_BATTLE`, `applyEarlyScale`, `meta.noEarlyScale` opts out), unlocked Summoner summoning from Lv 1 with an innate elemental familiar (`SUMMONER_FAMILIAR`, `starterSummon`, `summonLevelUnlocked`, `attack: true`, Gear summon Unequip, HUD damage-type badge), and changed `ENHANCERS.LIFE` (`target: 'any'`) to always steal HP from foes or allies (`?v=early2`). Save v23 unchanged.
-- 2026-12-27 · [PR #180](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/180) (via /gamedeploy): the VS Turbo II OUT OF ORDER sign lands flat on the carpet and stays; `suckSign` in `floorDrop` spirals it into the hole before the camera dives (`signfall2`). Save v23 unchanged.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
