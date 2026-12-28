@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #181 · Mobile landscape title buttons & full-screen mobile Abyss intro
+**Shipped:**
+- On mobile landscape, only the lead **Adventure** button stays horizontal while every secondary title button (**Abyss**, **How to Play**, **Settings**, **Theatre**, **Sound**) stacks icon-above-label cleanly so no text ever clips or falls off the pill borders.
+- On phones and touch viewports, **The Abyss** intro cutscene drops its top and bottom 11% letterbox bars so the plunging cavern fills the full screen edge to edge with captions clear of **Skip ▸▸**.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tag bumped to `css/style.css?v=mobfix2` in `index.html`.
+**Checks:** Playwright button-overflow and full-bleed checks across iPhone 16 Pro (`874×381`), iPhone 13 (`390×844` / `844×390`), and iPhone SE (`375×667` / `667×375`) on the merged v24 build, plus full `preflight.sh` (all Node tests, `simulate.js 1 20`, `test_arcade_style_browser.cjs`) and `test_abyss_browser.cjs`. Not tested on a physical phone.
+**Reflect:**
+- Scoping the landscape label sizing to direct child `> span` prevented `.lp-hero-short` inside `<small>` from inheriting the larger Bebas font size.
+- Risk to watch: very long hero names in `.lp-adventure` on narrow landscape phones (already capped to 12 chars in `.lp-hero-short` and hidden below `700 px`).
+**Next time:** Verify real iPhone Safari Home Screen safe-area coverage on both portrait and landscape Abyss intro.
+
 ## 2026-12-28 · PR #183 · Life steal takes HP from the foe, and Life bosses stay harder
 **Shipped:**
 - 💗 Life drains flat AP + 9% of the target's current HP and heals the caster by what it took. On a foe it goes past shields and blocks and never takes more than the foe has left (no overkill healing); on an ally it still leaves 1 HP (from #182).
