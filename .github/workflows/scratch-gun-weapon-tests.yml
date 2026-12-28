@@ -35,7 +35,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/repo"; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
           mkdir -p output; REPO_DIR="$GITHUB_WORKSPACE/repo" OUT_DIR="$GITHUB_WORKSPACE/repo/output" timeout 600 node "$GITHUB_WORKSPACE/scratch/gunshots.cjs" > output/gunshots.log 2>&1 || echo "gunshots failed"
           if [ -n "$STILLS_ONLY" ]; then exit 0; fi
-          for d in repo; do
+          for d in repo main; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
