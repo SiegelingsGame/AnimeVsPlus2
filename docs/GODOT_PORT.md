@@ -1,6 +1,6 @@
 # Godot port plan
 Stretch each elemental illustration across the button with a light gradient behind labels. Keep Arm and selection styling independent of the artwork.
-For enhancers, pair each effect with its own fixed palette. Cache by enhancer type separately from elemental attacks.
+For enhancers, draw the instrument face over the shared slate panel and gold rails. Cache by enhancer type separately from elemental attacks.
 
 Swap the battle hand region between the cards and the scan, with a Build and Moves toggle. Preserve the selected actor and keep Close outside the scroll area.
 Anchor the bottom of each Abyss tray and full battle scan to the top of the side buttons, reserving internal padding for the raised center button. Keep the scan beside the battle dock so refreshing the dock never destroys it. No engine or save changes.

@@ -156,109 +156,102 @@
       'M0 7L120 25L111 11L139 16L188 3L137 25L163 30L128 33L107 52L86 48L107 39L87 25Z',
       'M95 24L138 30L112 37Z M111 27L116 29L114 35Z M129 18L167 2L139 22Z M91 48L121 42L111 50L112 45L105 52L104 46Z'],
   };
-  // Shadow, body and highlight paths in the same 200 × 56 frame as EL_ART.
-  // Direction and silhouette describe the effect independently of the palette.
-  const ENH_ART = {
-    ATK: ['ffbd97 ff542e 982534 f8482c ffff82',
-      'M0 56L79 40L125 0L175 34L140 26L162 56Z',
-      'M23 56L125 6L164 34L131 23L145 56L119 39L86 56Z',
-      'M54 56L125 12L146 28L126 22L108 56L111 33Z M155 56L166 38L180 56Z M69 30L95 6L89 23Z'],
-    DEF: ['bdeaff 4684f9 263893 489aed cfffff',
-      'M0 0H200V10L164 11Q159 44 121 56Q79 42 75 11L0 18Z',
-      'M0 0Q85 22 121 0Q153 23 200 0L157 19Q148 44 121 51Q91 39 82 15Z',
-      'M0 12Q89 24 121 7Q148 24 200 9Q178 21 147 20Q141 38 121 45Q102 38 94 20L0 15 M102 20Q113 36 121 37V13Z M121 37Q135 32 141 20L121 13Z'],
-    STAM: ['b6ffef 2ac790 007479 22da9c ffff90',
-      'M0 8Q83 50 106 21T150 12L200 0V43L147 53Q103 26 83 39T0 46Z',
-      'M0 3Q93 60 115 14Q135 -8 166 24L200 5L171 41Q139 6 124 38T0 32',
-      'M0 12Q99 61 116 22Q135 0 162 28Q133 10 120 29T0 12 M77 51L92 27H101L86 51Z M96 51L112 27H121L105 51Z M116 51L132 27H141L125 51Z M137 51L153 27H162L147 51Z'],
-    HLT: ['ffdced ff81b6 d13486 ff76ac ffffdf',
-      'M0 30Q80 79 110 21L121 0L135 31Q155 58 200 12V56H0',
-      'M0 51Q97 64 100 0Q122 39 122 47Q129 13 153 0Q131 57 200 34V56H0',
-      'M0 46Q94 62 114 40L121 0L129 40Q150 59 200 31Q168 59 114 54Z M93 4L96 15L106 18L96 21L93 32L90 21L79 18L90 15Z M151 11L155 23L168 26L155 29L151 41L148 29L137 26L148 23Z'],
-    LIFE: ['ffaeba da1f64 81083c ec3050 ffae9e',
-      'M0 6Q91 56 114 30C78 -9 128 0 130 15C151 -12 181 9 143 33L99 56H0',
-      'M0 24Q67 64 124 34Q99 2 130 23Q155 1 147 23Q129 54 0 49',
-      'M0 40Q86 64 131 29C166 -1 124 43 105 14Q100 31 122 30Q88 52 0 37 M100 33L85 28L94 39L80 48L104 43Z M154 36Q144 52 156 51Q164 47 154 36'],
-    DRAIN: ['b1edff 4369ef 303493 2689ed 75ffff',
-      'M0 12H89L110 0H166L140 20L200 15L120 56H75L90 35L0 44Z',
-      'M0 22L99 17L132 0H147L119 23L166 19L103 56L117 32L0 38',
-      'M0 29L95 25L130 7L109 29L143 25L97 52L105 35L0 32 M153 0L132 15L166 9L179 0 M136 42L170 30L144 52Z'],
-    FLOG: ['ffd8a2 de683b 752135 d94830 fffa98',
-      'M0 25L125 3L99 23L166 0L137 25L200 18L128 44L67 56L90 32L0 45Z',
-      'M0 29L86 22L75 31L155 7L118 31L170 27L78 52L99 32Z',
-      'M0 30L103 19L83 30L149 16L110 31L149 30L86 44L102 32Z M132 51L159 39L152 48Z M101 10L118 0L97 3Z'],
-    WITHER: ['d6ed9c 87953d 59442a 9f8b3f ffe883',
-      'M0 10L93 28L81 0L119 8L139 0L131 24L200 8L156 39L82 56L94 38L0 42Z',
-      'M0 28L103 33L92 9L115 15L112 25L132 9L123 34L161 21L141 39L0 48Z',
-      'M0 37L92 27L83 34L120 32L101 46L109 38Z M96 12L115 19L108 27Z M146 5L135 29L165 13L150 14Z M115 54L137 40L148 44Z'],
-    RAGE: ['ff9c83 d71c37 6f1438 ff3319 ffe75b',
-      'M0 1L86 18L79 0L109 19L147 0L134 19L200 9L147 32L172 56L109 44L65 56L98 33Z',
-      'M0 17L93 28L110 35L91 50L134 37L159 53L136 26L178 18L134 25L141 7L118 26L94 9L101 25Z',
-      'M0 27L116 31L111 19L126 28L140 16L131 31L155 28L135 35L146 49L124 36L95 46L112 35Z M85 9L67 0L75 16Z'],
-    BRACE: ['ffdfb1 cb843a 6e4036 ce7136 fff8a1',
-      'M0 52L96 30L55 0L116 17L122 0H200V9L148 26L200 50L132 39L128 56L113 35Z',
-      'M0 41L98 26L73 9L117 24L128 5L135 24L200 2L143 28L181 48L132 34L128 53L115 32Z',
-      'M0 37L105 26L79 13L122 26L128 11L131 25L155 19L134 30L160 41L128 34L124 46L118 30Z M151 0L141 18L167 5Z'],
-    BZRK: ['ff94a5 c42f55 601438 e83154 ffb748',
-      'M0 56Q68 51 96 3Q126 39 141 0L137 27L200 0L144 56Z',
-      'M0 56Q72 42 95 15Q113 59 137 14L127 46L177 6L144 56Z',
-      'M20 56Q68 48 96 26Q81 54 113 45L128 17L124 49L161 16L137 56Z M88 5C93 21 76 24 83 10Z M150 20L169 0H158Z'],
-    CRYSTAL: ['e2deff 8e74ea 4b309a 977aff bfffff',
-      'M0 56Q76 49 96 11L112 30L125 0L142 28L165 9L157 43L200 24V56Z',
-      'M0 56Q93 36 95 24L109 56L125 7L136 51L159 17L149 54L200 38V56Z',
-      'M49 56Q94 41 94 33Q91 50 112 53L125 8L126 52L145 28L135 56Z M86 12Q73 34 87 30Q95 27 86 12 M152 7L144 19L137 8Z'],
-    GROWTH: ['caffb0 4bc975 12694c 55d454 e2ff83',
-      'M0 56Q89 53 92 11Q111 41 121 34Q108 10 135 0L132 33Q156 5 200 6L150 42L179 56Z',
-      'M0 56Q90 40 92 24Q99 37 123 44Q110 21 132 5L127 42Q156 14 183 11Q171 34 136 44L172 56Z',
-      'M0 56Q78 46 105 44L121 48Q118 26 130 9L127 42Q148 23 179 13Q146 33 132 46L159 56L126 50L111 56Z M88 0Q76 18 88 17Q97 14 88 0'],
-    STANCE: ['b0faff 37bbb3 154969 23adbb f2fff0',
-      'M0 0H90L133 41L150 24L147 56H123L77 13L0 18 M0 56H90L133 15L150 32L147 0H123L77 43L0 38',
-      'M0 6H87L134 50L145 37L143 56H124L79 10H0 M0 49H89L133 6L145 16L142 0H125L76 46H0',
-      'M0 9H83L132 53H121L73 13H0 M200 8H131L88 48H101L136 12H200Z'],
-    CONFUSE: ['e1b7ff b64eed 662183 e458dd ffeebb',
-      'M0 42L85 31L103 0L133 19L154 6L140 56L112 37L94 56L66 28L0 34Z',
-      'M0 7L85 27L132 11L115 32L171 56L119 44L134 31L68 49L96 18L0 33Z',
-      'M0 28L76 18L108 39L132 5L125 35L200 10L137 40L115 27L99 55L90 26Z M102 0L116 14L91 8Z'],
-    FEAR: ['a997d0 392749 160f30 4a315c d889ff',
-      'M0 0H200V42L165 29L134 49L121 31L108 49L78 28L0 48Z',
-      'M0 0L78 16L99 34L96 6L120 26L154 0L148 32L200 6V0 M0 56L99 43L123 50L169 37L200 56',
-      'M77 12L113 30L104 33Z M131 31L164 9L141 33Z M0 54L116 50L121 41L127 50L200 56Z'],
-    WAVE: ['a8eaff 3278dc 1e408a 1caaec cfffff',
-      'M0 0Q77 10 91 44Q113 12 86 0H113Q136 36 103 56H0 M124 6Q166 29 121 52Q140 29 124 6 M157 14Q185 29 156 43Q169 29 157 14',
-      'M0 9Q87 13 91 48Q126 32 95 0Q156 33 70 56H0 M119 8Q150 29 116 51Q135 26 119 8 M152 17Q173 28 148 41Q161 29 152 17',
-      'M0 26Q57 7 91 46Q108 27 87 0Q133 31 84 55Q64 20 0 36 M116 8Q146 28 110 51Q132 25 116 8 M145 17Q166 28 142 40Q156 29 145 17'],
-    BLAST: ['ffe680 ff7222 be2228 ff610f fff984',
-      'M0 56L65 44L55 32L79 41L77 24L93 36L101 8L111 32L141 0L139 27L190 5L161 42L200 36V56Z',
-      'M0 56L70 47L67 42L88 48L89 31L102 41L102 22L117 39L133 10L131 42L173 21L146 48L200 43V56Z',
-      'M23 56L88 50L82 40L96 51L103 34L114 49L128 21L126 48L165 31L141 53L200 50V56Z M150 10L163 0H153Z'],
-    CREATION: ['fff9bf ecac49 b37321 ffc448 ffffff',
-      'M0 42L93 22L110 4L136 2L154 25L200 10V39L151 34L137 54L110 53L93 36Z',
-      'M0 25L102 25L114 8L135 10L147 30L131 47L111 42L99 32Z M72 5L88 9L80 18Z M155 35L178 46L158 54Z',
-      'M0 32L109 25L124 7L137 24L200 29L138 33L124 48L110 34Z M91 5L99 2L106 13L94 16Z M146 10L153 1L164 7L154 16Z'],
-    DESTRUCTION: ['caa4e5 592d83 230e3a 7c42bd f17bff',
-      'M0 25L93 28L67 0L112 11L136 0L133 16L176 0L145 28L200 44L132 40L151 56L113 45L68 56L99 35Z',
-      'M0 15L94 27L83 4L109 18L95 38L68 46L86 32Z M145 19L173 6L151 33L179 45L138 38Z M105 49L119 43L125 56H98Z',
-      'M73 0L110 19L89 16Z M156 8L135 21L142 9Z M149 48L132 38L168 46Z M60 56L108 37L93 49Z M115 0L121 13L130 0Z'],
-    SOULCHAIN: ['b1fff3 4791e9 33459d 2cabc8 ffffff',
-      'M0 23H78A21 21 0 1 1 78 34H0 M200 23H157A21 21 0 1 0 157 34H200',
-      'M0 28Q58 24 83 12Q101 0 118 26Q136 56 151 30L200 27Q164 26 151 43Q129 57 114 32Q96 3 83 25Z',
-      'M0 28L84 26Q94 1 117 25Q143 51 150 26L200 27L150 32Q133 54 113 28Q94 11 86 32Z M0 30L83 32Q98 56 119 32Q143 7 151 32L200 29L150 26Q136 2 114 29Q96 47 86 26Z'],
-    GAMBLE: ['ffe585 fc62ac 672371 eb3295 fff873',
-      'M0 32L85 21L111 0L132 17L159 4L148 27L200 21L162 44L171 56L115 41L89 56L75 37Z',
-      'M0 25L94 26L110 5L127 27L154 11L134 36L167 56L118 38L98 48L107 30Z',
-      'M0 30H87L110 11L122 28L151 13L130 32L167 44L132 40L110 56L117 36L108 20L90 34Z M149 0L167 6L152 10Z M96 35L101 44L90 48L84 40Z'],
-  };
+  // A shared instrument face keeps these effects distinct from elemental attacks.
+  // HP = rose, stamina = cyan, attack = copper, defense = ivory, move power = gold.
+  function enhancerFace(type) {
+    const hp = '#ff628b', st = '#59e5eb', atk = '#ff9055', def = '#fff2d3', ap = '#ffd15e';
+    const ink = '#101725', rim = '#8192a3', dim = '#435168';
+    const fill = (color, d) => `<path fill="${color}" fill-rule="evenodd" d="${d}"/>`;
+    const line = (color, width, d) => `<path fill="none" stroke="${color}" stroke-width="${width}" d="${d}"/>`;
+    const ring = (x, y, r, color, width = 3) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+    const block = (x,y,w,h,c) => fill(c, `M${x} ${y}h${w}v${h}h-${w}Z`);
+    const row = (n, fn) => Array.from({length:n}, (_,i) => fn(i)).join('');
+    const at = (x,y,size,art) => `<g transform="translate(${x} ${y}) scale(${size})">${art}</g>`;
+    const blade = (x,y,size,c=atk) => at(x,y,size,
+      fill(c,'M2 26L9 19L5 15L8 12L12 16L26 2L35 0L32 10L18 22L22 26L19 29L15 25L8 32Z') +
+      line(ink,2,'M14 21L30 6'));
+    const plate = (x,y,size,c=def) => at(x,y,size,
+      fill(c,'M0 4L16 0L32 4V14Q31 25 16 33Q1 25 0 14Z') +
+      fill(ink,'M5 8L16 5L27 8V15Q25 23 16 27Q7 22 5 15Z') + fill(c,'M16 9L23 11V15L16 22Z'));
+    const arrow = (x,y,c=def) => at(x,y,1,fill(c,'M0 5H10V0L20 8L10 16V11H0Z'));
+    const gain = (x,y,c) => at(x,y,1,fill(c,'M0 5H5V0H10V5H15V10H10V15H5V10H0Z'));
+    const charge = (x,y,n,c) => row(4,i=>block(x+7*i,y,5,14,i<n?c:dim));
+    const hpCost = block(76,24,28,9,dim)+block(76,24,11,9,hp)+line(hp,3,'M92 19L100 37M100 19L92 37');
+    const power = ring(142,28,14,ap,4)+fill(ap,'M133 31L142 17L151 31H146V38H138V31Z');
+    const transfer = line(def,3,'M113 20L121 28L113 36M121 20L129 28L121 36');
+    switch (type) {
+      case 'ATK': return row(6,i=>block(71+i*14,43-i*6,10,5+i*6,i<3?dim:atk)) +
+        line(ink,8,'M76 40L104 30L136 11') + blade(94,7,1.23,def) + gain(139,9,ap);
+      case 'DEF': return plate(79,9,1.15,dim)+plate(94,8,1.2,rim)+plate(110,6,1.32,def) +
+        line(st,3,'M108 44L130 51L153 40');
+      case 'STAM': return line(rim,3,'M76 14H147V42H76ZM151 22V34') +
+        row(7,i=>at(79+i*9,18,1,fill(i<5?st:dim,'M0 20L5 0H12L7 20Z'))) +
+        line(def,2,'M68 9H115M124 47H163');
+      case 'HLT': return block(58,22,110,13,dim)+block(58,22,46,13,hp)+
+        row(4,i=>block(109+i*14,22,10,13,'#ae4a72'))+ring(124,28,18,ink,9)+
+        ring(124,28,18,def,3)+block(111,15,26,26,ink)+at(113,17,1.45,gain(0,0,hp));
+      case 'LIFE': return line(rim,3,'M79 10H102V46H79ZM133 10H156V46H133Z')+
+        block(83,36,15,7,hp)+block(137,19,15,24,hp)+arrow(107,20,hp)+
+        line(def,2,'M83 18H98M137 33H141L145 25L149 33H153');
+      case 'DRAIN': return charge(75,14,1,st)+charge(130,29,4,st)+
+        line(st,4,'M76 34H106L117 22H145')+arrow(131,14,st)+line(def,3,'M82 41H97');
+      case 'FLOG': return blade(78,19,.68,rim)+transfer+blade(128,9,1.08)+
+        line(atk,3,'M77 13H97M89 44H118M126 48H154');
+      case 'WITHER': return plate(76,12,.98,rim)+
+        line(ink,5,'M98 10L88 29L105 25')+transfer+
+        row(3,i=>at(132+i*3,11+i*10,.78,fill(def,'M0 0L16 6L31 0V8L16 14L0 8Z')));
+      case 'RAGE': return plate(79,12,.95)+line(hp,4,'M77 42L111 12')+arrow(109,20,atk)+power;
+      case 'BRACE': return blade(76,11,1)+line(hp,4,'M78 12L107 42')+arrow(109,20,def)+power;
+      case 'BZRK': return hpCost+arrow(108,20,hp)+blade(125,8,1.12)+
+        line(ap,3,'M118 42L127 33L136 42M118 49L127 40L136 49');
+      case 'CRYSTAL': return hpCost+arrow(107,20,hp)+plate(128,10,1.08)+
+        line(st,3,'M124 12V29Q128 44 145 50Q161 44 165 29V12');
+      case 'GROWTH': return hpCost+line(rim,3,'M105 28H117V14H125M117 28V42H125M117 28H125')+
+        [atk,def,ap].map((c,i)=>block(125,10+14*i,21+i*7,8,c)).join('')+gain(151,7,ap);
+      case 'STANCE': return blade(87,17,.7)+plate(135,16,.7)+
+        line(st,4,'M81 20L92 11H130M159 35L148 45H108')+arrow(119,3,st)+
+        fill(st,'M120 42H111V37L101 45L111 52V48H120Z')+gain(115,21,def);
+      case 'CONFUSE': return blade(79,7,.75)+plate(132,27,.74)+
+        line(hp,4,'M78 44H100L134 11H153M96 14L137 44')+
+        fill(def,'M110 19L118 26L110 33ZM130 19L122 26L130 33Z')+block(136,15,18,4,hp);
+      case 'FEAR': return fill(ink,'M64 0H180L152 27L140 8L105 10L90 30Z M77 56L98 36L156 56Z')+
+        [atk,def,ap].map((c,i)=>block(103,13+i*12,41,7,dim)+block(103,13+i*12,29-i*10,7,c)).join('')+
+        line(hp,4,'M151 12L141 22L151 32M158 12L148 22L158 32');
+      case 'WAVE': return line(rim,2,'M0 28H200')+
+        [21,12,7,4].map((h,i)=>at(85+i*20,28,1,line(i<2?ap:def,4,`M0 0H4V-${h}H12V${h}H18V0`))).join('');
+      case 'BLAST': return [4,10,18].map((r,i)=>ring(78+i*30,28,r,[rim,def,ap][i],i+2)).join('')+
+        ring(138,28,10,atk)+block(134,24,8,8,def)+line(atk,3,'M138 3V11M138 45V53M113 28H123M152 28H162');
+      case 'CREATION': return line(def,3,'M64 18H111V38H64M118 18H153V38H118')+
+        block(64,22,43,12,hp)+row(3,i=>block(116+i*11,22,8,12,st))+
+        line(st,3,'M109 11H145M109 45H145')+arrow(136,3,st)+arrow(136,37,st);
+      case 'DESTRUCTION': return line(def,3,'M70 17H115L109 26L117 31L110 39H70')+
+        block(70,22,35,12,hp)+fill(hp,'M122 12L135 9L131 21L116 26ZM120 32L134 28L140 42L126 41ZM145 14L158 19L142 26Z')+
+        line(def,3,'M105 10L96 17M105 47L96 40');
+      case 'SOULCHAIN': return line(st,3,'M90 18V10H146V18M90 38V46H146V38')+
+        charge(73,21,3,st)+charge(135,21,3,st)+ring(111,28,9,def)+ring(122,28,9,ap);
+      case 'GAMBLE': return line(hp,3,'M57 28H95L111 12H165M95 28L111 44H165')+
+        '<g transform="rotate(-12 110 28)">'+block(95,13,29,29,ap)+block(98,16,23,23,ink)+'</g>'+
+        '<g transform="rotate(13 132 29)">'+block(116,13,32,32,def)+
+        [[121,18],[138,18],[129,27],[121,35],[138,35]].map(([x,y])=>block(x,y,5,5,ink)).join('')+'</g>';
+    }
+  }
+
+  function enhancerPanel(face) {
+    const rails = '<path stroke="#e6b670" stroke-width="1.5" fill="none" d="M0 4H74L81 1H160L167 4H200M0 52H74L81 55H160L167 52H200"/>';
+    const ticks = '<path stroke="#8192a3" opacity=".55" stroke-dasharray="2 6" stroke-width="4" d="M0 8H75M166 48H200"/>';
+    return `<path fill="#283246" d="M0 0H200V56H0Z"/><path fill="#161d2b" d="M0 0H98L70 56H0ZM182 0H200V56H156Z"/>${rails}${ticks}${face}`;
+  }
   const elementScenes = {};
   // An enhancer's type owns its entire scene, including its colors.
   function elementArt(key, move) {
     const type = move?.type;
-    const artwork = type ? ENH_ART[type] : EL_ART[key];
-    if (!artwork) return '';
     const id = type ? 'enh:' + type : key;
     if (!elementScenes[id]) {
-      const [palette, ...paths] = artwork;
+      const face = type && enhancerFace(type);
+      if (type ? !face : !EL_ART[key]) return '';
+      const [palette, ...paths] = type ? ['161d2b 283246'] : EL_ART[key];
       const [start, end, ...inks] = palette.split(' ');
-      const layers = paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
+      const layers = type ? enhancerPanel(face) : paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
       elementScenes[id] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
     }
@@ -282,7 +275,7 @@
   };
   const elFlairBg = (key, move) => {
     const art = elementArt(key, move);
-    if (art) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene" style="${art}"></span></span>`;
+    if (art) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene${move?.type ? ' enh-face' : ''}" style="${art}"></span></span>`;
     const f = elFlair(key, move);
     const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
     return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;

@@ -1,5 +1,5 @@
 # Shared AI memory
-Match EL_ART to AVData.ELEMENTS and ENH_ART to AVData.ENHANCERS. Use the enhancer type alone for its artwork and cache key. Keep HP theft separate from the LIFE attack element.
+Match EL_ART to AVData.ELEMENTS and enhancerFace to AVData.ENHANCERS. Use the enhancer type alone for its artwork and cache key. Keep HP theft separate from the LIFE attack element.
 
 Full Scan measures the party row after accounting for raised portrait plates. Keep the turn tracker visible and the original cards mounted so closing restores the same selection.
 The full scan and #ah-dock share .ah-dock-wrap. The dock replaces its own HTML every turn. Keep the panel outside that replaceable node. test_fab_docks_browser.cjs checks the flank edges and FAB overlap.
