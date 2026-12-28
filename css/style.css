@@ -5713,20 +5713,16 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .abyss-tree[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto }
 .abyss-tree::backdrop { background:#09051aeb }
-.abyss-tree header,.pact-toolbar { display:flex; align-items:center; gap:10px; padding:4px 6px }
-.abyss-tree small { color:#eccb87; font-size:10px; letter-spacing:2px; text-transform:uppercase }
+.abyss-tree header { display:flex; align-items:center; gap:10px; padding:4px 6px }
+.abyss-tree header small { color:#eccb87; font-size:10px; letter-spacing:2px; text-transform:uppercase }
 .abyss-tree h2,.abyss-tree h3 { margin:0; font:normal clamp(25px,6vw,34px)/1 'Bebas Neue',sans-serif; letter-spacing:1px; text-shadow:0 2px #7a416f }
 .abyss-tree header { border-bottom:1px solid #eac17566; padding-bottom:9px }
-.abyss-tree header strong {
-  margin-left:auto; padding:6px 10px; border-radius:20px; border:2px solid #f6c768;
-  color:#ffdf89; background:#1c0e35; white-space:nowrap; box-shadow:0 3px var(--ink);
-}
-.abyss-tree button {
+#bound-count { color:#ffdf89 }
+#pact-zoom { margin-left:auto;
   color:var(--ink); font:900 13px Inter,sans-serif; cursor:pointer; background:var(--paper);
   border:3px solid var(--ink); border-radius:24px; min-height:44px; padding:4px 14px;
   box-shadow:0 4px var(--ink); touch-action:manipulation;
 }
-#roots-done { order:-1; flex:none; font-size:24px; line-height:1; width:44px; padding:0; background:var(--arc-yellow) }
 .abyss-tree button:focus-visible { outline:3px solid white; outline-offset:2px }
 .abyss-tree button:enabled:active,#abyss-roots:active { transform:translateY(3px); box-shadow:0 1px var(--ink) }
 .pact-sky { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#a086bb transparent }
@@ -5750,17 +5746,19 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   @keyframes pact-flow { from { stroke:white; stroke-dasharray:90; stroke-dashoffset:90 } to { stroke-dasharray:90; stroke-dashoffset:0 } }
   @keyframes pact-glow { to { opacity:.78 } }
 }
-.pact-toolbar { justify-content:space-between; color:#f3e3ff; font-size:12px; padding-block:7px 11px }
-#pact-detail { padding:12px; text-align:center; border-radius:16px; background:linear-gradient(#32194f,#120c26);
+#pact-detail { max-height:30dvh; overflow:auto; padding:12px; text-align:center; border-radius:16px; background:linear-gradient(#32194f,#120c26);
   border:2px solid var(--tint); box-shadow:inset 0 0 0 3px #160d2c,0 4px var(--ink) }
-#pact-detail small { color:var(--tint) }
-#pact-detail small::before,#pact-detail small::after { content:" ◇ "; color:#ffda87 }
 #pact-detail h3 { margin:4px 0 }
-#pact-detail p { margin:6px auto 10px; min-height:2.6em; color:#eee7ff }
-#bind-pact { width:100%; background:var(--arc-yellow); font:22px/1 'Bebas Neue',sans-serif; letter-spacing:.6px }
-#bind-pact:disabled { background:#47305d; color:#ffde98; border-color:#84659c; box-shadow:none; cursor:default; font:800 13px/1.2 Inter,sans-serif }
-#bind-pact.locked { background:#241934; border-color:#78648d; color:#e7dfed }
-#bind-pact.owned { background:#153c39; color:#9affdb; border-color:#66dfbd }
+#pact-detail p { margin:6px auto 10px; color:#eee7ff }
+#pact-detail h3 { color:var(--tint) }
+#pact-detail strong { color:#ffdf89 }
+.abyss-tree .abyss-dock { height:86px; margin-bottom:6px }
+#pact-inspect { background:#b988fa; color:var(--ink); font:900 32px/1 Inter,sans-serif }
+#bind-pact:disabled { opacity:1; background:#cec2da }
+#bind-pact.owned { background:#9affdb }
+@media (prefers-reduced-motion:reduce) {
+  .abyss-tree .abyss-dock button { transition:none }
+}
 #pact-detail footer { margin-top:9px; color:#baaacb; font-size:11px }
 @media (orientation:landscape) {
   .abyss-tree { width:min(97vw,1030px); height:min(96dvh,680px); grid-template-columns:minmax(0,1fr) clamp(265px,38vw,340px); gap:6px }
@@ -5769,20 +5767,21 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   #pact-detail { grid-area:2/2; align-self:center; width:100%; box-sizing:border-box; max-height:100%; overflow:auto }
   .abyss-tree header { grid-area:1/2; gap:5px }
   .abyss-tree h2 { font-size:24px }
-  .pact-toolbar { grid-area:3/2 }
+  .abyss-tree .abyss-dock { grid-area:3/2 }
 }
 
 @media (max-height:420px) {
   .abyss-tree { padding:9px }
-  .abyss-tree header,.pact-toolbar { padding:2px 4px 5px }
-  .abyss-tree header small { display:none }
+  .abyss-tree .abyss-dock { height:64px }
+  .abyss-tree header { padding:2px 4px 5px }
+  .abyss-tree .abyss-flank { min-height:44px }
   #pact-detail { padding:6px 9px }
   #pact-detail h3 { margin:1px 0; font-size:24px }
   #pact-detail p { margin:3px 0 6px; min-height:0 }
   #pact-detail footer { margin-top:6px }
 }
 @media (max-width:360px) {
-  .abyss-tree header,.pact-toolbar { padding-inline:0; gap:4px }
+  .abyss-tree header { padding-inline:0; gap:4px }
   .abyss-tree h2 { font-size:22px }
-  .abyss-tree header strong { padding:5px; font-size:12px }
+  #bound-count { font-size:11px }
 }

@@ -1,3 +1,8 @@
+Pacts dock (2026-12-28)
+- Choose Hero → Pacts now shares the Abyss dock. Inspect shows requirements and Bind uses the existing purchase handler.
+- Checked the arcade style, pure Pact suite and Chromium at 390×844, 844×390, 375×667 and 1366×768. No physical device test.
+- Godot impact — reuse the navigation dock with a gem badge. No rules or save changes.
+
 Latest request (2026-12-26, guns in the weapon selection): the owner did not see guns among the sprite builder's weapons.
 - **Implementation** — `Pistol` and `Twin pistols` in `tools/lpc_kit.js`; `pistolArt()` in `tools/build_lpc_kit.js` draws a pixel pistol in the fist on the shoot frames and holstered on the hip elsewhere (twin: a second one in the belt), placed by the slingshot's frames. Family `gun` in `js/attack_styles.js`: ranged moves fire bullets; Gun moves draw one or two pistols as before.
 - **Verification** — `test_lpc_kit.js`; `test_sprite_builder_browser.cjs` checks both choices and their styles. Kit rebuilt: every existing kit PNG came out byte for byte. No physical phone test.

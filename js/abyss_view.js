@@ -406,13 +406,17 @@
     renderTray();
   }
 
+  function dockShell(label, controls) {
+    return `<nav class="abyss-dock" aria-label="${label}">${controls}</nav>`;
+  }
+
   function dockHtml(right) {
     const party = activeParty();
     const lead = party[0] || null;
     const hpPct = partyHealthPct(party);
     const snd = host.soundState ? host.soundState() : { icon: '🔊' };
     const r = right || { id: 'abyss-act', label: 'Continue ▸', sub: '', disabled: false, fight: false };
-    return `<nav class="abyss-dock" aria-label="Abyss navigation">
+    return dockShell('Abyss navigation', `
       <button type="button" class="abyss-flank l" id="abyss-menu-btn" aria-expanded="false" aria-controls="abyss-tray">
         <span class="abyss-flank-ico" aria-hidden="true">☰</span>
         <span class="abyss-flank-txt"><b>Menu</b><small>${esc(snd.icon)} Quit · Opts</small></span>
@@ -426,7 +430,7 @@
         <b>${esc(r.label)}</b>
         ${r.sub ? `<small>${esc(r.sub)}</small>` : ''}
       </button>
-    </nav>`;
+    `);
   }
 
   /** Living, low-glare Abyssal chasm backdrop behind all Abyss screens (Godot: shared Parallax2D + GPUParticles2D CanvasLayer). */
@@ -1059,8 +1063,8 @@
           </g>`;
         }).join('')}</g>`;
     });
-    dialog.innerHTML = `<header><div><small>THE ABYSS</small><h2>Abyssal Pacts</h2></div>
-      <strong id="gem-count"></strong><button id="roots-done" aria-label="Back to Choose Hero">←</button></header>
+    dialog.innerHTML = `<header><div><h2>Abyssal Pacts</h2><small id="bound-count"></small></div>
+      <button id="pact-zoom">＋ Zoom</button></header>
       <div class="pact-sky">
         <svg viewBox="-8 -16 516 508" role="group" aria-label="Five pact paths">
           <defs><radialGradient id="core-light"><stop stop-color="#fff9ce"/><stop offset=".32" stop-color="#f3bbff"/><stop offset="1" stop-color="#723de4"/></radialGradient></defs>
@@ -1093,16 +1097,26 @@
           </g>
         </svg>
       </div>
-      <div class="pact-toolbar"><span id="bound-count"></span><button id="pact-zoom">＋ Zoom</button></div>
-      <section id="pact-detail" aria-live="polite"></section>`;
+      <section id="pact-detail" aria-live="polite"></section>
+      ${dockShell('Pact controls', `
+        <button class="abyss-flank l" id="roots-done" aria-label="Back to Choose Hero">
+          <span class="abyss-flank-ico" aria-hidden="true">←</span><b>Back</b>
+        </button>
+        <button class="abyss-fab" id="pact-inspect" aria-controls="pact-detail" aria-expanded="false">
+          <span class="abyss-fab-face" aria-hidden="true">✧</span>
+          <span class="abyss-fab-count" id="gem-count"></span>
+          <span class="abyss-fab-tag">Inspect</span>
+        </button>
+        <button class="abyss-flank r go" id="bind-pact" aria-describedby="pact-detail"></button>
+      `)}`;
     const find = selector => dialog.querySelector(selector);
     const sky = find('.pact-sky');
     function draw() {
       const meta = wallet();
       const has = id => meta.owned.includes(id);
       const needs = id => X().prerequisites(id).filter(n => !has(n.id));
-      find('#gem-count').textContent = `♦ ${meta.gems} gems`;
-      find('#bound-count').textContent = `${meta.owned.length} / ${nodes.length} bound · Tap to inspect`;
+      find('#gem-count').textContent = `♦ ${meta.gems}`;
+      find('#bound-count').textContent = `${meta.owned.length} / ${nodes.length} bound`;
       dialog.querySelectorAll('.bond').forEach(el => el.classList.toggle('lit',has(el.dataset.to)));
       dialog.querySelectorAll('.sigil').forEach((el,i) => {
         const n = nodes[i], locked = needs(n.id).length > 0;
@@ -1119,10 +1133,20 @@
         meta.gems < n.cost ? 'Need ' + (n.cost-meta.gems) + ' more gems' : 'Bind pact';
       const detail = find('#pact-detail');
       detail.style.setProperty('--tint',colors[branch]);
-      detail.innerHTML = `<small>${A().pacts[branch]} · ${['Lesser','Lesser','Lesser','Greater','Final'][index%5]} pact</small>
-        <h3>${n.name}</h3><p>${n.effect}.</p>
-        <button id="bind-pact" class="${has(n.id) ? 'owned' : missing.length ? 'locked' : ''}" ${canBind ? '' : 'disabled'}>${status}${has(n.id) ? '' : ' · ♦ ' + n.cost}</button>
-        <footer>Permanent for any starter at lock-in</footer>`;
+      const inspect = find('#pact-inspect');
+      const expanded = inspect.getAttribute('aria-expanded') === 'true';
+      inspect.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Inspect'} ${n.name}, ${meta.gems} gems`);
+      find('.abyss-fab-tag').textContent = expanded ? 'Less' : 'Inspect';
+      detail.innerHTML = `<h3>${n.name}</h3><p>${n.effect}.</p>
+        <strong>${canBind ? 'Ready' : status}${has(n.id) ? '' : ' · ♦ ' + n.cost}</strong>
+        ${expanded ? `<footer>${A().pacts[branch]} · ${['Lesser','Lesser','Lesser','Greater','Final'][index%5]} pact<br>
+          Prerequisites: ${X().prerequisites(n.id).map(x => (has(x.id) ? '✓ ' : '') + x.name).join(' + ') || 'None'}<br>
+          Permanent for any starter at lock-in</footer>` : ''}`;
+      const bind = find('#bind-pact');
+      bind.disabled = !canBind;
+      bind.classList.toggle('owned',has(n.id));
+      bind.innerHTML = `<b>${has(n.id) ? 'Bound' : missing.length ? 'Locked' : 'Bind'}</b>
+        <small>${has(n.id) ? '✓' : '♦ ' + n.cost}</small>`;
       find('#bind-pact').onclick = e => {
         if (!e.currentTarget.isConnected || sessionOwner !== owner()) return;
         const current = wallet();
@@ -1145,6 +1169,10 @@
       e.currentTarget.textContent = zoom ? '− Fit seal' : '＋ Zoom';
       const rect = find('[aria-pressed=true]').getBoundingClientRect(), box = sky.getBoundingClientRect();
       sky.scrollBy(rect.left + rect.width/2 - box.left - box.width/2, rect.top + rect.height/2 - box.top - box.height/2);
+    };
+    find('#pact-inspect').onclick = ({currentTarget: fab}) => {
+      fab.setAttribute('aria-expanded', String(fab.getAttribute('aria-expanded') !== 'true'));
+      draw();
     };
     find('#roots-done').onclick = () => dialog.close();
     draw();

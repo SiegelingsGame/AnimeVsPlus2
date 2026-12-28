@@ -1,4 +1,6 @@
 # AnimeVs Adventure
+In Choose Hero → Pacts, select a sigil and tap the center gem badge to inspect its prerequisites. Bind spends gems on an eligible pact for future runs. Back returns to Choose Hero.
+
 
 While you travel in the 3D overworld, the game prepares terrain up to eight extra tiles ahead. It paints new ground over several frames and keeps recently passed ground nearby for short reversals. The first view still loads in full.
 
