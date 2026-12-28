@@ -1,4 +1,7 @@
 # AnimeVs Adventure
+
+Turn your phone on Continue Adventure or Create Your Fighter to switch between the portrait diorama and landscape arcade. Simple keeps the card menu in both orientations.
+
 In Choose Hero → Pacts, select a sigil and tap the center gem badge to inspect its prerequisites. Bind spends gems on an eligible pact for future runs. Back returns to Choose Hero.
 
 

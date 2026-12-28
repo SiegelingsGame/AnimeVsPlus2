@@ -1,4 +1,7 @@
 # Shared AI memory
+
+Arcade rotation uses the layout viewport. Treat visualViewport and orientation events as wakeups only. Keep watching through backdrop decode. Run tools/test_arcade_rotation_browser.cjs with TEST_BROWSER=webkit and the Chromium default.
+
 Pacts uses dockShell inside the modal. Scope lookups to the dialog because the Choose Hero dock stays mounted underneath.
 
 
