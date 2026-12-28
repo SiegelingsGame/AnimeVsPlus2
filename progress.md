@@ -1,3 +1,7 @@
+Latest request (Abyssal Pacts visual polish)
+- Added the gold gem badge, arcade back button, dashed locks, gold affordable seals and mint bound action. No rule or save changes.
+- Verification — 100 scripted routes and purchase checks. Godot impact — mirror button styles and seal states on existing controls.
+
 Latest request (2026-12-27, merge and deploy Abyssal Pacts)
 - Implementation — preserved the portrait arcade and enhancer targeting while merging the crossings and 25 pacts.
 - Verification — four Chromium sizes, migration and 100 scripted routes. No physical phone testing.
