@@ -1,4 +1,6 @@
 # Godot port plan
+Every enhancer in `ENHANCERS` targets enemies or allies (`'all'` = any living fighter including self for buffs/heals/trades/stances, `'any'` = any other living fighter for steals/damage/pairs including `DRAIN` and `LIFE`). `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH` and `STANCE` apply to the selected target `t`, and `enhancerPlan` `DRAIN` checks foe Ultimate denial (urgent), hurt-ally Focus, and foe-or-ally Ultimate stamina.
+
 Play preview casts in the inspected fighter viewport. Keep the active hero unchanged. Use static poses for reduced motion.
 Draw the draft from the battle loadout with Arm slot highlights, a separate protection badge and shield around the sprite. Selecting any move, title, arm, summon or trait swaps the move panel (`PanelContainer`) to an inline `ItemDetailPage` with full rules text and a full-width Return button (`Escape` returns too); in mobile landscape the move panel stretches to fill the right column with no separate footer description bar.
 
