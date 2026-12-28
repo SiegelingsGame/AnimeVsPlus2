@@ -12,7 +12,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Rotating a phone on Adventure / Continue Adventure now swaps into the landscape 3-TV arcade (and back to the portrait diorama) instead of leaving the portrait room squished sideways.
 - The outgoing room fades out, the rotated room’s cabinets and TVs wake immediately, and the new layout crossfades in. The other orientation’s backdrop is already loaded, so the swap does not wait on a blank download.
 **Compatibility:** Save v24 unchanged. Cache tags bumped to `?v=arcaderot2` on `css/style.css` and `js/game.js`. No combat or balance change.
-**Checks:** `tools/test_portrait_arcade_browser.cjs` (portrait/landscape rotation, landscape refit, instant CRT wake, simulated iOS `orientationchange` before dimensions flip), `tools/test_arcade_style_browser.cjs`, `simulate.js 1 20`. Physical iPhone Safari not tested.
+**Checks:** Full `preflight.sh` printed READY TO MERGE (59/61 node tests; `test_universe_select.js` fails on main too; `test_world_areas.js` failed once then passed on re-run). `tools/test_portrait_arcade_browser.cjs` (portrait/landscape rotation, landscape refit, instant CRT wake, simulated iOS `orientationchange` before dimensions flip) and `tools/test_arcade_style_browser.cjs` passed. Physical iPhone Safari not tested.
 **Reflect:**
 - A single `matchMedia('(orientation: landscape)')` listener was not enough: iOS can fire it before `innerWidth`/`innerHeight` flip, so the handler compared the old size and never ran again.
 - Risk to watch: a real iPhone rotation that stays in the old layout, or a 240 ms forced swap that remounts before the viewport has actually flipped.
