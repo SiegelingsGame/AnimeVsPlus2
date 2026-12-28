@@ -14,19 +14,52 @@ window.AVArcade = (() => {
       transformOrigin:'0 0',transform:projection(w,h,corners)});
   }
 
-  const tubeCorners = [176,220,501,241,539,471,219,477];
+  const ROOMS = {
+    landscape: {
+      w: 1672, h: 941,
+      tube: [176, 220, 501, 241, 539, 471, 219, 477],
+      tubeCx: 357, tubeCy: 352, tubeW: 325, tubeH: 231,
+      broken: [568, 330, 695, 336, 721, 481, 596, 484],
+      marquee: [571, 249, 712, 267, 719, 308, 579, 295],
+      tvMain: [1084, 248, 1338, 236, 1346, 472, 1077, 473],
+      tvPvm: [1415, 237, 1583, 232, 1583, 337, 1415, 339],
+      tvRetro: [1415, 386, 1587, 384, 1587, 494, 1415, 493],
+      hole: [885, 733],
+      floorClip: 'polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)',
+      signRest: 'translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)',
+      signSteps: [[46, 336], [62, 326], [196, 318], [275, 362]],
+    },
+    portrait: {
+      w: 1152, h: 864,
+      tube: [130, 184, 374, 202, 402, 400, 166, 402],
+      tubeCx: 268, tubeCy: 297, tubeW: 244, tubeH: 205,
+      broken: [422, 274, 520, 284, 542, 408, 446, 408],
+      marquee: [424, 208, 536, 224, 542, 260, 430, 248],
+      tvMain: [819, 202, 1041, 192, 1041, 392, 817, 391],
+      tvPvm: [837, 495, 1032, 502, 1032, 650, 838, 636],
+      hole: [635, 650],
+      floorClip: 'polygon(515px 435px,785px 435px,785px 825px,760px 864px,465px 864px,465px 620px,515px 605px)',
+      signRest: 'translate(42px,305px) skewX(-20deg) rotate(-4deg) scale(1,.36)',
+      signSteps: [[38, 268], [56, 258], [142, 265], [189, 342]],
+    },
+  };
+  const roomCfg = room => ROOMS[room?.classList.contains('portrait-lounge') ? 'portrait' : 'landscape'];
+  const stageOf = room => room.querySelector('.portrait-diorama-stage') || room.querySelector('.fighter-start-inner');
 
   // Keep the outgoing cabinet as scenery while the real destination fills its glass.
   // The menu stays in #app so its focus, form state and event handlers survive the move.
   function enter(app, button, open) {
     const room = button.closest('.has-lounge');
     if (!room || room.classList.contains('quiet-street')) return open();
-    const stage = room.querySelector('.fighter-start-inner');
+    const portrait = room.classList.contains('portrait-lounge');
+    const cfg = roomCfg(room);
+    const stage = stageOf(room);
     const bounds = stage.getBoundingClientRect();
+    const parentBox = portrait ? stage.parentElement.getBoundingClientRect() : { left: 0, top: 0 };
     const w = innerWidth, h = innerHeight;
-    const x = bounds.width / 1672, y = bounds.height / 941;
+    const x = bounds.width / cfg.w, y = bounds.height / cfg.h;
     const flat = [0,0,w,0,w,h,0,h];
-    const fromGlass = new DOMMatrix(projection(w,h,tubeCorners)).inverse();
+    const fromGlass = new DOMMatrix(projection(w,h,cfg.tube)).inverse();
     button.classList.add('picked');
     const cat = room.querySelector('.alley-cat');
     if (cat) cat.style.transform = getComputedStyle(cat).transform;
@@ -47,7 +80,8 @@ window.AVArcade = (() => {
     const target = app.firstElementChild;
     target.classList.remove('arrive');
     app.classList.add('tube-entry');
-    Object.assign(stage.style,{left:'0',top:'0',transformOrigin:'0 0'});
+    Object.assign(stage.style,{left:(-parentBox.left)+'px',top:(-parentBox.top)+'px',transformOrigin:'0 0'});
+    const fadeEls = portrait ? [...room.querySelectorAll('.arc-head,.fighter-cards,.portrait-av-bay')] : [];
     const start = performance.now();
     let raf;
     function finish() {
@@ -70,12 +104,12 @@ window.AVArcade = (() => {
       if (t>=1) return finish();
       const ease = t*t*(3-2*t);
       // Zoom about the monitor, then gently square off the sloped glass.
-      const zoom = Math.pow(Math.max(w/(325*x),h/(231*y)),ease);
-      const left = (bounds.left+357*x)*(1-ease)+w*.5*ease-357*x*zoom;
-      const top = (bounds.top+352*y)*(1-ease)+h*.5*ease-352*y*zoom;
+      const zoom = Math.pow(Math.max(w/(cfg.tubeW*x),h/(cfg.tubeH*y)),ease);
+      const left = (bounds.left+cfg.tubeCx*x)*(1-ease)+w*.5*ease-cfg.tubeCx*x*zoom;
+      const top = (bounds.top+cfg.tubeCy*y)*(1-ease)+h*.5*ease-cfg.tubeCy*y*zoom;
 
       const mix = Math.min(1,Math.max(0,(ease-.28)/.72));
-      const corners = tubeCorners.map((v,i)=>{
+      const corners = cfg.tube.map((v,i)=>{
         const projected = i%2 ? top+v*y*zoom : left+v*x*zoom;
         return projected*(1-mix)+flat[i]*mix;
       });
@@ -83,6 +117,10 @@ window.AVArcade = (() => {
       // the menu starts sliding over the bezel as the CRT straightens.
       const camera = new DOMMatrix(projection(w,h,corners));
       stage.style.transform = camera.multiply(fromGlass).toString();
+      if (fadeEls.length) {
+        const op = Math.max(0, 1 - ease * 2.6);
+        for (const el of fadeEls) el.style.opacity = op;
+      }
       app.style.transform = camera.toString();
       app.style.setProperty('--glass',1-mix);
       raf=requestAnimationFrame(frame);
@@ -99,13 +137,17 @@ window.AVArcade = (() => {
   function leave(app, menu) {
     const room = app.querySelector('.fighter-start.has-lounge');
     if (!room || !menu || room.classList.contains('quiet-street')) return;
-    const stage = room.querySelector('.fighter-start-inner');
+    const portrait = room.classList.contains('portrait-lounge');
+    const cfg = roomCfg(room);
+    const stage = stageOf(room);
     const bounds = stage.getBoundingClientRect();
+    const parentBox = portrait ? stage.parentElement.getBoundingClientRect() : { left: 0, top: 0 };
     const w = innerWidth, h = innerHeight;
-    const x = bounds.width / 1672, y = bounds.height / 941;
+    const x = bounds.width / cfg.w, y = bounds.height / cfg.h;
     const flat = [0,0,w,0,w,h,0,h];
-    const fromGlass = new DOMMatrix(projection(w,h,tubeCorners)).inverse();
+    const fromGlass = new DOMMatrix(projection(w,h,cfg.tube)).inverse();
     const rest = ['left','top','transformOrigin','transform'].map(k=>[k,stage.style[k]]);
+    const fadeEls = portrait ? [...room.querySelectorAll('.arc-head,.fighter-cards,.portrait-av-bay')] : [];
     const glass = document.createElement('div');
     glass.className = 'tube-exit';
     glass.inert = true;
@@ -114,7 +156,7 @@ window.AVArcade = (() => {
     app.after(glass);
     room.classList.add('returning');
     stage.classList.add('on-camera');
-    Object.assign(stage.style,{left:'0',top:'0',transformOrigin:'0 0'});
+    Object.assign(stage.style,{left:(-parentBox.left)+'px',top:(-parentBox.top)+'px',transformOrigin:'0 0'});
     // The new room's first frames compile shaders and decode video, which can stall
     // the page. Count time in capped steps so the pull-back slows down rather than skipping.
     let raf, elapsed = 0, last;
@@ -127,6 +169,7 @@ window.AVArcade = (() => {
       room.classList.remove('returning');
       stage.classList.remove('on-camera');
       for (const [k,v] of rest) stage.style[k] = v;
+      for (const el of fadeEls) el.style.removeProperty('opacity');
     }
     function skip(e) {
       if (e.key==='Escape' || e.key==='Enter' || e.key===' ') {
@@ -139,16 +182,20 @@ window.AVArcade = (() => {
       last = now;
       const t = Math.min(1,elapsed/PULL.zoom);
       const ease = 1-t*t*(3-2*t);
-      const zoom = Math.pow(Math.max(w/(325*x),h/(231*y)),ease);
-      const left = (bounds.left+357*x)*(1-ease)+w*.5*ease-357*x*zoom;
-      const top = (bounds.top+352*y)*(1-ease)+h*.5*ease-352*y*zoom;
+      const zoom = Math.pow(Math.max(w/(cfg.tubeW*x),h/(cfg.tubeH*y)),ease);
+      const left = (bounds.left+cfg.tubeCx*x)*(1-ease)+w*.5*ease-cfg.tubeCx*x*zoom;
+      const top = (bounds.top+cfg.tubeCy*y)*(1-ease)+h*.5*ease-cfg.tubeCy*y*zoom;
       const mix = Math.min(1,Math.max(0,(ease-.28)/.72));
-      const corners = tubeCorners.map((v,i)=>{
+      const corners = cfg.tube.map((v,i)=>{
         const projected = i%2 ? top+v*y*zoom : left+v*x*zoom;
         return projected*(1-mix)+flat[i]*mix;
       });
       const camera = new DOMMatrix(projection(w,h,corners));
       stage.style.transform = camera.multiply(fromGlass).toString();
+      if (fadeEls.length) {
+        const op = Math.max(0, 1 - ease * 2.6);
+        for (const el of fadeEls) el.style.opacity = op;
+      }
       glass.style.transform = camera.toString();
       glass.style.setProperty('--glass',1-mix);
       // Once the menu is back on the glass, let it fade into the attract picture.
@@ -181,11 +228,33 @@ window.AVArcade = (() => {
   }
 
   function fitRoom(room, host, calm) {
+    const portrait = room.classList.contains('portrait-lounge');
+    const cfg = roomCfg(room);
+    if (portrait) {
+      const stage = host.querySelector('.portrait-diorama-stage');
+      const fit = () => {
+        if (stage.classList.contains('on-camera')) return;
+        const x = host.clientWidth / cfg.w, y = host.clientHeight / cfg.h;
+        stage.style.transform = `translate(-50%,-50%) scale(${x},${y})`;
+      };
+      fit();
+      const observer = new ResizeObserver(fit);
+      observer.observe(host);
+      const place = (selector, ...args) => {
+        const el = stage.querySelector(selector);
+        if (el) project(el, ...args);
+      };
+      place('.live .arc-cab-screen', 334, 248, cfg.tube);
+      place('.broken-screen', 134, 154, cfg.broken);
+      place('.main .crt-tube', 263, 232, cfg.tvMain);
+      place('.pvm .crt-tube', 220, 165, cfg.tvPvm);
+      return observer;
+    }
     const stage=host.parentElement;
     let focused = false;
     const fit=()=>{
       if (stage.classList.contains('on-camera')) return;
-      const x=room.clientWidth/1672, y=room.clientHeight/941;
+      const x=room.clientWidth/cfg.w, y=room.clientHeight/cfg.h;
       const sideways = matchMedia('(pointer: coarse) and (orientation: landscape)').matches;
       const scale = Math.min(room.clientWidth / 460, room.clientHeight / 250);
       // Centre the projected shelf (1322, 674) relative to the room centre.
@@ -197,12 +266,12 @@ window.AVArcade = (() => {
     const observer=new ResizeObserver(fit);
     observer.observe(room);
     const place=(selector,...args)=>project(host.querySelector(selector),...args);
-    place('.live .arc-cab-screen',334,248,tubeCorners);
-    place('.broken-screen',134,154,[568,330,695,336,721,481,596,484]);
+    place('.live .arc-cab-screen',334,248,cfg.tube);
+    place('.broken-screen',134,154,cfg.broken);
     place('.fighter-cards',367,235,[251,617,613,599,613,825,251,860]);
-    place('.main .crt-tube',263,232,[1084,248,1338,236,1346,472,1077,473]);
-    place('.pvm .crt-tube',169,107,[1415,237,1583,232,1583,337,1415,339]);
-    place('.retro .crt-tube',169,109,[1415,386,1587,384,1587,494,1415,493]);
+    place('.main .crt-tube',263,232,cfg.tvMain);
+    place('.pvm .crt-tube',169,107,cfg.tvPvm);
+    place('.retro .crt-tube',169,109,cfg.tvRetro);
     place('#bb-inline',510,296,[1142,574,1501,580,1501,773,1142,761]);
     const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
     player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
@@ -269,32 +338,59 @@ window.AVArcade = (() => {
 
   // Godot: put the cables, shell and emissive tubes under one pivot per lamp.
   // The ceiling insert hides the painted fixtures even at maximum deflection.
-  function hangingLights(scene) {
-    scene.insertAdjacentHTML('afterbegin', `
-      <svg aria-hidden="true" class="aisle-ceiling" width="1672" height="230" viewBox="0 0 1672 230">
-        <defs>
-          <linearGradient id="aisle-steel" x2="0" y2="1">
-            <stop stop-color="#332148"/><stop offset=".28" stop-color="#19102d"/>
-            <stop offset="1" stop-color="#0d0b1e"/>
-          </linearGradient>
-          <pattern id="rafters" width="78" height="32" patternUnits="userSpaceOnUse">
-            <path fill="#120e26" d="M0 0H78V32H0Z"/>
-            <path stroke="#09091b" stroke-width="5" d="M0 0H78M3 0V32"/>
-            <path stroke="#31204b" d="M0 3H78M6 4V32"/>
-          </pattern>
-        </defs>
-        <path fill="url(#rafters)" d="M665 0H830V78H1170V168L1080 208H836V223H773L746 165H693Z"/>
+  function hangingLights(scene, portrait) {
+    if (portrait) {
+      scene.insertAdjacentHTML('afterbegin', `
+        <svg aria-hidden="true" class="aisle-ceiling" width="1152" height="196" viewBox="0 0 1152 196">
+          <defs>
+            <linearGradient id="aisle-steel" x2="0" y2="1">
+              <stop stop-color="#332148"/><stop offset=".28" stop-color="#19102d"/>
+              <stop offset="1" stop-color="#0d0b1e"/>
+            </linearGradient>
+            <pattern id="rafters" width="64" height="28" patternUnits="userSpaceOnUse">
+              <path fill="#120e26" d="M0 0H64V28H0Z"/>
+              <path stroke="#09091b" stroke-width="4" d="M0 0H64M3 0V28"/>
+              <path stroke="#31204b" d="M0 3H64M6 4V28"/>
+            </pattern>
+          </defs>
+          <path fill="url(#rafters)" d="M492 0H618V66H882V150L810 184H616V194H566L545 144H506Z"/>
+          <g fill="url(#aisle-steel)" stroke="#08071a" stroke-width="2">
+            <path d="M496 8H622V19H496ZM500 62H884V74H500Z"/>
+            <path d="M510 0H526L602 184H592ZM854 74H868L796 184H788Z"/>
+            <path d="M535 110H876V120H535ZM556 129H824V137H556ZM560 152H820V158H560Z"/>
+          </g>
+          <path fill="none" stroke="#844074" stroke-width="2" d="M518 74H858M572 135H808"/>
+        </svg>`);
+    } else {
+      scene.insertAdjacentHTML('afterbegin', `
+        <svg aria-hidden="true" class="aisle-ceiling" width="1672" height="230" viewBox="0 0 1672 230">
+          <defs>
+            <linearGradient id="aisle-steel" x2="0" y2="1">
+              <stop stop-color="#332148"/><stop offset=".28" stop-color="#19102d"/>
+              <stop offset="1" stop-color="#0d0b1e"/>
+            </linearGradient>
+            <pattern id="rafters" width="78" height="32" patternUnits="userSpaceOnUse">
+              <path fill="#120e26" d="M0 0H78V32H0Z"/>
+              <path stroke="#09091b" stroke-width="5" d="M0 0H78M3 0V32"/>
+              <path stroke="#31204b" d="M0 3H78M6 4V32"/>
+            </pattern>
+          </defs>
+          <path fill="url(#rafters)" d="M665 0H830V78H1170V168L1080 208H836V223H773L746 165H693Z"/>
 
-        <g fill="url(#aisle-steel)" stroke="#08071a" stroke-width="2">
-          <path d="M671 9H837V21H671ZM675 75H1173V90H675Z"/>
-          <path d="M688 0H707L813 208H802ZM1133 88H1151L1059 208H1049Z"/>
-          <path d="M721 129H1169V141H721ZM750 149H1100V158H750ZM754 174H1096V180H754ZM803 201H1081L1076 209H805Z"/>
-        </g>
-        <path fill="none" stroke="#844074" stroke-width="2" d="M699 88H1144M769 156H1080"/>
-        <path fill="none" stroke="#080619" stroke-width="3" d="M685 19Q743 98 818 20M981 89Q1087 154 1152 89M825 140Q887 196 965 140"/>
-      </svg>`);
+          <g fill="url(#aisle-steel)" stroke="#08071a" stroke-width="2">
+            <path d="M671 9H837V21H671ZM675 75H1173V90H675Z"/>
+            <path d="M688 0H707L813 208H802ZM1133 88H1151L1059 208H1049Z"/>
+            <path d="M721 129H1169V141H721ZM750 149H1100V158H750ZM754 174H1096V180H754ZM803 201H1081L1076 209H805Z"/>
+          </g>
+          <path fill="none" stroke="#844074" stroke-width="2" d="M699 88H1144M769 156H1080"/>
+          <path fill="none" stroke="#080619" stroke-width="3" d="M685 19Q743 98 818 20M981 89Q1087 154 1152 89M825 140Q887 196 965 140"/>
+        </svg>`);
+    }
     const lamps=[];
-    for (const [x,y,pink,scale] of [[786,155,false,.51],[1011,154,true,.63],[728,18,false,1],[1067,88,true,1]]) {
+    const layout = portrait
+      ? [[581,126,false,.44],[758,128,true,.48],[534,12,false,.84],[800,72,true,.76]]
+      : [[786,155,false,.51],[1011,154,true,.63],[728,18,false,1],[1067,88,true,1]];
+    for (const [x,y,pink,scale] of layout) {
       const lamp=document.createElement('button');
       lamp.type='button';
       lamp.className='tube-lamp '+(pink?'rose':'ice');
@@ -325,14 +421,17 @@ window.AVArcade = (() => {
 
   // Each back-row machine has its own little toy. Keep the counters local to
   // this visit, and let repeated presses overlap without starting game timers.
-  function backRow(scene, audio) {
+  function backRow(scene, audio, portrait) {
     const glyphs = [
       ['heart','M1 2h2v1h1V2h2v1h1v3H6v1H5v1H4v1H3V8H2V7H1V6H0V3h1z','#ff509c'],
       ['star','M3 0h2v3h3v2H6v2h1v2H5V8H3v1H1V7h1V5H0V3h3z','#ffdc54'],
       ['ghost','M2 1h4v1h1v1h1v6H6V8H5v1H3V8H2v1H0V3h1V2h1z M2 4v2h1V4z M5 4v2h1V4z','#92fff2'],
       ['gem','M2 1h4v1h1v1h1v2H7v1H6v1H5v1H4v1H3V8H2V7H1V6H0V3h1V2h1z','#cba3ff']
     ];
-    const screens = [
+    const screens = portrait ? [
+      [560,308,26,50,0,-14],[589,318,20,42,1,-15],[611,326,16,35,2,-16],
+      [718,325,16,36,3,16],[737,316,20,44,2,15],[758,308,26,50,1,14]
+    ] : [
       [748,374,35,62,0,-16],[785,380,23,52,1,-17],[813,386,19,44,2,-18],[839,397,22,30,3,-3],
       [920,402,29,28,0,3],[957,386,20,45,3,18],[981,380,25,54,2,17],[1008,373,35,60,1,16]
     ];
@@ -374,7 +473,7 @@ window.AVArcade = (() => {
       });
       screen.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:skewX(${-lean}deg);--pixel:${glyphs[kind][2]}`;
     });
-    const lamps=hangingLights(scene);
+    const lamps=hangingLights(scene, portrait);
     function swing(lamp,delay=0) {
       const frame=lamp.querySelector('.fixture');
       const current=new DOMMatrix(getComputedStyle(frame).transform);
@@ -407,11 +506,13 @@ window.AVArcade = (() => {
   }
 
   // Street coordinates follow the painted panes. Draw behind the mullions.
-  function nightStreet(scene) {
+  function nightStreet(scene, portrait) {
     const canvas=document.createElement('canvas');
     canvas.className='night-street';
     canvas.width=320; canvas.height=260;
-    canvas.style.cssText='left:748px;top:210px';
+    canvas.style.cssText = portrait
+      ? 'left:555px;top:172px;width:236px;height:224px'
+      : 'left:748px;top:210px';
     scene.prepend(canvas);
     const g=canvas.getContext('2d');
     const lights=[];
@@ -474,8 +575,10 @@ window.AVArcade = (() => {
     };
   }
 
-  function catVisits(scene,run) {
-    const places=[[573,389,1.15,-19],[493,122,1.12,7],[1037,383,.93,17],[809,347,.63,0],[0,44,.73,0]];
+  function catVisits(scene,run,portrait) {
+    const places = portrait
+      ? [[422,292,.9,-18],[328,96,.95,7],[792,312,.82,16],[580,290,.55,0],[0,44,.65,0]]
+      : [[573,389,1.15,-19],[493,122,1.12,7],[1037,383,.93,17],[809,347,.63,0],[0,44,.73,0]];
     const peeks=places.map(([x,y,size,angle],i)=>{
       const light=i===4;
       const parent=light ? scene.querySelectorAll('.tube-lamp.rose .fixture')[1] : scene;
@@ -503,24 +606,25 @@ window.AVArcade = (() => {
 
   // The fallen OUT OF ORDER sign lifts off the carpet, hovers while the floor cracks,
   // then spirals into the opening and is gone just before the camera falls (t=1.03 s).
-  // Its origin sits at 610,371 in room space, so 275,362 is the centre of the hole.
   // Godot: a Tween on the sign's Sprite2D position, rotation and scale.
-  function suckSign(sign) {
+  function suckSign(sign, cfg) {
     if (!sign) return;
+    const [[x1,y1],[x2,y2],[x3,y3],[x4,y4]] = cfg.signSteps;
     sign.style.zIndex='15';
     sign.animate([
-      {transform:'translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)',filter:'none',easing:'ease-out'},
-      {offset:.3,transform:'translate(46px,336px) skewX(-6deg) rotate(9deg) scale(.96,.86)',filter:'drop-shadow(0 0 6px #bd27ff)',easing:'ease-in-out'},
-      {offset:.46,transform:'translate(62px,326px) skewX(2deg) rotate(-7deg) scale(.94,.92)',filter:'drop-shadow(0 0 10px #d750ff)',easing:'ease-in'},
-      {offset:.76,transform:'translate(196px,318px) skewX(12deg) rotate(250deg) scale(.5,.42)',filter:'drop-shadow(0 0 14px #ff6ce0)',opacity:1,easing:'ease-in'},
-      {transform:'translate(275px,362px) skewX(0) rotate(640deg) scale(0,0)',filter:'drop-shadow(0 0 4px #bd27ff)',opacity:.2}
+      {transform:cfg.signRest,filter:'none',easing:'ease-out'},
+      {offset:.3,transform:`translate(${x1}px,${y1}px) skewX(-6deg) rotate(9deg) scale(.96,.86)`,filter:'drop-shadow(0 0 6px #bd27ff)',easing:'ease-in-out'},
+      {offset:.46,transform:`translate(${x2}px,${y2}px) skewX(2deg) rotate(-7deg) scale(.94,.92)`,filter:'drop-shadow(0 0 10px #d750ff)',easing:'ease-in'},
+      {offset:.76,transform:`translate(${x3}px,${y3}px) skewX(12deg) rotate(250deg) scale(.5,.42)`,filter:'drop-shadow(0 0 14px #ff6ce0)',opacity:1,easing:'ease-in'},
+      {transform:`translate(${x4}px,${y4}px) skewX(0) rotate(640deg) scale(0,0)`,filter:'drop-shadow(0 0 4px #bd27ff)',opacity:.2}
     ],{duration:1000,fill:'forwards'});
   }
 
   // Godot: crack the floor in room coordinates, then drive the camera through
   // the opening. Keep the existing intro responsible for the actual descent.
   function floorDrop(cab,seed,launch,audio) {
-    const room=cab.closest('.fighter-start'),stage=room.querySelector('.fighter-start-inner');
+    const room=cab.closest('.fighter-start'), cfg=roomCfg(room), stage=stageOf(room);
+    const [hx,hy]=cfg.hole;
     room.inert=true;
     const intro=document.createElement('canvas');
     intro.style.cssText='position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:1000';
@@ -528,14 +632,14 @@ window.AVArcade = (() => {
     window.AVAbyssIntro.paintIntro(intro,0,false,seed);
     room.style.willChange='transform';
     const floor=document.createElement('canvas');
-    floor.width=1672;floor.height=941;floor.className='floor-break';
-    floor.style.cssText='position:absolute;inset:0;z-index:14;pointer-events:none;clip-path:polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)';
+    floor.width=cfg.w;floor.height=cfg.h;floor.className='floor-break';
+    floor.style.cssText=`position:absolute;inset:0;z-index:14;pointer-events:none;clip-path:${cfg.floorClip}`;
     room.querySelector('.cat-lane')?.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
     stage.append(floor);
-    suckSign(cab.querySelector(':scope > .ooo-note'));
+    suckSign(cab.querySelector(':scope > .ooo-note'), cfg);
     const g=floor.getContext('2d'),start=performance.now();
     const bounds=stage.getBoundingClientRect();
-    const focusX=bounds.left+885*bounds.width/1672,focusY=bounds.top+733*bounds.height/941;
+    const focusX=bounds.left+hx*bounds.width/cfg.w,focusY=bounds.top+hy*bounds.height/cfg.h;
     room.style.transformOrigin=focusX+'px '+focusY+'px';
     const clamp=n=>Math.min(1,Math.max(0,n));
     const rays=Array.from({length:14},(_,i)=>Array.from({length:13},(_,j)=>{
@@ -560,7 +664,7 @@ window.AVArcade = (() => {
       // Center only as fast as the magnified carpet fills the viewport.
       const center=Math.min(fall,(zoom-1)*.62);
       room.style.transform='translate('+((innerWidth/2-focusX)*center+shake)+'px,'+((innerHeight/2-focusY)*center+shake*.6)+'px) scale('+zoom+')';
-      g.clearRect(0,0,1672,941);g.save();g.translate(885,733);
+      g.clearRect(0,0,cfg.w,cfg.h);g.save();g.translate(hx,hy);
       g.shadowBlur=10;g.shadowColor='#bd27ff';
       rays.forEach((points,i)=>{
         g.beginPath();points.slice(0,1+Math.floor(12*clamp(t*1.8-i*.015))).forEach(([x,y])=>g.lineTo(x,y));
@@ -593,7 +697,7 @@ window.AVArcade = (() => {
 
   // Ambient effects share the painted room's coordinates. The runner is clipped
   // at the two foreground silhouettes so it disappears behind the equipment.
-  function animateAisle(host, audio) {
+  function animateAisle(host, audio, portrait) {
     const scene = document.createElement('div');
     scene.className = 'aisle-life';
     scene.innerHTML = `
@@ -627,7 +731,7 @@ window.AVArcade = (() => {
         </svg>
       </span></div>`;
     host.prepend(scene);
-    backRow(scene,audio);
+    backRow(scene,audio,portrait);
     const cat = scene.querySelector('.alley-cat');
     const run = cat.animate([
       {transform:'translateX(-117px)',offset:0},
@@ -657,17 +761,17 @@ window.AVArcade = (() => {
     secret('.alley-cat',()=>{
       const heart=document.createElement('i');
       heart.className='cat-heart'; heart.textContent='♥';
-      heart.style.left=cat.offsetLeft+new DOMMatrix(getComputedStyle(cat).transform).m41+820+'px';
+      heart.style.left=cat.offsetLeft+new DOMMatrix(getComputedStyle(cat).transform).m41+(portrait ? 540 : 820)+'px';
       scene.append(heart); bonus(heart); heart.getAnimations()[0].onfinish=()=>heart.remove();
     });
-    const street=nightStreet(scene),visit=catVisits(scene,run);
+    const street=nightStreet(scene,portrait),visit=catVisits(scene,run,portrait);
     const tick=setInterval(()=>{if(!document.hidden && run.playState==='running'){street(run.currentTime/1000);visit();}},50);
     return {pause:()=>run.pause(),play:()=>run.play(),cancel(){clearInterval(tick);run.cancel();}};
   }
 
   // The cabinet owns only an attract loop. The second press delegates to the
   // regular Abyss entry point, which is the sole owner of the run and save.
-  function mountAbyss(cab, audio, calm, launch) {
+  function mountAbyss(cab, audio, calm, launch, cfg) {
     const controls = cab.querySelectorAll('.abyss-switch,.abyss-part');
     function labelControls(action) {
       controls.forEach(key=>{
@@ -680,7 +784,7 @@ window.AVArcade = (() => {
     const prompt = cab.querySelector('.descent-prompt');
     const size = {width:268, height:308};
     let seed, map, start, boot, timer, paused = false;
-    project(cab.querySelector('.abyss-marquee'),148,43,[571,249,712,267,719,308,579,295]);
+    project(cab.querySelector('.abyss-marquee'),148,43,cfg.marquee);
 
     function draw() {
       if (paused || document.hidden) return;
@@ -748,10 +852,13 @@ window.AVArcade = (() => {
 
   function mount(host, attract, audio, render, calm, launch) {
     const room = host.closest('.fighter-start');
+    const portrait = room.classList.contains('portrait-lounge');
+    const cfg = roomCfg(room);
+    const stage = portrait ? host.querySelector('.portrait-diorama-stage') : host;
     const live = host.querySelector('.arc-cab.live'), broken = host.querySelector('.broken');
     const observer=fitRoom(room,host,calm);
     room.classList.toggle('quiet-street',calm());
-    const runner=calm() ? null : animateAisle(host,audio);
+    const runner=calm() ? null : animateAisle(stage,audio,portrait);
     const demo = document.createElement('canvas');
     demo.width=256; demo.height=144; demo.className='sparring'; demo.hidden=true;
     live.querySelector('.arc-cab-screen').prepend(demo);
@@ -791,7 +898,7 @@ window.AVArcade = (() => {
     live.querySelectorAll('.arc-stick:not(.second),.arc-p-btns b:first-child,.b3,.b6').forEach(el=>bind(el,...next));
     live.querySelectorAll('.b1,.b4').forEach(el=>bind(el,...prev));
     live.querySelectorAll('.arc-p-btns b:last-child,.b2,.b5,.arc-stick.second').forEach(el=>bind(el,...duel));
-    const abyss=mountAbyss(broken,audio,calm,launch);
+    const abyss=mountAbyss(broken,audio,calm,launch,cfg);
     const volume=host.querySelector('.sound-dial');
     volume.classList.toggle('silent',audio.muted);
     bind(volume,'Toggle game sound',()=>document.getElementById('mute-chip').click());

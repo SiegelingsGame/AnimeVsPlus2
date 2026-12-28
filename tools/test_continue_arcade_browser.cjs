@@ -22,7 +22,7 @@ const assert=require('node:assert/strict');
   };
   await checkMenu();await p.waitForSelector('#fighter-attract-host canvas:visible');await p.click('#back');
   await p.setViewportSize({width:390,height:844});await checkMenu();await p.waitForSelector('#premade-path');
-  assert.equal(await p.locator('.arc-cab').count(),0);
+  assert.equal(await p.locator('.portrait-lounge .arc-cab').count(),2);
   await p.setViewportSize({width:1366,height:768});
   await p.evaluate(()=>testSave.seed());
   const read=()=>p.evaluate(()=>testSave.read());

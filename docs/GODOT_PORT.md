@@ -237,4 +237,4 @@ Export the resolved Naruto area records and tile rows after loading areas_naruto
 
 Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
 
-Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
+Adventure selects creation or Continue from the local hero. When Settings `Menu style` (`mobileMenu`) is `arcade` (default), landscape viewports use the 3-TV `ArcadeRoom` (`assets/arcade-aisle.png`, 1672×941) and portrait viewports use the vertical `PortraitArcadeDiorama` (`assets/arcade-aisle-portrait.webp`, 1152×864 upper diorama stage with 2 stacked CRT TVs, live cabinet, VS Turbo II Abyss cabinet, and alley cat above 3 paper-arcade PathCards and a directly-playable lower Boombox bay); switching `Menu style` to `simple` uses the classic card-and-boombox menu in both orientations. Abyss retains its separate entry and save.
