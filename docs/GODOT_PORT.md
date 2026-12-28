@@ -1,4 +1,6 @@
 # Godot port plan
+Reuse the Choose Hero detail scene inside Party. Bind the marker to the diamond until the banked crossing is acknowledged, then tween to the next floor. Run v4 adds optional room.crossing.awaitingContinue. Older crossings count as acknowledged. Call the existing summon refresh from the Seven Deadly Sins enemy Focus hook.
+
 
 Arcade rotation — choose the room from the current viewport size on size_changed. Recheck after loading the backdrop and preserve the focused control, music and Continue state. Ignore late orientation hints.
 

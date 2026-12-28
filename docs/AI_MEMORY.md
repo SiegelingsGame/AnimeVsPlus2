@@ -1,4 +1,6 @@
 # Shared AI memory
+Abyss v4 stores room.crossing.awaitingContinue only during the result overlay. Restore the saved result directly without rolling again. Party and Choose Hero share championDetails, inspectItem and detailPageHtml.
+
 
 Arcade rotation uses the layout viewport. Treat visualViewport and orientation events as wakeups only. Keep watching through backdrop decode. Run tools/test_arcade_rotation_browser.cjs with TEST_BROWSER=webkit and the Chromium default.
 
@@ -268,4 +270,4 @@ Adventure selects creation or Continue from the local hero. `arcadeRoomMode()` i
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
 
 ### Abyssal Pacts and crossings
-Keep animevs_abyss_run_v1 as the storage key for v3 runs. Older active runs get an empty pacts snapshot. Keep legacy node IDs even when paths change. Roots remains in internal test filenames. A resolved room with no crossing still owes its roll unless it is the final boss. Layer awards stay on the boss floor until that crossing rolls. An 18-floor save from the previous Abyss is discarded on restore; the gem wallet is kept. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
+Keep animevs_abyss_run_v1 as the storage key for v4 runs. Older active runs get an empty pacts snapshot. Keep legacy node IDs even when paths change. Roots remains in internal test filenames. A resolved room with no crossing still owes its roll unless it is the final boss. Layer awards stay on the boss floor until that crossing rolls. An 18-floor save from the previous Abyss is discarded on restore; the gem wallet is kept. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.

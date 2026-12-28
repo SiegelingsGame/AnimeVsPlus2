@@ -12,7 +12,7 @@ const legacy = X.begin(X.newRun(123));
 legacy.v = 1;
 delete legacy.earned;
 legacy.depth = 5;
-assert.equal(copy(legacy).v, 3);
+assert.equal(copy(legacy).v, 4);
 legacy.room.resolved = true;
 const old = copy(legacy);
 assert.equal(X.tryExit(old).event, 'next');
@@ -158,3 +158,18 @@ for (const index of [0,1,2]) {
   assert.deepEqual(E.charStats(X.newRun(99).choices[index]), base);
 }
 console.log('100 simulated routes, wins stubbed. Mean gems after floors 12/94/100:', totals.map(n => n/100));
+
+// A paid v3 crossing resumes at the next stop. A v4 receipt remains until Continue.
+const paid = X.begin(X.newRun(37));
+paid.room.resolved = true;
+assert(X.rollCrossing(paid));
+paid.v = 3;
+const migrated = copy(paid);
+assert.equal(migrated.v, 4);
+assert(!migrated.room.crossing.awaitingContinue);
+assert(!X.rollCrossing(migrated));
+migrated.room.crossing.awaitingContinue = true;
+const resumed = copy(migrated);
+assert.deepEqual(resumed.room.crossing, migrated.room.crossing);
+assert(!X.rollCrossing(resumed));
+assert.equal(resumed.earned, migrated.earned);

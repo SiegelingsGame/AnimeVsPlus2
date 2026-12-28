@@ -127,8 +127,8 @@
     },
     '7ds': {
       name: 'Increase Power Level · Power of Friendship',
-      desc: 'Whenever a foe focuses, gain 10% ATK & DEF and 60 ST.',
-      oppFocus(B, u, H) { u.atk = Math.round(u.atk * 1.1); u.def = Math.round(u.def * 1.1); u.stamina = Math.min(100, u.stamina + 60); H.log(B, `⬆️ ${u.name}'s power level rises!`, 'eff'); },
+      desc: 'Whenever a foe focuses, gain 10% ATK & DEF, recover 60 ST (cap 100), and refill your unlocked summon.',
+      oppFocus(B, u, H) { H.refreshSummon(u); u.atk = Math.round(u.atk * 1.1); u.def = Math.round(u.def * 1.1); u.stamina = Math.min(100, u.stamina + 60); H.log(B, `⬆️ ${u.name}'s power level rises!`, 'eff'); },
     },
     'One Punch Man': {
       name: 'Heroes & Monsters',
@@ -153,7 +153,7 @@
     },
     'Death Note': {
       name: 'Scheduled Death · Shinigami Eyes',
-      desc: 'Your first Focus after round 25 kills every non-boss foe (bosses lose half their HP). Blocking sacrifices HP to push the clock forward.',
+      desc: 'Your first Focus in round 25 or later kills every non-boss foe (bosses lose half their HP). Blocking sacrifices HP to push the clock forward.',
       focus(B, u, H) { if (B.round >= 25 && !u.tr.noted) { u.tr.noted = 1; H.log(B, `📓 SCHEDULED DEATH.`, 'boss'); for (const f of H.foesOf(B, u)) { if (f.isBoss) H.dealRaw(B, u, f, f.hp * 0.5, 'crit'); else H.kill(B, f); } } },
       block(B, u, H) { const s = Math.round(u.hp * 0.2); u.hp = Math.max(1, u.hp - s); B.round += 2 + Math.floor(u.tier / 3); H.log(B, `👁️ Shinigami Eyes: -${H.fmt(s)} HP, the clock jumps to round ${B.round}.`, 'eff'); },
     },
@@ -177,7 +177,7 @@
     },
     'One Piece': {
       name: 'Haki',
-      desc: 'Observation (all): take 15% less damage. Armament (tier 4+): Focus gains are doubled. Conqueror\'s (tier 8+): foes lose AP at battle start.',
+      desc: 'Observation (all): take 15% less damage. Armament (tier 4+): normal Focus grants an extra 5% ATK and DEF. Conqueror\'s (tier 8+): foes lose AP at battle start.',
       dmgIn(B, u, H, x) { return x.dmg * 0.85; },
       focus(B, u) { if (u.tier >= 4) { u.atk += Math.round(u.atk * 0.05); u.def += Math.round(u.def * 0.05); } },
       battleStart(B, u, H) { if (u.tier >= 8) { for (const f of H.foesOf(B, u)) f.apBuff -= 15 * u.tier; H.log(B, `👑 Conqueror's Haki! Foes lose AP.`, 'boss'); } },
@@ -214,7 +214,7 @@
     },
     'Full Metal Alchemist': {
       name: 'Equivalent Exchange · Philosopher\'s Stone',
-      desc: 'Half of every attack\'s stamina cost is stored and adds to your AP. After Resolve, you lifesteal a share of damage.',
+      desc: 'Store half the ST cost of each hit. Gain AP equal to half that store × tier. Resolve costs 5 HP per stored point (minimum 1 HP left), then hits heal you for a share of damage.',
       attackAp(B, u, H, ap) { return ap + (u.tr.ee || 0) * u.tier * 0.5; },
       afterHit(B, u, H, x) { u.tr.ee = (u.tr.ee || 0) + (x.cost || 0) * 0.5; if (u.resolved) { const h = H.heal(B, u, x.dealt * Math.min(0.5, u.focusCount * u.tier / 100)); if (h) H.log(B, `⚗️ ${u.name} transmutes ${H.fmt(h)} HP.`, 'heal'); } },
       resolve(B, u, H) { const cost = Math.round((u.tr.ee || 0) * 5); u.hp = Math.max(1, u.hp - cost); H.log(B, `⚗️ Philosopher's Stone: -${H.fmt(cost)} HP`, 'dot'); },

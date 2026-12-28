@@ -63,7 +63,26 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await enter();
       await p.click('#abyss-skip');
       await p.waitForSelector('.abyss-mid.current');
+      const position = () => p.locator('#abyss-viewport').evaluate(v => [v.scrollLeft,v.scrollTop]);
+      await p.waitForTimeout(650);
+      const beforeTray = await position();
+      await p.click('#abyss-party-btn');
+      const buttons = p.locator('.abyss-p-sheet [data-inspect]');
+      const count = await buttons.count();
+      assert(count >= 7);
+      for (let i = 0; i < count; i++) {
+        await buttons.nth(i).click();
+        assert(await p.innerText('.party-detail .draft-detail-desc'));
+        if (i === 3) await shot('PartyDetail');
+        if (i) await p.click('.party-detail [data-detail-back]');
+        else await p.keyboard.press('Escape');
+        assert(await buttons.nth(i).isVisible());
+      }
+      await p.click('.abyss-tray-x');
+      assert.deepEqual(await position(), beforeTray);
       for (const view of ['close','full']) {
+        assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
+        assert.equal(await p.locator('.abyss-point .abyss-pawn').count(), 0);
         await p.waitForTimeout(450);
         assert.equal(await p.locator('[data-mid]').count(), 12);
         assert.equal(await p.locator('[data-floor]').count(), 12);
@@ -76,6 +95,10 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await enter();
       await p.waitForSelector('#abyss-map');
       assert.equal(await p.evaluate(() => JSON.stringify(AVAbyssView.loadRun())), saved);
+      assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
+      assert.equal(await p.innerText('.abyss-roll-name'), '♦ ' + JSON.parse(saved).room.crossing.name);
+      await p.click('#abyss-roll-go');
+      await p.waitForSelector('[data-floor="1"] .abyss-pawn');
       assert.equal(await p.locator('.abyss-mid.current').count(), 0);
       await p.click('#abyss-menu-btn');
       await p.click('#abyss-quit');

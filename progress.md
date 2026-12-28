@@ -1,3 +1,8 @@
+Abyss Party, crossings and Seven Deadly Sins (2026-12-28)
+- Party uses Choose Hero details and preserves the fighter and map. A banked crossing stays at its diamond through reload until Continue. Foe Focus refreshes unlocked 7ds summons. Corrected Haki, Scheduled Death and Equivalent Exchange text.
+- Checked Party, saved crossings, layer transition, foe and ally Focus, arcade style, simulation and Node tests. test_universe_select.js also fails on untouched main over mobileMenu. No physical phone.
+- Godot impact — share the inspector, migrate Abyss runs to v4, and reuse summon refresh.
+
 Arcade rotation (2026-12-28)
 - Follow the fixed layout viewport and cancel obsolete room swaps. Restore focused buttons and avoid restarting music.
 - WebKit reproduced a wrong-room switch on main with a stale viewport event. Check Continue and Create in one session. Physical iPhone verification remains open.

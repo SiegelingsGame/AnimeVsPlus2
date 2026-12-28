@@ -5785,3 +5785,16 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .abyss-tree h2 { font-size:22px }
   #bound-count { font-size:11px }
 }
+
+/* The same detail card as Choose Hero, with the tray as its scroll container. */
+.abyss-p-grow { cursor:pointer; text-align:left; color:inherit; font:inherit }
+.party-detail { flex:none; padding-bottom:4px }
+.party-detail .draft-detail-title h3, .party-detail .draft-detail-pill { white-space:normal; overflow-wrap:anywhere }
+.party-detail .draft-detail-body { flex:auto; overflow:visible }
+.crossing-pawn {
+  position:absolute; pointer-events:none; z-index:5;
+  left:calc(var(--px)*1%); top:calc(var(--py)*1%);
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .crossing-pawn { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+}

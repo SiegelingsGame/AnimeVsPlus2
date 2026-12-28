@@ -1,4 +1,6 @@
 # AnimeVs Adventure
+In the Abyss, open Party and tap a move, gear item, or trait for its full details. Return or Escape keeps the selected fighter. A crossing keeps your marker until Continue, even after reload. Seven Deadly Sins fighters refill unlocked summon charges when a foe focuses, in addition to their existing stat gains.
+
 
 Turn your phone on Continue Adventure or Create Your Fighter to switch between the portrait diorama and landscape arcade. Simple keeps the card menu in both orientations.
 
