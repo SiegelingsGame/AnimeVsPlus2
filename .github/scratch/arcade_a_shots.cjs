@@ -28,9 +28,10 @@ const url = { before: 'http://127.0.0.1:8766/', after: 'http://127.0.0.1:8765/' 
     await p.goto(url[ref], { waitUntil: 'domcontentloaded', timeout: 60000 });
     await p.waitForSelector('[data-m=new]', { timeout: 60000 });
     await p.waitForTimeout(1200);
-    await p.locator('[data-m=new]').click();
+    if (touch) await p.locator('[data-m=new]').tap(); else await p.locator('[data-m=new]').click();
     await p.locator('.intro-skip').click({ timeout: 6000 }).catch(() => {});
     await p.waitForSelector('#create-path', { timeout: 20000 });
+    if (!touch) await p.mouse.move(w - 2, h - 2);
     await p.waitForTimeout(6000);
     return { ctx, p, errors };
   }
