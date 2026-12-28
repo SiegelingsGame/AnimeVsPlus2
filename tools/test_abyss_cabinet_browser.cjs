@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async()=>{
- const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
  try {
   const p=await browser.newPage({viewport:{width:1366,height:768}});
   const errors=[];

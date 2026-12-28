@@ -874,12 +874,24 @@
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    const curRun = window.AVAbyssView?.current?.();
+    const prof = curRun && window.AVAbyss?.bossProfile?.(curRun.depth);
+    const winNote = prof?.trueFinal
+      ? 'You conquered Floor 100 and defeated the True Final Boss of the Abyss!'
+      : prof?.layerClear
+        ? (curRun.depth === 11
+          ? 'Floor 12 Boss defeated! Claim your completion awards.'
+          : curRun.depth === 93
+            ? 'Floor 94 Final Boss defeated! Claim your Abyss victory awards.'
+            : 'Layer Boss defeated! Claim your layer completion awards.')
+        : 'Take one piece of loot. It replaces what that fighter carries.';
+    const winBtn = prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
       lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
-      notes: [win ? 'Take one piece of loot. It replaces what that fighter carries.' : 'The descent ends here. Your adventure save is unchanged.'],
+      notes: [win ? winNote : 'The descent ends here. Your adventure save is unchanged.'],
       story: null, storyNote: null, spin: null,
-      continueLabel: win ? 'Take loot' : 'End run',
+      continueLabel: win ? winBtn : 'End run',
       onContinue: () => {
         const standing = snapshot.some(row => runPartyHas(row));
         BT = null; closeModal();
@@ -929,7 +941,7 @@
     const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
       adventure: !hero ? null : () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
-      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
+      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Floor ${abyssSave.depth + 1} of ${window.AVAbyss?.visibleTotal?.(abyssSave) || abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
@@ -6489,8 +6501,17 @@
     if (spec.type === 'abyssRoom') {
       const run = window.AVAbyssView.current();
       const enc = window.AVAbyss.encounter(run);
-      const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card }, f.level, { isBoss: !!f.boss, hpMult: enc.hpMult, gear: { title: null, arm: null, pet: null } }));
-      return { title: enc.title, enemies, level: enc.level, boss: enc.kind === 'boss', abyss: true };
+      const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card, name: f.name }, f.level, {
+        isBoss: !!f.boss,
+        hpMult: f.hpMult || enc.hpMult,
+        mechanics: f.mechanics || enc.mechanics || [],
+        gear: f.gear || { title: null, arm: null, pet: null },
+      }));
+      return {
+        title: enc.title, enemies, level: enc.level,
+        boss: enc.kind === 'boss', abyss: true,
+        mechanics: enc.mechanics || [], desc: enc.desc || '',
+      };
     }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
