@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Enhancer targeting (`js/data.js`, `js/engine.js`, `js/game.js`): all 22 `ENHANCERS` target enemies or allies — 11 single-target buff/heal/trade/stance enhancers (`ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, `STANCE`) use `target: 'all'` (any living fighter including self) and apply to `t`; 11 steal/offensive/pair enhancers (`LIFE`, `DRAIN`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, `GAMBLE`) use `target: 'any'` (any living fighter other than caster). `BT.practice` auto-targets self for `'all'` enhancers so Sakura's Battle Tutorial `HLT` lesson stays 1-tap.
+
 nightStreet draws the exterior in window coordinates. Cat visits share the aisle run clock. floorDrop hands the original seed to the regular Abyss intro after the second cabinet press.
 
 The four desktop lights in hangingLights use SVG groups at the mount origin. Keep the cable, case and emitter together. The ceiling insert hides the original painted lights while the scene is animated.

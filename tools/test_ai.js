@@ -50,15 +50,21 @@ check('Tactician blocks when it can enter Focus and craft a point', { cls: 'TACT
 check('Tactician does not chase Strategy if Block will not trigger Focus', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
   u.stamina = 50; u.strategy = 1; u.lastTurnAction = 'block'; t.stamina = 90; t.hp = 99999;
 }, { action: 'special' });
-// DRAIN works on allies (LIFE steals from foes): add a second party member to the duel.
+// DRAIN works on foes or allies (LIFE steals from foes or allies): add a second party member when testing ally cases.
 const addAlly = (B, o = {}) => { const a = E.makeUnit(E.createCharacter({ name: 'Pal', level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: 'ATK' }), 'party'); Object.assign(a, { barrier: 0, parry: 0, shield: 0, stamina: 60 }, o); B.units.push(a); return a; };
+check('DRAIN steals an incoming foe Ultimate (urgent, outranks blocking)', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  u.stamina = 40; u.def = 300; t.atk = 520; t.def = 900; t.stamina = 90; t.hp = 99999;
+}, { action: 'enhancer', why: 'enh:DRAIN', target: '@foe' });
 check('DRAIN pushes a hurt ally into Focus', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   const a = addAlly(B); a.stamina = 20; a.hp = Math.round(a.maxHp * 0.3); t.hp = 99999;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN takes ally stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
-  addAlly(B, { stamina: 60 }); u.stamina = 75; t.hp = 99999; u.moves.ultimate.ap *= 3;
+check('DRAIN takes foe stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  u.stamina = 75; t.stamina = 60; t.hp = 99999; u.moves.ultimate.ap *= 3;
+}, { action: 'enhancer', why: 'enh:DRAIN', target: '@foe' });
+check('DRAIN takes ally stamina to reach the Ultimate when foe is dry', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  addAlly(B, { stamina: 60 }); u.stamina = 75; t.stamina = 0; t.hp = 99999; u.moves.ultimate.ap *= 3;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN is not used with no ally', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+check('DRAIN is not used when neither foe nor ally has a reason to drain', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   u.stamina = 40; t.stamina = 40; t.hp = 99999;
 }, { why: 'special' });
 check('LIFE steals HP from a tough foe when the heal is needed', { enhancer: 'LIFE' }, {}, (B, u, t) => {
