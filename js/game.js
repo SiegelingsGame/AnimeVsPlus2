@@ -553,7 +553,7 @@
 
   function newState(hero) {
     return {
-      v: 23, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 24, battleCheckpoint: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -728,6 +728,9 @@
     // v23: the parts of each map walked past so far (`ws.mapSeen`, js/map_memory.js). Places an older save has clearly been to
     // are filled in when their map is first opened (see `seenMap`).
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
+    if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
+    const cp = st.battleCheckpoint;
+    if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
     // used the hall before the fee, so it keeps access without paying again. No save version change.
     if (!st.ws.keys.guild && ((st.abyss || 0) > 0 || Object.values(st.rifts || {}).some(Boolean))) st.ws.keys.guild = 1;
@@ -925,7 +928,7 @@
     const firstBoot = !booted;
     const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
-      cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      adventure: !hero ? null : () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
       abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
@@ -942,7 +945,7 @@
         <div class="lp-band">
           <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
-            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
+            ${T.menu.filter(m => (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['adventure', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id === 'adventure' ? (hero ? 'cont' : 'new') : m.id}" ${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
         </div>
       </div>`;
@@ -980,12 +983,12 @@
     // The highlight is the focus, or the button under the mouse. There is no second idea of "selected".
     const light = b => items.forEach(x => x.classList.toggle('on', x === b));
     const run = (m, b) => {
-      if (m === 'cont') { AU.sfx('start'); walking = null; S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
-      else if (m === 'new') {
-        // Opening music video, then the character-select screen.
+      if (m === 'cont' || m === 'new') {
         AU.sfx('start');
-        setView(null);  // Stop rendering the title tour while the video plays.
-        if (window.AVIntro) window.AVIntro.play(() => fighterStartScreen()); else fighterStartScreen();
+        // Only the overworld preview needs the full map before the cabinet opens.
+        warmWorld();
+        if (hero && existing.world?.map === 'world' && arcadeRoomFits()) withWorld(() => fighterStartScreen(null, true));
+        else fighterStartScreen(null, !!hero);
       } else if (m === 'abyss') {
         AU.sfx('start');
         openAbyss('title');
@@ -1020,7 +1023,85 @@
       <span class="path-copy"><span class="path-step">${esc(card.step)}</span><strong>${esc(card.title)}</strong><small>${words(card.line)}</small></span>
       <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
   }
-  function fighterStartScreen(from) {
+
+  function resumeAdventure(existing) {
+    walking = null;
+    S = migrate(existing);
+    for (const c of S.roster) if (c.look) ensureCustomSprite(c);
+    withWorld(() => {
+      const fight = S.battleCheckpoint;
+      if (fight) startBattle(fight.spec, fight.enc, null, fight);
+      else enterWorld();
+    });
+  }
+
+  // Godot: a read-only world or arena viewport. The pause card is drawn from
+  // the same snapshot, never the live adventure or the title's town tour.
+  function savedCabinet(host, state) {
+    const fight = state.battleCheckpoint, pos = state.world;
+    const map = WD.getMap(pos.map);
+    const location = (map.kind === 'world' && map.areaAt?.(pos.x,pos.y)) || map.name || pos.map;
+    const party = state.party.map(id=>state.roster.find(c=>c.id===id)).filter(Boolean);
+    const living = party.filter(c=>hpOf(c)>0);
+    const keys = (living.length ? living : party.slice(0,1)).map(spriteForChar);
+    const noop = () => {};
+    host.classList.add('live','saved-game');
+    let scene;
+    if (fight) {
+      const canvas = document.createElement('canvas');
+      host.append(canvas);
+      const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360 };
+      try { scene = new R.Battle3D(canvas, fight.B, opts); }
+      catch (_) {
+        const fresh = canvas.cloneNode();
+        canvas.replaceWith(fresh);
+        scene = new R.BattleScene(fresh, fight.B, opts);
+      }
+    } else {
+      scene = new window.AVExplore.Explorer(host, {
+        state:{...pos}, quiet:true, demo:true, zoom:1.35,
+        partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
+        regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
+        onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
+        isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
+        isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
+      });
+    }
+    const screen = host.parentElement;
+    const team = fight ? fight.B.units.filter(u=>u.side==='party') : party;
+    const rows = team.map(c=>{
+      const max=fight ? c.maxHp : maxHpOf(c), hp=fight ? c.hp : hpOf(c);
+      return `<div class="save-member">${pxIcon(fight?spriteForUnit(c):spriteForChar(c),32)}
+        <strong>${esc(c.name)}</strong><small>Lv ${c.level}</small>
+        <i><b style="width:${Math.max(0,Math.min(100,100*hp/max))}%"></b></i><span>${hp} / ${max}</span></div>`;
+    }).join('');
+    screen.insertAdjacentHTML('beforeend',`<div class="save-place"><i></i>${esc(fight ? fight.enc.title : location)}</div>
+      <section class="save-pause" aria-label="Saved party">
+        <header><b>Ⅱ PAUSED</b><span>${fight ? 'TURN '+fight.B.turn : state.gold+' G'}</span></header>
+        <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
+        <div class="save-team">${rows}</div>
+      </section>`);
+    let timer, stopped=false;
+    function show(status) {
+      clearTimeout(timer);
+      screen.classList.toggle('show-save',status);
+      if (!stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
+        timer=setTimeout(()=>show(!status),status?4700:6400);
+    }
+    show(false);
+    return {
+      show,
+      pause(v) {
+        stopped=v;
+        if(fight) scene.pause(v,'cabinet'); else scene.halt(v);
+        show(screen.classList.contains('show-save'));
+      },
+      destroy(){clearTimeout(timer);scene.destroy();}
+    };
+  }
+
+
+  function fighterStartScreen(from, returning = false) {
     const pcLounge = arcadeRoomFits();
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
     const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
@@ -1031,14 +1112,17 @@
     setView(null);
     const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
     document.documentElement.dataset.homeTown = homeTown(existing);
+    const snapshot = returning && existing ? migrate(existing) : null;
+    const primary = snapshot ? {...C.create, title:'Continue', line:'Resume your adventure', art:[{key:spriteForChar(snapshot.roster.find(c=>c.id===snapshot.party[0]) || snapshot.roster[0]),size:52}]} : C.create;
+    const secondary = snapshot ? {...C.premade, title:'New Game', line:'Choose a new fighter'} : C.premade;
     const cardsHtml = `<div class="fighter-cards">
-      ${pathCard('create-path', 'custom-path', C.create, 0)}
-      ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
+      ${pathCard('create-path', 'custom-path', primary, 0)}
+      ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
     $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}"${pcLounge ? ` data-aisle-bg="${arcadeBackdropReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
-        ${arcHead('Title', pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
+        ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
           <div class="arc-cab live" aria-label="Anime VS+">
             <div class="arc-cab-screen" data-crt-power="off">
@@ -1092,16 +1176,17 @@
         </div>`}
       </div>
     </main>`;
-    on('#back', 'click', () => titleScreen('.lp-new'));
+    on('#back', 'click', () => titleScreen('.lp-adventure'));
     const choose = (id, open) => on(id, 'click', button => {
       if (pcLounge) window.AVArcade.enter($app, button, open);
       else open();
     });
-    choose('#create-path', () => lookChoiceScreen());
-    choose('#premade-path', () => createScreen('card'));
-    choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
+    choose('#create-path', () => snapshot ? resumeAdventure(load() || snapshot) : lookChoiceScreen());
+    if (snapshot) on('#premade-path', 'click', () => fighterStartScreen());
+    else choose('#premade-path', () => createScreen('card'));
+    choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
     mountBoombox(document.getElementById('bb-inline'));
-    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
+    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot));
     if (menu) window.AVArcade.leave($app, menu);
     // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
     const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
@@ -1109,7 +1194,7 @@
       if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return turned.removeEventListener('change', turn);
       if (arcadeRoomFits() === pcLounge) return;
       turned.removeEventListener('change', turn);
-      fighterStartScreen();
+      fighterStartScreen(null, returning);
     };
     turned.addEventListener('change', turn);
     arrive('[data-first]', from);
@@ -1120,7 +1205,7 @@
    *  on screen first, then powers the screens on last with a staggered classic white CRT pop-in. Cleans up WebGL,
    *  timers and all video decoders on view exit so zero contexts or streams leak.
    *  Godot: one SubViewport arcade cabinet + three VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
-  function mountArcadeLounge(host, existing) {
+  function mountArcadeLounge(host, existing, snapshot) {
     if (!host) return null;
     const room = host.closest('.fighter-start');
     const clips = window.AVIntro?.clips || [];
@@ -1133,10 +1218,12 @@
       if (dead || attract) return;
       const cabScreen = host.querySelector('.arc-cab.live .arc-cab-screen');
       if (cabScreen) cabScreen.dataset.crtPower = 'on';
-      attract = startAttract(host.querySelector('#fighter-attract-host'), existing, { immediateWalk: true });
+      const glass = host.querySelector('#fighter-attract-host');
+      attract = snapshot ? savedCabinet(glass, snapshot) : startAttract(glass, existing, { immediateWalk: true });
       if (pendingPause) attract.pause(true);
     };
     const attractProxy = {
+      show: snapshot ? status => { startCabinetAttract(); attract?.show(status); } : null,
       pause(v) { pendingPause = !!v; attract?.pause(pendingPause); },
       changeTown(step) { startCabinetAttract(); attract?.changeTown(step); },
       destroy() { attract?.destroy?.(); attract = null; },
@@ -6648,19 +6735,39 @@
     document.getElementById('practice-finish').focus();
   }
 
-  function startBattle(spec, enc, practice = null) {
+  // Godot: persist only stable turn boundaries, never renderer state or timers.
+  function checkpointFight(waiting) {
+    if (!BT || BT.practice || abyssActive || BT.B.over || BT.ended) return;
+    const {B,spec,enc} = BT;
+    const snapshot = {B:{...B,log:B.log.slice(-60),events:[],anims:[]},spec,enc:{...enc,enemies:undefined},waiting};
+    S.battleCheckpoint = JSON.parse(JSON.stringify(snapshot));
+    save();
+  }
+
+  function startBattle(spec, enc, practice = null, checkpoint = null) {
     muteChip(false);
-    const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
-    if (practice) units[0].sprite = spriteForChar(enc.hero);
-    for (const e of enc.enemies) e.sprite = spriteForUnit(e);
-    const found = practice ? [] : discoverFighters(enc.enemies);
-    if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
-    const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
+    let B = checkpoint?.B;
+    if (B) {
+      enc.enemies = B.units.filter(u=>u.side==='enemy');
+      // Reconnect trainable Arms to the owned inventory after JSON restore.
+      for (const u of B.units) if (u.side==='party' && u.arm?.move && u.charId) {
+        const owner = char(u.charId);
+        if (owner) u.arm = ownedArm(gearOf(owner).arm) || u.arm;
+      }
+    } else {
+      const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+      if (practice) units[0].sprite = spriteForChar(enc.hero);
+      for (const e of enc.enemies) e.sprite = spriteForUnit(e);
+      const found = practice ? [] : discoverFighters(enc.enemies);
+      if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
+      B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
+    }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
     const firstTip = !practice && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
+    if (!checkpoint) checkpointFight(false);
     buildBattleLayout();
     renderBattle();
     AU.sfx('encounter');
@@ -6672,11 +6779,15 @@
       entry.remove();
       document.querySelector('.battle .hud').inert = false;
       renderBattle();
-      battle.timer = setTimeout(loop, actionDelay(350));
+      if (checkpoint?.waiting) {
+        battle.waiting = true;
+        renderBattle();
+        if (S.settings.auto) { battle.waiting=false; aiAgain(E.byUid(B,B.current)); }
+      } else battle.timer = setTimeout(loop, actionDelay(350));
     };
     entry.addEventListener('animationend', e => { if (!e.pseudoElement && e.target === entry) ready(); });
     battle.timer = setTimeout(ready, 1500);
-    if (enc.boss && cutsceneMode() !== 'off') {
+    if (!checkpoint && enc.boss && cutsceneMode() !== 'off') {
       const boss = B.units.find(x => x.side === 'enemy' && x.isBoss) || B.units.find(x => x.side === 'enemy');
       const el = boss && boss.moves && (boss.moves.ultimate || boss.moves.basic);
       battle.held = true;
@@ -6692,6 +6803,7 @@
     if (BT.practice?.meet) return renderBattle(); // the first card waits for its button
     if (B.over) return endBattle();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
+    if (B.turn) checkpointFight(false);
     const r = E.nextTurn(B);
     if (learner && r.unit === learner && learner.focusCount > focused) {
       const practice = BT.practice;
@@ -6727,6 +6839,7 @@
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
+      checkpointFight(true);
       renderBattle();
     }
   }
@@ -6792,7 +6905,7 @@
     BT.pending = null;
     if (res.keepTurn) {
       BT.waiting = false; renderBattle();
-      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; renderBattle(); } }, actionDelay(800));
+      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; checkpointFight(true); renderBattle(); } }, actionDelay(800));
       return;
     }
     if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, actionDelay(1200)); return; }
@@ -7155,14 +7268,19 @@
     const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
+  function battlePlace(spec,state) {
+    const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
+    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
+    // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
+    const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(state, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
+    return {biome,site,place};
+  }
+
   function buildBattleLayout() {
     setView(null);
     const B = BT.B;
     const spec = BT.spec;
-    const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
-    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || S.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
-    // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
-    const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(S, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
+    const {biome,site,place} = battlePlace(spec,S);
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
@@ -7258,7 +7376,7 @@
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
-      clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
+      clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
     on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
     // The dock re-renders every turn, so its buttons are delegated. The FAB scans whoever it shows.
@@ -7536,6 +7654,7 @@
       return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
     }
     if (BT.spec.type === 'abyssRoom') return finishAbyssBattle();
+    S.battleCheckpoint = null;
     const settled = BT;
     BT.scene?.pause?.(true, 'results');
     BT.ended = true; clearTimeout(BT.timer);

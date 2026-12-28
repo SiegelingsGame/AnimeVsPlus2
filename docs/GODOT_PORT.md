@@ -55,7 +55,7 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
 | Web module | What it does | Godot target | Port effort |
 |---|---|---|---|
 | `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
-| `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics; rule tables `FOCUS_RULES`, `RESOLVE_RULES`, `DEATH_REAP`, `BURN_END`; card availability (`CARD_UNLOCKS`, `cardAvailable`, `HIDDEN_UNIVERSES`) | `res://data/*.json` or Resources (port `cardAvailable` as a static function) | Trivial |
+| `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics; rule tables `FOCUS_RULES`, `RESOLVE_RULES`, `DEATH_REAP`, `BURN_END`, `LIFE_STEAL`; card availability (`CARD_UNLOCKS`, `cardAvailable`, `HIDDEN_UNIVERSES`) | `res://data/*.json` or Resources (port `cardAvailable` as a static function) | Trivial |
 | `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |
 | `js/anime_journeys.js`, `assets/campaign-tiles.png`, `js/anime_journey_art.js` | Demon Slayer, Seven Deadly Sins, Dragon Ball Z, Bleach, One Piece, Jujutsu Kaisen, Black Clover, One Punch Man, Fairy Tail, My Hero Academia, Solo Leveling, Fullmetal Alchemist, Soul Eater, Fate, Persona, God of War, Slime, Death Note, Overlord, YuYu Hakusho and Chainsaw Man campaign maps. `tools/build_campaign_rows.py` recolours existing tile rows into the sea and Wano rows. An area can set `waterLook` / `waterBiome` to draw its water from another row or palette (Onigashima: sea around the fortress) | Import the original TileMaps, the scenery, and destination links. Reuse transport warps, encounter records, and defeated-object IDs for route unlocks. A fight with both `card` and `sprite` uses the card's stats and the named sprite (used for missing card art), and a fight's `mechanics` / `hpMult` override the encounter defaults (Gilgamesh). An area's `armory` (a Move Arm shop NPC, `act: 'journey_armory'`) and a fight's `armDrop` (a guaranteed Move Arm of that slot) are plain data: one shop scene filtered by slots and elements, and one line in the win rewards; the U.A. specimen tank and the Persona coffin and moon are additional scenery sprites | Low |
@@ -231,3 +231,10 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 ### Five Bells
 
 Export the resolved Naruto area records and tile rows after loading areas_naruto and shinobi_operations, before world_areas. Preserve the dedicated journey:shinobi portal ID. Map the five flags to nonblocking cells and call cross on tile entry. The choice dialog invokes resolve. Restore patrol and gate visibility from ws.keys and ws.gone, including the temporary replay override. Keep the scenario board as the sole owner of scenario progress. Existing shop, encounter, journal, map memory and gear systems apply. Recreate the orders card in the map panel and emit a visibility update on replay.
+
+
+### Continue arcade
+
+Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
+
+Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.

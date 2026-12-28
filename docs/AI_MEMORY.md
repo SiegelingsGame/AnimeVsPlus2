@@ -46,7 +46,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #178, the arcade room on sideways phones).
+Last updated: 2026-12-28 (PR #183, Life steal drains the foe; Life bosses kept harder).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -92,7 +92,7 @@ Last updated: 2026-12-27 (PR #178, the arcade room on sideways phones).
 - **World map checks** — Wait for the minimap width transition to finish before measuring expanded pins. Pass the current location to `AVJournal.worldTarget(goal, here)` so it follows the chip’s clue.
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v23** (`ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v24** (`ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
@@ -208,7 +208,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
 - A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
 - **Gun swap** (owner: a gun attack must change the weapon sprite briefly and play the gun animation, single and dual): every LPC fighter puts its weapon away while the pistol is out (`st.holster`, `x.holster` in battle3d, frames from `AVAttackStyle.gunPose`). Every LPC fighter sheet has a `gun` clip, the shoot row without weapon or shield: `tools/build_lpc.js` and `tools/build_lpc_cast.py` append its rows below all older rows (old `y` values and pixels never move), and `js/lpc_custom.js` composes it for custom looks. Aim frame 11 (front arm out at the shoulder; a second pistol is drawn just under the first). A sheet without one falls back to spellcast frame 4, which reads as casting. `sheet.dual` draws two pistols that alternate; shots are 1/2/3 per pistol by slot (`GUN_SHOTS`), the main hand fires the landing one. `tools/test_gun_attacks.js` checks every sheet.
-- `tools/test_world_areas.js` asserts 26 !== 0 on main as of PR #182.
 - `test_landing_settings_browser.cjs` stops at "without a save there is no Continue" (6 !== 5) on main as of PR #180.
 - Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
 - 2026-12-11 (PR #82, claude/fix-browser-tests): all 23 browser tests pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
@@ -230,6 +229,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-28 · [PR #183](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/183) (via /gamedeploy): Life steal (`D.LIFE_STEAL`, target 'any' from #182) drains a foe past shields, never more than it has left; AI steals only when the heal is used. Owner chose to keep Zagred, Marco (simmerdown/lid) and Muichiro (thousandstep/teacher) harder: `LIFE_STEAL_HARD` in test_world_areas.js, Zagred armed floor 50%. Save v24 unchanged.
 - 2026-12-27 · [PR #178](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/178) (via /gamedeploy): sideways touch screens get the desktop arcade room (`arcadeRoomFits()`, replaces `isDesktopLounge()`; turning re-renders; notch inset and bigger Back on coarse pointers; `sideways3`). The owner asked what an upright version would look like: as is, a thin strip. Save v23 unchanged.
 - 2026-12-27 · [PR #182](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/182) (via /gamedeploy): Scaled non-boss Lv 1–4 fights while the party is Lv 1–4 (`EARLY_BATTLE`, `applyEarlyScale`, `meta.noEarlyScale` opts out), unlocked Summoner summoning from Lv 1 with an innate elemental familiar (`SUMMONER_FAMILIAR`, `starterSummon`, `summonLevelUnlocked`, `attack: true`, Gear summon Unequip, HUD damage-type badge), and changed `ENHANCERS.LIFE` (`target: 'any'`) to always steal HP from foes or allies (`?v=early2`). Save v23 unchanged.
 - 2026-12-27 · [PR #180](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/180) (via /gamedeploy): the VS Turbo II OUT OF ORDER sign lands flat on the carpet and stays; `suckSign` in `floorDrop` spirals it into the hole before the camera dives (`signfall2`). Save v23 unchanged.
@@ -239,8 +239,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
 - 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.
 - 2026-12-27 [PR #170](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/170) (via /gamedeploy): The Abyss plays *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) over a living animated chasm backdrop, switches to the Signature FAB dock (Left Flank Menu + 11-stop Abyss Guide + Quit Run, Middle HP-ringed slimmed-down Party FAB, Right Flank Fight/Roll Stop/Continue), shows all 3 rolled champions side by side on PC (`>= 960×600`), and uses a unified 18-stop path (6 per stratum, predetermined & live-rolling `?` mystery stops, plus Summon Shrine, Item Found, Trial Mini-Games, and Abyssal Altar; `abyssfab8`). Save v23 unchanged.
-- 2026-12-27 [PR #173](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/173) · Projected menus, interactive aisle and two-stage Abyss entry. The owner wants physical fixtures to swing with the light.
-- 2026-12-27 [PR #172](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/172) · Desktop cabinet demos, failed boot and neon storefront. Save v23 unchanged.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
@@ -248,3 +246,10 @@ The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) 
 The first world-area run on this branch had 55 missing routes because the fallback path could use a shortcut that required its own destination. The corrected search and independent checks passed. Preflight reported the test as flaky after the working tree changed between attempts. The arcade-style and menu-navigation browser tests honor CHROMIUM_PATH, as the expansion tests do.
 
 Final clean --quick preflight on 9575eed passed 45/45 on the first run and all three browser suites. Avoid scheduling another WebGL review during the world-area simulations on a shared machine. The placement browser test reuses each loaded map while opening its posts and waits for the panel animation and fonts.
+
+
+### Continue arcade
+
+Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
+
+Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.

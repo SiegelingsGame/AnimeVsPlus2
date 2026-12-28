@@ -499,6 +499,9 @@
   // Placeholder records in the VS+ database (no real name); never handed out as moves, renamed in old saves.
   const HIDDEN_ARMS = ['MOVE1', 'MOVE2', 'C1', 'C3', 'C4', 'MH5'];
 
+  // LIFE enhancer: drains flat AP + hpShare of the target's current HP (past shields and blocks) and heals `heal` of what it drains.
+  const LIFE_STEAL = { hpShare: 0.09, heal: 1 };
+
   // ---------- Enhancers (20 stamina) ----------
   // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
   // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
@@ -1365,9 +1368,8 @@
     gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
-      { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
-      { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
-      { id: 'abyss', icon: '🕳️', label: 'The Abyss', small: 'A random run instead' },
+      { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
+      { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
       { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
       { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
       { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
@@ -1610,7 +1612,7 @@
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
-    PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };

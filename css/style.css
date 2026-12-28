@@ -1018,7 +1018,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .lp-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; justify-content: center; position: relative; }
 .lp-chips li { background: rgba(20,8,40,.35); color: #fff; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); }
 .lp-menu { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; max-width: 1240px; margin: 0 auto; position: relative; }
-.lp-menu:has(.lp-cont) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr); }
+.lp-menu:has(.lp-adventure) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr); }
 .lp-menu button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 9px 14px 9px 12px; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .12s; text-align: left; outline: 0; }
 .lp-menu button > * { transform: skewX(10deg); }
 .lp-menu button i { flex: none; font-style: normal; font-size: 18px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--arc-yellow); border: 2px solid var(--ink); }
@@ -1026,9 +1026,9 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .lp-menu button small { display: block; font-family: 'Inter', sans-serif; font-size: 12px; white-space: nowrap; line-height: 1.15; letter-spacing: 0; color: var(--arc-muted); font-weight: 700; margin-top: 2px; }
 .lp-menu button small span { font: inherit; letter-spacing: 0; }
 .lp-menu .lp-hero-short { display: none; }
-.lp-menu button:not(.lp-cont, .lp-new) { gap: 9px; padding-inline: 9px 6px; }
-.lp-menu button:not(.lp-cont, .lp-new) span { font-size: 21px; letter-spacing: .03em; }
-/* `lead` is what most players want (Continue, or New Game on a first visit); `on` is the button in focus or under the mouse */
+.lp-menu button:not(.lp-adventure, .lp-abyss) { gap: 9px; padding-inline: 9px 6px; }
+.lp-menu button:not(.lp-adventure, .lp-abyss) span { font-size: 21px; letter-spacing: .03em; }
+/* `lead` is what most players want (Adventure); `on` is the button in focus or under the mouse */
 .lp-menu button.lead, .lp-menu button.on { background: var(--arc-yellow); }
 .lp-menu button.lead i, .lp-menu button.on i { background: #fff; }
 .lp-menu button.on { box-shadow: 0 5px 0 var(--ink), 0 0 0 4px rgba(255,255,255,.6); }
@@ -1046,7 +1046,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-band { clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); padding-top: 38px; }
   .lp-chips { gap: 6px; margin-bottom: 14px; flex-wrap: nowrap; } .lp-chips li { font-size: 12px; padding: 5px 9px; white-space: nowrap; }
   .lp-menu { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 14px; max-width: 560px; }
-  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { grid-column: 1 / -1; }
+  .lp-menu :is(.lp-adventure, .lp-abyss) { grid-column: 1 / -1; }
   .lp-menu button { min-height: 52px; padding-block: 5px; }
 }
 @media (orientation: portrait) and (max-height: 700px) {
@@ -1060,21 +1060,21 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-band { padding: 24px max(16px, calc(env(safe-area-inset-right) + 8px)) max(14px, env(safe-area-inset-bottom)) max(16px, calc(env(safe-area-inset-left) + 8px)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
   .lp-menu { gap: clamp(7px, 1.2vw, 12px); }
-  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) span { white-space: nowrap; }
+  .lp-menu :is(.lp-adventure, .lp-abyss) span { white-space: nowrap; }
   .lp-menu button { gap: 8px; min-height: 66px; padding: 6px clamp(5px, 1.2vw, 12px); }
   .lp-menu button span { font-size: clamp(17px, 2.5vw, 22px); letter-spacing: .03em; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) i { width: 28px; height: 28px; font-size: 15px; }
-  .lp-menu button:not(.lp-cont) small { display: none; }
-  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
+  .lp-menu button:not(.lp-adventure, .lp-abyss) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
+  .lp-menu button:not(.lp-adventure, .lp-abyss) i { width: 28px; height: 28px; font-size: 15px; }
+  .lp-menu button:not(.lp-adventure) small { display: none; }
+  .lp-menu button:not(.lp-adventure, .lp-abyss) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
   .lp-menu .lp-hero { display: none; } .lp-menu .lp-hero-short { display: inline; }
   .lp-loc { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) i { display: none !important; }
-  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { justify-content: center; }
+  .lp-menu button small, .lp-menu :is(.lp-adventure, .lp-abyss) i { display: none !important; }
+  .lp-menu :is(.lp-adventure, .lp-abyss) { justify-content: center; }
 }
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: 14px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-adventure, .lp-abyss) span { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .landing *, .landing *::before { animation: none !important; transition: none !important; } }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
@@ -5276,6 +5276,32 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .draft-cast canvas { min-height:106px; }
   .draft-cast b { display:none; }
 }
+
+/* Continue cabinet glass, in the same 334 × 248 coordinates as the town demo. */
+.arc-cab-host.saved-game { background:#15102d; pointer-events:none; }
+.saved-game > canvas { width:100%; height:100%; display:block; }
+.save-place,.save-pause { position:absolute; z-index:3; color:#fff; font-family:Inter,sans-serif; pointer-events:none; }
+.save-place { left:12px; bottom:11px; max-width:90%; padding:5px 10px; background:#100a29db; border:1px solid #68f7ef91; border-radius:5px; font-size:13px; font-weight:900; }
+.save-place i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:7px; background:#66ffd8; box-shadow:0 0 8px #42ffc8; }
+.save-pause { inset:0; padding:12px 16px; opacity:0; transform:translateY(9px); background:linear-gradient(135deg,#170934f5,#26134ee8); transition:opacity .55s,transform .55s; }
+.show-save .save-pause { opacity:1; transform:none; }
+.show-save .save-place { visibility:hidden; }
+.save-pause header,.save-location { display:flex; align-items:center; justify-content:space-between; }
+.save-pause header { border-bottom:2px solid #ff438f; color:#ffdd63; font-size:14px; font-weight:900; }
+.save-pause header b { font:italic 26px/1.12 'Bebas Neue',sans-serif; color:#fff; text-shadow:2px 2px #dc1664; }
+.save-location { color:#78fff0; font-weight:900; font-size:15px; height:38px; }
+.save-location small { color:#cbbcff; white-space:nowrap; }
+.save-team { display:grid; gap:5px; }
+.save-member { display:grid; grid-template-columns:38px 1fr auto; align-items:center; gap:3px 7px; padding:4px 8px; background:#61318d70; border:1px solid #bc85f966; border-radius:6px; }
+.save-member .pxi { grid-row:span 2; }
+.save-member strong { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.save-member small { color:#ffdf76; text-align:right; font-weight:800; }
+.save-member i { overflow:hidden; height:6px; border-radius:5px; background:#180e30; }
+.save-member i b { display:block; height:100%; background:linear-gradient(90deg,#24cfac,#92ffbc); }
+.save-member span:last-child { font:bold 11px monospace; }
+.quiet-street .save-pause { transition:none; }
+
+.live .saved-game ~ .arc-cab-live-pill {display:none}
 
 .bb-expand { cursor:zoom-in; position:absolute; inset:0; z-index:10; width:100%; height:100%; background:transparent; border:0; }
 .bb-return {

@@ -57,7 +57,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await control(page); assert.deepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y, __AVX.p.dir, !!__AVX.shot]), [15, 20, 'up', false], 'at the start of the road, with the game’s own camera');
       await page.waitForFunction(() => __AVX.dialog); assert.match(await page.locator('.xname').innerText(), /Guard Holt/i); await page.shot('holt');
       s = await page.save(); assert.deepEqual([s.world.map, s.world.y], ['town:0', 20]);
-      await page.reload(); await page.waitForFunction(() => document.querySelector('[data-m="cont"]')); await page.click('[data-m="cont"]'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(800);
+      await page.reload(); await page.waitForFunction(() => document.querySelector('[data-m="cont"]')); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(800);
       assert.equal(await page.locator('.cine').count(), 0, 'Continue never plays it again');
       assert.deepEqual(page.errors, []); await page.close(); console.log('ok    new game: prologue, then the hero walks into Willowmere, and Continue goes straight in');
     }
