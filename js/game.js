@@ -4646,8 +4646,8 @@
   }
   /** Building the overworld holds the page for a moment when the menus were too quick for warmWorld, so a card goes on screen before it starts.
    *  Godot: a loading scene over a worker thread. */
-  function withWorld(enter) {
-    if (WD.ready()) { enter(); return; }
+  function withWorld(enter, paintFirst = false) {
+    if (!paintFirst && WD.ready()) { enter(); return; }
     setView(null);
     $app.innerHTML = `<div class="world-loading" role="status"><div class="world-loading-card">
       <svg viewBox="0 0 120 64" aria-hidden="true"><path class="sheet" d="M14 10h92v44H14z"/><path class="river" d="M20 20c18 0 14 14 32 14s16-12 30-12 10 20 18 26"/><path class="road" d="M24 46l20-6 18 6 32-26"/><circle cx="94" cy="20" r="5"/><path class="roll" d="M8 6h10v52H8zM102 6h10v52h-10z"/></svg>
@@ -4677,7 +4677,7 @@
   }
 
   /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
-  function enterWorld(quiet, tutorial = false, stage = null) {
+  function enterWorld(quiet, tutorial = false, stage = null, afterBattle = false) {
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
@@ -4722,7 +4722,7 @@
       }, 250);
     };
     const ex = new window.AVExplore.Explorer(host, {
-      state: S.world, quiet,
+      state: S.world, quiet, afterBattle,
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
       graphics: () => S.settings.graphics,
@@ -8005,7 +8005,17 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); if (found) return comeHome(); enterWorld(!wiped); siteAftermath(); };
+    const continueToWorld = (after = null) => {
+      BT = null; closeModal();
+      if (found) return comeHome();
+      // Let the detached battle and reward canvases retire before rebuilding terrain.
+      const mobile = matchMedia('(pointer: coarse)').matches;
+      withWorld(() => {
+        enterWorld(!wiped, false, null, true);
+        siteAftermath();
+        after?.();
+      }, mobile);
+    };
     const report = {
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
@@ -8013,7 +8023,7 @@
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
-        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
+        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(() => { if (conscious().length) preBattle(nextRound); }); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
       openMenu: found ? null : nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }

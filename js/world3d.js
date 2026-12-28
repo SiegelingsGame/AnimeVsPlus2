@@ -1200,6 +1200,15 @@
           const dz = (cy + 0.5) * CHUNK - camera.position.z;
           this.pendingChunks.push({ key, cx, cy, distance: dx * dx + dz * dz });
         }
+        // On phone returns, build the ground around the party first. The
+        // normal streaming queue fills in the distance on subsequent frames.
+        if (initial && LOW_END_WORLD && this.ex.o?.afterBattle) {
+          const { x, y } = this.ex.p;
+          for (const job of this.pendingChunks) {
+            const dx = (job.cx + 0.5) * CHUNK - x, dy = (job.cy + 0.5) * CHUNK - y;
+            job.distance = dx * dx + dy * dy;
+          }
+        }
         this.pendingChunks.sort((a, b) => b.distance - a.distance);
         for (const [key, { cx, cy }] of this.chunks) {
           if (cx < left || cx > right || cy < back || cy > front) this.retiringChunks.push(key);
@@ -1231,7 +1240,7 @@
         }
         this.pendingChunks.pop();
         this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key), land));
-        if (!initial) return;
+        if (!initial || (LOW_END_WORLD && this.ex.o?.afterBattle && this.chunks.size >= 4)) return;
       }
       this.chunkJob = null;
       this.catchUp = false;

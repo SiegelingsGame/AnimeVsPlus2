@@ -238,3 +238,5 @@ Export the resolved Naruto area records and tile rows after loading areas_naruto
 Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
 
 Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
+
+After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
