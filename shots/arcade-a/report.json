@@ -164,7 +164,7 @@
  {
   "name": "after-android-800x360",
   "deck": true,
-  "narrow": false,
+  "narrow": true,
   "chipOn": true,
   "create": [
    18,

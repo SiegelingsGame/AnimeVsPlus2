@@ -1,2 +1,0 @@
-Continue room, save integrity, battle turn and retreat passed
-exit 0

@@ -1,2 +1,0 @@
-Continue and Create rotation passed
-exit 0
