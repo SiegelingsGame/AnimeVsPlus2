@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #185 · Mobile GPU and canvas memory hardening on post-battle subclass selection
+**Shipped:**
+- Fixed mobile memory spikes and GPU/canvas leaks during post-battle ally subclass selection (e.g. Kaede → Blood Knight): bounded `AVLpc.canvases` as an LRU cache with backing-canvas zeroing, moved `Battle3D` LPC/FX textures to per-instance disposal, cleared/zeroed `Battle3D` `texCache` + owned `canvasTex` canvases, cleared `World3D` `sprCache` on `releaseParked()`, and released `AVCutscenePlayer` frame buffers and canvas backing stores on finish.
+- Slimmed down mobile `Battle3D` `preview: true` modals (~70% smaller framebuffer, 1× overlay DPR, no `1024×128` ridge canvases or `preloadFx`, fewer trees/particles, `powerPreference: 'default'`), cleared old preview FX when switching options, detached `webglcontextlost` before `preview.destroy()`, paused preview on `visibilitychange`, and guarded `#confirm-path` against double-taps.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tags bumped to `?v=mobmem1` on `js/lpc_sprites.js`, `js/battle3d.js`, `js/world3d.js`, `js/cutscene.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_mobile_stability_browser.cjs` (`peak one renderer`), `test_reward_recovery_browser.cjs` (all 4 cases), `test_arcade_style_browser.cjs`, dedicated Kaede Lv 2 → Lv 3 Blood Knight wild-encounter mobile check, and full `preflight.sh` against `origin/main` (pre-existing `test_universe_select.js` failure on main). Not tested on a physical iPhone.
+**Reflect:**
+- Auditing every canvas cache across `World3D`, `Battle3D`, `AVLpc`, and `AVCutscenePlayer` caught four separate backing-store leaks that stacked together specifically when cycling 192×192 subclass attack previews after a 720p battle.
+- Risk to watch: physical iPhone Safari memory pressure across multi-battle sessions when Graphics stays on `Sharp` (720p).
+**Next time:** Consider letting low-memory phones fall back to a 2D sprite/FX preview if WebGL context loss happens more than once in the same session.
+
 ## 2026-12-28 · PR #181 · Mobile landscape title buttons & full-screen mobile Abyss intro
 **Shipped:**
 - On mobile landscape, only the lead **Adventure** button stays horizontal while every secondary title button (**Abyss**, **How to Play**, **Settings**, **Theatre**, **Sound**) stacks icon-above-label cleanly so no text ever clips or falls off the pill borders.
