@@ -7473,14 +7473,19 @@
         </div>
         <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <div class="ah-orbit" id="ah-orbit" hidden></div>
-        <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
-          <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
-          <div class="inspect-content"></div>
-        </aside>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
           <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
-          <div class="ah-stage"><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
+          <div class="ah-stage">
+            <div class="ah-deck" id="actions"></div>
+            <div class="ah-dock-wrap">
+              <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
+                <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+                <div class="inspect-content"></div>
+              </aside>
+              <div class="ah-dock" id="ah-dock"></div>
+            </div>
+          </div>
         </div>
         <div class="ah-menu" id="ah-menu" hidden>
           <div class="ah-scrim" data-menu-close></div>

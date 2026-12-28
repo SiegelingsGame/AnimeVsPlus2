@@ -1,4 +1,6 @@
 # Shared AI memory
+The full scan and #ah-dock share .ah-dock-wrap. The dock replaces its own HTML every turn. Keep the panel outside that replaceable node. test_fab_docks_browser.cjs checks the flank edges and FAB overlap.
+
 Abyss v4 stores room.crossing.awaitingContinue only during the result overlay. Restore the saved result directly without rolling again. Party and Choose Hero share championDetails, inspectItem and detailPageHtml.
 
 

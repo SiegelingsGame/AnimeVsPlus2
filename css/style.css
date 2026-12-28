@@ -4025,7 +4025,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* The Abyss: illustrated 3-stratum chasm map on the arcade stage. The shell never scrolls; the map takes the spare height.
    Godot: an Abyss scene with a CanvasLayer chasm backdrop, floor medallion buttons, and the same paper-arcade HUD. */
-.abyss-shell { --abyss-dock-h: 74px; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: #0c041e; overflow: hidden; }
+.abyss-shell { --abyss-dock-h: 74px; --flank-h: 50px; --dock-inset: max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) var(--dock-inset) max(10px, env(safe-area-inset-left)); background: #0c041e; overflow: hidden; }
 .abyss-shell::before { display: none; }
 .abyss-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
 .abyss-shell > .arc-head, .abyss-shell > .abyss-body { position: relative; z-index: 1; }
@@ -4181,7 +4181,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* Short portrait phone (iPhone SE 375x667) */
 @media (max-height: 700px) and (orientation: portrait) {
-  .abyss-shell { gap: 4px; padding-block: 6px; }
+  .abyss-shell { gap: 4px; --dock-inset: max(6px, env(safe-area-inset-bottom)); padding-top: max(6px, env(safe-area-inset-top)); }
   .abyss-body { gap: 4px; }
   .abyss-hud { padding: 4px 6px; }
   .abyss-point { width: 42px; height: 42px; }
@@ -4469,7 +4469,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-quit-actions .abyss-quit-danger { flex: 1; min-height: 44px; background: #ffd4e6 !important; color: #5b092b !important; }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .abyss-shell { padding-block: 5px; gap: 4px; }
+  .abyss-shell { --dock-inset: max(5px, env(safe-area-inset-bottom)); padding-top: max(5px, env(safe-area-inset-top)); gap: 4px; }
   .abyss-body { gap: 4px; }
   .abyss-hud { padding: 3px 8px; }
   .abyss-viewport { overflow-x: auto; overflow-y: hidden; }
@@ -4495,7 +4495,7 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 /* The Abyss: Signature FAB dock (Left Flank Menu · Middle Party FAB · Right Flank Continue/Fight) & trays.
    Mirrors the battle HUD's .ah-dock paper-arcade console. Godot: HBoxContainer dock + CanvasLayer tray PanelContainer. */
 .abyss-dock { position: relative; z-index: 12; flex: none; width: min(100%, 620px); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 74px minmax(0, 1fr); height: var(--abyss-dock-h); align-items: center; }
-.abyss-flank { display: flex; align-items: center; gap: 7px; min-width: 0; height: 50px; padding: 0 10px; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; text-align: left; touch-action: manipulation; transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease; }
+.abyss-flank { display: flex; align-items: center; gap: 7px; min-width: 0; height: var(--flank-h); padding: 0 10px; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; text-align: left; touch-action: manipulation; transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease; }
 .abyss-flank.l { margin-right: -18px; padding-right: 24px; border-radius: 14px 6px 6px 14px; }
 .abyss-flank.l[aria-expanded="true"] { background: var(--arc-yellow); }
 .abyss-flank.r { margin-left: -18px; padding-left: 26px; border-radius: 6px 14px 14px 6px; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; text-align: right; }
@@ -4525,11 +4525,11 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-buy-inline:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .abyss-buy-inline:disabled { opacity: .62; background: #d6c8eb; cursor: not-allowed; box-shadow: 0 2px 0 var(--ink); }
 
-/* Abyss floating paper-arcade tray (Left Flank Menu & Middle Party) */
+/* The flanks are centered in the dock. Reserve the raised FAB radius inside every tray. */
 .abyss-tray { position: absolute; inset: 0; z-index: 10; pointer-events: auto; }
 .abyss-tray[hidden] { display: none; }
 .abyss-tray-scrim { position: absolute; inset: 0; background: rgba(20, 6, 40, .62); }
-.abyss-tray-card { position: absolute; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--abyss-dock-h) + 10px); transform: translateX(-50%); width: min(420px, calc(100% - 20px)); max-height: calc(100% - var(--abyss-dock-h) - max(28px, env(safe-area-inset-top) + 18px) - max(8px, env(safe-area-inset-bottom))); overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding: 11px 12px 12px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 8px 0 var(--ink); animation: abyssTrayIn .2s cubic-bezier(.2, .9, .3, 1.2); }
+.abyss-tray-card { position: absolute; left: calc(50% + (max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))) / 2); bottom: calc(var(--dock-inset) + (var(--abyss-dock-h) + var(--flank-h)) / 2); transform: translateX(-50%); width: min(620px, 100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))); max-height: calc(100% - var(--abyss-dock-h) - max(28px, env(safe-area-inset-top) + 18px) - max(8px, env(safe-area-inset-bottom))); overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding: 11px 12px 12px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 18px 18px 0 0; animation: abyssTrayIn .2s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes abyssTrayIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.96); } }
 .abyss-tray-head { display: flex; align-items: center; gap: 7px; }
 .abyss-tray-head h3 { margin: 0; color: var(--ink); font: 400 28px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 3px 3px 0 var(--arc-yellow); }
@@ -4628,11 +4628,11 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-g-battle:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
 @media (max-height: 700px) and (orientation: portrait) {
-  .abyss-shell { --abyss-dock-h: 64px; }
+  .abyss-shell { --flank-h: 44px; --abyss-dock-h: 64px; }
   .abyss-dock { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
   .abyss-fab { width: 62px; height: 62px; }
   .abyss-fab-face .pxi { transform: scale(.86); }
-  .abyss-flank { height: 44px; padding: 0 8px; }
+  .abyss-flank { padding: 0 8px; }
   .abyss-flank.l { margin-right: -14px; padding-right: 18px; }
   .abyss-flank.r { margin-left: -14px; padding-left: 20px; }
   .abyss-flank-ico { width: 26px; height: 26px; font-size: 13px; }
@@ -4651,23 +4651,23 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .abyss-shell { --abyss-dock-h: 54px; }
+  .abyss-shell { --flank-h: 40px; --abyss-dock-h: 54px; }
   .abyss-dock { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); }
   .abyss-fab { width: 54px; height: 54px; }
   .abyss-fab-face .pxi { transform: scale(.74); }
   .abyss-fab-tag { font-size: 8px; line-height: 11px; bottom: -5px; }
-  .abyss-flank { height: 40px; padding: 0 8px; }
+  .abyss-flank { padding: 0 8px; }
   .abyss-flank.l { margin-right: -12px; padding-right: 16px; }
   .abyss-flank.r { margin-left: -12px; padding-left: 18px; }
   .abyss-flank-ico { width: 24px; height: 24px; font-size: 12px; }
   .abyss-flank.go b { font-size: 18px; }
-  .abyss-tray-card { width: min(560px, calc(100% - 24px)); gap: 6px; padding: 8px 10px; }
+  .abyss-tray-card { gap: 6px; padding: 8px 10px; }
   .abyss-tray-head h3 { font-size: 22px; }
   .abyss-p-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: start; }
-  .abyss-p-sheet .abyss-p-id, .abyss-p-sheet .abyss-p-stats { grid-column: 1; }
-  .abyss-p-sheet .abyss-p-gear, .abyss-p-sheet .abyss-p-moves, .abyss-p-sheet .abyss-trait-bar { grid-column: 2; }
+  .abyss-p-sheet .abyss-p-id, .abyss-p-sheet .abyss-p-stats, .abyss-p-sheet .abyss-trait-bar { grid-column: 1; }
+  .abyss-p-sheet .abyss-p-gear, .abyss-p-sheet .abyss-p-moves { grid-column: 2; }
   .abyss-p-gear { grid-row: 1; }
-  .abyss-p-moves { grid-row: 2; }
+  .abyss-p-moves { grid-row: 2 / 4; }
   .abyss-buy-inline { min-height: 30px; font-size: 17px; padding: 4px 10px; }
 }
 
@@ -5702,7 +5702,8 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 
 /* Pacts: a scrollable vector seal. No extra canvas or animation loop. */
 .abyss-tree {
-  margin:auto; width:min(96vw,590px); height:min(96dvh,calc(100vw + 330px),900px); max-height:98dvh; max-width:98vw;
+  margin:auto; width:min(96vw,590px); height:min(96dvh,calc(100vw + 330px),900px); max-height:min(98dvh, 100dvh - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  max-width:min(98vw, 100vw - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right)));
   padding:12px; box-sizing:border-box; overflow:hidden; border:2px solid #eec67d; border-radius:22px;
   background:
     linear-gradient(115deg,#09061b 3%,transparent 20%),
@@ -5752,7 +5753,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 #pact-detail p { margin:6px auto 10px; color:#eee7ff }
 #pact-detail h3 { color:var(--tint) }
 #pact-detail strong { color:#ffdf89 }
-.abyss-tree .abyss-dock { height:86px; margin-bottom:6px }
 #pact-inspect { background:#b988fa; color:var(--ink); font:900 32px/1 Inter,sans-serif }
 #bind-pact:disabled { opacity:1; background:#cec2da }
 #bind-pact.owned { background:#9affdb }
@@ -5772,7 +5772,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 
 @media (max-height:420px) {
   .abyss-tree { padding:9px }
-  .abyss-tree .abyss-dock { height:64px }
   .abyss-tree header { padding:2px 4px 5px }
   .abyss-tree .abyss-flank { min-height:44px }
   #pact-detail { padding:6px 9px }
@@ -5797,4 +5796,17 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 @media (orientation:landscape) and (max-height:520px) {
   .crossing-pawn { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+}
+
+.abyss-tray .abyss-tray-card { padding-bottom: 25px; scroll-padding-bottom: 25px }
+.abyss-tray-card > * { flex-shrink: 0 }
+.abyss-tree { --flank-h: 50px }
+.abyss-tree #pact-detail { align-self:end; border-radius:16px 16px 0 0; padding-bottom:24px; scroll-padding-bottom:24px }
+.abyss-tree .abyss-dock { grid-template-rows:var(--flank-h); height:var(--flank-h); margin-block:0 22px }
+@media (orientation:landscape) {
+  .abyss-tree { row-gap:0 }
+}
+@media (orientation:portrait) and (max-height:700px), (orientation:landscape) and (max-height:520px) {
+  .abyss-tree { --flank-h:44px }
+  .abyss-tree .abyss-dock { margin-bottom:15px }
 }
