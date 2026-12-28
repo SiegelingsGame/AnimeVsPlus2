@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: before
-          ref: main
+          ref: cursor/boombox-spinning-record-sync-6510
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,11 +30,11 @@ jobs:
           NODE_PATH: /home/runner/pw/node_modules
         run: |
           R="$GITHUB_WORKSPACE/results"; mkdir -p "$R"
-          for side in before after; do
+          for side in before; do
             (cd $side && python3 -m http.server 8765 >/dev/null 2>&1) & SRV=$!
             sleep 2
             cd "$GITHUB_WORKSPACE/$side"
-            for t in boombox_sync arcade_style menu_navigation boombox_scratch_touch portrait_arcade; do
+            for t in boombox_sync; do
               f=tools/test_${t}_browser.cjs; [ -f "$f" ] || f=tools/test_${t}.cjs
               [ -f "$f" ] || { echo "missing" > "$R/$side-$t.txt"; continue; }
               (timeout 600 node "$f" 2>&1; echo "exit $?") | tail -40 > "$R/$side-$t.txt"
@@ -44,6 +44,6 @@ jobs:
       - name: Keep the results on this scratch branch
         if: always()
         run: |
-          cd after && rm -rf shots/boombox169 && mkdir -p shots && cp -r ../results shots/boombox169
+          cd after && rm -rf shots/boombox169-prhead && mkdir -p shots && cp -r ../results shots/boombox169-prhead
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shots && git commit -q -m "Scratch: boombox169 results" && git push -q origin HEAD:claude/scratch-boombox169-tests
