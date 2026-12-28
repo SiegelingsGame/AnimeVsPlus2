@@ -1,0 +1,8 @@
+ok    default decks spin Character Builder on Deck A (iPhone 13)
+ok    saved non-matching decks sync spinning Deck A to Character Builder (iPhone SE)
+ok    saved non-matching decks sync spinning Deck A to Character Builder (desktop 1440×820)
+ok    Character Builder already on Deck B spins Deck B without overwriting Deck A
+ok    disc swaps, Play, inactive-deck swap, and Stop keep spinning record synced
+ok    real New Game -> Skip intro syncs spinning Deck A to Character Builder
+Boombox spinning-record sync checks passed.
+exit 0
