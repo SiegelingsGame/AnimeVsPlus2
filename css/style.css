@@ -5630,6 +5630,29 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .portrait-lounge .in-room .bb-spk { padding:3px 0; gap:3px; }
   .portrait-lounge .in-room .bb-play { min-height:19px; font-size:9.5px; }
 }
+/* Smooth crossfade when rotating between the portrait diorama and landscape arcade room.
+   Godot: crossfade AnimationPlayer track between PortraitArcadeDiorama and ArcadeRoom scenes. */
+.fighter-start.has-lounge.is-rotating {
+  opacity:0; transition:opacity .12s ease-out; pointer-events:none;
+}
+.fighter-start.has-lounge.rotate-in:not(.quiet-street) {
+  animation:arcadeRotateIn .26s cubic-bezier(.22,.8,.28,1) both;
+}
+.fighter-start.has-lounge.rotate-in [data-crt-power="on"] > .crt-power-beam,
+.fighter-start.has-lounge.rotate-in [data-crt-power="on"] > .crt-power-beam::before {
+  animation:none !important;
+}
+@keyframes arcadeRotateIn {
+  from { opacity:0; transform:scale(.985); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fighter-start.has-lounge.is-rotating { transition:none; }
+  .fighter-start.has-lounge.rotate-in { animation:none !important; }
+}
+[data-fx="calm"] .fighter-start.has-lounge.is-rotating { transition:none; }
+[data-fx="calm"] .fighter-start.has-lounge.rotate-in { animation:none !important; }
+
 /* Abyss crossings follow the same axes as the floor medallions. */
 .abyss-mid {
   position:absolute; left:calc(var(--px)*1%); top:calc(var(--py)*1%);
