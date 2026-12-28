@@ -4813,20 +4813,24 @@
   /** The first steps of a new game: the prologue, which ends with the walk into Willowmere. `lesson`: the walking lesson follows. */
   function beginAdventure(lesson) {
     if (!PRO.due(S)) { withWorld(() => enterWorld(false, lesson)); return; }
+    // Set the destination before releasing a fighter-select deck, so the menu
+    // song never restarts. Use the existing single-track slot for The Last Stand.
+    AU.music('grave');
+    if (AU.jukeboxSong()) AU.jukebox(null);
     playPrologue(stage => {
       const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
       enterWorld(true, lesson, stage);
-    });
+    }, { opening: true });
   }
   /** The film alone, for a new game, an older save at the mailbox and the Quests tab. `next({ cover, leave })` opens what follows behind the black cover. */
-  function playPrologue(next) {
+  function playPrologue(next, { opening = false } = {}) {
     PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
     // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
     const hero = char(S.heroId), dressed = dressFamily();
     let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
     dressed.then(([sister, child]) => {
       if (closed) return;
-      film = window.AVPrologueCinematic.play({ sister: sister || SISTER_LOOK, child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
+      film = window.AVPrologueCinematic.play({ opening, sister: sister || SISTER_LOOK, child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
     });
   }
 

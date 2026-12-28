@@ -163,7 +163,10 @@
       if (f.ruin > 0.86) child.pose.lift = (f.ruin - 0.86) * 3;
       if (!f.stars || f.stars < 0.2) world.update(f, t, { sister: { x: f.taken >= 1 ? 0 : sister.px - sx, lift: sister.pose.lift }, child: { x: child.px - sx } });
     };
-    const film = F.run({ scene, at: scene.at, graphics: o.graphics, speed: o.speed, start: o.start, stay: true }, { stage, tick, light, dispose: () => { world?.dispose(); world = null; } }, done);
+    // The new game already started its score on the Start gesture. Only replays
+    // use the scene’s timed track changes. The arriving map takes over normally.
+    const filmScene = o.opening ? { ...scene, music: [] } : scene;
+    const film = F.run({ scene: filmScene, at: scene.at, graphics: o.graphics, speed: o.speed, start: o.start, stay: true }, { stage, tick, light, dispose: () => { world?.dispose(); world = null; } }, done);
     return film;
   }
 
