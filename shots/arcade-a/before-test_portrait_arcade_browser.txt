@@ -1,6 +1,0 @@
-390x844 portrait diorama layout passed
-402x817 portrait diorama layout passed
-375x667 portrait diorama layout passed
-320x568 portrait diorama layout passed
-Portrait arcade diorama: layout, TVs, boombox, Abyss cabinet, rotation and Settings swap-back passed
-exit 0

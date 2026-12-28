@@ -1,23 +1,8 @@
 ok   small phone 667x375
 ok   iPhone 14 with notch 844x390
 ok   Pro Max with notch 932x430
-FAIL small Android 800x360: create-path: hint spills out of the card; premade-path: hint spills out of the card; settings-path: hint spills out of the card
+ok   small Android 800x360
 ok   iPad 1180x820
 ok   desktop 1366x768
-AssertionError [ERR_ASSERTION]: arcade deck checks failed on: small Android
-+ actual - expected
-
-+ [
-+   'small Android'
-+ ]
-- []
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_deck_browser.cjs:86:10 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: [Array],
-  expected: [],
-  operator: 'deepStrictEqual',
-  diff: 'simple'
-}
-exit 1
+Arcade deck checks passed
+exit 0
