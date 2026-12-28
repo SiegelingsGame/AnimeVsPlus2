@@ -139,7 +139,8 @@ assert(AJ.scenes.get(AJ.id('clovercapital')).portal, 'the Royal Capital has a Wi
   assert(armory.elements.includes(arm.e), `${arm.n} is an armory element`);
   const bare = fight(null, 30), armed = fight(arm, 30);
   assert(bare <= 0.2, `a fist party without arms rarely beats Zagred (${Math.round(bare * 100)}%)`);
-  assert(armed >= 0.6, `the same party wearing ${arm.n} beats Zagred most of the time (${Math.round(armed * 100)}%)`);
+  // Zagred's Life enhancer steals HP (restored Dec 27, PR #183); the owner chose to keep him harder, so an armed party needs half, not 60%.
+  assert(armed >= 0.5, `the same party wearing ${arm.n} beats Zagred at least half the time (${Math.round(armed * 100)}%)`);
   console.log(`zagred sim: fist party ${Math.round(bare * 100)}% bare, ${Math.round(armed * 100)}% with ${arm.n}`);
 }
 console.log(`black clover campaign OK: ${AREAS.length} areas, ${checks} reach/link/fight checks`);

@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS, ONLY = process.env.ONLY;
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: process.env.FLAT ? ['--disable-webgl'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const open = async (width, height, hook = '') => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message)); page.errors = errors;
@@ -49,7 +49,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await page.keyboard.press('Escape'); await page.speech(); assert.match((await page.says()).lines[1], /level 6/); await page.waitForTimeout(1500); await page.shot('plan'); await page.read();
       assert.doesNotMatch(await page.goal(), /sister/i, 'then the main story'); assert((await page.keys())['beat:unbound:letter']);
       await page.waitForFunction(() => { const n = __AVX.npcs.find(n => n.name === 'Guard Holt'); return Math.abs(n.x - n.home.x) + Math.abs(n.y - n.home.y) <= 2 && !n.path?.length; }, null, { timeout: 90000 });
-      await page.reload(); await page.click('[data-m="cont"]'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(2500); assert.equal(await page.says(), null, 'nothing repeats on Continue');
+      await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(2500); assert.equal(await page.says(), null, 'nothing repeats on Continue');
       assert.deepEqual(page.errors, []); await page.close(); console.log('ok    new game: Holt, the letter, then the road north');
     }
     if (!ONLY || ONLY === 'lesson') {
@@ -85,6 +85,10 @@ if (u === 'Naruto') await page.shot('postmark');
         // each postmark is a scene (js/sister_scenes.js; tools/test_sister_scenes_browser.cjs plays them all): read on, take the first reply, tap the prompts, win the fight
         for (let i = 0; i < 400 && !(await page.keys())[`beat:unbound:with:${u}`]; i++) { await page.evaluate(() => { if (document.querySelector('.prebattle')) { document.querySelector('.prebattle #x').click(); return ubTest.memory('Solo Leveling'); } const b = document.querySelector('.xact, .xreplies button'); if (b) b.click(); else if (__AVX?.dialog) { __AVX.dialog.shown = 1e4; __AVX.advanceDialog(); } }); await page.waitForTimeout(50); }
         assert((await page.keys())[`beat:unbound:${u}`], u); await page.waitForTimeout(300); if (await page.says()) await page.read();
+        if (u === 'Demon Slayer') {
+          assert.match(await page.locator('.memory-stage h2').innerText(), /How tall/i);
+          await page.locator('.memory-skip').click();
+        }
       }
       await page.evaluate(() => ubTest.go('town:0', 9, 22)); await page.waitForTimeout(600); await box(); await page.speech(); await page.evaluate(() => { __AVX.dialog.shown = 1e4; }); await page.waitForSelector('.xreplies button'); await page.shot('answer');
       await page.locator('.xreplies button').nth(1).click(); await page.speech(); assert.match((await page.says()).lines[1], /Come get me/); await page.read(); assert((await page.keys())['beat:unbound:come']);

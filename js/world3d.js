@@ -80,10 +80,28 @@
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
+  const LOW_END_WORLD = (() => {
+    try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500; }
+    catch (e) { return false; }
+  })();
+  function freeSpriteTex(t) {
+    if (!t) return;
+    t.dispose();
+    if (t.image && typeof t.image.getContext === 'function') t.image.width = t.image.height = 0;
+  }
+  function rememberSprite(k, t) {
+    const limit = LOW_END_WORLD ? 192 : 512;
+    if (sprCache.size >= limit) {
+      const oldest = sprCache.keys().next().value;
+      freeSpriteTex(sprCache.get(oldest)); sprCache.delete(oldest);
+    }
+    sprCache.set(k, t);
+    return t;
+  }
   /** Sprite texture (optionally flipped) from the atlas. */
   // LPC characters (class sprites and the cast): one texture per LPC frame canvas, nearest-filtered
   const lpcTexCache = new WeakMap();
-  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
+  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); t.isSharedSprite = true; lpcTexCache.set(canvas, t); } return t; }
   const LPC_ID = key => (window.AVLpc && window.AVLpc.resolve(key)) || null;
   // an LPC frame (64px, character ~48px) sits in a cutout this much larger than a 16px atlas sprite's
   const LPC_CUTOUT = 64 / 48 * 1.04;
@@ -97,7 +115,7 @@
       const t = nearest(new THREE.CanvasTexture(c)); t.isSharedSprite = true;
       let tries = 0;
       const draw = () => { const L = window.AVLpc, fr = L.frame(lpcId, 'idle', 'down', 0, 0), src = L.canvas(fr); if (!src) { L.preload(key); if (tries++ < 60) setTimeout(draw, 120); return; } const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(src, 0, 0); t.needsUpdate = true; };
-      draw(); sprCache.set(k, t); return t;
+      draw(); return rememberSprite(k, t);
     }
     const C0 = window.AVCustom, cust0 = C0 && C0.has(key) && !C0.baseOf(key) ? C0.source(key) : null, N = cust0 ? cust0.width : 16;
     const c = document.createElement('canvas'); c.width = c.height = N;
@@ -110,11 +128,11 @@
       const sw = cust ? cust.width : 16, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N);
       if (flip) { g.translate(N, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, N, N); t.needsUpdate = true;
     };
-    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
+    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; return rememberSprite(k, t); }
     if (sheetReady) draw(); else waiters.push(draw);
     t.redraw = draw;
     if (window.AVCustom && window.AVCustom.baseOf(key) && !window.AVCustom.isReady()) window.AVCustom.whenReady(draw);
-    sprCache.set(k, t); return t;
+    return rememberSprite(k, t);
   }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   /** Irregular cobblestones (voronoi cells with mortar), like a hand-laid plaza. */
@@ -348,22 +366,20 @@
     return canDraw;
   }
 
-  /* One renderer is kept when a view closes and handed to the next. A new one has to compile every shader again, which froze
-   * the first frame after the title, each menu and each battle. `usedTimes` is three.js' own count of who needs a program:
-   * one extra keeps it from being thrown away with the last material. Godot: not needed, shaders are cached by the engine. */
+  // Reuse one idle world context between maps. Never pin private shader refcounts.
   let parked = null;
   function takeRenderer() {
     const kept = parked; parked = null;
     if (kept && !kept.getContext().isContextLost()) return kept;
     if (kept) kept.dispose();
-    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: 'high-performance' });
+    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: LOW_END_WORLD ? 'default' : 'high-performance' });
   }
-  const held = new WeakSet();
   function giveBack(renderer) {
-    if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
-    renderer.setRenderTarget(null); renderer.renderLists.dispose(); parked = renderer;
+    if (renderer.getContext().isContextLost()) { renderer.dispose(); return; }
+    if (parked) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
+    renderer.setRenderTarget(null); renderer.renderLists.dispose();
+    renderer.setPixelRatio(1); renderer.setSize(1, 1, false); parked = renderer;
   }
-  const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
 
   const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
   const SHADOW_EVERY = 2; // frames per redraw of the sun's shadow map
@@ -373,6 +389,18 @@
     constructor(ex) {
       this.ex = ex; this.active = false;
       this.renderer = takeRenderer();
+      try { this.initialize(ex); }
+      catch (error) { this.destroy(); World3D.releaseParked(); throw error; }
+    }
+    static releaseParked() {
+      const old = parked; parked = null;
+      if (old) { old.dispose(); old.forceContextLoss(); }
+      if (sheetReady && sprCache.size) {
+        for (const t of sprCache.values()) freeSpriteTex(t);
+        sprCache.clear();
+      }
+    }
+    initialize(ex) {
       this.canvas = this.renderer.domElement; this.canvas.className = 'x3d'; this.canvas.style.display = '';
       this.listening = new AbortController(); // the canvas outlives this view, its listeners must not
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
@@ -380,7 +408,30 @@
       // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
       // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
       // Godot: web only, no counterpart.
-      this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
+      this.onLost = event => {
+        event.preventDefault();
+        if (!ex.o.demo && ex.v3 === this) {
+          // Detach Three's old disposal callbacks before the restored context
+          // creates new handles. Rebuild from the current map, never from a save.
+          ex.graphicsLost = true;
+          if (ex.switchingView) {
+            this.endViewMove(); ex.switchingView = false; ex.viewTarget = null;
+            ex.$('.xview').disabled = false;
+          }
+          ex.sync3D();
+          this.dispose(); this.mapId = null;
+          this.disposeObjects(this.postScene); this.rt.dispose();
+          for (const texture of sprCache.values()) texture.dispose();
+        }
+        ex.o.onGraphics?.('lost');
+      };
+      this.onRestored = () => {
+        if (ex.graphicsLost && ex.v3 === this) {
+          ex.graphicsLost = false; this.shadowFor = null;
+          ex.sync3D();
+        }
+        ex.o.onGraphics?.('restored');
+      };
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
@@ -607,7 +658,7 @@
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
       if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrain
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.chunkJob = this.streamPosition = null; this.catchUp = false; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrainSteps
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -975,11 +1026,10 @@
       return this.terrainMaterials.get(key);
     }
 
-    buildChunk(m, cx, cy, indexed) {
+    buildChunk(m, cx, cy, indexed, land) {
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      const land = this.land ? Land.terrain(m, cx, cy, this.rocks) : null;
       if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
       else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
@@ -1066,7 +1116,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
+      return { cx, cy, group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
     }
 
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
@@ -1113,26 +1163,87 @@
           bounds.expandByPoint(V3(dx, dy, -depth).applyMatrix4(camera.matrixWorld));
         }
       }
-      const margin = 6;
-      const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
-      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
-      const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
-      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
-      const windowKey = `${minX},${maxX},${minY},${maxY}`;
-      if (this.chunkWindow === windowKey) return;
-      this.chunkWindow = windowKey;
-      const keep = new Set();
-      for (let cy = minY; cy <= maxY; cy++) {
-        for (let cx = minX; cx <= maxX; cx++) {
+      // Predict one half-section ahead without loading a full extra ring. Keep
+      // the last heading at rest so stopping does not discard a partly painted strip.
+      const initial = !this.chunks.size;
+      const pos = camera.position, last = this.streamPosition;
+      if (!last) this.streamPosition = { x: pos.x, z: pos.z, dx: 0, dz: 0 };
+      else if (Math.abs(pos.x - last.x) + Math.abs(pos.z - last.z) > 0.08) {
+        const dx = pos.x - last.x, dz = pos.z - last.z;
+        // A teleport has no travel time to hide painting. Catch up at the
+        // original one-section-per-frame rate until the new view is complete.
+        if (Math.max(Math.abs(dx), Math.abs(dz)) > CHUNK / 2) this.catchUp = true;
+        last.dx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0;
+        last.dz = last.dx ? 0 : Math.sign(dz);
+        last.x = pos.x; last.z = pos.z;
+      }
+      const margin = 6, lead = this.land && !initial && !this.catchUp ? CHUNK / 2 : 0;
+      const aheadX = lead * this.streamPosition.dx, aheadZ = lead * this.streamPosition.dz;
+      const minX = Math.max(0, Math.floor((bounds.min.x - margin + Math.min(0, aheadX)) / CHUNK));
+      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin + Math.max(0, aheadX)) / CHUNK));
+      const minY = Math.max(0, Math.floor((bounds.min.z - margin + Math.min(0, aheadZ)) / CHUNK));
+      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin + Math.max(0, aheadZ)) / CHUNK));
+      // Keep four tiles of hysteresis behind the camera when reversing.
+      const exit = margin + 4;
+      const left = Math.min(minX, Math.floor((bounds.min.x - exit) / CHUNK)), right = Math.max(maxX, Math.floor((bounds.max.x + exit) / CHUNK));
+      const back = Math.min(minY, Math.floor((bounds.min.z - exit) / CHUNK)), front = Math.max(maxY, Math.floor((bounds.max.z + exit) / CHUNK));
+      const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
+      if (this.chunkWindow !== windowKey) {
+        this.chunkWindow = windowKey;
+        // Replace stale requests when the camera turns, even mid-load.
+        this.pendingChunks = [];
+        this.retiringChunks = [];
+        for (let cy = minY; cy <= maxY; cy++) for (let cx = minX; cx <= maxX; cx++) {
           const key = W.key(cx, cy);
-          keep.add(key);
-          if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+          if (this.chunks.has(key)) continue;
+          const dx = (cx + 0.5) * CHUNK - camera.position.x;
+          const dz = (cy + 0.5) * CHUNK - camera.position.z;
+          this.pendingChunks.push({ key, cx, cy, distance: dx * dx + dz * dz });
+        }
+        // On phone returns, build the ground around the party first. The
+        // normal streaming queue fills in the distance on subsequent frames.
+        if (initial && LOW_END_WORLD && this.ex.o?.afterBattle) {
+          const { x, y } = this.ex.p;
+          for (const job of this.pendingChunks) {
+            const dx = (job.cx + 0.5) * CHUNK - x, dy = (job.cy + 0.5) * CHUNK - y;
+            job.distance = dx * dx + dy * dy;
+          }
+        }
+        this.pendingChunks.sort((a, b) => b.distance - a.distance);
+        for (const [key, { cx, cy }] of this.chunks) {
+          if (cx < left || cx > right || cy < back || cy > front) this.retiringChunks.push(key);
         }
       }
-      for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
-        this.dropChunk(key, chunk);
+      // Godot: build terrain in slices, then attach the complete MultiMesh.
+      // On travel frames limit CPU work, including expensive shoreline painting.
+      // Preserve a complete first view. Never interleave two unfinished sections.
+      const sliced = this.land && !initial && !this.catchUp;
+      const deadline = sliced ? performance.now() + 3 : Infinity;
+      // Keep retirement moving even on an uninterrupted sprint.
+      if (this.retiringChunks.length) {
+        const key = this.retiringChunks.pop();
+        this.dropChunk(key, this.chunks.get(key));
       }
-      this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+      while (this.pendingChunks.length) {
+        const next = this.pendingChunks.at(-1);
+        const { key, cx, cy } = next;
+        let land = null;
+        if (this.land) {
+          if (this.chunkJob?.key !== key) this.chunkJob = { key, steps: Land.terrainSteps(m, cx, cy, this.rocks) };
+          let part;
+          do {
+            part = this.chunkJob.steps.next();
+            if (!part.done && sliced && performance.now() >= deadline) return;
+          } while (!part.done);
+          land = part.value;
+          this.chunkJob = null;
+        }
+        this.pendingChunks.pop();
+        this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key), land));
+        if (!initial || (LOW_END_WORLD && this.ex.o?.afterBattle && this.chunks.size >= 4)) return;
+      }
+      this.chunkJob = null;
+      this.catchUp = false;
     }
 
     faceScenery(first) {
@@ -1231,6 +1342,7 @@
       this.disposeObjects(chunk.group);
       chunk.group.removeFromParent();
       this.chunks.delete(key);
+      if (chunk.buildings.length) this.buildings = [...this.chunks.values()].flatMap(c => c.buildings);
     }
     /** An object's `key` changed (a landmark after its quest): build its part of the map again on the next frame. */
     refreshObject(o) {
@@ -1578,7 +1690,7 @@
     actor(id, key) {
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
-        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); }
+        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
         const mesh = this.addCutout(key, 0, 0, 1.25, false, null);
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
@@ -1938,7 +2050,7 @@
     disposeObjects(parent) {
       parent.traverse(o => {
         if (o.userData.shared) { o.dispose?.(); return; }
-        o.geometry?.dispose();
+        if (!o.userData.sharedGeo) o.geometry?.dispose();
         if (o.userData.roomFloor || this.roomMaterials?.includes(o.material)) {
           o.dispose?.();
           return;
@@ -1963,7 +2075,7 @@
       for (const material of this.propMaterials?.values() || []) material.dispose();
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
-      this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
+      this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
@@ -1971,8 +2083,8 @@
     get drawing() { return !this.renderer.getContext().isContextLost(); }
     destroy() {
       this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-      this.listening.abort(); holdPrograms(this.renderer);
-      this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
+      this.listening.abort();
+      this.dispose(); if (this.postScene) this.disposeObjects(this.postScene); this.rt?.dispose();
       this.canvas.remove(); giveBack(this.renderer);
     }
   }

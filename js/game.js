@@ -110,8 +110,14 @@
     const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
     $toast.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
+  let disposePager = null;
+  function clearPager() {
+    disposePager?.(); disposePager = null;
+    if (TIP.panel?.classList.contains('guide-modal')) TIP.panel = null;
+  }
   function modal(html, onMount) {
-    if (VIEW && VIEW.pause) VIEW.pause(true);
+    clearPager();
+    if (VIEW && VIEW.pause) VIEW.pause(true, 'modal');
     $modal.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
     const bg = $modal.firstChild;
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
@@ -146,14 +152,20 @@
   }
   function closeModal() {
     if ($modal.querySelector('.menu-panel')) guardDoubleTap();
-    $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
+    clearPager();
+    $modal.innerHTML = ''; VIEW?.pause?.(false, 'modal');
     const opener = modalOpener; modalOpener = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
   let modalOpener = null; // the menu button a panel was opened from; it gets the focus back
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
-  function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
+  function setView(v) {
+    if (VIEW !== v && $modal.querySelector('.guide-modal')) closeModal();
+    if (VIEW && VIEW !== v) VIEW.destroy();
+    VIEW = v;
+    if (v) window.scrollTo(0, 0);
+  }
   // One-tap mute on the menu screens (title, fighter start, create, settings): turns music and effects
   // off outright. The world and battle views have their own HUD, so the chip only shows while no view is up.
   function muteChip(show) {
@@ -168,7 +180,9 @@
     el.hidden = false; paintMuteChip(el);
   }
   function paintMuteChip(el) {
+    if (!el) return;
     const off = AU.muted, text = off ? 'Sound off - tap to unmute' : 'Mute all sound';
+    document.querySelector('.sound-dial')?.classList.toggle('silent', off);
     el.textContent = AU.icon();
     el.classList.toggle('is-off', off);
     el.title = text;
@@ -241,7 +255,7 @@
       return;
     }
     const at = document.activeElement, typing = at?.matches('input, textarea, select');
-    if (e.key === 'Escape') { const b = root.querySelector('.zoomed #sb-unzoom') || root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
+    if (e.key === 'Escape') { const b = root.querySelector('.bb-return:not([hidden]), .zoomed #sb-unzoom') || root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
     const way = ARROWS[e.key];
     if (!way || (typing && e.key !== 'ArrowDown') || (typing && at.type !== 'search')) return;
     if (way[0] && at?.dataset.setting) return; // Left and Right change the setting itself
@@ -319,10 +333,11 @@
       MANA: `Each Focus adds AP to every move (${v} power).`,
     })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
   }
-  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
+  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
   const talismanName = element => `${element[0]}${element.slice(1).toLowerCase()} Talisman`;
   const talismanDesc = element => `Your ${element.toLowerCase()} attacks bypass resistance, immunity, absorption, and reflection. Shields, barriers, and parries still follow the move’s own rules.`;
   const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
+  const activePet = c => { const n = gearOf(c).pet; return n ? E.findPet(n, S.chickMode) : E.starterSummon(c); };
   const moveArm = (m, universe) => ({ ...m, id: E.newId('arm'), universe: m.universe || universe, armLevel: 1, armXp: 0, signature: false, standard: false });
   const armRecord = m => ({ n: m.name, k: m.slot.toUpperCase(), u: m.universe, move: m });
   const ownedArm = id => {
@@ -437,8 +452,10 @@
   // ------------------------------------------------------------------
   let S = null; // game state
   let practiceActive = false;
+  let abyssActive = false; // The Abyss keeps its own run; never write that party over the adventure.
+  let abyssHold = null; // adventure state set aside while an Abyss battle uses S
   function save() {
-    if (practiceActive) return false; // Never write the borrowed fighter into the adventure.
+    if (practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
@@ -523,7 +540,7 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
@@ -536,7 +553,7 @@
 
   function newState(hero) {
     return {
-      v: 23, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 24, battleCheckpoint: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -546,13 +563,13 @@
   }
   function unlockChick(state) {
     if (state.gear.pets.includes('Chick')) return null;
-    const fighter = state.party.map(id => state.roster.find(member => member.id === id))
-      .find(member => member?.level >= D.RESOLVE_UNLOCK);
+    const members = state.party.map(id => state.roster.find(member => member.id === id)).filter(Boolean);
+    const fighter = members.find(member => member.level >= D.RESOLVE_UNLOCK);
     if (!fighter) return null;
     state.gear.pets.push('Chick');
     state.chickMode = 'heal';
-    const gear = gearOf(fighter);
-    if (!gear.pet) gear.pet = 'Chick';
+    const recipient = members.find(member => member.cls !== 'SUMMONER' && !gearOf(member).pet);
+    if (recipient) gearOf(recipient).pet = 'Chick';
     return fighter;
   }
   function migrate(st) {
@@ -711,6 +728,9 @@
     // v23: the parts of each map walked past so far (`ws.mapSeen`, js/map_memory.js). Places an older save has clearly been to
     // are filled in when their map is first opened (see `seenMap`).
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
+    if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
+    const cp = st.battleCheckpoint;
+    if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
     // used the hall before the fee, so it keeps access without paying again. No save version change.
     if (!st.ws.keys.guild && ((st.abyss || 0) > 0 || Object.values(st.rifts || {}).some(Boolean))) st.ws.keys.guild = 1;
@@ -748,22 +768,207 @@
   const soundWords = () => settingTile('sound').options.find(([v]) => v === AU.mode)[1];
   /** The town of a save, 0 to 5. Anything else counts as the first town. */
   const homeTown = save => WD.TOWNS[save?.lastInn] ? save.lastInn : 0;
+
+  // ---- The Abyss: a separate descent. The adventure save stays in abyssHold during a fight. ----
+  function abyssBattleState(run) {
+    return {
+      roster: run.fighters, party: run.party.slice(), heroId: run.heroId,
+      settings: (S && S.settings) || defaultSettings(),
+      affinityLog: {}, chickMode: 'heal', moveArms: [], cardSummons: [], wins: 1, gold: run.gold,
+      gear: { titles: [], arms: [], pets: [], talismans: [] },
+      world: { map: 'abyss', x: 1, y: 1, dir: 'up' }, items: {}, essence: 0, lastInn: 0,
+      progress: {}, quests: {}, recruited: [],
+      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: [], mapSeen: {} },
+      universeProgress: P.restore(),
+    };
+  }
+  function openAbyss(from, previewSeed) {
+    abyssActive = true;
+    abyssHold = { adventure: S, from };
+    setView(null);
+    muteChip(false);
+    AU.music('abyssDescent');
+    window.AVAbyssView.open({
+      from, previewSeed,
+      host: {
+        elFlairBg, elFlairStyle, summonSpriteFor,
+        stopWorld() { setView(null); },
+        music() { AU.music('abyssDescent'); },
+        sfx(name, delay, step) { AU.sfx(name, delay, step); },
+        sprite(c) { return spriteForChar(c); },
+        icon(key, size) { return pxIcon(key, size); },
+        toast(msg) { toast(esc(msg)); },
+        fight(run) { startAbyssFight(run); },
+        leave(back) { closeAbyss(back); },
+        boombox() { jukeboxModal(); },
+        openGuide() { openGuide('battle'); },
+        settings() { return defaultSettings(); },
+        setSetting(key, val) {
+          if (key === 'sound') {
+            AU.setMode(val);
+            paintMuteChip(document.getElementById('mute-chip'));
+            return;
+          }
+          const prefs = defaultSettings();
+          prefs[key] = val;
+          saveDefaults(prefs);
+          if (key === 'effects') { window.AVEffectsMode = val; calmEffects(val); }
+          const existing = load();
+          if (existing) {
+            existing.settings = { ...existing.settings, [key]: val };
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ }
+          }
+          if (S && S.settings) { S.settings[key] = val; save(); }
+          if (abyssHold?.adventure?.settings) abyssHold.adventure.settings[key] = val;
+        },
+        soundState() {
+          const np = AU.nowPlaying && AU.nowPlaying();
+          const song = np ? D.MUSIC.songs.find(x => x.file === np.file) : null;
+          return { mode: AU.mode, icon: AU.icon(), label: AU.label(), song: song ? song.title : null };
+        },
+        cycleSound() {
+          AU.cycle();
+          paintMuteChip(document.getElementById('mute-chip'));
+          return { mode: AU.mode, icon: AU.icon(), label: AU.label() };
+        },
+      },
+    });
+  }
+  function closeAbyss(back) {
+    abyssActive = false;
+    if (abyssHold) { S = abyssHold.adventure; abyssHold = null; }
+    closeModal();
+    if (back === 'arcade') fighterStartScreen('.abyss-switch');
+    else if (back === 'guild' && S) withWorld(() => enterWorld(true));
+    else titleScreen();
+  }
+  function startAbyssFight(run) {
+    S = abyssBattleState(run);
+    preBattle({ type: 'abyssRoom', depth: run.depth, biome: 'abyss' });
+  }
+  const runPartyHas = row => {
+    const run = window.AVAbyssView.current();
+    return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
+  };
+  function finishAbyssBattle() {
+    BT.ended = true; clearTimeout(BT.timer);
+    const { B, enc } = BT;
+    const win = B.winner === 'party';
+    writeBackHp(B);
+    let xp = 0, gold = 0;
+    for (const e of enc.enemies) { xp += E.foeXp(e.level, e.isBoss); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
+    if (!win) xp = Math.round(xp * 0.25);
+    const xpRows = [];
+    for (const c of S.roster) {
+      const active = S.party.includes(c.id);
+      const share = active ? xp : Math.round(xp / 2);
+      const beforeLevel = c.level, beforeXp = c.xp;
+      const r = E.gainXp(c, share);
+      while (c.pendingChoices?.length) {
+        const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
+        if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
+      }
+      if (r.levels) c.hp = null;
+      xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
+    }
+    const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
+    AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
+    const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    const curRun = window.AVAbyssView?.current?.();
+    const prof = curRun && window.AVAbyss?.bossProfile?.(curRun.depth);
+    const winNote = prof?.trueFinal
+      ? 'You conquered Floor 100 and defeated the True Final Boss of the Abyss!'
+      : prof?.layerClear
+        ? (curRun.depth === 11
+          ? 'Floor 12 Boss defeated! Claim your completion awards.'
+          : curRun.depth === 93
+            ? 'Floor 94 Final Boss defeated! Claim your Abyss victory awards.'
+            : 'Layer Boss defeated! Claim your layer completion awards.')
+        : 'Take one piece of loot. It replaces what that fighter carries.';
+    const winBtn = prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
+    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
+    window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot);
+    showBattleResults({
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
+      lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
+      notes: [win ? winNote : 'The descent ends here. Your adventure save is unchanged.'],
+      story: null, storyNote: null, spin: null,
+      continueLabel: win ? winBtn : 'End run',
+      onContinue: () => {
+        BT = null; closeModal();
+        if (abyssHold) S = abyssHold.adventure;
+        window.AVAbyssView.afterBattle();
+      },
+      menuLabel: null, openMenu: null,
+    });
+  }
+
+  // Create Your Fighter room backdrops (landscape aisle & portrait diorama): preloaded after the landing page settles and awaited before powering on the CRT screens.
+  const arcadeBackdropPromise = { landscape: null, portrait: null };
+  const arcadeBackdropReady = { landscape: false, portrait: false };
+  // visualViewport is the size iOS actually painted; innerWidth can lag a rotation by a frame.
+  const isLandscapeViewport = () => {
+    const vw = Math.round(window.visualViewport?.width || innerWidth);
+    const vh = Math.round(window.visualViewport?.height || innerHeight);
+    return vw === vh ? matchMedia('(orientation: landscape)').matches : vw > vh;
+  };
+  /** The arcade room renders in both orientations unless Settings > Menu style is set to Simple.
+   *  Godot: pick the Landscape or Portrait ArcadeRoom scene, or the Simple menu when opted out. */
+  const arcadeRoomMode = (landscape = isLandscapeViewport()) =>
+    defaultSettings().mobileMenu === 'simple' ? null : (landscape ? 'landscape' : 'portrait');
+  const arcadeRoomFits = () => !!arcadeRoomMode();
+  function preloadArcadeBackdrop(mode = arcadeRoomMode() || 'landscape') {
+    const key = mode === 'portrait' ? 'portrait' : 'landscape';
+    if (arcadeBackdropReady[key]) return Promise.resolve(true);
+    if (arcadeBackdropPromise[key]) return arcadeBackdropPromise[key];
+    const L = D.START_CARDS.lounge;
+    arcadeBackdropPromise[key] = new Promise(resolve => {
+      const img = new Image();
+      let done = false;
+      const finish = ok => { if (done) return; done = true; if (ok) arcadeBackdropReady[key] = true; else arcadeBackdropPromise[key] = null; resolve(ok); };
+      img.onload = () => { if (img.decode) img.decode().then(() => finish(true), () => finish(true)); else finish(true); };
+      img.onerror = () => finish(false);
+      img.src = key === 'portrait' ? (L.portraitBackdropSrc || 'assets/arcade-aisle-portrait.webp') : (L.backdropSrc || 'assets/arcade-aisle.png');
+      if (img.complete && img.naturalWidth) img.onload();
+    });
+    return arcadeBackdropPromise[key];
+  }
+  function ensureArcadeBackdrop(mode = arcadeRoomMode() || 'landscape') {
+    const key = mode === 'portrait' ? 'portrait' : 'landscape';
+    if (arcadeBackdropReady[key]) return Promise.resolve(true);
+    const ms = D.START_CARDS.lounge.backdropTimeoutMs || 4000;
+    return Promise.race([preloadArcadeBackdrop(key), new Promise(resolve => setTimeout(() => resolve(false), ms))]);
+  }
+
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
     setView(null);
     AU.music('title');
-    warmWorld();
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const firstBoot = !booted;
+    const abyssSave = window.AVAbyssView?.loadRun?.();
+    const abyssLabel = () => {
+      if (!abyssSave) return T.menu.find(m => m.id === 'abyss').small;
+      if (abyssSave.phase === 'build') return 'Continue the build';
+      const floor = abyssSave.depth + 1;
+      if (window.AVAbyss.pending(abyssSave)) return `Crossing ${floor} → ${floor + 1}`;
+      if (abyssSave.phase === 'loot') return `Floor ${floor} loot`;
+      if (abyssSave.phase === 'layerClear') return `Floor ${floor} awards`;
+      if (abyssSave.room.resolved && floor === abyssSave.rooms.length) return 'Finish descent';
+      const shown = window.AVAbyss?.visibleTotal?.(abyssSave) || abyssSave.rooms.length;
+      return `Floor ${floor + Number(abyssSave.room.resolved)} of ${shown}`;
+    };
     const small = {
-      cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      adventure: !hero ? null : () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      abyss: () => `<small>${esc(abyssLabel())}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
-      <div class="landing${booted ? '' : ' from-boot'}">
+      <div class="landing${firstBoot ? ' from-boot boot-gating' : ''}">
         <div id="attract-host" class="title-town"></div>
         <div class="lp-shade"></div>
         <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
@@ -771,25 +976,57 @@
         <header class="lp-logo">
           <img class="lp-title-logo" src="assets/animevs-title-logo.webp?v=1" width="1520" height="760" alt="Anime Vs Adventure">
         </header>
+        ${firstBoot ? `<div class="lp-gate" role="status"><span class="lp-gate-pill"><i class="lp-gate-dot" aria-hidden="true"></i><b>${esc(T.gate?.label || T.still.waiting)}</b><span class="lp-gate-bar" aria-hidden="true"><i></i></span></span></div>` : ''}
         <div class="lp-band">
           <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
-            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
+            ${T.menu.filter(m => (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['adventure', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id === 'adventure' ? (hero ? 'cont' : 'new') : m.id}" ${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
         </div>
       </div>`;
+    const landing = $app.querySelector('.landing');
+    let gateDone = !firstBoot, gateTimers = [];
+    const finishGate = () => {
+      if (gateDone) return;
+      gateDone = true;
+      gateTimers.forEach(clearTimeout); gateTimers = [];
+      if (landing?.isConnected) {
+        landing.classList.remove('boot-gating');
+        landing.classList.add('boot-open');
+        const gate = landing.querySelector('.lp-gate');
+        if (gate) gateTimers.push(setTimeout(() => gate.remove(), 280));
+      }
+      warmWorld();
+      if (arcadeRoomFits()) preloadArcadeBackdrop();
+    };
+    const gateStart = performance.now(), minGate = T.gate?.minMs ?? 260, maxGate = T.gate?.maxMs ?? 1200;
+    const onTitleLive = () => {
+      if (gateDone) return;
+      const wait = Math.max(0, minGate - (performance.now() - gateStart));
+      if (wait) gateTimers.push(setTimeout(finishGate, wait)); else finishGate();
+    };
+    if (firstBoot) gateTimers.push(setTimeout(finishGate, maxGate));
+    else { warmWorld(); if (arcadeRoomFits()) preloadArcadeBackdrop(); }
     // The live town, over the still picture that is the background of #attract-host.
-    setView(startAttract(document.getElementById('attract-host'), existing));
+    const attract = startAttract(document.getElementById('attract-host'), existing, { onLive: onTitleLive, immediateWalk: true });
+    setView({
+      destroy() { gateDone = true; gateTimers.forEach(clearTimeout); gateTimers = []; attract.destroy(); },
+      pause(v) { attract.pause(v); },
+      changeTown(step) { attract.changeTown(step); },
+    });
     const items = [...$app.querySelectorAll('.land-menu button')];
     // The highlight is the focus, or the button under the mouse. There is no second idea of "selected".
     const light = b => items.forEach(x => x.classList.toggle('on', x === b));
     const run = (m, b) => {
-      if (m === 'cont') { AU.sfx('start'); walking = null; S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
-      else if (m === 'new') {
-        // Opening music video, then the character-select screen.
+      if (m === 'cont' || m === 'new') {
         AU.sfx('start');
-        setView(null);  // Stop rendering the title tour while the video plays.
-        if (window.AVIntro) window.AVIntro.play(() => fighterStartScreen()); else fighterStartScreen();
+        // Only the overworld preview needs the full map before the cabinet opens.
+        warmWorld();
+        if (hero && existing.world?.map === 'world' && arcadeRoomFits()) withWorld(() => fighterStartScreen(null, true));
+        else fighterStartScreen(null, !!hero);
+      } else if (m === 'abyss') {
+        AU.sfx('start');
+        openAbyss('title');
       } else if (m === 'rules') {
         openGuide('start'); modalOpener = b;
         if (viaKeys) $modal.querySelector('#start-go')?.focus({ preventScroll: true });
@@ -821,28 +1058,489 @@
       <span class="path-copy"><span class="path-step">${esc(card.step)}</span><strong>${esc(card.title)}</strong><small>${words(card.line)}</small></span>
       <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
   }
-  function fighterStartScreen(from) {
+
+  function resumeAdventure(existing) {
+    walking = null;
+    S = migrate(existing);
+    for (const c of S.roster) if (c.look) ensureCustomSprite(c);
+    withWorld(() => {
+      const fight = S.battleCheckpoint;
+      if (fight) startBattle(fight.spec, fight.enc, null, fight);
+      else enterWorld();
+    });
+  }
+
+  // Godot: a read-only world or arena viewport. The pause card is drawn from
+  // the same snapshot, never the live adventure or the title's town tour.
+  function savedCabinet(host, state) {
+    const fight = state.battleCheckpoint, pos = state.world;
+    const map = WD.getMap(pos.map);
+    const location = (map.kind === 'world' && map.areaAt?.(pos.x,pos.y)) || map.name || pos.map;
+    const party = state.party.map(id=>state.roster.find(c=>c.id===id)).filter(Boolean);
+    const living = party.filter(c=>hpOf(c)>0);
+    const keys = (living.length ? living : party.slice(0,1)).map(spriteForChar);
+    const noop = () => {};
+    host.classList.add('live','saved-game');
+    let scene;
+    if (fight) {
+      const canvas = document.createElement('canvas');
+      host.append(canvas);
+      const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360 };
+      try { scene = new R.Battle3D(canvas, fight.B, opts); }
+      catch (_) {
+        const fresh = canvas.cloneNode();
+        canvas.replaceWith(fresh);
+        scene = new R.BattleScene(fresh, fight.B, opts);
+      }
+    } else {
+      scene = new window.AVExplore.Explorer(host, {
+        state:{...pos}, quiet:true, demo:true, zoom:1.35,
+        partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
+        regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
+        onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
+        isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
+        isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
+      });
+    }
+    const screen = host.parentElement;
+    const team = fight ? fight.B.units.filter(u=>u.side==='party') : party;
+    const rows = team.map(c=>{
+      const max=fight ? c.maxHp : maxHpOf(c), hp=fight ? c.hp : hpOf(c);
+      return `<div class="save-member">${pxIcon(fight?spriteForUnit(c):spriteForChar(c),32)}
+        <strong>${esc(c.name)}</strong><small>Lv ${c.level}</small>
+        <i><b style="width:${Math.max(0,Math.min(100,100*hp/max))}%"></b></i><span>${hp} / ${max}</span></div>`;
+    }).join('');
+    screen.insertAdjacentHTML('beforeend',`<div class="save-place"><i></i>${esc(fight ? fight.enc.title : location)}</div>
+      <section class="save-pause" aria-label="Saved party">
+        <header><b>Ⅱ PAUSED</b><span>${fight ? 'TURN '+fight.B.turn : state.gold+' G'}</span></header>
+        <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
+        <div class="save-team">${rows}</div>
+      </section>`);
+    let timer, stopped=false;
+    const portrait = !!host.closest('.portrait-lounge');
+    function show(status) {
+      clearTimeout(timer);
+      screen.classList.toggle('show-save',status);
+      if (!portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
+        timer=setTimeout(()=>show(!status),status?4700:6400);
+    }
+    show(false);
+    return {
+      show,
+      pause(v) {
+        stopped=v;
+        if(fight) scene.pause(v,'cabinet'); else scene.halt(v);
+        show(screen.classList.contains('show-save'));
+      },
+      destroy(){clearTimeout(timer);scene.destroy();}
+    };
+  }
+
+
+  function fighterStartScreen(from, returning = false, opts = {}) {
+    const rotating = !!opts.rotating;
+    // A rotation can remount before innerWidth flips, so the watcher passes the room it already chose.
+    const roomMode = opts.mode !== undefined ? opts.mode : arcadeRoomMode();
+    const pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
+    // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
+    const backFrom = !rotating && pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
+      && !$app.classList.contains('tube-entry') && $app.firstElementChild;
+    const menu = backFrom && !backFrom.classList.contains('has-lounge') ? window.AVArcade.freeze(backFrom) : null;
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
-    const C = D.START_CARDS, counts = rosterCounts();
-    $app.innerHTML = `<main class="setup-shell fighter-start">
-      <div class="fighter-start-inner">
-        ${arcHead('Title', 'Create your fighter')}
-        <div class="fighter-start-grid">
-          ${pathCard('create-path', 'custom-path', C.create, 0)}
-          ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
-          ${pathCard('settings-path', 'settings-path', C.settings, 2)}
-          <div class="fighter-boombox" id="bb-inline"></div>
+    const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
+    document.documentElement.dataset.homeTown = homeTown(existing);
+    const snapshot = returning && existing ? migrate(existing) : null;
+    const primary = snapshot ? {...C.create, title:'Continue', line:'Resume your adventure', art:[{key:spriteForChar(snapshot.roster.find(c=>c.id===snapshot.party[0]) || snapshot.roster[0]),size:52}]} : C.create;
+    const secondary = snapshot ? {...C.premade, title:'New Game', line:'Choose a new fighter'} : C.premade;
+    const cardsHtml = `<div class="fighter-cards">
+      ${pathCard('create-path', 'custom-path', primary, 0)}
+      ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
+      ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+    </div>`;
+    const portraitPauseHtml = () => {
+      const saveState = snapshot || (existing ? migrate(existing) : null);
+      if (saveState) {
+        const fight = saveState.battleCheckpoint, pos = saveState.world || { map: 'world', x: 0, y: 0 };
+        const map = WD.getMap(pos.map);
+        const location = (map?.kind === 'world' && map.areaAt?.(pos.x, pos.y)) || map?.name || pos.map;
+        const party = (saveState.party || []).map(id => saveState.roster.find(c => c.id === id)).filter(Boolean);
+        const team = fight ? fight.B.units.filter(u => u.side === 'party') : party;
+        const rows = team.slice(0, 3).map(c => {
+          const max = fight ? c.maxHp : maxHpOf(c), hp = fight ? c.hp : hpOf(c);
+          return `<div class="save-member">${pxIcon(fight ? spriteForUnit(c) : spriteForChar(c), 32)}
+            <strong>${esc(c.name)}</strong><small>Lv ${c.level}</small>
+            <i><b style="width:${Math.max(0, Math.min(100, 100 * hp / Math.max(1, max)))}%"></b></i><span>${hp}/${max}</span></div>`;
+        }).join('');
+        return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+          <div class="save-pause portrait-pause">
+            <header><b>Ⅱ PAUSED</b><span>${fight ? 'TURN ' + fight.B.turn : (saveState.gold || 0) + ' G'}</span></header>
+            <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
+            <div class="save-team">${rows}</div>
+          </div>
+          <div class="crt-fx" aria-hidden="true"></div>
+          <span class="crt-power-beam" aria-hidden="true"></span>
+        </section>`;
+      }
+      const town = WD.TOWNS[homeTown(existing)].name;
+      const demo = [
+        { key: 'rec_kaede', name: 'Kaede', lv: 1, hp: '110/110' },
+        { key: 'cls_MAGE', name: 'Mage', lv: 1, hp: '95/95' },
+        { key: 'rec_brakk', name: 'Brakk', lv: 1, hp: '130/130' },
+      ];
+      const rows = demo.map(m => `<div class="save-member">${pxIcon(m.key, 32)}
+        <strong>${esc(m.name)}</strong><small>Lv ${m.lv}</small>
+        <i><b style="width:100%"></b></i><span>${m.hp}</span></div>`).join('');
+      return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+        <div class="save-pause portrait-pause">
+          <header><b>Ⅱ PAUSED</b><span>DEMO</span></header>
+          <div class="save-location">◆ ${esc(town)} <small>READY</small></div>
+          <div class="save-team">${rows}</div>
         </div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </section>`;
+    };
+    const cabLiveHtml = `<div class="arc-cab live" aria-label="Anime VS+">
+      <div class="arc-cab-screen" data-crt-power="off">
+        <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+        <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
+      </div>
+      <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
+      <span class="arc-stick"></span><span class="arc-stick second"></span>
+      <span class="arc-btns">${[1,2,3,4,5,6].map(i=>`<i class="b${i}"></i>`).join('')}</span>
+      ${portraitLounge ? portraitPauseHtml() : ''}
+    </div>`;
+    const cabBrokenHtml = `<div class="arc-cab broken" data-power="off">
+      <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
+      <div class="arc-cab-screen broken-screen" data-crt-power="off">
+        <canvas class="descent-preview" width="268" height="308" aria-hidden="true"></canvas>
+        <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch"></div>
+        <span class="descent-prompt" aria-live="polite"></span>
+        <span class="broken-nosig">${esc(L.noSignal)}</span>
+        <div class="ooo-note"><b>${esc(L.outOfOrder)}</b><small>${esc(L.outSub)}</small></div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="abyss-part turbo-stick" data-part="Joystick"><i></i></button>
+      <button type="button" class="abyss-part turbo-coin left-coin" data-part="Left coin slot"><i></i></button>
+      <button type="button" class="abyss-part turbo-coin right-coin" data-part="Right coin slot"><i></i></button>
+      ${['Yellow','Pink','Blue'].map((color,i)=>`<button type="button" class="abyss-part turbo-key key-${i}" data-part="${color} button"><i></i></button>`).join('')}
+      <button type="button" class="abyss-switch" aria-label="Try powering on VS Turbo II" title="Try powering on VS Turbo II"></button>
+    </div>`;
+    const crtHtml = slot => `<div class="crt-tv ${['main','mini pvm','mini retro'][slot]}" data-crt="${slot}" aria-label="Television ${slot+1}">
+      <div class="crt-tube" data-crt-next="${slot}" data-crt-power="off" title="Click to change channel">
+        <video class="crt-vid" muted playsinline preload="metadata"></video>
+        <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+        <div class="crt-osd" aria-hidden="true"><span class="crt-ch"></span><span class="crt-clip"></span></div>
+        <div class="crt-static" aria-hidden="true"></div><div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </div>
+      <div class="tv-controls">
+        <span class="crt-dial crt-ch-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i>CH</span>
+        ${slot ? '' : `<span class="crt-dial sound-dial"><i class="crt-knob sm vol"></i>VOL</span>
+        <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
+        <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
+        <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>`}
+      </div>
+    </div>`;
+    const bgReady = roomMode && arcadeBackdropReady[roomMode];
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}${rotating ? ' rotate-in' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
+      <div class="fighter-start-inner">
+        ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
+        ${portraitLounge ? `<section class="arcade-lounge portrait-diorama" id="arcade-lounge" aria-label="Retro arcade room">
+          <div class="portrait-diorama-stage">
+            ${cabLiveHtml}
+            ${cabBrokenHtml}
+            ${[0,1].map(crtHtml).join('')}
+          </div>
+        </section>
+        ${cardsHtml}
+        <div class="portrait-av-bay">
+          <div class="fighter-boombox in-room" id="bb-inline"></div>
+        </div>` : pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
+          ${cabLiveHtml}
+          ${cabBrokenHtml}
+          ${cardsHtml}
+          ${[0,1,2].map(crtHtml).join('')}
+          <div class="fighter-boombox in-room" id="bb-inline"></div>
+        </section>` : `<div class="fighter-start-grid">
+          ${cardsHtml}
+          <div class="fighter-boombox" id="bb-inline"></div>
+        </div>`}
       </div>
     </main>`;
-    on('#back', 'click', () => titleScreen('.lp-new'));
-    on('#create-path', 'click', () => lookChoiceScreen());
-    on('#premade-path', 'click', () => createScreen('card'));
-    on('#settings-path', 'click', () => settingsScreen(() => fighterStartScreen('#settings-path')));
+    on('#back', 'click', () => titleScreen('.lp-adventure'));
+    const choose = (id, open) => on(id, 'click', button => {
+      if (pcLounge) window.AVArcade.enter($app, button, open);
+      else open();
+    });
+    choose('#create-path', () => snapshot ? resumeAdventure(load() || snapshot) : lookChoiceScreen());
+    if (snapshot) on('#premade-path', 'click', () => fighterStartScreen());
+    else choose('#premade-path', () => createScreen('card'));
+    choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
     mountBoombox(document.getElementById('bb-inline'));
-    arrive('[data-first]', from);
+    const loungeView = pcLounge ? mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot, roomMode, { instantPower: rotating }) : null;
+    if (menu) window.AVArcade.leave($app, menu);
+    // Watch orientation/viewport changes across iOS Safari, Home Screen PWAs, Android and desktop.
+    // On iOS Safari, matchMedia('(orientation: landscape)') can fire before innerWidth/innerHeight flip,
+    // so listen to matchMedia, resize, orientationchange and visualViewport and wait briefly for dimensions to settle.
+    const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
+    let rotRaf = 0, rotTimer = 0, rotRecheck1 = 0, rotRecheck2 = 0, rotPending = false, rotTarget = null;
+    const stopRotationWatch = () => {
+      cancelAnimationFrame(rotRaf); clearTimeout(rotTimer); clearTimeout(rotRecheck1); clearTimeout(rotRecheck2);
+      rotRaf = rotTimer = rotRecheck1 = rotRecheck2 = 0;
+      turned.removeEventListener?.('change', onRotateSignal);
+      window.removeEventListener('resize', onRotateSignal);
+      window.removeEventListener('orientationchange', onRotateSignal);
+      window.visualViewport?.removeEventListener('resize', onRotateSignal);
+      window.screen?.orientation?.removeEventListener?.('change', onRotateSignal);
+    };
+    const commitRotate = targetMode => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+      stopRotationWatch();
+      const swap = () => {
+        if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return;
+        fighterStartScreen(null, returning, { rotating: true, mode: targetMode });
+      };
+      if (targetMode && !arcadeBackdropReady[targetMode]) ensureArcadeBackdrop(targetMode).then(swap);
+      else swap();
+    };
+    const onRotateSignal = ev => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+      const currentLandscape = roomMode === 'landscape';
+      const vwLandscape = isLandscapeViewport();
+      const screenAngle = window.screen?.orientation?.angle;
+      const screenType = window.screen?.orientation?.type || '';
+      const screenLandscape = screenType ? screenType.startsWith('landscape') : (typeof screenAngle === 'number' ? Math.abs(screenAngle) === 90 : null);
+      const targetLandscape = (ev && typeof ev.matches === 'boolean')
+        ? ev.matches
+        : (vwLandscape !== currentLandscape ? vwLandscape
+          : (turned.matches !== currentLandscape ? turned.matches
+            : (screenLandscape !== null && screenLandscape !== currentLandscape ? screenLandscape : currentLandscape)));
+      const targetMode = arcadeRoomMode(targetLandscape);
+      if (targetMode === roomMode) {
+        // iOS Safari can fire orientationchange before innerWidth/matchMedia update; recheck once dimensions settle.
+        if (ev && (ev.type === 'orientationchange' || ev.target === window.screen?.orientation)) {
+          clearTimeout(rotRecheck1); clearTimeout(rotRecheck2);
+          rotRecheck1 = setTimeout(() => onRotateSignal(), 120);
+          rotRecheck2 = setTimeout(() => onRotateSignal(), 320);
+        }
+        return;
+      }
+      if (rotPending && rotTarget === targetMode) {
+        if (vwLandscape === targetLandscape) commitRotate(targetMode);
+        return;
+      }
+      rotPending = true;
+      rotTarget = targetMode;
+      shown.classList.add('is-rotating');
+      if (targetMode) preloadArcadeBackdrop(targetMode);
+      const started = performance.now();
+      const settle = () => {
+        if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+        if (isLandscapeViewport() === targetLandscape || performance.now() - started >= 220) {
+          commitRotate(targetMode);
+          return;
+        }
+        rotRaf = requestAnimationFrame(settle);
+      };
+      if (vwLandscape === targetLandscape) {
+        // Dimensions already match (e.g. desktop resize or fast browser): swap on the next frame for a clean fade.
+        rotRaf = requestAnimationFrame(() => commitRotate(targetMode));
+      } else {
+        // iOS Safari fired matchMedia/orientationchange ahead of innerWidth: poll briefly until dimensions settle.
+        rotRaf = requestAnimationFrame(settle);
+        rotTimer = setTimeout(() => commitRotate(targetMode), 240);
+      }
+    };
+    turned.addEventListener?.('change', onRotateSignal);
+    window.addEventListener('resize', onRotateSignal);
+    window.addEventListener('orientationchange', onRotateSignal);
+    window.visualViewport?.addEventListener('resize', onRotateSignal);
+    window.screen?.orientation?.addEventListener?.('change', onRotateSignal);
+    setView(loungeView ? {
+      destroy() { stopRotationWatch(); loungeView.destroy(); },
+      pause(v) { loungeView.pause(v); },
+    } : { destroy: stopRotationWatch });
+    if (rotating) {
+      shown.addEventListener('animationend', () => shown.classList.remove('rotate-in'), { once: true });
+    } else {
+      arrive('[data-first]', from);
+    }
+  }
+
+  /** Retro arcade lounge (landscape aisle & portrait diorama): live 3D town gameplay inside the hero arcade cabinet
+   *  (beside an out-of-order second cabinet) + independent CRT TVs cycling muted Theatre clips. Waits for the room
+   *  illustration to exist on screen first, then powers the screens on last with a staggered classic white CRT pop-in.
+   *  Cleans up WebGL, timers and all video decoders on view exit so zero contexts or streams leak.
+   *  Godot: one SubViewport arcade cabinet + VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
+  function mountArcadeLounge(host, existing, snapshot, roomMode = 'landscape', opts = {}) {
+    if (!host) return null;
+    const room = host.closest('.fighter-start');
+    const clips = window.AVIntro?.clips || [];
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const baseIdx = clips.length ? Math.floor(Math.random() * clips.length) : 0;
+    const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
+    const delays = D.START_CARDS.lounge.powerOnMs || { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 };
+    let dead = false, paused = false, attract = null, pendingPause = false, bootTimers = [], bootRafs = [];
+    const startCabinetAttract = () => {
+      if (dead || attract) return;
+      const cabScreen = host.querySelector('.arc-cab.live .arc-cab-screen');
+      if (cabScreen) cabScreen.dataset.crtPower = 'on';
+      const partyPanel = host.querySelector('.cab-party-panel');
+      if (partyPanel) partyPanel.dataset.crtPower = 'on';
+      const glass = host.querySelector('#fighter-attract-host');
+      attract = snapshot ? savedCabinet(glass, snapshot) : startAttract(glass, existing, { immediateWalk: true });
+      if (pendingPause) attract.pause(true);
+    };
+    const attractProxy = {
+      show: snapshot ? status => { startCabinetAttract(); attract?.show(status); } : null,
+      pause(v) { pendingPause = !!v; attract?.pause(pendingPause); },
+      changeTown(step) { startCabinetAttract(); attract?.changeTown(step); },
+      destroy() { attract?.destroy?.(); attract = null; },
+    };
+
+    const cabinets = window.AVArcade.mount(host, attractProxy, AU, R, calm, seed => {
+      AU.sfx('start');
+      openAbyss('arcade', seed);
+    });
+    const sets = [];
+    host.querySelectorAll('.crt-tv[data-crt]').forEach((tv, slot) => {
+      const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
+      const chEl = tv.querySelector('.crt-ch'), clipEl = tv.querySelector('.crt-clip');
+      const staticEl = tv.querySelector('.crt-static'), standby = tv.querySelector('.crt-standby'), dial = tv.querySelector('.crt-knob:not(.vol)');
+      const me = { slot, idx: clips.length ? (baseIdx + slot) % clips.length : 0, tube, started: false, zap: null, pause: null, destroy: null };
+      let zapTimer = null, cycleTimer = null, deg = 0, needSeek = false;
+
+      const flashStatic = () => {
+        if (calm() || !staticEl) return;
+        staticEl.classList.add('on');
+        clearTimeout(zapTimer);
+        zapTimer = setTimeout(() => staticEl.classList.remove('on'), 210);
+      };
+      const pickDistinct = (want, dir) => {
+        if (!clips.length) return 0;
+        let c = ((want % clips.length) + clips.length) % clips.length;
+        if (clips.length <= 3) return c;
+        const step = dir < 0 ? -1 : 1;
+        for (let tries = 0; tries < clips.length; tries++) {
+          if (!sets.some(s => s !== me && s.idx === c)) return c;
+          c = (c + step + clips.length) % clips.length;
+        }
+        return c;
+      };
+      const tune = (nextIdx, withStatic, dir = 1) => {
+        if (dead || !vid) return;
+        me.started = true;
+        if (tube) tube.dataset.crtPower = 'on';
+        clearTimeout(cycleTimer);
+        if (!clips.length) {
+          vid.hidden = true; if (standby) standby.hidden = false;
+          if (chEl) chEl.textContent = `AUX ${slot + 1}`; if (clipEl) clipEl.textContent = 'THEATRE';
+          return;
+        }
+        me.idx = pickDistinct(nextIdx, dir);
+        const clip = clips[me.idx], poster = `assets/video/${clip.id}.webp`;
+        if (withStatic) flashStatic();
+        if (chEl) chEl.textContent = `CH 0${me.idx + 1}`;
+        if (clipEl) clipEl.textContent = clip.title.toUpperCase();
+        if (tube) tube.style.backgroundImage = `url("${poster}")`;
+        vid.hidden = false; vid.classList.remove('ready'); if (standby) standby.hidden = true;
+        vid.poster = poster;
+        if (calm()) {
+          vid.pause(); vid.removeAttribute('src'); vid.load();
+          return;
+        }
+        needSeek = true;
+        vid.src = `assets/video/${clip.id}.mp4`;
+        vid.muted = true;
+        vid.play().catch(() => {});
+        cycleTimer = setTimeout(() => { if (!dead && !paused) tune(me.idx + 1, true, 1); }, cadences[slot] || 22000);
+      };
+      me.zap = dir => {
+        if (!clips.length) return;
+        deg += dir * 45; if (dial) dial.style.transform = `rotate(${deg}deg)`;
+        AU.sfx('click');
+        tune(me.idx + dir, true, dir);
+      };
+      if (vid) {
+        const reveal = () => { if (!dead && !needSeek && vid.readyState >= 2) vid.classList.add('ready'); };
+        vid.addEventListener('loadedmetadata', () => {
+          if (dead) return;
+          if (vid.duration > 12) {
+            try { vid.currentTime = Math.min(vid.duration - 6, vid.duration * (offsets[slot] || 0.15)); } catch { needSeek = false; reveal(); }
+          } else { needSeek = false; reveal(); }
+        });
+        vid.addEventListener('seeked', () => { needSeek = false; reveal(); });
+        vid.addEventListener('playing', reveal);
+        vid.addEventListener('ended', () => { if (!dead && !paused) tune(me.idx + 1, true, 1); });
+        vid.addEventListener('error', () => { if (!dead && standby) { vid.hidden = true; standby.hidden = false; } });
+      }
+      me.init = () => { if (!me.started) tune(me.idx, false, 1); };
+      me.pause = v => { if (vid && me.started && clips.length && !calm()) { if (v) vid.pause(); else vid.play().catch(() => {}); } };
+      me.destroy = () => { clearTimeout(zapTimer); clearTimeout(cycleTimer); if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } };
+      sets.push(me);
+    });
+
+    // Wait for the arcade room background to exist and paint first, then pop each CRT screen on last.
+    const instant = !!opts.instantPower;
+    const schedule = (ms, fn) => {
+      if (instant || calm() || ms <= 0) { if (!dead) fn(); return; }
+      bootTimers.push(setTimeout(() => { if (!dead) fn(); }, ms));
+    };
+    const powerOnScreens = () => {
+      if (dead) return;
+      if (room) room.dataset.aisleBg = 'ready';
+      // Warm the opposite orientation's backdrop quietly so phone rotation has zero blank-screen wait.
+      preloadArcadeBackdrop(roomMode === 'portrait' ? 'landscape' : 'portrait');
+      const afterPaint = () => {
+        if (dead) return;
+        schedule(delays.cab ?? 120, startCabinetAttract);
+        sets.forEach((s, i) => schedule(delays[`tv${i}`] ?? (250 + i * 110), () => s.init()));
+        schedule(delays.broken ?? 560, () => {
+          const brokenScreen = host.querySelector('.arc-cab.broken .broken-screen');
+          if (brokenScreen) brokenScreen.dataset.crtPower = 'on';
+        });
+      };
+      if (instant) {
+        afterPaint();
+      } else {
+        // Two rAFs ensure the browser composites the background room before the CRT screens begin popping in.
+        bootRafs.push(requestAnimationFrame(() => { if (!dead) bootRafs.push(requestAnimationFrame(afterPaint)); }));
+      }
+    };
+    ensureArcadeBackdrop(roomMode).then(powerOnScreens);
+
+    host.querySelectorAll('[data-crt-next]').forEach(el => el.addEventListener('click', () => {
+      const s = sets[+(el.dataset.crtNext || 0)]; if (s) s.zap(1);
+    }));
+    host.querySelectorAll('[data-crt-prev]').forEach(el => el.addEventListener('click', () => {
+      const s = sets[+(el.dataset.crtPrev || 0)]; if (s) s.zap(-1);
+    }));
+    const thBtn = host.querySelector('[data-crt-theatre]');
+    if (thBtn) {
+      if (!window.AVIntro) thBtn.hidden = true;
+      else thBtn.addEventListener('click', () => openTheatre(document.getElementById('settings-path')));
+    }
+    return {
+      destroy() {
+        dead = true;
+        bootTimers.forEach(clearTimeout); bootTimers = [];
+        bootRafs.forEach(cancelAnimationFrame); bootRafs = [];
+        cabinets.destroy();
+        attractProxy.destroy();
+        sets.forEach(s => s.destroy());
+      },
+      pause(v) {
+        paused = !!v;
+        cabinets.pause(paused);
+        sets.forEach(s => s.pause(paused));
+      },
+    };
   }
 
   // ---------------- Boombox (music player) ----------------
@@ -914,7 +1612,13 @@
       const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
-      const applySkin = () => { const k = skinOf(PROFILE.boombox.skin); for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v); box.dataset.pattern = k.pattern || ''; };
+      const applySkin = () => {
+        const k = skinOf(PROFILE.boombox.skin);
+        for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v);
+        box.dataset.pattern = k.pattern || '';
+        const room = box.closest('.fighter-start.has-lounge');
+        if (room) room.style.setProperty('--room-bb-trim', k.trim);
+      };
       const renderSkins = () => {
         const cur = PROFILE.boombox.skin;
         box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
@@ -963,7 +1667,7 @@
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
         lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
-        box.querySelector('#jb-stop').disabled = !(live || (np && np.playing));
+        box.querySelector('.bb-stop').disabled = !(live || (np && np.playing));  // by class: the arcade strips ids from the outgoing room
       };
       const openPick = async d => {
         if (busy) return; busy = true; picking = d;
@@ -979,7 +1683,8 @@
           : `<button class="jb-song locked" data-locked="${i}" type="button" aria-disabled="true" title="Hear it in: ${esc(x.where)}"><span class="jb-code">🔒</span><span class="jb-title"><b>???</b><small>${esc(x.where)}</small></span></button>`).join('');
         box.querySelectorAll('[data-song]').forEach(b => b.classList.toggle('on', songs[+b.dataset.song].file === DECKS[d]));
         box.dataset.view = 'pick'; w.classList.remove('eject');
-        await wait(360); busy = false;
+        // Back is clickable as soon as the picker appears, even mid-transition.
+        busy = false;
       };
       const backToBox = async load => {
         if (busy) return; busy = true;
@@ -1095,6 +1800,8 @@
       box.style.setProperty('--kick', lv.kick.toFixed(3));
       box.style.setProperty('--bass', lv.bass.toFixed(3));
       box.style.setProperty('--treb', lv.treb.toFixed(3));
+      const room = box.closest('.fighter-start.has-lounge');
+      if (room) { room.style.setProperty('--kick', lv.kick.toFixed(3)); room.style.setProperty('--bass', lv.bass.toFixed(3)); }
       const c = np ? `${clock(np.time)} / ${np.duration ? clock(np.duration) : '--:--'}` : '';
       if (c !== lastClock) { timeEl.textContent = c; lastClock = c; }
       // LCD waveform: ~6 s window scrolling past a playhead; played part bright, upcoming dim
@@ -1245,18 +1952,23 @@
    * have really been drawn, and the still comes back if the phone takes the graphics away, so the title is never empty.
    * Godot: a TextureRect behind the SubViewport, hidden after its first drawn frame. Losing the graphics is web only.
    */
-  function startAttract(host, save) {
+  function startAttract(host, save, opts = {}) {
     const showParty = save && save.party ? save.party.map(id => save.roster.find(c => c.id === id)).filter(Boolean).map(spriteForChar) : ['rec_kaede', 'cls_MAGE', 'rec_brakk'];
     const towns = WD.TOWNS.map((t, i) => i), STILL = { town: WD.TOWNS[homeTown(save)].name, ...D.TITLE_SCREEN.still };
     let townI = homeTown(save);
     const noop = () => {};
     const narrow = window.innerWidth < 760;
-    let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null;
+    let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null, notifiedLive = false;
     const cap = (town, what) => { const a = document.getElementById('cap-town'), b = document.getElementById('cap-what'); if (a) { a.textContent = town; b.textContent = what; } };
     const setLive = on => {
       if (live === on) return;
       live = on; host.classList.toggle('live', on);
-      if (on) { clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */ cap(ex.map.name, 'Welcome to town'); }
+      if (on) {
+        clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */
+        cap(ex.map.name, 'Welcome to town');
+        if (opts.immediateWalk && !paused && ex && !ex._dead && !ex.path.length && !ex.p.mv) pick();
+        if (!notifiedLive) { notifiedLive = true; opts.onLive?.(); }
+      }
       else cap(STILL.town, STILL.waiting);
     };
     const build = () => {
@@ -1300,6 +2012,16 @@
       }
       waitUntil = performance.now() + 800;
     };
+    const changeTown = step => {
+      if (dead) return;
+      townI = (townI + step + towns.length) % towns.length;
+      townSince = performance.now();
+      target = null; waitUntil = townSince + 1200;
+      cap(WD.TOWNS[townI].name, 'Welcome to town');
+      if (!ex || ex._dead) return;
+      ex.camFollow = null;
+      ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
+    };
     const tick = () => {
       if (!live || paused || ex._dead) return; // nobody is said to be about while nobody can be seen
       const now = performance.now();
@@ -1309,13 +2031,7 @@
         const n = ex.npcs[Math.floor(Math.random() * ex.npcs.length)];
         ex.camFollow = n; camUntil = now + 4500; cap(ex.map.name, `${n.name || 'A villager'} is out and about`);
       }
-      // tour the next town every ~50 s
-      if (now - townSince > 50000 && !ex.p.mv) {
-        townSince = now; townI = towns[(towns.indexOf(townI) + 1) % towns.length];
-        ex.camFollow = null; target = null; waitUntil = now + 1200;
-        ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
-        return;
-      }
+      if (now - townSince > 50000 && !ex.p.mv) { changeTown(1); return; }
       if (ex.path.length || ex.p.mv || now < waitUntil) return;
       if (target) {
         // arrived: face the door, do a little shopping, then move on
@@ -1331,6 +2047,7 @@
     requestAnimationFrame(() => setTimeout(build));
     return {
       destroy() { dead = true; clearInterval(timer); clearTimeout(restTimer); clearTimeout(lossTimer); document.removeEventListener('visibilitychange', seen); ex?.destroy(); },
+      changeTown,
       // A guide or an opening covers the title: the town stands still until it is closed.
       pause(v) { paused = !!v; ex?.halt(paused); },
     };
@@ -1553,6 +2270,37 @@
     arrive('#sb-tabs .sel');
   }
 
+  function previewStrike(scene, element, actor, target, now, options = {}) {
+    if (element === 'DRACONIC' && options.comboElements) {
+      options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
+      return now + (options.delay || 0) + 1200;
+    }
+    const effect = scene.elFx(element);
+    const start = now + (options.delay || 0);
+    // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
+    // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
+    const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
+    const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
+    const { melee, hit, projStart } = W;
+    if (effect) {
+      if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
+      // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
+      if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
+        const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
+        for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
+      }
+      const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
+      if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
+      if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
+      if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
+    } else {
+      if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
+      scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
+    }
+    // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
+    scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
+    return hit;
+  }
   function previewEnhancer(scene, type, actor, target, now) {
     const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
@@ -1682,7 +2430,7 @@
     function studioInfo(key) {
       if (st.step === 'cls') return { name: CLASS_PREVIEW[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
       if (st.step === 'el') return { name: E.classMoveName(st.cls, 'basic', key) || D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ['enemy', 'any'].includes(ENHANCERS[key].target) ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       if (st.step === 'style') return { name: `${FIGHT_STYLES[key][1]} · ${ELEMENTS[st.element].emoji} ${st.element}`, desc: `${FIGHT_STYLES[key][2](st.cls)} Ultimate finisher and aura colour are below. Specials with a signature weapon + element pairing play their own combo.`, color: st.aura || ELEMENTS[st.element].color };
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
@@ -1703,42 +2451,6 @@
       else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
       keepingFocus(renderCustom);
-    }
-    function previewStrike(scene, element, actor, target, now, options = {}) {
-      if (element === 'DRACONIC' && options.comboElements) {
-        options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
-        return now + (options.delay || 0) + 1200;
-      }
-      const effect = scene.elFx(element);
-      const start = now + (options.delay || 0);
-      // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
-      // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
-      const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
-      const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
-      const { melee, hit, projStart } = W;
-      if (effect) {
-        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
-        // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
-        if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
-          const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
-        }
-        const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
-        if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
-        if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
-        if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
-      } else {
-        if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
-        scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
-      }
-      // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
-      scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
-      return hit;
-    }
-    function previewEnhancer(scene, type, actor, target, now) {
-      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
-      if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
-      scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
@@ -1768,7 +2480,7 @@
         } });
         const action = () => {
           if (scene._dead) return;
-          const now = performance.now(), key = studioValue(), target = st.step === 'enh' && ENHANCERS[key].target !== 'enemy' ? 'studio-hero' : 'studio-foe';
+          const now = performance.now(), key = studioValue(), target = st.step === 'enh' && !['enemy', 'any'].includes(ENHANCERS[key].target) ? 'studio-hero' : 'studio-foe';
           caption(info.name);
           if (points) { points.hidden = key !== 'TACTICIAN' || st.step !== 'cls'; points.textContent = `0 / ${D.TACTICIAN_STRATEGY.max} STRATEGY`; }
           hero.parry = st.step === 'cls' && key === 'FIGHTER' ? 1 : 0;
@@ -1816,7 +2528,7 @@
               else scene.pops.push({ uid: foe.uid, text: 'HIT 2', color: '#ffcf4a', big: true, n: 1, t0: impact + 320, dur: 1200 });
               return;
             }
-            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
+            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike(st.element || 'ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
             if (key === 'MAGE') pulse(hero.uid, ELEMENTS[st.element].color);
             // the Assassin shows its Sneak Attack as a Bleed dagger strike: it teleports behind the target (shadowstep)
             strike(key === 'ASSASSIN' ? 'BLEED' : st.element);
@@ -1971,8 +2683,8 @@
           if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE', comboElements: a.element === 'DRACONIC' ? [c.m[0][2], c.m[1][2]] : null }); return; }
           if (a.kind === 'enhancer') {
             const type = ENHANCERS[c.e[1]] || ENHANCERS.ATK;
-            scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: type.target === 'enemy' ? foe.uid : hero.uid });
-            previewEnhancer(scene, c.e[1], hero.uid, type.target === 'enemy' ? foe.uid : hero.uid, now);
+            scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: ['enemy', 'any'].includes(type.target) ? foe.uid : hero.uid });
+            previewEnhancer(scene, c.e[1], hero.uid, ['enemy', 'any'].includes(type.target) ? foe.uid : hero.uid, now);
             return;
           }
           if (a.kind === 'class') {
@@ -2142,7 +2854,13 @@
   const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
 
   function hub(tab) {
-    setView(null);
+    // Godot: keep one suspended exploration node for a quick trip through the menu.
+    // A preview, battle or other scene replacement still destroys it via setView.
+    if (VIEW instanceof window.AVExplore.Explorer && !walking && !VIEW.paused && !VIEW.dialog && !VIEW.switchingView) {
+      const world = VIEW;
+      world.pause(true, 'hub');
+      VIEW = { world, party: S.party.join(','), destroy: () => world.destroy() };
+    } else if (!VIEW?.world) setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
@@ -2246,18 +2964,18 @@
     return `<button class="grow-arrow${free ? ' has' : ''}" data-grow-open="${c.id}" title="Growth points${free ? `: ${free} to spend` : ''}" aria-label="Growth points${free ? `, ${free} to spend` : ''}">
       <svg viewBox="-4 -4 40 44" aria-hidden="true"><path class="burst" d="M16 -2 L20 7 L30 3 L27 13 L36 17 L27 22 L31 32 L21 29 L16 38 L11 29 L1 32 L5 22 L-4 17 L5 13 L2 3 L12 7 Z" /><path class="arrow" d="M16 4 L28 17 L21 17 L21 31 L11 31 L11 17 L4 17 Z" /><path class="shine" d="M16 8 L24 15.5 L19 15.5 L19 28 L16 28 Z" /></svg>${free ? `<span class="ga-n">${free > 99 ? '99+' : free}</span>` : ''}</button>`;
   }
-  function charCard(c, extra = '') {
+  function charCard(c, extra = '', talk = false) {
     const s = E.charStats(c);
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}${growArrow(c)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${talk ? '<button type="button" class="companion-talk">Talk</button>' : ''}${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${g.pet ? '' : 'off'}" title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 <small>Summon</small> ${esc(g.pet || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">🧬 <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -2423,11 +3141,141 @@
       }, m);
     });
   }
+  const Beats = window.AVBeats, Arcs = window.AVArcs;
+  const introKey = id => 'beat:companion:' + id + ':pending';
+  const queuedKey = id => 'beat:interlude:' + id;
+  // Queue only freshly crossed milestones. Older saves can replay what they already earned.
+  function queueBeats(before) {
+    if (UB.isHome(S) || UB.seen(S, 'table')) return;
+    for (const b of Beats.scenes(S)) if (!before.some(old => old.id === b.id)) S.ws.keys[queuedKey(b.id)] = 1;
+  }
+  function showMemory(scene, opener, done, replay = false) {
+    if (!replay || S.ws.keys[queuedKey(scene.id)] || !UB.seen(S, "campaign:" + scene.id)) {
+      Beats.mark(S, scene.id);
+      delete S.ws.keys[queuedKey(scene.id)];
+      save();
+    }
+    window.AVMemoryStage.play(scene, html => {
+      menuPanel(html, opener, '.next');
+      $modal.firstChild.dataset.dismiss = 'no';
+      $modal.querySelector('.modal').classList.add('memory-stage');
+    }, closeModal, done, cutsceneMode() === 'off');
+  }
+  // Leave the explorer in charge until dialogue, site aftermath and portal formation are over.
+  function waitForStory(exp) {
+    if (exp.waitingForStory) return;
+    const recruit = () => S.roster.find(c => c.recruitId && S.ws.keys[introKey(c.recruitId)]);
+    const next = () => !UB.isHome(S) && !UB.seen(S, 'table') && Beats.scenes(S).find(b => S.ws.keys[queuedKey(b.id)]);
+    if (!recruit() && !next()) return;
+    exp.waitingForStory = true;
+    let map = exp.map, since = performance.now();
+    function check() {
+      if (VIEW !== exp) return;
+      if (map !== exp.map || exp.dialog || exp.paused || exp.switchingView || exp.arriving || exp.sceneFocus ||
+          exp.wildWarningMs > 0 || exp.mapExpanded || exp.p.mv || $modal.firstChild || BT || walking || openingDue ||
+          (P.portalOpen(S) && !P.portalFormed(S)) || document.querySelector('.cine')) {
+        map = exp.map; since = performance.now();
+      }
+      if (performance.now() - since < 1250) return setTimeout(check, 300);
+      exp.waitingForStory = false;
+      const c = recruit(), b = next();
+      if (c) {
+        delete S.ws.keys[introKey(c.recruitId)];
+        save();
+        companionCard(c, window.AVCompanionStories[c.recruitId]);
+      } else if (b) showMemory(b);
+    }
+    setTimeout(check, 300);
+  }
+
+  function arcPanel(id, opener, back) {
+    const a = Arcs.view(S, id);
+    if (!a) return;
+    const late = UB.seen(S, 'campaign:chair') || UB.seen(S, 'table') || UB.isHome(S);
+    const options = [];
+    if (!a.started) options.push(['Take the request', () => { Arcs.start(S, id); save(); arcPanel(id, opener, back); }]);
+    if (late && a.done && a.response === null) a.choices.forEach(({label}, i) => options.push([label, () => {
+      Arcs.respond(S, id, i); save(); arcPanel(id, opener, back);
+    }]));
+    options.push([back ? 'Back to the others' : 'Close', () => { closeModal(); back?.(); }]);
+    const paragraphs = [...a.lines];
+    if (!a.done) paragraphs.push(a.objective);
+    if (late && !UB.isHome(S)) paragraphs.push(a.temptation);
+    if (UB.isHome(S) && a.response !== null) paragraphs.push(a.postgame);
+    if (late && a.done && a.response === null) paragraphs.push(a.offer);
+    menuPanel(`<h2>${esc(a.name)} · ${esc(a.title)}</h2>
+      <small>${a.done ? 'Complete' : a.started ? 'In progress' : 'Personal request'}</small>
+      ${paragraphs.filter(Boolean).map(line => '<p>' + esc(line) + '</p>').join('')}
+      ${options.map(([label],i) => `<button class="btn" data-reply="${i}">${esc(label)}</button>`).join('')}`, opener, '[data-reply]');
+    const panel = $modal.querySelector('.modal');
+    panel.classList.add('arc-panel');
+    on('[data-reply]', 'click', b => options[b.dataset.reply][1](), panel);
+  }
+
+  function council(exp, proceed) {
+    const all = Arcs.list(S);
+    if (!all.length) return proceed();
+    function onward() {
+      const line = Arcs.echo(S);
+      if (line) exp.say('You', [line], proceed);
+      else proceed();
+    }
+    const lines = Arcs.council(all);
+    exp.choose('At the Orrery', lines, [
+      { label: 'Listen to the others', next: () => roster() },
+      { label: 'Go to her', next: onward },
+      { label: 'Come back later', next: () => {} }
+    ]);
+    function roster() {
+      const rows = Arcs.list(S);
+      menuPanel(`<h2>Aurelion’s offer</h2>${rows.map(a => `<button class="btn" data-voice="${a.id}">${esc(a.name)} · ${esc(a.title)}${a.response !== null ? ' ✓' : ''}</button>`).join('')}
+        <button class="btn primary" data-leave>Go to her</button><button class="btn" data-rest>Come back later</button>`, null, '[data-voice]');
+      const panel = $modal.querySelector('.modal');
+      panel.classList.add('arc-panel');
+      on('[data-voice]', 'click', b => arcPanel(b.dataset.voice, null, roster), panel);
+      on('[data-leave]', 'click', () => { closeModal(); onward(); }, panel);
+      on('[data-rest]', 'click', () => closeModal(), panel);
+    }
+  }
+  function beforeTable(exp, proceed) {
+    const next = Beats.scenes(S).find(b => ['boy', 'chair'].includes(b.id) && !UB.seen(S, 'campaign:' + b.id));
+    if (next) return showMemory(next, null, () => exp.choose('The Orrery', ['Your hand is still on the ring. You can let go.'], [
+      { label: 'Keep going', next: () => beforeTable(exp, proceed) },
+      { label: 'Step away', next: () => {} }
+    ]));
+    council(exp, proceed);
+  }
+
+  function companionCard(c, story, opener) {
+    if (S.ws.keys[introKey(c.recruitId)]) { delete S.ws.keys[introKey(c.recruitId)]; save(); }
+    const def = D.RECRUITS[c.recruitId];
+    menuPanel(`<header><button class="btn arc-talk">Journey</button><button class="story-skip">Close ×</button></header>
+      <div class="story-art">${window.AVCompanionArt(c.recruitId)}${pxIcon(spriteForChar(c), 112)}
+        <span>${esc(def.cls)} · ${esc(def.universe || 'Unbound')}</span></div>
+      <section><h2>${esc(c.name)}</h2><b>${esc(story.title)}</b>
+        <p aria-live="polite">${esc(story.intro)}</p></section>
+      <footer>${story.questions.map(([q], i) => `<button class="btn" data-ask="${i}" aria-pressed="false">${esc(q)}</button>`).join('')}
+        <button class="btn primary story-done">Let’s go ›</button></footer>`, opener, '[data-ask]');
+    const panel = $modal.querySelector('.menu-panel');
+    panel.classList.add('companion-card');
+    on('.arc-talk', 'click', () => arcPanel(c.recruitId, opener), panel);
+    on('.story-skip, .story-done', 'click', closeModal, panel);
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeModal(); }
+    });
+    on('[data-ask]', 'click', button => {
+      const ask = button.getAttribute('aria-pressed') !== 'true';
+      for (const b of panel.querySelectorAll('[data-ask]')) b.setAttribute('aria-pressed', String(ask && b === button));
+      panel.querySelector('p').textContent = ask ? story.questions[button.dataset.ask][1] : story.intro;
+    }, panel);
+  }
+
   function partyTab(t) {
     if (UI.partyView !== 'detail') return partyList(t);
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const inParty = S.party.includes(c.id);
+    const story = c.recruitId && D.RECRUITS[c.recruitId] && window.AVCompanionStories?.[c.recruitId];
     t.innerHTML = `
       ${rosterChips(c)}
       ${charCard(c, `<div class="row card-actions">
@@ -2435,7 +3283,8 @@
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
-        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`)}`;
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!story)}`;
+    if (story) on('.companion-talk', 'click', button => companionCard(c, story, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
@@ -2483,10 +3332,13 @@
       const shown = E.loadoutMove(c, slot, arm);
       return shown ? [{ slot, name: shown.move.name, element: shown.move.element, type: shown.move.type, arm: shown.arm }] : [];
     });
+    setView(null);
+    window.AVWorld3D?.releaseParked();
     const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite,
       accent: ELEMENTS[c.element]?.color, cls: c.cls, fightStyle: c.fightStyle, moves });
     if (!room) return el.remove();
-    setView({ destroy: room.destroy });
+    setView(room);
+    if ($modal.firstChild) room.pause(true);
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {
@@ -2517,7 +3369,7 @@
     const kinds = {
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle: it levels up, and after enough uses (📘) your fighter learns it for good. 🔨 Dismantle spare arms for Essence.', ownedArm, armDesc],
-      pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
+      pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK} (Summoners start with an elemental familiar at level 1). Focus recharges your summon. Summoners get two charges.`, n => E.findPet(n, S.chickMode), petDesc],
       talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
@@ -2526,7 +3378,7 @@
     else sub.html = '';
     let body;
     if (sub.cur === 'loadout') {
-      const st = E.charStats(c), arm = ownedArm(g.arm), petLocked = c.level < D.RESOLVE_UNLOCK;
+      const st = E.charStats(c), arm = ownedArm(g.arm), pet = activePet(c), petLocked = c.cls !== 'SUMMONER' && c.level < D.RESOLVE_UNLOCK;
       const tile = (k, icon, label, name, desc, n, extra = '') => `<button class="gtile ${name ? '' : 'empty'} ${extra}" data-sub="gear|${k}">
         <span class="gt-top"><i aria-hidden="true">${icon}</i><span>${label}</span>${n != null ? `<em>${n}</em>` : ''}</span>
         <b>${esc(name || 'Empty')}</b><small>${esc(desc || '')}</small></button>`;
@@ -2536,7 +3388,7 @@
         <div class="gear-tiles">
           ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
           ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
-          ${tile('pets', '🧬', 'Summon', g.pet, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : g.pet ? petDesc(E.findPet(g.pet, S.chickMode)) : 'Tap to equip a summon.', S.gear.pets.length)}
+          ${tile('pets', '🧬', 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
           ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
         </div>`;
@@ -2583,8 +3435,10 @@
         ? `<div class="arm-head"><h3>${label}</h3><div class="arm-kinds" role="group" aria-label="Show arms">
             ${kindBtn('moves', '⚔️', 'Moves', armKindIds('moves').length)}${kindBtn('protections', '🛡️', 'Protections', armKindIds('protections').length)}</div></div>`
         : `<h3>${label} <span class="muted small">(${ids.length})</span></h3>`;
+      const innatePet = slot === 'pet' ? E.starterSummon(c) : null;
       const helpText = slot === 'arm' && armKind() === 'protections'
-        ? 'Protections guard you from the first turn: a Shield, Barriers, Parries, Siphon, Ultimax or Mana. Equip one, or 🔨 dismantle it for Essence.' : help;
+        ? 'Protections guard you from the first turn: a Shield, Barriers, Parries, Siphon, Ultimax or Mana. Equip one, or 🔨 dismantle it for Essence.'
+        : innatePet ? `${help} Default familiar when unequipped: ${innatePet.n} (${petDesc(innatePet)}).` : help;
       body = `<div class="panel">${head}<p class="muted small gear-help">${helpText}</p>
         <div class="movelist gearlist" data-fit="${fitKey}" data-per="${pg.per}" data-total="${shown.length}">${pg.items.map(n => {
           const r = find(n), m = r.move, eq = g[slot] === n;
@@ -2593,7 +3447,8 @@
           const detail = m ? (m.armLevel === E.MAX_ARM_LEVEL ? 'Mastered' : `${m.armXp}/${E.armXpToNext(m)} XP`) : '';
           const equip = eq
             ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>'
-              : slot === 'arm' ? '<button class="btn small ghost" data-unequip-arm>Unequip</button>' : '<span class="tag">Equipped</span>')
+              : slot === 'arm' ? '<button class="btn small ghost" data-unequip-arm>Unequip</button>'
+              : slot === 'pet' ? '<button class="btn small ghost" data-unequip-pet>Unequip</button>' : '<span class="tag">Equipped</span>')
             : `<button class="btn small" data-eq="${slot}|${esc(n)}" ${locked ? 'disabled' : ''}>${locked ? `Lv ${D.SLOT_UNLOCK[m.slot]}` : 'Equip'}</button>`;
           if (slot === 'arm') {
             // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
@@ -2649,6 +3504,7 @@
       hub('gear');
     }, t);
     on('[data-unequip-arm]', 'click', () => { g.arm = null; hub('gear'); }, t);
+    on('[data-unequip-pet]', 'click', () => { g.pet = null; hub('gear'); }, t);
     on('#arm-sort', 'click', armFilterModal, t.parentElement);
     on('[data-arm-kind]', 'click', b => {
       if (UI.armKind === b.dataset.armKind) return;
@@ -2694,6 +3550,9 @@
 
   // ---------------- Moves ----------------
   function mountLevelChoice(section, fighter, onConfirm, confirmButton = null) {
+    // The reward preview owns its own canvas. Retire the arena before creating it.
+    if (BT?.ended && BT.scene === VIEW) BT.scene = null;
+    setView(null);
     const slot = fighter.pendingChoices[0];
     const unlocked = PROFILE.enhMastery.unlocked;
     const choices = E.standardChoices(fighter, slot, unlocked);
@@ -2701,7 +3560,7 @@
     const keyOf = choice => choice.type || choice.element;
     section.dataset.choiceOptions = JSON.stringify(choices.map(keyOf));
     const infoOf = choice => choice.type ? ENHANCERS[choice.type] : ELEMENTS[choice.element];
-    const colorOf = choice => choice.type ? (infoOf(choice).target === 'enemy' ? '#ff779e' : '#69e3be') : infoOf(choice).color;
+    const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
       if (fighter.spriteMode === 'custom') return current;
@@ -2715,9 +3574,14 @@
       ultimate: ['Choose your specialty', `Choose an Ultimate from your ${fighter.subclass?.name || fighter.cls} path.`],
     }[slot];
     let selected = choices.find(choice => choice.type && choice.type === fighter._preferredEnhancer) || choices[0];
-    let preview = null, previewTimer = null;
+    let preview = null, previewTimer = null, previewFailed = false, previewCanvas = null, onPreviewLost = null, confirmed = false;
+    const onPreviewVis = () => { if (preview && !preview._dead) preview.pause?.(document.hidden, 'hidden'); };
+    document.addEventListener('visibilitychange', onPreviewVis);
     const stopPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
+      document.removeEventListener('visibilitychange', onPreviewVis);
+      if (previewCanvas && onPreviewLost) previewCanvas.removeEventListener('webglcontextlost', onPreviewLost);
+      previewCanvas = null; onPreviewLost = null;
       if (preview) { preview.destroy(); preview = null; }
     };
     section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3 tabindex="-1">${heading[0]}</h3><p>${esc(heading[1])}</p></div>
@@ -2748,25 +3612,36 @@
       const sprite = spriteOf(selected);
       section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
       const canvas = section.querySelector('#level-choice-arena');
-      if (!R.Battle3D?.supported()) return;
+      if (previewFailed || !R.Battle3D?.supported()) return;
+      const fallback = () => {
+        previewFailed = true;
+        canvas.style.display = '';
+        stopPreview();
+      };
       try {
         const hero = { uid: 'level-hero', side: 'party', name: fighter.name, cls: fighter.cls, hp: 1000, maxHp: 1000, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 };
         const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
         if (!preview) {
           canvas.style.display = 'block';
+          previewCanvas = canvas; onPreviewLost = fallback;
+          canvas.addEventListener('webglcontextlost', fallback, { once: true });
           preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
           const V3 = window.THREE.Vector3;
           preview.shots.length = 0; preview.shot = null;
           const focus = preview.units.get(hero.uid).home.clone().lerp(preview.units.get(foe.uid).home, confirmButton ? 0.5 : 0.25);
           const radius = confirmButton ? 8.3 : 7.2;
           preview.play({ name: 'orbit', dur: Infinity, startAngle: Math.PI / 2, fn: (_, elapsed) => { const angle = Math.PI / 2 + elapsed * 0.00028; return { pos: focus.clone().add(new V3(Math.cos(angle) * radius, 3.7, Math.sin(angle) * radius)), look: focus.clone().add(new V3(0, 0.85, 0)), fov: 37, pullback: 1 }; } });
-        } else preview.setUnitSprite(hero.uid, sprite);
+        } else {
+          preview.clearFx?.();
+          preview.motion.clear();
+          preview.setUnitSprite(hero.uid, sprite);
+        }
         const pulse = () => {
           if (!preview || preview._dead) return;
           const comboElements = selected.element === 'DRACONIC' ? [E.equippedMove(fighter, 'basic')?.element, E.equippedMove(fighter, 'special')?.element].filter(Boolean) : null;
           const now = performance.now();
           if (selected.type) {
-            const target = ENHANCERS[selected.type].target === 'enemy' ? foe : hero;
+            const target = ['enemy', 'any'].includes(ENHANCERS[selected.type].target) ? foe : hero;
             preview.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target.uid });
             previewEnhancer(preview, selected.type, hero.uid, target.uid, now);
             if (target === foe) preview.motion.set(foe.uid, { kind: 'hit', t0: now + 550, dur: 390 });
@@ -2779,7 +3654,7 @@
           }
         };
         pulse(); previewTimer = setInterval(pulse, 2800);
-      } catch (error) { canvas.style.display = ''; console.warn('Level preview unavailable', error); stopPreview(); }
+      } catch (error) { console.warn('Level preview unavailable', error); fallback(); }
     };
     on('[data-choice]', 'click', button => {
       selected = choices.find(choice => keyOf(choice) === button.dataset.choice);
@@ -2790,10 +3665,13 @@
       showPreview();
     }, section);
     confirm.addEventListener('click', () => {
+      if (confirmed) return;
       const move = E.chooseStandardMove(fighter, slot, keyOf(selected), unlocked);
       if (!move) return;
-      stopPreview();
+      confirmed = true;
+      confirm.disabled = true;
       save();
+      stopPreview();
       onConfirm(move);
     });
     showPreview();
@@ -3102,7 +3980,7 @@
             : a.earned && k === 'immune' && !a.choose?.includes(e) ? [a.blocked?.[e] || 0, A.finalDamage(c.level), 'to Repel/Absorb'] : null;
           return `<span class="pc-el" style="${elc(e)}" title="${esc(label)} ${e}: ${what}">${elName(e)}${prog ? `<i class="pc-prog" title="${fmt(prog[0])} / ${fmt(prog[1])} ${prog[2]}"><em style="width:${Math.min(100, 100 * prog[0] / prog[1])}%"></em></i>` : ''}</span>`;
         }).join('')}</span></div>`).join('');
-    const arm = ownedArm(g.arm);
+    const arm = ownedArm(g.arm), pet = activePet(c);
     const active = S.party.includes(c.id);
     // pick: Party tab list, where the card is a button into the fighter's detail view and shows Active / Bench
     return `<article class="pcard${hp <= 0 ? ' ko' : ''}${pick ? ` pick${active ? '' : ' bench'}` : ''}" style="${elc(c.element)}"${pick ? ` data-open-char="${c.id}" role="button" tabindex="0" aria-label="Open ${esc(c.name)}"` : ''}>
@@ -3114,7 +3992,7 @@
         <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
       </div>
       <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
-      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${g.pet ? '' : 'off'}">🧬 ${esc(g.pet || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">🧬 ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
       ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
     </article>`;
   }
@@ -3592,10 +4470,11 @@
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     const trail = UB.journal(S);
+    const scenes = Beats.scenes(S);
     const main = [
       trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
         body: `${trail.trail ? `<p class="cord-trail">🧵 She’s remembered in <b>${trail.trail.total}</b> worlds past the rift. You’ve found <b>${trail.trail.found}</b>.</p>` : ''}<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
-          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
+          <div class="cord-again">${scenes.map(b => `<button class="btn" data-memory="${b.id}">${esc(b.title)}</button>`).join('')}${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3604,6 +4483,10 @@
       P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
         status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
     ].filter(Boolean);
+    for (const a of Arcs.list(S).filter(a => a.started)) main.push(questRow('personal:' + a.id, {
+      icon: '✦', name: a.title, where: a.name, state: a.done ? 'done' : 'active',
+      status: esc(a.done ? a.postgame || (a.response === null && UB.seen(S, 'campaign:chair') ? 'Aurelion made an offer. Talk before you go.' : a.lines[0]) : a.objective),
+      body: `<button class="btn" data-personal="${a.id}">Talk to ${esc(a.name)}</button>` }));
     const side = WD.overworld().sideQuests.map((quest, ri) => {
       const st = S.quests[ri];
       if (!st) return '';
@@ -3638,6 +4521,8 @@
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
+    on('[data-personal]', 'click', b => arcPanel(b.dataset.personal, b), t);
+    on('[data-memory]', 'click', b => showMemory(scenes.find(m => m.id === b.dataset.memory), b, null, true), t);
     on('[data-cord="letter"]', 'click', b => readLetter(() => b.focus()), t);
     if (cutsceneMode() === 'off') t.querySelectorAll('[data-cord="table"],[data-cord="home"]').forEach(b => b.remove()); // nothing to watch
     for (const key of Object.keys(RU.films)) on(`[data-cord="${key}"]`, 'click', () => playReunion(key, ({ leave }) => { setView(null); leave(); hub('quests'); }), t);
@@ -3750,6 +4635,13 @@
   }
   /** The mailbox in Willowmere: the letter first, the answer once every postmark is found, and otherwise just post. */
   function mailbox(exp, name, ordinary) {
+    if (UB.isHome(S)) {
+      const mail = Beats.relief(S);
+      if (mail.answered) return exp.say(name, [...ordinary, ...mail.answered.reply]);
+      return exp.choose(name, mail.lines, [...mail.choices.map(c => ({ label: c.label, next: () => {
+        UB.remember(S, 'relief:' + c.key); save(); exp.say(name, c.reply);
+      } })), { label: 'Leave it for now', next: () => exp.say(name, ordinary) }]);
+    }
     if (!UB.seen(S, 'origin')) { // a save from before the prologue: the letter brings that night back
       if (cutsceneMode() !== 'off') return playPrologue(({ leave }) => { leave(); enterWorld(true); if (VIEW.map.id === 'town:0') mailbox(VIEW, name, ordinary); });
       UB.remember(S, 'origin'); save();
@@ -3761,7 +4653,7 @@
     }
     if (UB.answer(S) || UB.missing(S).length) return exp.say(name, ordinary);
     exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({ label: choice.label, next: () => {
-      UB.remember(S, part); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      const before = Beats.scenes(S); UB.remember(S, part); queueBeats(before); waitForStory(exp); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
       exp.updateGoal(); exp.say('Red cord', [...choice.lines, UB.closing]);
     } })));
   }
@@ -3793,12 +4685,12 @@
   /** The way to her: the smallest ring of the Orrery. The film plays the first time, then the fight. */
   function orreryDoor(exp, name) {
     const again = UB.seen(S, 'table'), ask = again ? RU.ask.again : RU.ask.first;
-    exp.choose(name, ask.lines, [
+    exp.choose(name, again ? ask.lines : [ask.lines[0], ...Beats.approach(S)], [
       { label: ask.go, next: () => {
         if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
         const fight = () => { const spec = { type: 'sister', ri: RU.fight.ri, biome: RU.fight.biome }; startBattle(spec, buildEncounter(spec)); };
         if (again) return dressFamily().then(() => { if (VIEW === exp) fight(); });
-        playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); });
+        beforeTable(exp, () => playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); }));
       } },
       { label: RU.ask.stay, next: () => {} }]);
   }
@@ -3840,7 +4732,12 @@
     return [{ id, name, key: kin?.keys?.[0] || SISTER_LOOK, x, y, home: { x, y }, wander: 1, lines: [] }];
   }
   /** She says the next thing each time, then starts over. */
-  function sisterTalks() { const L = [...RU.person.lines, ...UB.homeLines(S)], i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
+  function sisterTalks() {
+    const mail = Beats.relief(S);
+    const L = [RU.person.lines[0], [mail.answered?.later || 'Check the mailbox with me? There’s a letter in there addressed to both of us.'], ...RU.person.lines.slice(1), ...Arcs.sister(S).map(line => [line]), ...UB.homeLines(S)];
+    UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length;
+    return L[UI.sisterLine].slice();
+  }
 
   /** Something to look at. Two of them can belong to the search for the hero's sister. */
   function examine(o, exp) {
@@ -3867,10 +4764,13 @@
       });
     });
   }
-  function keepMemory(universe, gifts = []) { UB.meet(S, universe); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
+  function keepMemory(universe, gifts = []) { const before = Beats.scenes(S); UB.meet(S, universe);
+    if (!UB.seen(S, 'relief:watch') && !UB.seen(S, 'relief:ask')) S.ws.keys['beat:relief:source'] = universe;
+    if (universe === 'Naruto' && gifts.some(([item]) => item === 'potion')) UB.remember(S, 'held-pass');
+    queueBeats(before); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
   /** The memory is safe. `left`: how many postmarks were missing before it; the last one leads back to the mailbox. */
   function memoryFound(exp, universe, left, found) {
-    exp.updateGoal(); const { trail } = UB.journal(S);
+    exp.updateGoal(); waitForStory(exp); const { trail } = UB.journal(S);
     toast([`🧵 ${esc(portalName(universe))} remembers her · ${trail.found} of ${trail.total} worlds`, foundLine(found)].filter(Boolean).join('<br>'));
     if (left && !UB.missing(S).length) exp.say('Red cord', [UB.returnLine]);
   }
@@ -3928,8 +4828,8 @@
   }
   /** Building the overworld holds the page for a moment when the menus were too quick for warmWorld, so a card goes on screen before it starts.
    *  Godot: a loading scene over a worker thread. */
-  function withWorld(enter) {
-    if (WD.ready()) { enter(); return; }
+  function withWorld(enter, paintFirst = false) {
+    if (!paintFirst && WD.ready()) { enter(); return; }
     setView(null);
     $app.innerHTML = `<div class="world-loading" role="status"><div class="world-loading-card">
       <svg viewBox="0 0 120 64" aria-hidden="true"><path class="sheet" d="M14 10h92v44H14z"/><path class="river" d="M20 20c18 0 14 14 32 14s16-12 30-12 10 20 18 26"/><path class="road" d="M24 46l20-6 18 6 32-26"/><circle cx="94" cy="20" r="5"/><path class="roll" d="M8 6h10v52H8zM102 6h10v52h-10z"/></svg>
@@ -3959,10 +4859,20 @@
   }
 
   /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
-  function enterWorld(quiet, tutorial = false, stage = null) {
+  function enterWorld(quiet, tutorial = false, stage = null, afterBattle = false) {
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
+    const suspended = VIEW?.world;
+    if (suspended && !tutorial && !stage && VIEW.party === S.party.join(',') &&
+        suspended.map.id === S.world.map && suspended.p.x === S.world.x && suspended.p.y === S.world.y) {
+      VIEW = suspended;
+      $app.replaceChildren(suspended.host);
+      suspended.updateHud(); suspended.updateGoal();
+      suspended.pause(false, 'hub');
+      return;
+    }
+    setView(null);
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
     WQS.refresh(S);
@@ -3994,7 +4904,7 @@
       }, 250);
     };
     const ex = new window.AVExplore.Explorer(host, {
-      state: S.world, quiet,
+      state: S.world, quiet, afterBattle,
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
       graphics: () => S.settings.graphics,
@@ -4022,7 +4932,10 @@
         if (npc.id === RU.person.id) return sisterTalks();
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
-        if (!op) return lines;
+        if (!op) {
+          const hint = Beats.hint(S, npc);
+          return hint ? [...lines, hint] : lines;
+        }
         const reset = OPS.scout(S,key); save(); VIEW.updateGoal();
         if (reset) return ['The alarm is off. Cross the watch again and use this signal.',op.clue];
         const words = lines.includes(op.clue) ? lines : [...lines, 'Signal clue · ' + op.clue];
@@ -4073,6 +4986,8 @@
       seen: seenMap,
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
+        if (VIEW?.p && !VIEW.arriving && !VIEW.waitingForStory && (S.roster.some(c => S.ws.keys[introKey(c.recruitId)]) ||
+            Object.keys(S.ws.keys).some(k => k.startsWith('beat:interlude:')))) waitForStory(VIEW);
         if (!lesson || VIEW?.arriving) return;
         const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
         if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
@@ -4152,6 +5067,7 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
+    if (!stage) waitForStory(ex);
     const begin = met => {
       if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
       if (!lesson) setTimeout(() => playOpening(ex), stage ? 500 : 1200);
@@ -5341,7 +6257,7 @@
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -5545,6 +6461,7 @@
     let rz = 0;
     const onResize = () => { if (!m.isConnected) { removeEventListener('resize', onResize); return; } clearTimeout(rz); rz = setTimeout(() => { const anchor = box.querySelector('.gd-page.on')?.firstElementChild; layout(); show(anchor ? pageOf(anchor) : 0); }, 150); };
     addEventListener('resize', onResize);
+    disposePager = () => { clearTimeout(rz); removeEventListener('resize', onResize); };
     return {
       go: d => show(cur + d), show,
       toggle(head) {
@@ -5565,7 +6482,7 @@
       rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
       traits: Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
         row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
@@ -5751,6 +6668,21 @@
       const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
       return { title: sitePoint(spec.id, spec.index).label, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
+    if (spec.type === 'abyssRoom') {
+      const run = window.AVAbyssView.current();
+      const enc = window.AVAbyss.encounter(run);
+      const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card, name: f.name }, f.level, {
+        isBoss: !!f.boss,
+        hpMult: f.hpMult || enc.hpMult,
+        mechanics: f.mechanics || enc.mechanics || [],
+        gear: f.gear || { title: null, arm: null, pet: null },
+      }));
+      return {
+        title: enc.title, enemies, level: enc.level,
+        boss: enc.kind === 'boss', abyss: true,
+        mechanics: enc.mechanics || [], desc: enc.desc || '',
+      };
+    }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
       const names = fl.en.filter(n => E.findCard(n));
@@ -5916,7 +6848,21 @@
   const cutsceneMode = () => (S && S.settings.cutscenes) || 'all';
   function playCutscene(spec, label, then) {
     if (cutsceneMode() === 'off' || !CUT || !CUTP) return then();
-    CUTP.play(spec, { speed: S.settings.speed, label, onDone: then });
+    const scene = BT?.scene;
+    scene?.pause?.(true, 'film');
+    let finished = false;
+    const done = () => {
+      if (finished || (scene && BT?.scene !== scene)) return;
+      finished = true;
+      scene?.pause?.(false, 'film');
+      then();
+    };
+    try { CUTP.play(spec, { speed: S.settings.speed, label, onDone: done }); }
+    catch (error) {
+      if (finished) throw error;
+      console.warn('Skipping unavailable cinematic', error);
+      done();
+    }
   }
   // Runs `then` (the real action) after an Ultimate or Summon cut-in, or straight away otherwise.
   function actionCutscene(u, action, then) {
@@ -5993,19 +6939,40 @@
     document.getElementById('practice-finish').focus();
   }
 
-  function startBattle(spec, enc, practice = null) {
+  // Godot: persist only stable turn boundaries, never renderer state or timers.
+  function checkpointFight(waiting) {
+    if (!BT || BT.practice || abyssActive || BT.B.over || BT.ended) return;
+    const {B,spec,enc} = BT;
+    const snapshot = {B:{...B,log:B.log.slice(-60),events:[],anims:[]},spec,enc:{...enc,enemies:undefined},waiting};
+    S.battleCheckpoint = JSON.parse(JSON.stringify(snapshot));
+    save();
+  }
+
+  function startBattle(spec, enc, practice = null, checkpoint = null) {
     muteChip(false);
-    const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
-    if (practice) units[0].sprite = spriteForChar(enc.hero);
-    for (const e of enc.enemies) e.sprite = spriteForUnit(e);
-    const found = practice ? [] : discoverFighters(enc.enemies);
-    if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
-    const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
+    let B = checkpoint?.B;
+    if (B) {
+      enc.enemies = B.units.filter(u=>u.side==='enemy');
+      // Reconnect trainable Arms to the owned inventory after JSON restore.
+      for (const u of B.units) if (u.side==='party' && u.arm?.move && u.charId) {
+        const owner = char(u.charId);
+        if (owner) u.arm = ownedArm(gearOf(owner).arm) || u.arm;
+      }
+    } else {
+      const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+      if (practice) units[0].sprite = spriteForChar(enc.hero);
+      for (const e of enc.enemies) e.sprite = spriteForUnit(e);
+      const found = practice ? [] : discoverFighters(enc.enemies);
+      if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
+      if (spec.type === 'abyssRoom') window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
+      B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
+    }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
     const firstTip = !practice && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
+    if (!checkpoint) checkpointFight(false);
     buildBattleLayout();
     renderBattle();
     AU.sfx('encounter');
@@ -6017,11 +6984,15 @@
       entry.remove();
       document.querySelector('.battle .hud').inert = false;
       renderBattle();
-      battle.timer = setTimeout(loop, actionDelay(350));
+      if (checkpoint?.waiting) {
+        battle.waiting = true;
+        renderBattle();
+        if (S.settings.auto) { battle.waiting=false; aiAgain(E.byUid(B,B.current)); }
+      } else battle.timer = setTimeout(loop, actionDelay(350));
     };
     entry.addEventListener('animationend', e => { if (!e.pseudoElement && e.target === entry) ready(); });
     battle.timer = setTimeout(ready, 1500);
-    if (enc.boss && cutsceneMode() !== 'off') {
+    if (!checkpoint && enc.boss && cutsceneMode() !== 'off') {
       const boss = B.units.find(x => x.side === 'enemy' && x.isBoss) || B.units.find(x => x.side === 'enemy');
       const el = boss && boss.moves && (boss.moves.ultimate || boss.moves.basic);
       battle.held = true;
@@ -6037,6 +7008,7 @@
     if (BT.practice?.meet) return renderBattle(); // the first card waits for its button
     if (B.over) return endBattle();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
+    if (B.turn) checkpointFight(false);
     const r = E.nextTurn(B);
     if (learner && r.unit === learner && learner.focusCount > focused) {
       const practice = BT.practice;
@@ -6072,6 +7044,7 @@
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
+      checkpointFight(true);
       renderBattle();
     }
   }
@@ -6105,8 +7078,9 @@
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
-    if (entry.target === 'enemy' || entry.target === 'ally') {
-      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
+    if (entry.target === 'enemy' || entry.target === 'ally' || entry.target === 'any' || entry.target === 'all') {
+      if (BT.practice && entry.target === 'all') return doAct(action, u.uid);
+      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : entry.target === 'ally' ? E.alliesOf(B, u) : entry.target === 'all' ? E.alive(B) : E.alive(B).filter(x => x !== u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
       BT.pending = BT.pending === action ? null : action;
       return renderBattle();
@@ -6137,7 +7111,7 @@
     BT.pending = null;
     if (res.keepTurn) {
       BT.waiting = false; renderBattle();
-      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; renderBattle(); } }, actionDelay(800));
+      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; checkpointFight(true); renderBattle(); } }, actionDelay(800));
       return;
     }
     if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, actionDelay(1200)); return; }
@@ -6189,9 +7163,10 @@
     if (BT.pending && !u.dead) {
       const cu = E.byUid(B, B.current);
       const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
-      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : u.side === cu.side);
-      if (targetable && entry.target === 'enemy' && entry.move && entry.move.element) {
-        const matchup = E.moveMatchup(cu, u, entry.move).affinity;
+      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : entry.target === 'ally' ? u.side === cu.side : entry.target === 'all' ? true : entry.target === 'any' ? u !== cu : false);
+      const strikeMove = entry?.move?.element ? entry.move : (entry?.summon && ELEMENTS[entry.summon.type] && (entry.summon.attack || !ENHANCERS[entry.summon.type])) ? { element: entry.summon.type } : null;
+      if (targetable && entry.target === 'enemy' && strikeMove) {
+        const matchup = E.moveMatchup(cu, u, strikeMove).affinity;
         if (matchup) aff = `<span class="bp-aff ${matchup.tone}">${esc(matchup.text)}</span>`;
       }
     }
@@ -6256,8 +7231,9 @@
     const tac = a => {
       if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
       const sm = a.summon;
-      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
-      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
+      const smEl = (sm.attack || !ENHANCERS[sm.type]) && ELEMENTS[sm.type] ? sm.type : null;
+      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${ELEMENTS[smEl].emoji} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
+      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
     const tactics = list.filter(a => ['resolve', 'summon'].includes(a.action));
@@ -6267,7 +7243,7 @@
   function promptHtml(B) {
     if (!BT.pending || !BT.waiting || B.over) return '';
     const cu = E.byUid(B, B.current), entry = cu && E.actionList(B, cu).find(a => a.action === BT.pending);
-    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
+    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : (entry?.target === 'any' || entry?.target === 'all') ? 'fighter' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
   }
 
   function targetUids() {
@@ -6275,7 +7251,7 @@
     const B = BT.B, cu = E.byUid(B, B.current);
     const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
     if (!entry) return [];
-    return (entry.target === 'enemy' ? E.foesOf(B, cu) : E.alliesOf(B, cu)).map(u => u.uid);
+    return (entry.target === 'enemy' ? E.foesOf(B, cu) : entry.target === 'ally' ? E.alliesOf(B, cu) : entry.target === 'all' ? E.alive(B) : E.alive(B).filter(x => x !== cu)).map(u => u.uid);
   }
   function pickUnit(uid) {
     if (!BT) return;
@@ -6284,7 +7260,7 @@
   }
 
   function inspectBattleUnit(uid) {
-    if (BT.inspectUid !== uid) hideScanTooltip();
+    if (BT.inspectUid !== uid) { hideScanTooltip(); BT.scanFull = false; BT.orbitMoves = false; }
     BT.inspectUid = uid;
     renderBattleInspection();
     // Plates re-render only on battle updates, so flip the scan/raise classes here.
@@ -6356,7 +7332,7 @@
     const cap = k => k[0] + k.slice(1).toLowerCase();
     for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
     for (const [k, e] of Object.entries(ELEMENTS)) add(`element:${k}`, cap(k), 'Element', `${e.desc}${e.weak.length ? ` Weak to ${e.weak.map(cap).join(', ')}.` : ''}${e.resist.length ? ` Resists ${e.resist.map(cap).join(', ')}.` : ''}`, [...e.weak.map(w => `element:${w}`), ...e.resist.map(w => `element:${w}`), 'affinity']);
-    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
+    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'all' ? 'Any fighter (self, ally, or foe)' : e.target === 'any' ? 'Foe or ally' : e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
     const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
     for (const [u, T] of Object.entries(TR.TRAITS)) if (!DISABLED_UNIVERSES.has(u)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
     for (const [k, m] of Object.entries(D.MECHANICS)) add(`mech:${k}`, m.name, 'Boss tactic', m.desc, []);
@@ -6400,9 +7376,75 @@
     }
   }
 
+  // ---- Fighter bubbles: tapping a fighter floats its scan around it in the arena (name, HP, stats, effects, trait,
+  // moves), with Full scan opening the big panel. Needs the 3D arena's screenAnchor; the 2D fallback keeps the panel.
+  // Godot: a Control layer whose position follows Camera3D.unproject_position every frame.
+  const ORBIT_STATS = [['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['st', '⚡', 'ST']];
+  function orbitHtml(u, statuses, trait) {
+    const cls = CLASSES[u.cls], el = ELEMENTS[u.element], hpPct = Math.max(0, Math.min(100, u.hp / u.maxHp * 100));
+    const bubble = (key, icon, value, label, tone = '') => `<button type="button" class="ao-b ${tone}" data-scan-key="${esc(key)}" aria-label="${esc(label)}"><i>${icon}</i>${value !== '' ? `<b>${esc(value)}</b>` : ''}<small>${esc(label)}</small></button>`;
+    const moves = Object.entries(u.moves).map(([slot, m]) => `<button type="button" class="ao-move" data-scan-key="move:${esc(slot)}"><b>${esc(m.name)}</b><small>${fmt(m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap)} AP</small></button>`);
+    const shown = statuses.slice(0, trait ? 3 : 4);
+    let left, right;
+    if (BT.orbitMoves) { left = moves.filter((_, i) => i % 2 === 0).join(''); right = moves.filter((_, i) => i % 2).join(''); }
+    else {
+      left = ORBIT_STATS.map(([key, icon, label]) => bubble(key, icon, fmt({ atk: u.atk, def: u.def, spd: u.spd, st: u.stamina }[key]), label, key)).join('');
+      right = shown.map(s => bubble(`status:${s.id}`, s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
+        + (statuses.length > shown.length ? `<button type="button" class="ao-b more" data-orbit="full" aria-label="All active effects"><b>+${statuses.length - shown.length}</b><small>MORE</small></button>` : '')
+        + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
+    }
+    return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
+      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${cls.emoji} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${el?.emoji || ''} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+        <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
+      <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
+      <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>
+    </div>`;
+  }
+  /** Keep the bubbles on the fighter while the camera moves, inside the open arena band (never over the HUD). */
+  function placeOrbit() {
+    const box = document.getElementById('ah-orbit'), ring = box?.firstElementChild;
+    if (!box || box.hidden || !ring || !BT?.inspectUid) return;
+    const a = BT.scene?.screenAnchor?.(BT.inspectUid), band = document.querySelector('.ahud .ah-spacer')?.getBoundingClientRect(), hud = box.getBoundingClientRect();
+    if (a && band) {
+      // A party card raised over the arena (its turn, a target) ends the band early on short phones.
+      let bottom = band.bottom;
+      for (const card of document.querySelectorAll('.ahud .ah-party .bp')) {
+        const r = card.getBoundingClientRect();
+        if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
+      }
+      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
+      const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
+      ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
+      ring.style.visibility = '';
+    } else ring.style.visibility = 'hidden';
+    BT.orbitFrame = requestAnimationFrame(placeOrbit);
+  }
+  function renderOrbit(u) {
+    const box = document.getElementById('ah-orbit');
+    if (!box) return false;
+    cancelAnimationFrame(BT.orbitFrame);
+    const show = !!u && !u.dead && !BT.scanFull && !!BT.scene?.screenAnchor;
+    box.hidden = !show;
+    if (BT.scene) BT.scene.quietUid = show ? u.uid : null;
+    if (!show) { box.innerHTML = ''; return false; }
+    const statuses = window.AVStatus.list(u), trait = fighterTrait(u);
+    const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
+    useTips(scanGlossary(u, statuses), null);
+    if (TIP.stack?.length && !TIP.entries.has(TIP.stack.at(-1))) hideScanTooltip();
+    const keep = box.firstElementChild?.style.transform;
+    box.innerHTML = orbitHtml(u, scanStatuses, trait);
+    if (keep) box.firstElementChild.style.transform = keep;
+    else box.firstElementChild.style.visibility = 'hidden';
+    placeOrbit();
+    return true;
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
+    if (renderOrbit(u)) { panel.hidden = true; return; }
     panel.hidden = !u;
     if (!u) { hideScanTooltip(); return; }
     panel.querySelector('h3').textContent = u.name;
@@ -6420,7 +7462,7 @@
     panel.querySelector('.inspect-content').innerHTML = `
       <div class="inspect-meta">LV ${u.level} <span>✦</span> ${scanKey('class', u.cls)} <span>✦</span> ${scanKey('element', u.element)}</div>
       <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
-      <div class="inspect-meter"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
+      <div class="inspect-meter${u.hp / u.maxHp < 0.3 ? ' low' : ''}"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
@@ -6432,13 +7474,19 @@
     const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
+  function battlePlace(spec,state) {
+    const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
+    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
+    // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
+    const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(state, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
+    return {biome,site,place};
+  }
+
   function buildBattleLayout() {
+    setView(null);
     const B = BT.B;
     const spec = BT.spec;
-    const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
-    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || S.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
-    // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
-    const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(S, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
+    const {biome,site,place} = battlePlace(spec,S);
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
@@ -6448,6 +7496,7 @@
           <div class="ah-foes" id="side-enemy"></div>
         </div>
         <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-orbit" id="ah-orbit" hidden></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
@@ -6479,7 +7528,15 @@
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (R.Battle3D && R.Battle3D.supported()) {
+      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); }
+      catch (e) {
+        console.warn('3D battle unavailable', e);
+        // A canvas that acquired WebGL cannot be reused by the 2D fallback.
+        const failed = document.getElementById('arena');
+        failed.replaceWith(failed.cloneNode(false));
+      }
+    }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
@@ -6525,7 +7582,7 @@
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
-      clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
+      clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
     on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
     // The dock re-renders every turn, so its buttons are delegated. The FAB scans whoever it shows.
@@ -6568,7 +7625,7 @@
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
       const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? null;
-      BT.scene.hoverUnit?.(uid, 'card');
+      BT?.scene?.hoverUnit?.(uid, 'card');
       const foe = uid && E.byUid(BT.B, uid);
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
       if (BT.hoverUid !== next) {
@@ -6580,11 +7637,18 @@
     field.addEventListener('pointermove', hoverCard);
     field.addEventListener('pointerout', e => {
       if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
-        BT.scene.hoverUnit?.(null, 'card');
+        BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
+    on('#ah-orbit', 'click', (_, e) => {
+      const b = e.target.closest('[data-orbit]'); if (!b) return;
+      hideScanTooltip();
+      if (b.dataset.orbit === 'close') { inspectBattleUnit(null); return; }
+      if (b.dataset.orbit === 'moves') BT.orbitMoves = !BT.orbitMoves; else BT.scanFull = true;
+      renderBattleInspection();
+    });
     document.getElementById('actions').addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act);
     });
@@ -6667,7 +7731,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
 
   function renderBattle() {
-    if (!BT || !document.getElementById('arena')) return;
+    if (!BT?.scene || !document.getElementById('arena')) return;
     const B = BT.B;
     BT.scene.setSpeed?.(S.settings.speed);
     const impact = BT.entering ? null : BT.scene.consume();
@@ -6783,17 +7847,22 @@
     ch.classTier = D.tierForLevel(ch.level);
     S.roster.push(ch);
     S.recruited.push(id);
+    if (window.AVCompanionStories[id]) S.ws.keys[introKey(id)] = 1;
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
     return { ch, def };
   }
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.practice) return finishPractice(BT.B.winner === 'party');
-    if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
+    if (BT.spec.type === 'abyssRoom' && BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
       return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
     }
+    if (BT.spec.type === 'abyssRoom') return finishAbyssBattle();
+    S.battleCheckpoint = null;
+    const settled = BT;
+    BT.scene?.pause?.(true, 'results');
     BT.ended = true; clearTimeout(BT.timer);
     // Enhancer mastery: off-class enhancers used in this battle count toward unlocking them for the class.
     const mastery = { unlocked: [], progress: [] };
@@ -6933,6 +8002,7 @@
       xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
       if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
+    const beforeBeats = Beats.scenes(S);
     const traitAward = win && spec.type === 'traitBoss' && hero ? P.clearBoss(progress, hero, spec.universe) : null;
 
     // Move Arm drops
@@ -7014,8 +8084,11 @@
     }
     const chickAward = unlockChick(S);
     const memories = UB.battleMemories(S, B.units), found = win && spec.type === 'sister';
+    const personalNotes = Arcs.battle(S, B.units, win);
+    queueBeats(beforeBeats);
     if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
-    save();
+    const checkpoint = save();
+    if (!checkpoint) toast('Could not save the battle. Check available storage before leaving.');
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     const armsFound = rivalArm ? [rivalArm, ...drops] : drops;
@@ -7038,7 +8111,7 @@
     ];
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
-    const notes = [];
+    const notes = personalNotes.map(esc);
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
@@ -7109,7 +8182,7 @@
       if (chickAward === fighter) grant(D.RESOLVE_UNLOCK, 'Chick joined · Healing Chirp');
       if (crossed(D.RESOLVE_UNLOCK)) {
         grant(D.RESOLVE_UNLOCK, `Resolve unlocked · +${D.RESOLVE_STAMINA} ST`);
-        grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
+        if (fighter.cls !== 'SUMMONER') grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
       }
       if (crossed(D.TRAIN_UNLOCK)) grant(D.TRAIN_UNLOCK, 'Move training and equipment changes unlocked');
       if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Willowmere’s Universe Rift opened');
@@ -7125,20 +8198,36 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); if (found) return comeHome(); enterWorld(!wiped); siteAftermath(); };
-    showBattleResults({
+    const continueToWorld = (after = null) => {
+      BT = null; closeModal();
+      if (found) return comeHome();
+      // Let the detached battle and reward canvases retire before rebuilding terrain.
+      const mobile = matchMedia('(pointer: coarse)').matches;
+      withWorld(() => {
+        enterWorld(!wiped, false, null, true);
+        siteAftermath();
+        after?.();
+      }, mobile);
+    };
+    const report = {
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.fight.won : story || memories.at(-1), storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.victory(S, B.units) : story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
-        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
+        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(() => { if (conscious().length) preBattle(nextRound); }); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
       openMenu: found ? null : nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
-    });
+    };
+    const present = () => { if (BT === settled) showBattleResults(report); };
+    if (checkpoint && win && cutsceneMode() !== 'off' && CUT) {
+      const sprites = B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      return playCutscene(CUT.victory({ sprites }), 'Victory', present);
+    }
+    present();
   }
 
   function animateBattleXp(panel, rows) {
@@ -7242,6 +8331,8 @@
   }
 
   function showBattleResults(report) {
+    // The report owns the screen. Release the arena before allocating a reward preview.
+    if (BT?.scene && VIEW === BT.scene) { setView(null); BT.scene = null; }
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
     const stages = ['Battle results', 'Party XP', ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
@@ -7346,8 +8437,9 @@
         }, panel);
         on('#result-next', 'click', () => reward ? nextReward() : render(stages[index + 1]), footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
-        on('#x', 'click', report.onContinue, footer);
-        if (report.openMenu) on('#menu2', 'click', report.openMenu, footer);
+        const leave = action => () => { if (footer.isConnected) action(); };
+        on('#x', 'click', leave(report.onContinue), footer);
+        if (report.openMenu) on('#menu2', 'click', leave(report.openMenu), footer);
         if (report.story && stage === 'Battle results') { const early = [...$toast.children].map(t => t.innerHTML); $toast.innerHTML = ''; early.forEach(toast); }
         (panel.querySelector('h2') || panel.querySelector('h3'))?.focus({ preventScroll: true });
       };
@@ -7357,6 +8449,11 @@
 
   window.render_game_to_text = () => JSON.stringify({
     screen: document.querySelector('.landing') ? 'title' : document.querySelector('.fighter-start') ? 'fighter-start' : document.querySelector('.settings-shell') ? 'settings' : document.querySelector('.create') ? 'fighter-selection' : BT ? 'battle' : VIEW instanceof window.AVExplore.Explorer ? 'world' : 'menu',
+    arcade: document.querySelector('#arcade-lounge') ? {
+      demo: document.querySelector('.arc-cab.duel') ? 'combat' : 'town',
+      town: document.getElementById('cap-town')?.textContent,
+      abyssCabinet: document.querySelector('.arc-cab.broken')?.dataset.power,
+    } : undefined,
     selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-studio') ? 'fighter' : null,
     studioStep: document.querySelector('.custom-studio')?.dataset.stage || null,
     studioChoice: document.querySelector('.custom-studio .studio-detail h2')?.textContent || null,

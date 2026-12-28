@@ -75,10 +75,16 @@
     };
     if (sheetReady) draw(); else waiters.push(draw);
     if (root.AVCustom && root.AVCustom.baseOf(key) && !root.AVCustom.isReady()) root.AVCustom.whenReady(draw);
+    if (texCache.size >= (LOW_END ? 96 : 256)) {
+      const oldest = texCache.keys().next().value;
+      const ot = texCache.get(oldest);
+      ot?.dispose();
+      if (ot?.image && typeof ot.image.getContext === 'function') ot.image.width = ot.image.height = 0;
+      texCache.delete(oldest);
+    }
     texCache.set(k, t);
     return t;
   }
-  const lpcTexCache = new WeakMap();
   // Battle movement styles for LPC class sprites (set per subclass/speciality in tools/lpc_designs.js).
   // Melee: lunge (arc in), charge (fast low rush), leap (high jump onto the target), blink (vanish, reappear, strike).
   // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
@@ -152,11 +158,11 @@
     if (side) { off.x += -dir.z * side; off.z += dir.x * side; }
     return { off, lift, alpha, spin, turn };
   }
-  function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     paint(c.getContext('2d'), w, h);
     const t = nearest(new THREE.CanvasTexture(c));
+    t._ownedCanvas = true;
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
     return t;
   }
@@ -191,7 +197,32 @@
       this.biome = this.place ? root.AVBattlePlaces.biome(this.place) : R.BIOMES[opts.biome] ? opts.biome : 'outskirts';
       this.P = R.BIOMES[this.biome];
       this.box = canvas.parentElement;
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+      this._lpcTex = new Map();
+      root.AVWorld3D?.releaseParked?.();
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: LOW_END ? 'default' : 'high-performance' });
+      try { this.initialize(canvas, B); }
+      catch (error) { this.destroy(); throw error; }
+    }
+    lpcTex(c) {
+      let t = this._lpcTex.get(c);
+      if (!t) { t = nearest(new THREE.CanvasTexture(c)); this._lpcTex.set(c, t); }
+      return t;
+    }
+    initialize(canvas, B) {
+      this._lost = e => {
+        e.preventDefault();
+        this.pause(true, 'context');
+        // Keep the scene graph and turn state. Three uploads these resources
+        // again on the first uncovered frame after restoration.
+        this.releaseResources();
+      };
+      this._restored = () => {
+        this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
+        this.resize();
+        this.pause(false, 'context');
+      };
+      canvas.addEventListener('webglcontextlost', this._lost);
+      canvas.addEventListener('webglcontextrestored', this._restored);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -206,7 +237,7 @@
       this.box.appendChild(this.ov); this.og = this.ov.getContext('2d');
       this.build();
       this.makeUnits();
-      this.preloadFx();
+      if (!this.o.preview) this.preloadFx();
       // camera director state
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
       this.shots = []; this.shot = null; this.blendFrom = null;
@@ -220,11 +251,14 @@
       this._move = e => { const u = this.pickAt(e); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
       this._leave = () => this.hoverUnit(null);
       canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move); canvas.addEventListener('mouseleave', this._leave);
-      this._resize = () => this.resize();
+      this._resize = () => {
+        if (this.covers?.size) this.resizePending = true;
+        else this.resize();
+      };
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver) { this._ro = new ResizeObserver(this._resize); this._ro.observe(this.box); }
       this.resize();
-      this._dead = false;
+      this._dead = false; this.started = true;
       this.loop();
     }
 
@@ -235,7 +269,7 @@
       const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
       S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
       // sky dome with a vertical gradient (top → horizon → below)
-      const skyG = new THREE.SphereGeometry(200, 32, 16);
+      const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
       const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
       const cols = []; const pos = skyG.attributes.position;
       for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
@@ -252,13 +286,13 @@
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
       }
-      // mountain rings (far ones fade into the fog: atmospheric depth)
+      // mountain rings (far ones fade into the fog: atmospheric depth; skipped in lightweight modal previews to save 3x 1024x128 canvases)
       const ridgeTex = (seed, jag) => canvasTex(1024, 128, (g, w, h) => {
         const r = rng(seed); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, h);
         let y = h * 0.5; for (let x = 0; x <= w; x += 8) { y = clamp(y + (r() - 0.5) * jag, h * 0.08, h * 0.9); g.lineTo(x, y); if (r() < 0.25) g.lineTo(x + 4, y - r() * jag * 0.8); }
         g.lineTo(w, h); g.closePath(); g.fill();
       }, [3, 1]);
-      (P.inside ? [] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
+      (P.inside || this.o.preview ? [] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(P.sky[1]), 1 - shadeK) }));
         m.position.y = hgt / 2 - 10 - i * 2; m.rotation.y = rnd() * 6; S.add(m);
       });
@@ -275,7 +309,8 @@
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);
       const pg = new THREE.BufferGeometry(), pp = [];
-      for (let k = 0; k < 160; k++) pp.push((rnd() - 0.5) * 34, rnd() * 14 - 2, (rnd() - 0.5) * 34);
+      const partCount = this.o.preview ? 36 : LOW_END ? 96 : 160;
+      for (let k = 0; k < partCount; k++) pp.push((rnd() - 0.5) * 34, rnd() * 14 - 2, (rnd() - 0.5) * 34);
       pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
       this.parts = new THREE.Points(pg, new THREE.PointsMaterial({ color: col(PC[0]), size: 0.09, transparent: true, opacity: 0.85 }));
       this.partFall = PC[1]; S.add(this.parts);
@@ -316,7 +351,7 @@
     buildWilderness(S, P, rnd) {
       const forest = ['outskirts', 'grove', 'meadow', 'marsh', 'coast', 'highlands', 'frost'].includes(this.biome);
       const fullCount = forest ? this.biome === 'grove' ? 720 : this.biome === 'outskirts' ? 500 : this.biome === 'coast' ? 170 : 350 : 100;
-      const count = this.o.preview ? Math.round(fullCount * 0.35) : fullCount;
+      const count = this.o.preview ? (LOW_END ? Math.min(28, Math.round(fullCount * 0.12)) : Math.round(fullCount * 0.35)) : fullCount;
       const trunk = new THREE.InstancedMesh(forest ? new THREE.CylinderGeometry(0.28, 0.42, 1, 6) : new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: forest ? 0x705438 : 0xffffff }), count);
       const crown = forest ? new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), count) : null;
       const palette = this.biome === 'frost' || this.biome === 'highlands' ? ['#d4e9e8', '#a9c8c6', '#e6f2ef', '#8daead'] : this.biome === 'marsh' ? ['#416f60', '#517e63', '#63886b', '#355b58'] : this.biome === 'grove' ? ['#285b39', '#327246', '#498858', '#204f38'] : ['#568b3e', '#689946', '#427937', '#79a54c'];
@@ -475,11 +510,14 @@
       // HD-2D: render a fixed number of pixels tall (Graphics setting: Sharp 720, Balanced 540, Retro 400)
       // and scale up with nearest-neighbour. Sharp may use the screen's extra density on phones.
       // Godot: SubViewport at this height with nearest stretch (viewport stretch mode).
-      const target = this.o.renderHeight || 400, maxRatio = Math.min(2, root.devicePixelRatio || 1);
+      const target = this.o.preview
+        ? Math.min(this.o.renderHeight || (LOW_END ? 220 : 320), Math.max(160, Math.round(h * (LOW_END ? 1.25 : 1.5))))
+        : (this.o.renderHeight || 400);
+      const maxRatio = this.o.preview && LOW_END ? 1.25 : Math.min(2, root.devicePixelRatio || 1);
       this.renderer.setPixelRatio(clamp(target / h, 0.3, Math.max(1, maxRatio)));
       this.renderer.setSize(w, h, false);
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
-      const dpr = Math.min(2, root.devicePixelRatio || 1);
+      const dpr = this.o.preview && LOW_END ? 1 : Math.min(2, root.devicePixelRatio || 1);
       this.ov.width = Math.round(w * dpr); this.ov.height = Math.round(h * dpr);
       this.ov.style.width = w + 'px'; this.ov.style.height = h + 'px';
       this.W = w; this.H = h; this.dpr = dpr;
@@ -513,6 +551,17 @@
       if (!this.inspectUid) {
         if (this.shot?.name === 'inspect') this.play(this.orbitShot());
       } else this.play(this.inspectShot(this.inspectIndex++));
+    }
+
+    /** Where a fighter stands on screen, in page pixels: the middle, the top of the head and the feet. The battle HUD
+     *  floats the fighter's scan bubbles around it. Godot: Camera3D.unproject_position on the fighter's node. */
+    screenAnchor(uid) {
+      const x = this.U(uid); if (!x || !x.g.visible || x.u.dead) return null;
+      const r = this.canvas.getBoundingClientRect();
+      const at = v => { const p = v.project(this.camera); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
+      const feet = at(x.g.position.clone()), head = at(x.g.position.clone().add(V3(0, x.size, 0)));
+      if (feet.z > 1) return null;
+      return { x: (feet.x + head.x) / 2, head: head.y, feet: feet.y };
     }
 
     // ------------------------------------------------------------ camera director
@@ -1514,7 +1563,7 @@
       if (f.kind === 'flash') { if (!REDUCED()) this.fx.push(f); return; }
       if (f.kind === 'custom' && f.ground) {
         // a flat effect on the floor (rune circles, shadow puddles)
-        f.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0,
+        f.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: f.map || this.lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0,
           blending: f.additive ? THREE.AdditiveBlending : THREE.NormalBlending, color: col(f.color || '#ffffff'), side: THREE.DoubleSide }));
         f.mesh.rotation.x = -Math.PI / 2; f.disposeGeo = true;
         f.mesh.visible = false; this.scene.add(f.mesh); this.fx.push(f); return;
@@ -1529,10 +1578,10 @@
         if (pooled) {
           const mat = pooled.material, blend = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
           if (mat.blending !== blend || mat.depthTest !== !over) { mat.blending = blend; mat.depthTest = !over; mat.needsUpdate = true; }
-          mat.map = f.map || lpcTex(f.canvas); mat.opacity = 0; mat.rotation = 0; mat.color.set(0xffffff);
+          mat.map = f.map || this.lpcTex(f.canvas); mat.opacity = 0; mat.rotation = 0; mat.color.set(0xffffff);
           pooled.center.set(0.5, 0.5); pooled.scale.set(1, 1, 1); pooled.renderOrder = 0; pooled.position.set(0, -50, 0);
           f.mesh = pooled;
-        } else f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
+        } else f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || this.lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
           side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
         f.pooled = f.kind === 'custom';
         if (f.kind === 'flare' || f.kind === 'imbue' || (f.kind === 'custom' && f.color)) f.mesh.material.color.set(col(f.color));
@@ -1552,8 +1601,15 @@
     }
 
     // ------------------------------------------------------------ per-frame
+    pause(covered, owner) {
+      R.pauseArena(this, covered, owner);
+      if (!this._dead && !this.covers.size && this.resizePending) {
+        this.resizePending = false;
+        this.resize();
+      }
+    }
     loop() {
-      if (this._dead) return;
+      if (this._dead || this.covers?.size) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       try { this.frame(now, dt); } catch (e) { console.error(e); }
@@ -1759,7 +1815,7 @@
         if (fk !== x.frameKey) {
           const c = root.AVLpc.canvas(fr, flash);
           if (c) {
-            x.spr.material.map = lpcTex(c); x.frameKey = fk; x.mode = '';
+            x.spr.material.map = this.lpcTex(c); x.frameKey = fk; x.mode = '';
             // scale so the character (not the padded frame) is as tall as an atlas sprite; pivot on the feet
             const k = x.size * fr.f / root.AVLpc.BODY_PX;
             x.spr.scale.set(k, k, 1); x.spr.center.set(0.5, (fr.f - fr.feet) / fr.f);
@@ -1916,7 +1972,7 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible || u.uid === this.quietUid) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
@@ -1990,13 +2046,57 @@
       this.bars = lerp(this.bars || 0, cine ? 1 : 0, 0.12);
       if (this.bars > 0.01) { const bh = H * 0.06 * this.bars; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     }
+    /** Dispose all active effect sprites and textures immediately (used when switching preview choices). */
+    clearFx() {
+      for (const f of this.fx || []) {
+        if (!f.mesh) continue;
+        this.scene?.remove(f.mesh);
+        if (f.pooled && this.spritePool && this.spritePool.length < 240) this.spritePool.push(f.mesh);
+        else { f.mesh.material?.dispose?.(); if (f.tex) f.tex.dispose(); if (f.kind === 'pillar' || f.disposeGeo) f.mesh.geometry?.dispose?.(); }
+      }
+      if (this.fx) this.fx.length = 0;
+    }
+    releaseResources() {
+      this.clearFx();
+      const resources = new Set();
+      const collect = o => {
+        if (o.isInstancedMesh) resources.add(o);
+        resources.add(o.geometry);
+        resources.add(o.shadow?.map);
+        for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
+          resources.add(material);
+          for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+        }
+      };
+      this.scene?.traverse(collect);
+      this.spritePool?.forEach(collect);
+      for (const resource of resources) {
+        resource?.dispose?.();
+        if (resource?._ownedCanvas && resource.image && typeof resource.image.getContext === 'function') {
+          resource.image.width = resource.image.height = 0;
+        }
+      }
+      if (this._lpcTex) {
+        for (const t of this._lpcTex.values()) if (!resources.has(t)) t.dispose();
+        this._lpcTex.clear();
+      }
+      for (const texture of texCache.values()) {
+        if (!resources.has(texture)) texture.dispose();
+        if (sheetReady && texture.image && typeof texture.image.getContext === 'function') texture.image.width = texture.image.height = 0;
+      }
+      if (sheetReady) texCache.clear();
+    }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
-      if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
+      this.canvas.removeEventListener('webglcontextlost', this._lost);
+      this.canvas.removeEventListener('webglcontextrestored', this._restored);
+      this.releaseResources();
+      this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
+      if (this.ov) { this.ov.remove(); this.ov.width = this.ov.height = 0; }
+      this.canvas.width = this.canvas.height = 0;
+      root.AVLpc?.trimCache?.(LOW_END ? 32 : 128);
     }
   }
   Battle3D.supported = supported;

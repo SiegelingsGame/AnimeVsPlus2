@@ -65,9 +65,9 @@ const unreadable = (page, sel) => page.evaluate(sel => {
 async function phoneScreens(browser, errors) {
   const say = (screen, list) => list.forEach(t => problems.push(`${screen}: ${t}`)), is = (screen, ok, text) => { if (!ok) problems.push(`${screen}: ${text}`); };
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }), page = await ctx.newPage();
-  page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(30000); page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-  await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('[data-m="new"]');
+  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForSelector('[data-m="new"]', { timeout: 60000 });
   await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
   await page.tap('[data-m="new"]'); await page.tap('#premade-path');
 
@@ -204,9 +204,6 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'sprite full screen', '.sb-unzoom', { paper: true, ink: true, shadow: true });
     await page.waitForTimeout(400); await page.click('#sb-unzoom');
 
-    // 2c. Typing screen, Full details and the new-game question, on the smallest phone
-    await phoneScreens(browser, errors);
-
     // 3. Battle results (victory wizard)
     await page.evaluate(() => window.__testResult());
     await page.waitForSelector('[data-result-page="Battle results"]');
@@ -217,6 +214,12 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'results', '.results-actions .btn.primary', { fill: PINK, ink: true, shadow: true });
     await page.click('#result-next'); await page.waitForSelector('[data-result-page="Party XP"]');
     await expect(page, 'results', '.result-fighter', { paper: true, ink: true, shadow: true });
+
+    // Close the first page before opening phoneScreens so the Sprite Builder WebGL loop doesn't starve SwiftShader.
+    await page.close();
+
+    // 2c. Typing screen, Full details and the new-game question, on the smallest phone
+    await phoneScreens(browser, errors);
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }

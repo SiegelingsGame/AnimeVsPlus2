@@ -104,7 +104,7 @@
     return (opts.moves || []).map(move => {
       const enhancer = move.slot === 'enhancer';
       const style = enhancer ? { clip: 'cast' } : root.AVAttackStyle?.of(opts.key, move.element, move.slot, opts.cls, opts.fightStyle) || { clip: 'attack', melee: true };
-      const target = !enhancer || D.ENHANCERS[move.type]?.target === 'enemy';
+      const target = !enhancer || ['enemy', 'any'].includes(D.ENHANCERS[move.type]?.target);
       const assets = [];
       const add = (id, at, t, span, size = 1) => {
         const asset = root.AVFX?.[id];
@@ -402,7 +402,14 @@
       renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
       renderer.domElement.remove();
     }
-    return { destroy };
+    let paused = false;
+    function pause(covered) {
+      if (!alive || paused === covered) return;
+      paused = covered;
+      if (paused) cancelAnimationFrame(raf);
+      else raf = requestAnimationFrame(frame);
+    }
+    return { destroy, pause };
   }
 
   root.AVTrainingRoom = { supported, mount };

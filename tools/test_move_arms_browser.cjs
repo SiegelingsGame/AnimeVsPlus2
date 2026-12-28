@@ -39,7 +39,7 @@ const hook = `
 })();`;
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--disable-webgl'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--disable-webgl'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -56,15 +56,24 @@ const hook = `
     await page.evaluate(() => testArms.seed());
     const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
     const openGear = async () => {
+      // Discard the fixture fight so this gear check starts on the map.
+      await page.evaluate(key => {
+        const state = JSON.parse(localStorage.getItem(key));
+        if (state?.battleCheckpoint) {
+          state.battleCheckpoint = null;
+          localStorage.setItem(key, JSON.stringify(state));
+        }
+      }, key);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('[data-m="cont"]').click();
+      await page.locator('#create-path').click();
       await page.locator('.xmenu').click();
       await page.locator('[data-tab="gear"]').click();
       await page.locator('[data-sub="gear|arms"]').click();
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 23); // Legacy arms must survive every later migration (the followed goal, town visits, map memory).
+    assert.equal(saved.v, 24); // Legacy arms must survive every later migration (the followed goal, town visits, map memory).
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');
@@ -184,7 +193,7 @@ const hook = `
         enhancerCost: action.cost, enhancerTarget: action.target };
     });
     assert.deepEqual(combat, { canEquipEarly: false, level: 10, xp: 0, ap: 442, cost: 80,
-      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'ally' });
+      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'all' });
     await page.evaluate(key => {
       const state = JSON.parse(localStorage.getItem(key));
       state.moveArms = ['FLOG', 'ATK'].map((type, i) => ({

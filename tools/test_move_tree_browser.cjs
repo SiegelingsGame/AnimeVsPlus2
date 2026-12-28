@@ -33,7 +33,7 @@ const path = require('node:path');
       localStorage.setItem(key, JSON.stringify(state));
     }, xp);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('[data-m="cont"]').click();
+    await page.locator('[data-m="cont"]').click(); await page.click('#create-path');
     await page.locator('.xmenu').click();
     await page.locator('[data-tab="moves"]').click();
   };

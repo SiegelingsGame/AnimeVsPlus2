@@ -19,8 +19,8 @@ function duel(me, foe, setup) {
 }
 let fails = 0;
 function check(name, me, foe, setup, expect) {
-  const { c } = duel(me, foe, setup);
-  const ok = Object.entries(expect).every(([k, v]) => k === 'why' && v.endsWith('*') ? String(c.why).startsWith(v.slice(0, -1)) : c[k] === v);
+  const { c, t } = duel(me, foe, setup);
+  const ok = Object.entries(expect).every(([k, v]) => k === 'why' && v.endsWith('*') ? String(c.why).startsWith(v.slice(0, -1)) : v === '@foe' ? c[k] === t.uid : c[k] === v);
   if (!ok) fails++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${c.action}${c.why ? ` (${c.why})` : ''}${ok ? '' : `  expected ${JSON.stringify(expect)}`}`);
 }
@@ -50,20 +50,32 @@ check('Tactician blocks when it can enter Focus and craft a point', { cls: 'TACT
 check('Tactician does not chase Strategy if Block will not trigger Focus', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
   u.stamina = 50; u.strategy = 1; u.lastTurnAction = 'block'; t.stamina = 90; t.hp = 99999;
 }, { action: 'special' });
-// DRAIN and LIFE work on allies: add a second party member to the duel.
+// DRAIN works on foes or allies (LIFE steals from foes or allies): add a second party member when testing ally cases.
 const addAlly = (B, o = {}) => { const a = E.makeUnit(E.createCharacter({ name: 'Pal', level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: 'ATK' }), 'party'); Object.assign(a, { barrier: 0, parry: 0, shield: 0, stamina: 60 }, o); B.units.push(a); return a; };
+check('DRAIN steals an incoming foe Ultimate (urgent, outranks blocking)', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  u.stamina = 40; u.def = 300; t.atk = 520; t.def = 900; t.stamina = 90; t.hp = 99999;
+}, { action: 'enhancer', why: 'enh:DRAIN', target: '@foe' });
 check('DRAIN pushes a hurt ally into Focus', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   const a = addAlly(B); a.stamina = 20; a.hp = Math.round(a.maxHp * 0.3); t.hp = 99999;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN takes ally stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
-  addAlly(B, { stamina: 60 }); u.stamina = 75; t.hp = 99999; u.moves.ultimate.ap *= 3;
+check('DRAIN takes foe stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  u.stamina = 75; t.stamina = 60; t.hp = 99999; u.moves.ultimate.ap *= 3;
+}, { action: 'enhancer', why: 'enh:DRAIN', target: '@foe' });
+check('DRAIN takes ally stamina to reach the Ultimate when foe is dry', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  addAlly(B, { stamina: 60 }); u.stamina = 75; t.stamina = 0; t.hp = 99999; u.moves.ultimate.ap *= 3;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN is not used with no ally', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+check('DRAIN is not used when neither foe nor ally has a reason to drain', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   u.stamina = 40; t.stamina = 40; t.hp = 99999;
 }, { why: 'special' });
-check('LIFE gives a healthy fighter\'s life to a hurt ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
-  const a = addAlly(B); a.hp = Math.round(a.maxHp * 0.25); t.hp = 99999;
-}, { action: 'enhancer', why: 'enh:LIFE' });
+check('LIFE steals HP from a tough foe when the heal is needed', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+  u.hp = Math.round(u.maxHp * 0.3); u.stamina = 60; t.hp = 3000; t.maxHp = 3000; t.def = 2000; t.atk = 100; t.stamina = 20;
+}, { action: 'enhancer', why: 'enh:LIFE', target: '@foe' });
+check('no LIFE at full HP, where the heal would be wasted', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+  u.stamina = 60; t.hp = 3000; t.maxHp = 3000; t.def = 2000; t.atk = 100; t.stamina = 20;
+}, { why: 'special' });
+check('LIFE aims at the foe, not a hurt ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+  const a = addAlly(B); a.hp = Math.round(a.maxHp * 0.25); u.hp = Math.round(u.maxHp * 0.3); t.hp = 3000; t.maxHp = 3000; t.def = 2000; t.atk = 100; t.stamina = 20;
+}, { action: 'enhancer', why: 'enh:LIFE', target: '@foe' });
 check('STAM to reach 80 for the Ultimate', { enhancer: 'STAM' }, {}, (B, u, t) => {
   u.stamina = 65; t.hp = 99999; t.stamina = 20; u.moves.ultimate.ap *= 3;
 }, { action: 'enhancer', why: 'enh:STAM' });

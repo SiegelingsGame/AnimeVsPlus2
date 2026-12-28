@@ -48,6 +48,20 @@
     maxGap: 30,         // gap is capped here
     minMult: 0.55,      // weakest a far-below foe can get
   };
+  // Early-battle scaling while the party is still unlocking abilities (levels 1–4, before Ultimate at SLOT_UNLOCK.ultimate).
+  // Applied once at battle start to non-boss foes at or below maxLevel so the first few fights stay snappy while learning moves.
+  // Godot: Array/Dictionary Resource keyed by rounded party average level.
+  const EARLY_BATTLE = {
+    maxLevel: 4,
+    byLevel: {
+      1: { hp: 0.45, atk: 0.80, def: 0.80, ap: 0.85, guardCap: 0, shield: 0.25 },
+      2: { hp: 0.56, atk: 0.86, def: 0.86, ap: 0.90, guardCap: 1, shield: 0.45 },
+      3: { hp: 0.68, atk: 0.91, def: 0.91, ap: 0.94, guardCap: 1, shield: 0.65 },
+      4: { hp: 0.78, atk: 0.95, def: 0.95, ap: 0.97, guardCap: 2, shield: 0.85 },
+    },
+    perExtraFoeHp: 0.16,
+    minHpMult: 0.35,
+  };
   // Portal zones (Pokémon, Digital World, Wall Maria, Crystalfront, Anime Journeys) and universe domain bosses
   // scale to the party's highest fighter: a foe is never below its authored level, and rises to
   // top + offset (+ bossOffset for bosses), capped at cap. See AVEngine.zoneLevel.
@@ -485,36 +499,40 @@
   // Placeholder records in the VS+ database (no real name); never handed out as moves, renamed in old saves.
   const HIDDEN_ARMS = ['MOVE1', 'MOVE2', 'C1', 'C3', 'C4', 'MH5'];
 
+  // LIFE enhancer: drains flat AP + hpShare of the target's current HP (past shields and blocks) and heals `heal` of what it drains.
+  const LIFE_STEAL = { hpShare: 0.09, heal: 1 };
+
   // ---------- Enhancers (20 stamina) ----------
-  // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  // target: 'all' (any living fighter: self, ally or foe) | 'any' (any other living fighter: foe or ally).
+  // ap(level) returns AP for a move learned at that level.
   // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
   const ENHANCERS = {
-    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { armLabel: 'Give HP to Ally', emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { armLabel: 'Take Ally Stamina', emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { armLabel: 'Swap Enemy Stats', emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { armLabel: 'Weaken Enemy', emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'enemy', desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
+    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };
   /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
   const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
-    .replace('all your moves gain that much AP', `all your moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
+    .replace(/all (your|their) moves gain that much AP/, `all $1 moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
   const ENHANCER_NAMES = {
     ATK: ['Battle Cry', 'Power Up', 'Warrior Spirit'], DEF: ['Iron Skin', 'Guard Up', 'Stone Wall'],
     STAM: ['Second Wind', 'Deep Breath', 'Adrenaline'], HLT: ['First Aid', 'Healing Light', 'Mend'],
@@ -624,8 +642,38 @@
     ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
     SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
     MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
-    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons are available before Resolve, hit 50% harder, and get two charges per Focus. Protective summons grant more.' },
+    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Starts with an elemental summon from level 1. Summons act before Resolve, hit 50% harder, and get two charges per Focus.' },
     TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: TACTICIAN_STRATEGY.desc },
+  };
+  // Innate starter summon for Summoners when no other summon is equipped. Deals elemental damage matching the Summoner's element.
+  const SUMMONER_FAMILIAR = {
+    power: 65,
+    byElement: {
+      LIFE:     ['Vital Wisp', 'Vital Pulse'],
+      DARK:     ['Shade Familiar', 'Umbral Fang'],
+      LIGHT:    ['Dawn Wisp', 'Radiant Spark'],
+      DEATH:    ['Wraith Familiar', 'Soul Lash'],
+      PSYCHIC:  ['Astral Familiar', 'Mind Pulse'],
+      NATURE:   ['Grove Sprite', 'Thorn Burst'],
+      FIRE:     ['Ember Familiar', 'Cinder Burst'],
+      ICE:      ['Frost Familiar', 'Rime Shard'],
+      WATER:    ['Tide Familiar', 'Ripple Surge'],
+      EARTH:    ['Stone Familiar', 'Pebble Crash'],
+      ELECTRIC: ['Spark Familiar', 'Volt Jolt'],
+      WIND:     ['Gale Familiar', 'Breeze Slice'],
+      ENERGY:   ['Arcane Familiar', 'Spirit Bolt'],
+      TIME:     ['Echo Familiar', 'Chrono Pulse'],
+      GRAVITY:  ['Void Familiar', 'Gravity Pull'],
+      PHYSICAL: ['Iron Familiar', 'Spirit Strike'],
+      SWORD:    ['Blade Familiar', 'Spirit Slash'],
+      RANGED:   ['Hawk Familiar', 'Feather Shot'],
+      GUN:      ['Turret Familiar', 'Spirit Shot'],
+      POISON:   ['Venom Familiar', 'Toxic Spit'],
+      ROT:      ['Blight Familiar', 'Decay Touch'],
+      SLEEP:    ['Dream Familiar', 'Lullaby Pulse'],
+      BLEED:    ['Fang Familiar', 'Crimson Claw'],
+      RECKLESS: ['Fury Familiar', 'Wild Charge'],
+    },
   };
 
   // Class tier values by tier (from set_class_buffs).
@@ -793,7 +841,7 @@
       { icon: '🎖️', name: 'Title', desc: 'A passive that ticks every turn, or a rule such as Elemental Buff, Pierce or Sharpshooter.', pills: [['every turn', 'info'], ['rules', 'info']] },
       { icon: '🦾', name: 'Arm · defence', desc: 'Works from the start of every battle.', pills: [['🌐 Shield'], ['💠 Barrier'], ['🔄 Parry'], ['🩸 Siphon: heal on hit', 'up'], ['✴️ Ultimax: +AP, +ATK/DEF', 'up'], ['🔮 Mana: AP on Focus', 'up']] },
       { icon: '🗡️', name: 'Arm · attack', desc: 'A Basic, Special or Ultimate arm boosts that slot, or can be taught as a new move.', pills: [['up to +22% AP', 'up'], ['teach as a move (Gear tab)', 'info']] },
-      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks on ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: 2 charges, +50%', 'up']] },
+      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks Lv 4 / ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: from Lv 1, 2 charges, +50%', 'up']] },
       { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
@@ -1174,6 +1222,7 @@
       home:     { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },
       boss:     { synth: 'boss',   files: ['assets/music/break_the_limit.mp3', 'assets/music/never_back_down.mp3'] },
       abyss:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3', 'assets/music/iron_resolve.mp3'] },
+      abyssDescent: { synth: 'cave', files: ['assets/music/shadows_in_the_vents.mp3'] },
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
@@ -1316,10 +1365,12 @@
   const TITLE_SCREEN = {
     // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
     still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
+    gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
-      { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
-      { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
+      { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
+      { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
       { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
       { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
       { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
@@ -1376,6 +1427,17 @@
     // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
     premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
+    // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
+    lounge: {
+      marquee: 'ANIME VS+', liveTag: 'LIVE DEMO', coin: '25¢',
+      brokenMarquee: 'VS TURBO II', outOfOrder: 'OUT OF ORDER', outSub: 'SORRY · TECH CALLED', noSignal: 'NO SIGNAL', serviceTag: 'SVC',
+      crtBrand: 'VS-TRON', crtBrands: ['VS-TRON', 'VS-PVM', 'TRINI-90'],
+      crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
+      rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
+      signLeft: 'ARCADE', signRight: 'OPEN 24H',
+      backdropSrc: 'assets/arcade-aisle.png', portraitBackdropSrc: 'assets/arcade-aisle-portrait.webp', backdropTimeoutMs: 4000,
+      powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
+    },
   };
   const LOOK_CARDS = {
     class: { step: '1 · Class look', title: 'Use the class sprite', line: 'Your fighter’s look grows with its class.', art: [{ key: 'cls_SWORDSMAN', size: 96 }, { key: 'sc_duelist', size: 96 }, { key: 'sc_swordsaint', size: 96 }] },
@@ -1398,51 +1460,408 @@
       { key: 'effects', group: 'picture', icon: '💥', label: 'Effects', options: [['full', 'Full', 'All flashes and screen shake.'], ['reduced', 'Reduced', 'Fewer flashes, no shake.']] },
       { key: 'cutscenes', group: 'picture', icon: '🎞️', label: 'Cutscenes', options: [['all', 'Every Ult.', 'Every Ultimate gets its cut-in.'], ['first', 'First only', 'Once per fighter.'], ['off', 'Off', 'No cut-ins.']] },
       { key: 'graphics', group: 'picture', icon: '🖥️', label: 'Graphics', options: GRAPHICS.order.map(k => [k, GRAPHICS.presets[k].label, `${GRAPHICS.presets[k].blurb}.`]) },
+      { key: 'mobileMenu', group: 'picture', icon: '🕹️', label: 'Menu style', options: [
+        ['arcade', 'Arcade', 'Retro arcade room in both landscape and portrait.'],
+        ['simple', 'Simple', 'Show the fighter menu as cards in both orientations.'],
+      ] },
     ],
     app: { group: 'app', icon: '📲', label: 'Play as an app', says: 'Put the game on your Home Screen.', steps: 'Show steps', install: 'Install app', installed: 'Installed' },
-    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Watch the openings', says: 'All the opening films, any time.' },
+    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Openings', says: 'All the opening films, any time.' },
   };
 
   // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.
-  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own cast where we have a
-  // readable picture, else the class or enemy sprite that fits (marked `stand`). `colors` only where MISSIONS.themes has none.
+  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own custom sprites where we
+  // have them, else the world's main-character LPC costume (`uni_*`, baked by tools/build_universe_faces.js from
+  // tools/lpc_kit.js), or a stand-in class sprite (marked `stand`) if no costume exists. `colors` only where MISSIONS.themes has none.
   const UNIVERSE_SELECT = {
     '7ds': { name: 'Seven Deadly Sins', sprite: 'cd_Ban' },
     'Attack On Titan': { name: 'Attack on Titan', sprite: 'cd_Captain Levi' },
     'Black Clover': { sprite: 'cd_Noelle Silva' },
     Bleach: { sprite: 'cd_Ichigo Kurosaki' },
     Chainsawman: { name: 'Chainsaw Man', sprite: 'cd_Makima' },
-    'Death Note': { sprite: 'npc_detective', stand: true },
+    'Death Note': { sprite: 'uni_death_note' },
     'Demon Slayer': { sprite: 'cd_Kyojuro Rengoku' },
     Digimon: { sprite: 'cd_Agumon', colors: ['#0d3b66', '#1c6ea4', '#ff9f1c'] },
     'Dragon Ball Z': { sprite: 'cd_Goku' },
-    'Fairy Tail': { sprite: 'sc_pyromancer', stand: true },
-    Fate: { sprite: 'sc_swordsaint', stand: true, colors: ['#1b2a5c', '#33509e', '#e3b341'] },
-    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'en_Riot Mech', stand: true },
-    'God Of War': { name: 'God of War', sprite: 'sc_ravager', stand: true, colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
-    'Jujutsu Kaisen': { sprite: 'sc_controller', stand: true },
+    'Fairy Tail': { sprite: 'uni_fairy_tail' },
+    Fate: { sprite: 'uni_fate', colors: ['#1b2a5c', '#33509e', '#e3b341'] },
+    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'uni_full_metal_alchemist' },
+    'God Of War': { name: 'God of War', sprite: 'uni_god_of_war', colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
+    'Jujutsu Kaisen': { sprite: 'uni_jujutsu_kaisen' },
     'Katekyo Hitman Reborn': { name: 'Hitman Reborn!', sprite: 'sc_hitman', stand: true, colors: ['#2b1d10', '#7a4a16', '#ff9d2e'] },
-    'League Of Legends': { name: 'League of Legends', sprite: 'sc_marksman', stand: true },
+    'League Of Legends': { name: 'League of Legends', sprite: 'uni_league_of_legends' },
     'My Hero Academia': { sprite: 'cd_All Might' },
     Naruto: { sprite: 'cd_Naruto Uzumaki' },
     'One Piece': { sprite: 'cd_Luffy' },
-    'One Punch Man': { sprite: 'sc_brawler', stand: true },
-    Overlord: { sprite: 'en_Bone Colossus', stand: true },
-    Persona: { sprite: 'sc_trapper', stand: true },
+    'One Punch Man': { sprite: 'uni_one_punch_man' },
+    Overlord: { sprite: 'uni_overlord' },
+    Persona: { sprite: 'uni_persona' },
     Pokemon: { name: 'Pokémon', sprite: 'pk_Pikachu' },
     Siegelings: { sprite: 'sg_draco', colors: ['#123c3a', '#1f7a70', '#7be0a8'] },
-    'Solo Leveling': { sprite: 'sc_shadowblade', stand: true },
-    'Soul Eater': { sprite: 'sc_nightmare', stand: true },
-    Souls: { sprite: 'en_Grave Knight', stand: true },
-    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'mon_slime_blue' },
-    'The Eminence in Shadow': { sprite: 'sc_bloodknight', stand: true, colors: ['#120d26', '#34236b', '#a463ff'] },
+    'Solo Leveling': { sprite: 'uni_solo_leveling' },
+    'Soul Eater': { sprite: 'uni_soul_eater' },
+    Souls: { sprite: 'uni_souls' },
+    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'uni_slime' },
+    'The Eminence in Shadow': { sprite: 'uni_eminence_in_shadow', colors: ['#120d26', '#34236b', '#a463ff'] },
     Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
-    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'rec_onimaru', stand: true },
+    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'uni_yuyu_hakusho' },
   };
   const universeName = key => UNIVERSE_SELECT[key]?.name || key;
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
+  // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
+  // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
+  const ABYSS = {
+    rooms: 100,                // 8 layers (94 stops) + hidden Final Layer (6 stops: Floors 95-100)
+    layer1Rooms: 12,           // Floors 1-12 appear as the whole descent until Floor 12 is cleared
+    mainRooms: 94,             // Floors 1-94 span the 8 Abyssal layers; Floor 94 feels like the end
+    gems: { elite: 1, find: 1, loot: 1, milestones: { 4: 2, 6: 2, 8: 2, 12: 3, 24: 3, 36: 3, 48: 4, 60: 4, 72: 4, 84: 5, 94: 5, 96: 4, 100: 8 } },
+    crossings: [
+      { name: 'Gem seam', gems: 1 },
+      { name: 'Crystal hoard', gems: 2 },
+      { name: 'Lost purse', gold: 5 },
+      { name: 'Cool spring', heal: 80 },
+      { name: 'Briar snare', damage: 45 },
+      { name: 'Toll bridge', toll: 4 },
+    ],
+    // Each constellation forks after the first seal. Both sides unlock the greater seal.
+    pacts: ['Blood', 'Ruin', 'Fortune', 'Eternal', 'Void'],
+    branches: [
+      [
+        { id:'heart', name:'Heart', stat:'hp', amount:60, cost:4, effect:'+60 max HP' },
+        { id:'pulse', name:'Pulse', stat:'heal', amount:12, cost:6, effect:'Recover 12 HP after each victory' },
+        { id:'vein', name:'Iron Veins', stat:'hp', amount:25, cost:6, effect:'+25 max HP' },
+        { id:'flow', name:'Red Tide', stat:'rest', amount:55, cost:9, effect:'Recover 55 HP when leaving a shop' },
+        { id:'feast', name:'Crimson Feast', stat:'feast', amount:140, cost:15, effect:'Recover 140 extra HP after defeating an elite' },
+      ], [
+        { id:'edge', name:'Edge', stat:'atk', amount:3, cost:5, effect:'+3 attack' },
+        { id:'fang', name:'Fang', stat:'atk', amount:4, cost:12, effect:'+4 attack' },
+        { id:'fury', name:'Smoulder', stat:'eliteAtk', amount:4, cost:6, effect:'+4 attack during elite battles' },
+        { id:'scar', name:'Scar', stat:'bossAtk', amount:5, cost:13, effect:'+5 attack during boss battles' },
+        { id:'sunder', name:'Starbreaker', stat:'crit', amount:1, cost:16, effect:'Open each boss fight with 1 critical strike' },
+      ], [
+        { id:'purse', name:'Purse', stat:'gold', amount:6, cost:4, effect:'+6 starting gold' },
+        { id:'vault', name:'Vault', stat:'gold', amount:9, cost:10, effect:'+9 starting gold' },
+        { id:'bounty', name:'Bounty', stat:'bounty', amount:2, cost:6, effect:'+2 gold per battle won' },
+        { id:'cache', name:'Buried Gold', stat:'cache', amount:6, cost:11, effect:'+6 gold in major treasure caches' },
+        { id:'prism', name:'Hidden Prism', stat:'prism', amount:1, cost:15, effect:'Find 1 extra gem on milestone floors that are not bosses' },
+      ], [
+        { id:'ward', name:'Ward', stat:'def', amount:2, cost:4, effect:'+2 defense' },
+        { id:'shell', name:'Shell', stat:'def', amount:4, cost:10, effect:'+4 defense' },
+        { id:'stone', name:'Stone Skin', stat:'eliteDef', amount:4, cost:6, effect:'+4 defense during elite battles' },
+        { id:'aegis', name:'Aegis', stat:'bossDef', amount:5, cost:11, effect:'+5 defense during boss battles' },
+        { id:'eternal', name:'Deathless', stat:'revive', amount:0.12, cost:18, effect:'Once per run, survive a lethal blow with 12% HP' },
+      ], [
+        { id:'eye', name:'Third Eye', stat:'reveal', amount:1, cost:4, effect:'Reveal the first mystery floor in advance' },
+        { id:'echo', name:'Echo', stat:'reveal', amount:1, cost:6, effect:'Reveal one more mystery floor in advance' },
+        { id:'dust', name:'Stardust', stat:'skip', amount:3, cost:6, effect:'Gain 3 gold when passing on gear loot' },
+        { id:'rift', name:'Rift Sight', stat:'reveal', amount:2, cost:10, effect:'Reveal two more mysteries within unlocked zones' },
+        { id:'void', name:'Rewrite Fate', stat:'recast', amount:1, cost:16, effect:'Reroll one gear loot selection per run' },
+      ],
+    ],
+    startLevel: 5,             // every move slot is open, same as a premade start
+    choices: 3,                // distinct starter builds offered before locking in for the run
+    rerolls: 0,                // starters are drafted from choices, then locked until win or loss
+    partyMax: 3,
+    startGold: 40,
+    map: { w: 11, h: 13 },
+    mapView: { zoomTall: 2.45, zoomWide: 2.3 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
+    foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
+    level: { base: 4, perRoom: 0.8, bossBonus: 2, finalBossBonus: 4, trueBossBonus: 7 },
+    hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
+    gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
+    layerGoldScale: 0.18,      // +18% gold payout per deeper layer
+    layerUpgradeScale: 0.25,   // +25% stat upgrade amount per deeper layer
+    xpShare: 1,
+    restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
+    shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
+    upgrade: { atk: 8, def: 8, hp: 80 },
+    predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
+    weights: [                 // flexible stops across every layer
+      ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
+      ['summon', 8], ['find', 8], ['minigame', 7], ['shrine', 6],
+    ],
+    // Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Layer 8 Boss (94) and the Final Layer boss rush
+    // (95, 96, 98, 100) are guaranteed Boss fights using real D.MECHANICS boss fight tactics (0-indexed depths).
+    bossFloors: [11, 23, 35, 47, 59, 71, 83, 93, 94, 95, 97, 99],
+    boonFloors: [96, 98],      // Midpoint heal + random boon sanctuaries (Floors 97 & 99) in the Final Layer
+    bossProfiles: {
+      11: {
+        title: 'Rift Core Warden', hpMult: 0.95, gearSlots: 0, layerClear: true, reveal: 'layers',
+        mechanics: ['ENRAGE'],
+        desc: 'Guardian of Floor 12. Enrages below 60% HP with surging ATK & DEF.',
+      },
+      23: {
+        title: 'Ossuary Sovereign', hpMult: 1.05, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'INTIMIDATION'],
+        desc: 'Ruler of the Sunken Ossuary. Opens with Intimidation and drains life via Bloodlust.',
+      },
+      35: {
+        title: 'Crucible Lord', hpMult: 1.12, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['ABSORB_FIRE', 'ENRAGE'],
+        desc: 'Forged in the Crimson Crucible. Absorbs Fire and Enrages as its shell cracks.',
+      },
+      47: {
+        title: 'Astral Warden', hpMult: 1.2, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'DAMAGE_CHECK'],
+        desc: 'Sentinel of the Astral Frost-Sea. Demands Damage Checks and gains Parries on Resolve.',
+      },
+      59: {
+        title: 'Mire Abomination', hpMult: 1.26, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'REGENERATION'],
+        desc: 'Horror of the Whispering Mire. Heals on every strike and rises again the first time it falls.',
+      },
+      71: {
+        title: 'Eclipse Arbiter', hpMult: 1.34, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'DEATH_BLOW'],
+        desc: 'Warden of Eclipse Clockwork. Strikes first with Petrified Fear and warns before Death Blow.',
+      },
+      83: {
+        title: 'Trench Leviathan', hpMult: 1.42, gearSlots: 3, layerClear: true, reveal: null,
+        mechanics: ['INTIMIDATION', 'DAMAGE_CHECK', 'ENRAGE'],
+        desc: 'Terror of the Drowned Horizon. Weakens your party, enforces Damage Checks, and Enrages.',
+      },
+      93: {
+        title: 'The Unseeing End', hpMult: 1.54, gearSlots: 3, layerClear: true, reveal: 'finale',
+        mechanics: ['INTIMIDATION', 'ENRAGE', 'DEATH_BLOW', 'REGENERATION'],
+        desc: 'Final Boss of the 8th Layer (Floor 94). Shatters your guard, unleashes Death Blows, and rises anew.',
+      },
+      94: {
+        title: 'Threshold Tyrant', hpMult: 1.52, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['INTIMIDATION', 'BLOODLUST', 'ENRAGE'],
+        desc: 'Floor 95 Vanguard of the Final Layer. Strikes hard with Intimidation, Bloodlust, and Enrage.',
+      },
+      95: {
+        title: 'Singularity Gatekeeper', hpMult: 1.58, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'BLOODLUST', 'DEATH_BLOW'],
+        desc: 'Floor 96 Warden of the Hidden Final Layer. Commands Parries, Bloodlust, and Death Blow.',
+      },
+      97: {
+        title: 'Herald of the Core', hpMult: 1.66, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'ENRAGE', 'DAMAGE_CHECK', 'REGENERATION'],
+        desc: 'Floor 98 Penultimate Boss guarding the final sanctuary. Strikes first, enforces Damage Checks, and revives.',
+      },
+      99: {
+        title: 'The Abyssal Singularity', hpMult: 1.85, gearSlots: 3, layerClear: false, reveal: null, trueFinal: true,
+        mechanics: ['PETRIFIED_FEAR', 'INTIMIDATION', 'BLOODLUST', 'DAMAGE_CHECK', 'DEATH_BLOW', 'ALMIGHTY_WILL'],
+        desc: 'The True Final Boss on Floor 100. Commands six Abyssal tactics and returns with Almighty Will!',
+      },
+    },
+    // 8 Layers totaling 94 numbered stops, each with distinct art, palette, growing eldritch horror,
+    // progressive darkness (0 -> 1.0), and Layer Completion Awards.
+    layers: [
+      {
+        index: 0, num: 1, id: 'upper', name: 'Upper Chasm', from: 0, to: 11,
+        desc: 'Ruin Shaft, Crystal Cavern, and Rift Core — twelve sunlit-to-cosmic floors.',
+        darkness: [0, 0], lightRadius: [1.2, 1.2],
+        palette: {
+          sky: ['#ffe07d', '#4f2094', '#140529'], wall: ['#d89b5a', '#4b2585', '#1e093f'],
+          accent: '#67f3ff', accent2: '#ff4fa7', glow: '#ffe066', eye: '#ffe066', ink: '#2a0f4a',
+        },
+        monster: { kind: 'leviathan', name: 'Rift Leviathan', scale: 1.0, eyes: 5, limbs: 7 },
+        award: { trophy: 'Abyss Conqueror', gold: 120, atk: 12, def: 12, hp: 120, note: 'You conquered Floor 12!' },
+      },
+      {
+        index: 1, num: 2, id: 'ossuary', name: 'Sunken Ossuary', from: 12, to: 23,
+        desc: 'Emerald bone-catacombs draped in spore mist and coiled by ocular serpents.',
+        darkness: [0.16, 0.25], lightRadius: [0.78, 0.72],
+        palette: {
+          sky: ['#1e5e4b', '#17382f', '#071412'], wall: ['#58735b', '#263d34', '#0e1d19'],
+          accent: '#62f5a8', accent2: '#d9ff66', glow: '#9bff8f', eye: '#d9ff66', ink: '#0d221c',
+        },
+        monster: { kind: 'serpent', name: 'Ocular Bone-Serpent', scale: 1.22, eyes: 8, limbs: 6 },
+        award: { trophy: 'Ossuary Vanquisher', gold: 155, atk: 14, def: 14, hp: 150, note: 'The Sunken Ossuary falls silent.' },
+      },
+      {
+        index: 2, num: 3, id: 'crucible', name: 'Crimson Crucible', from: 24, to: 35,
+        desc: 'Volcanic basalt chasm veined with molten magma and hanging iron chains.',
+        darkness: [0.32, 0.42], lightRadius: [0.66, 0.60],
+        palette: {
+          sky: ['#8a2216', '#460c18', '#140308'], wall: ['#59231d', '#2f0e16', '#140509'],
+          accent: '#ff7b3b', accent2: '#ffcb47', glow: '#ff5126', eye: '#ffdf6b', ink: '#26070c',
+        },
+        monster: { kind: 'maw', name: 'Magma Maw Behemoth', scale: 1.46, eyes: 10, limbs: 9 },
+        award: { trophy: 'Crucible Breaker', gold: 190, atk: 16, def: 16, hp: 180, note: 'The volcanic forge cools behind you.' },
+      },
+      {
+        index: 3, num: 4, id: 'astral', name: 'Astral Frost-Sea', from: 36, to: 47,
+        desc: 'Frozen starlight mirrors and upward aurora currents patrolled by medusoid titans.',
+        darkness: [0.48, 0.58], lightRadius: [0.56, 0.49],
+        palette: {
+          sky: ['#163b6b', '#0f2049', '#050a1c'], wall: ['#2b5485', '#172b59', '#0a122e'],
+          accent: '#63f3ff', accent2: '#9a7bff', glow: '#b8fbff', eye: '#7cf6ff', ink: '#0b1838',
+        },
+        monster: { kind: 'medusa', name: 'Astral Medusoid Titan', scale: 1.70, eyes: 12, limbs: 12 },
+        award: { trophy: 'Astral Navigator', gold: 230, atk: 18, def: 18, hp: 210, note: 'The frozen mirrors shatter beneath your feet.' },
+      },
+      {
+        index: 4, num: 5, id: 'mire', name: 'Whispering Mire', from: 48, to: 59,
+        desc: 'Living organic caverns pulsing with heartbeats and a thousand blinking eyes.',
+        darkness: [0.64, 0.73], lightRadius: [0.46, 0.40],
+        palette: {
+          sky: ['#430e3d', '#24062b', '#0a0210'], wall: ['#5c1c48', '#2f0b2e', '#130417'],
+          accent: '#ff4fb8', accent2: '#b3ff59', glow: '#ff66cb', eye: '#c4ff5e', ink: '#1d051f',
+        },
+        monster: { kind: 'hydra', name: 'Thousand-Eyed Hydra', scale: 1.95, eyes: 16, limbs: 12 },
+        award: { trophy: 'Mire Purger', gold: 270, atk: 20, def: 20, hp: 240, note: 'The whispering walls recoil from your light.' },
+      },
+      {
+        index: 5, num: 6, id: 'eclipse', name: 'Eclipse Clockwork', from: 60, to: 71,
+        desc: 'Fractured reality gears and crimson eclipse rings spun by winged eye-wheels.',
+        darkness: [0.78, 0.86], lightRadius: [0.37, 0.32],
+        palette: {
+          sky: ['#38220d', '#240717', '#07010d'], wall: ['#5c3c1b', '#2b101e', '#10040c'],
+          accent: '#ffb84d', accent2: '#ff3864', glow: '#ffe07d', eye: '#ff4d6d', ink: '#1b0910',
+        },
+        monster: { kind: 'ophanim', name: 'Ophanim Void-Wheel', scale: 2.22, eyes: 20, limbs: 8 },
+        award: { trophy: 'Eclipse Shatterer', gold: 315, atk: 23, def: 23, hp: 275, note: 'The broken gears grind to a halt.' },
+      },
+      {
+        index: 6, num: 7, id: 'trench', name: 'The Drowned Horizon', from: 72, to: 83,
+        desc: 'Crushing pitch-black waters lit only by bioluminescent tentacles and sonar eyes.',
+        darkness: [0.90, 0.95], lightRadius: [0.29, 0.24],
+        palette: {
+          sky: ['#07182e', '#030c1a', '#01040a'], wall: ['#102b47', '#08172b', '#030812'],
+          accent: '#38e8ff', accent2: '#d9faff', glow: '#5ef2ff', eye: '#5ef2ff', ink: '#030b17',
+        },
+        monster: { kind: 'kraken', name: 'Abyssal Trench Kraken', scale: 2.52, eyes: 18, limbs: 14 },
+        award: { trophy: 'Trench Survivor', gold: 365, atk: 26, def: 26, hp: 310, note: 'You breach the crushing floor of the Black Tide.' },
+      },
+      {
+        index: 7, num: 8, id: 'maw', name: 'The Unseeing Maw', from: 84, to: 93,
+        desc: 'Absolute darkness. Nothing exists outside your lantern — only the titan waiting at 94.',
+        darkness: [0.97, 1.0], lightRadius: [0.23, 0.175],
+        palette: {
+          sky: ['#05000c', '#0b0114', '#010003'], wall: ['#170426', '#0c0216', '#030006'],
+          accent: '#ff2e7a', accent2: '#ffe066', glow: '#ff3b82', eye: '#ff2e7a', ink: '#040008',
+        },
+        monster: { kind: 'sovereign', name: 'The Unseeing Sovereign', scale: 2.88, eyes: 24, limbs: 16 },
+        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, atk: 35, def: 35, hp: 350, note: 'Ninety-four floors conquered. The Abyss lies still...' },
+      },
+    ],
+    // Hidden 6-floor Final Layer (Floors 95-100): Boss gauntlet on 95, 96, 98, 100 with midpoint Heals & Boons on 97 & 99.
+    finaleLayer: {
+      index: 8, num: 9, id: 'singularity', name: 'The True Core', from: 94, to: 99,
+      desc: 'Hidden Final Layer (Floors 95–100): Boss gauntlet on 95, 96, 98 & 100 with full-heal Boon sanctuaries at midpoints 97 & 99.',
+      darkness: [0.64, 0.72], lightRadius: [0.46, 0.40],
+      palette: {
+        sky: ['#060012', '#17022b', '#020005'], wall: ['#210538', '#0d011a', '#030008'],
+        accent: '#ffe066', accent2: '#ff2e6e', glow: '#a855ff', eye: '#ffe066', ink: '#080012',
+      },
+      monster: { kind: 'singularity', name: 'The Abyssal Singularity', scale: 3.15, eyes: 28, limbs: 16 },
+    },
+    // Floor 99 Random Boon Event table (all boons revive & full-heal the party before Floor 100).
+    boons: [
+      {
+        id: 'titans_ascension', icon: '⚡', name: "Titan's Ascension", tag: 'PARTY SURGE',
+        desc: 'Full party revival & heal, plus +45 ATK, +45 DEF, and +450 MAX HP to every active fighter.',
+        partyBoost: { atk: 45, def: 45, hp: 450 }, gold: 150, levels: 0, gearKind: null,
+      },
+      {
+        id: 'singularity_crown', icon: '👑', name: 'Crown of the Singularity', tag: 'MYTHIC TITLE',
+        desc: 'Full party revival & heal, +35 ATK/DEF & +300 MAX HP for everyone, +250g, and a rolled Title.',
+        partyBoost: { atk: 35, def: 35, hp: 300 }, gold: 250, levels: 0, gearKind: 'title',
+      },
+      {
+        id: 'astral_arsenal', icon: '🦾', name: 'Astral Arsenal', tag: 'MYTHIC ARM',
+        desc: 'Full party revival & heal, +60 ATK, +25 DEF & +250 MAX HP for everyone, and a rolled Combat Arm.',
+        partyBoost: { atk: 60, def: 25, hp: 250 }, gold: 120, levels: 0, gearKind: 'arm',
+      },
+      {
+        id: 'leviathan_pact', icon: '🐉', name: "Leviathan's Pact", tag: 'MYTHIC SUMMON',
+        desc: 'Full party revival & heal, +40 ATK, +50 DEF & +500 MAX HP for everyone, and a rolled Summon.',
+        partyBoost: { atk: 40, def: 50, hp: 500 }, gold: 120, levels: 0, gearKind: 'pet',
+      },
+      {
+        id: 'chrono_surge', icon: '⏳', name: 'Chrono-Surge', tag: '+5 LEVELS',
+        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +25 ATK & +25 DEF.',
+        partyBoost: { atk: 25, def: 25, hp: 200 }, gold: 180, levels: 5, gearKind: null,
+      },
+      {
+        id: 'void_overdrive', icon: '🔥', name: 'Void Overdrive', tag: 'GLASS CANNON',
+        desc: 'Full party revival & heal, +75 ATK, +30 DEF & +350 MAX HP across the party, plus +300g.',
+        partyBoost: { atk: 75, def: 30, hp: 350 }, gold: 300, levels: 0, gearKind: null,
+      },
+    ],
+    minigame: {
+      games: ['timing', 'shells'],
+      rewards: [
+        { tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false },
+        { tier: 1, label: 'Solid Win!', gold: 36, heal: 0.35, boost: false },
+        { tier: 2, label: 'Jackpot!', gold: 65, heal: 0, boost: true },
+      ],
+    },
+    shrine: {
+      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
+      tributeGold: 30, tributeHp: 110,
+    },
+    find: {
+      goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,
+    },
+    summonSkipGold: 15,
+    layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
+    // Layer 1's 3 iconic sub-strata (4 stops each -> Floors 1-12) read by AVAbyss.zoneOf and paintAbyssCanvas.
+    zones: [
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 8, to: 11, desc: 'High-stakes encounters leading to the Floor 12 Boss.' },
+    ],
+    sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
+    kinds: {
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 4-choice loot pick.' },
+      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
+      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet camp. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
+      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 4 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      summon: { name: 'Summon Shrine', short: 'Summon', cta: 'Visit shrine', icon: '🐉', sprite: 'ui_flag', line: 'Three spirits answer. Bind one summon to a fighter.', guide: 'Roll 3 Abyss summons and bind one to any party fighter (replaces current summon), or pass for gold.' },
+      find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
+      minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
+      shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
+      boon: { name: 'Heal & Boon', short: 'Boon', cta: 'Heal & Boon', icon: '✦', sprite: 'ui_crown', line: 'Midpoint sanctuary: full party revive, heal, and a random Mythic Boon.', guide: 'Final Layer midpoint sanctuary (Floors 97 & 99): revives & full-heals your party and rolls a massive random Boon!' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'A guardian wielding full boss fight mechanics.', guide: 'Boss showdown with active Boss Tactics. Defeat each 12th-floor boss to earn completion awards and descend deeper!' },
+    },
+    guide: {
+      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
+      rules: [
+        { icon: '🗺️', title: '12-Stop Descent', text: 'Three strata of 4 stops each. Floor 1 opens with a Fight, and Floor 12 is the Boss. Roll each small diamond once between floors. Spend gems in Pacts before locking in a champion.' },
+        { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 4 and 8.' },
+        { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },
+      ],
+      deepRules: [
+        { icon: '🕳️', title: '8 Layers · 94 Numbered Stops', text: 'Floor 12 was only Layer 1! Eight distinct Abyssal layers plunge to Floor 94, each with new chasm art, growing eldritch monsters, and deeper darkness.' },
+        { icon: '🕯️', title: 'Encroaching Darkness', text: 'Every layer dims the chasm further until Layer 8 (The Unseeing Maw) shrouds everything outside your token location in pitch black.' },
+        { icon: '👑', title: 'Boss Fight Mechanics Every 12 Floors', text: 'Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Floors 94, 98, and 100 command real Boss Tactics — check the pre-battle card before striking.' },
+        { icon: '🏆', title: 'Layer Completion Awards', text: 'Clearing a layer boss grants a gold bounty, full party recovery, permanent party stat blessings, and a bonus Abyssal Cache pick.' },
+      ],
+    },
+    words: {
+      title: 'The Abyss',
+      blurb: 'Play this instead of New Game. Pick one of three rolled champions — you are locked in until you win or fall. Your adventure save stays as it is.',
+      replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
+      pickTitle: 'Choose hero',
+      descend: 'Lock in & descend',
+      reroll: 'Reroll build',
+      continue: 'Continue descent',
+      fresh: 'New descent',
+      leave: 'Leave',
+      abandon: 'Quit run',
+      quitTitle: 'Quit this run?',
+      quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
+      keepGoing: 'Keep going',
+      fullMap: 'Full map',
+      zoomIn: 'Zoom in',
+      mouth: 'Start',
+      bottom: 'Boss',
+      here: 'You are here',
+      go: 'Tap here',
+      tap: 'Tap',
+    },
+  };
+
   const NAMES = {
+    ABYSS,
     TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
@@ -1451,9 +1870,9 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
-    PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

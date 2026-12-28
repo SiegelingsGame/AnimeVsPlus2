@@ -7,6 +7,399 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-28 · PR #193 · Pact controls
+- Gold rings distinguish affordable seals. The gold back control and compact inspector fit the updated descent.
+- Compatibility — pacttrim193 refreshes CSS and the view. No changes to saves, prices or bonuses.
+- Checks — four Chromium layouts and repeated purchases. Known universe selector baseline failure.
+- Watch the smallest landscape controls and check tap comfort on physical devices next.
+
+## 2026-12-28 · PR #192 · The deeper Abyss
+- Eight layers lead to a hidden Floor 100 finale. Pacts and crossing rewards carry through.
+- Compatibility — keep the Adventure save and the v3 Abyss key. Preserve the arcade rotation changes and refresh shared cache tags.
+- Checks — compare the simulator and Node suite with main and exercise the cabinet, Pacts, map and arcade in Chromium. The universe selector has a known baseline failure.
+- Watch old-run migration and the transition from boss rewards to crossings. Check these on physical phones next.
+
+## 2026-12-28 · PR #191 · Smooth portrait-to-landscape arcade rotation
+**Shipped:**
+- Rotating a phone on Adventure / Continue Adventure now swaps into the landscape 3-TV arcade (and back to the portrait diorama) instead of leaving the portrait room squished sideways.
+- The outgoing room fades out, the rotated room’s cabinets and TVs wake immediately, and the new layout crossfades in. The other orientation’s backdrop is already loaded, so the swap does not wait on a blank download.
+**Compatibility:** Save v24 unchanged. Cache tags bumped to `?v=arcaderot2` on `css/style.css` and `js/game.js`. No combat or balance change.
+**Checks:** Full `preflight.sh` printed READY TO MERGE (59/61 node tests; `test_universe_select.js` fails on main too; `test_world_areas.js` failed once then passed on re-run). `tools/test_portrait_arcade_browser.cjs` (portrait/landscape rotation, landscape refit, instant CRT wake, simulated iOS `orientationchange` before dimensions flip) and `tools/test_arcade_style_browser.cjs` passed. Physical iPhone Safari not tested.
+**Reflect:**
+- A single `matchMedia('(orientation: landscape)')` listener was not enough: iOS can fire it before `innerWidth`/`innerHeight` flip, so the handler compared the old size and never ran again.
+- Risk to watch: a real iPhone rotation that stays in the old layout, or a 240 ms forced swap that remounts before the viewport has actually flipped.
+**Next time:** Confirm the crossfade on a physical iPhone Safari and Home Screen launch; if the forced swap still races, wait for `visualViewport` size instead of a timeout.
+
+## 2026-12-27 · PR #190 · Abyssal Pacts and crossings
+**Shipped**
+- Roll one small event between each pair of numbered floors.
+- Spend permanent gems on five paths at champion selection.
+**Compatibility** — Adventure unchanged. Abyss v3 migrates older runs. The pacts190 tags load the combined portrait arcade, enhancer and Abyss changes.
+**Checks** — 100 scripted routes, four Chromium sizes and reward recovery. The mobileMenu assertion failed on the original base too. Physical phones remain untested.
+**Reflect** — Independent seeds kept the floors intact. Small screens needed extra space around the outer seals. Watch early gem pacing and interrupted loot screens.
+**Next time** — connect the owner adapter when stable character IDs exist.
+
+
+## 2026-12-28 · PR #189 · Drain and all enhancers can target enemies or allies
+**Shipped:**
+- **DRAIN** and all 22 enhancers can now target enemies or allies: buff, heal, trade, and stance enhancers (`ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, `STANCE`) target any living fighter including self (`target: 'all'`), while steal, offensive, and pair enhancers (`DRAIN`, `LIFE`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, `GAMBLE`) target any other living fighter (`target: 'any'`).
+- `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, and `STANCE` now apply to the chosen target `t`, and AI `DRAIN` urgently steals stamina from foes poised to Ultimate (`{ uid, urgent: true }`), pushes hurt allies into Focus, or steals stamina from foes/allies to fund its own Ultimate.
+**Compatibility:** Save v24 unchanged. Cache tags bumped to `?v=enhany1` on `js/data.js`, `js/engine.js`, and `js/game.js`. Sim (`simulate.js 1 20`): Director Null 75%, Morrigan 95%, Aurelion 100%, all other encounters 100%.
+**Checks:** `test_element_rules.js`, `test_ai.js`, `test_move_trees.js`, `test_early_summoner.js`, `test_combat_tutorial.js`, `test_tactician.js`, `test_wave_charge.js`, `test_draconic.js`, `test_abyss.js`, `simulate.js 1 20`, `test_wave_browser.cjs`, `test_move_arms_browser.cjs`, `test_arcade_style_browser.cjs`, live 2v1 battle targeting check (`DRAIN` & `RAGE`), and `preflight.sh` against `origin/main` (pre-existing `test_universe_select.js` on main). Physical phone testing not run.
+**Reflect:**
+- Splitting universal targeting into `'all'` (includes self) vs `'any'` (excludes self) kept 1v1 offensive enhancers (`WAVE`, `DRAIN`, `FLOG`, etc.) 1-tap while letting players target any enemy or ally in every multi-fighter battle; auto-targeting self in `BT.practice` preserved Sakura's 1-tap Battle Tutorial `HLT` lesson.
+- Risk to watch: casting `'all'` buffs in 1v1 now opens the target picker so you can choose self or foe; watch whether players expect a quick self-confirm shortcut in 1v1.
+**Next time:** Consider letting the AI evaluate offensive `RAGE`/`STANCE` on high-DEF enemy Tanks if Tactician/Fighter AI ever needs extra counterplay.
+
+## 2026-12-28 · PR #187 · Abyss Choose Hero mobile landscape layout & dedicated move/item detail page
+**Shipped:**
+- Fixed the large blank space on mobile landscape **Choose Hero** by scoping `.abyss-p-sheet .abyss-trait-bar` so the Party tray rule no longer compresses `.draft-kit`, removing `#abyss-build-tip`, stretching `.draft-kit` to 100% of the right column, and adding horizontal safe-area insets on `.abyss-shell`.
+- Replaced the cramped bottom description bar with an inline full-area `.draft-detail` page inside `.draft-kit`: tapping any move, title, combat arm, summon, or universe trait shows full element/enhancer/title/summon/trait rules text with zero clipping and a generous full-width **← Return to Moves & Gear** button (`Escape` also returns) while keeping live `previewCast` playback.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tags bumped to `?v=abyssdetail1` on `css/style.css` and `js/abyss_view.js` in `index.html`.
+**Checks:** `simulate.js 1 20`, `test_abyss.js`, `test_abyss_browser.cjs` (`390×844`, `375×667`, `844×390`, `1440×860`, `0` errors), `test_arcade_style_browser.cjs`, Playwright visual inspection across iPhone 13 / iPhone SE portrait & landscape + Desktop (`0px` page and detail-body overflow even on 284-char traits), and `preflight.sh` against `origin/main`. Physical iPhone Safari testing not run.
+**Reflect:**
+- Scoping `.abyss-p-sheet .abyss-trait-bar` and `.abyss-move-chip.is-arm::after`, plus clamping `previewCast` against negative rAF timestamps, eliminated three subtle presentation bugs caught directly in Playwright runs and screenshots.
+- Risk to watch: very long future trait descriptions on 320 px narrow portrait phones rely on internal `.draft-detail-body` scrolling.
+**Next time:** Consider making the Abyss Party tray moves/traits tappable with the same inline detail page.
+
+## 2026-12-27 - Return from battle Summary on phones
+- Touch devices paint a loading card before rebuilding the map. Small phones start with the four sections nearest the party.
+- No save or balance changes. Both renderer and game use summaryreturn1.
+- Checks included four reward recovery cases at 390x844 and 375x667, party placement, and arcade styling.
+- The first-frame check caught an outdated test server. Confirm cache tags before testing.
+- Watch for distant scenery appearing late. The reported device crash still needs physical phone verification.
+- Godot impact - stage terrain loading after combat.
+
+## 2026-12-28 · PR #185 · Mobile GPU and canvas memory hardening on post-battle subclass selection
+**Shipped:**
+- Fixed mobile memory spikes and GPU/canvas leaks during post-battle ally subclass selection (e.g. Kaede → Blood Knight): bounded `AVLpc.canvases` as an LRU cache with backing-canvas zeroing, moved `Battle3D` LPC/FX textures to per-instance disposal, cleared/zeroed `Battle3D` `texCache` + owned `canvasTex` canvases, cleared `World3D` `sprCache` on `releaseParked()`, and released `AVCutscenePlayer` frame buffers and canvas backing stores on finish.
+- Slimmed down mobile `Battle3D` `preview: true` modals (~70% smaller framebuffer, 1× overlay DPR, no `1024×128` ridge canvases or `preloadFx`, fewer trees/particles, `powerPreference: 'default'`), cleared old preview FX when switching options, detached `webglcontextlost` before `preview.destroy()`, paused preview on `visibilitychange`, and guarded `#confirm-path` against double-taps.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tags bumped to `?v=mobmem1` on `js/lpc_sprites.js`, `js/battle3d.js`, `js/world3d.js`, `js/cutscene.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_mobile_stability_browser.cjs` (`peak one renderer`), `test_reward_recovery_browser.cjs` (all 4 cases), `test_arcade_style_browser.cjs`, dedicated Kaede Lv 2 → Lv 3 Blood Knight wild-encounter mobile check, and full `preflight.sh` against `origin/main` (pre-existing `test_universe_select.js` failure on main). Not tested on a physical iPhone.
+**Reflect:**
+- Auditing every canvas cache across `World3D`, `Battle3D`, `AVLpc`, and `AVCutscenePlayer` caught four separate backing-store leaks that stacked together specifically when cycling 192×192 subclass attack previews after a 720p battle.
+- Risk to watch: physical iPhone Safari memory pressure across multi-battle sessions when Graphics stays on `Sharp` (720p).
+**Next time:** Consider letting low-memory phones fall back to a 2D sprite/FX preview if WebGL context loss happens more than once in the same session.
+
+## 2026-12-28 · PR #181 · Mobile landscape title buttons & full-screen mobile Abyss intro
+**Shipped:**
+- On mobile landscape, only the lead **Adventure** button stays horizontal while every secondary title button (**Abyss**, **How to Play**, **Settings**, **Theatre**, **Sound**) stacks icon-above-label cleanly so no text ever clips or falls off the pill borders.
+- On phones and touch viewports, **The Abyss** intro cutscene drops its top and bottom 11% letterbox bars so the plunging cavern fills the full screen edge to edge with captions clear of **Skip ▸▸**.
+**Compatibility:** Save v24 unchanged; no combat or balance changes. Cache tag bumped to `css/style.css?v=mobfix2` in `index.html`.
+**Checks:** Playwright button-overflow and full-bleed checks across iPhone 16 Pro (`874×381`), iPhone 13 (`390×844` / `844×390`), and iPhone SE (`375×667` / `667×375`) on the merged v24 build, plus full `preflight.sh` (all Node tests, `simulate.js 1 20`, `test_arcade_style_browser.cjs`) and `test_abyss_browser.cjs`. Not tested on a physical phone.
+**Reflect:**
+- Scoping the landscape label sizing to direct child `> span` prevented `.lp-hero-short` inside `<small>` from inheriting the larger Bebas font size.
+- Risk to watch: very long hero names in `.lp-adventure` on narrow landscape phones (already capped to 12 chars in `.lp-hero-short` and hidden below `700 px`).
+**Next time:** Verify real iPhone Safari Home Screen safe-area coverage on both portrait and landscape Abyss intro.
+
+## 2026-12-28 · PR #183 · Life steal takes HP from the foe, and Life bosses stay harder
+**Shipped:**
+- 💗 Life drains flat AP + 9% of the target's current HP and heals the caster by what it took. On a foe it goes past shields and blocks and never takes more than the foe has left (no overkill healing); on an ally it still leaves 1 HP (from #182).
+- The AI steals from a foe only when it is hurt enough to use the heal and drain + heal beats its best hit.
+- Zagred, Marco (Simmerdown boss) and Muichiro (Thousandstep boss) keep the full drain, by the owner's choice, so they are harder than their Dec tuning.
+**Compatibility:** save v24 unchanged. `js/data.js` and `js/engine.js` tags → `lifesteal2` and `lifesteal1`. New table `D.LIFE_STEAL`. Balance: those three bosses got harder (Marco vs an all-fire party about 25–47%, Muichiro vs a wall party about 27–38%, Zagred armed about 57%).
+**Checks:** every `tools/test_*.js` (node) and `simulate.js 1 20` pass on the merged head, including test_world_areas.js, which failed on main after #182. `test_arcade_style_browser.cjs` passed on GitHub Actions (scratch branch `claude/scratch-life-steal-tests`, run on a2d2c71); this session had no browser, so the local preflight could not run it. Not tried on a phone.
+**Reflect:**
+- Another agent (#182) fixed Life on the same afternoon; the merge kept its foe-or-ally targeting and added the cap, the AI rule and the tests.
+- The balance checks for the three Life bosses were loosened on the owner's word (`LIFE_STEAL_HARD`, Zagred 50%); watch whether players find Marco unfair with an all-fire team.
+**Next time:** if Marco or Muichiro feel like walls, retune their fights instead of the drain.
+
+## 2026-12-27 · PR #184 · One Adventure button and a saved-game cabinet
+
+**Shipped**
+- Adventure opens creation or Continue based on the local hero. Abyss still opens directly.
+- The cabinet alternates the saved scene with party HP and location. Adventure battles resume at turn boundaries.
+
+**Compatibility** Save v24 adds an optional checkpoint. Older saves reopen on their map. Refreshed game, data, arcade and stylesheet cache tags. No balance edits.
+
+**Checks** Local browser checks covered creation, settings, save integrity, battle reload, retreat and Abyss entry. The world-area check failed on both the branch and main. Landscape testing caught an unnecessary map build when previewing a town. See the PR for final preflight results.
+
+**Reflection** The 2D map keeps the player visible on the small CRT. Watch for issues resuming unusual encounters and rotating phones.
+
+**Next time** Account-based routing remains future work.
+
+## 2026-12-27 · PR #178 · The arcade room on sideways phones
+**Shipped:**
+- Phones and tablets held sideways now get the same Create Your Fighter arcade room as desktop (cabinets, three CRT TVs, boombox) in place of the stacked cards.
+- Turning the device on that screen swaps between the room and the upright layout; upright phones and desktops are unchanged.
+- On touch screens the room keeps clear of a side notch, and Back is a bigger pill with a tap area of at least 44 px.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=sideways3` on `css/style.css` and `js/game.js` (after PR #182's `early2`).
+**Checks:** On GitHub Actions (headless Chromium, software WebGL): arcade aisle, arcade style, arcade sign, Abyss cabinet and pull-back browser tests; the sideways sizes of `test_menu_navigation_browser.cjs` pass, and its 5 other failures also fail on main. `test_landing_settings_browser.cjs` fails on main at the same Continue count. Node tests 59 of 60: `test_world_areas.js` fails on main too (26 routes). The last merge of main (PR #182, battle code and docs) was checked with the Node tests only. The merging container has no browser. Not tried on a real phone.
+**Reflect:**
+- The room is drawn at about 0.4x on a phone, so the header's clip shape was quietly cutting Back's bigger tap area; the clip now keeps a tab under Back.
+- Risks to watch: phones now play the three CRT clips and the 3D town demo on this screen; the cabinet cards are about 36 px tall on the smallest phones.
+**Next time:** The owner asked what an upright version would look like; as is, the room is a thin strip on an upright phone, so it would need its own upright art.
+
+## 2026-12-27 · PR #182 · Early Lv 1–4 battle scaling, Lv 1 Summoner familiar & LIFE HP steal
+**Shipped:**
+- Early Level 1–4 non-boss fights now scale down while your party is still unlocking abilities (solo Lv 1 Road Ambush drops from 6–17 rounds to 1.9–4.0 rounds; all 10 classes including Reckless Monstrosity win reliably).
+- Party Summoners unlock summoning at Level 1 with an innate elemental familiar (`power: 65`, 2 free charges refilling on Focus) that strikes with their element's damage type, including `LIFE`, and can switch back to it by unequipping any pet in Gear.
+- The `LIFE` enhancer (`target: 'any'`) now always steals HP (`flat AP + 9%` of target HP) to heal the caster whether used on a foe or an ally (leaving allies with at least 1 HP).
+**Compatibility:** Save v23 unchanged (existing Lv 1–3 Summoner saves get their familiar automatically). Cache tags `?v=early2` on `js/data.js`, `js/engine.js`, `js/training_room.js`, and `js/game.js`. Added `EARLY_BATTLE` and `SUMMONER_FAMILIAR` tables and updated `ENHANCERS.LIFE` in `js/data.js`; Lv 5+ battles and bosses are unchanged in `simulate.js 1 20 1`.
+**Checks:** Passed `test_early_summoner.js`, `test_element_rules.js`, `test_ai.js`, `test_combat_tutorial.js`, `test_site_scenes.js`, all other core Node tests, `simulate.js 1 20 1`, and mobile Playwright checks on iPhone 13 & iPhone SE (battle, Party, Gear, Lv 4 summary, LIFE ally steal). Preflight results below. Not tested on a physical phone.
+**Reflect:**
+- Catching the `ELEMENTS.LIFE` vs `ENHANCERS.LIFE` key overlap prevented Level 1 `LIFE` Summoners from misrouting into an enhancer, and prompted making `ENHANCERS.LIFE` always steal HP.
+- Risk to watch: `EARLY_BATTLE` applies in `newBattle` whenever both party average and non-boss foe level are ≤ 4; future Lv 1–4 scripted fights that want raw HP should pass `{ noEarlyScale: true }`.
+**Next time:** Consider letting Summoners pick a favourite familiar look or evolve their innate familiar at subclass/speciality levels.
+
+## 2026-12-27 · PR #180 · The OUT OF ORDER sign lands on the floor and falls into the Abyss
+**Shipped:**
+- On desktop, pressing VS Turbo II makes its taped OUT OF ORDER sign tumble off the glass and land flat on the carpet in front of the cabinet, where it stays.
+- Starting the run lifts the sign off the floor, lets it hover while the floor cracks, then spirals it into the opening; it is gone by 1 s, just before the camera dives at 1.03 s.
+- Reduced motion shows the sign lying on the floor, with no tumble.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=signfall2` on `css/style.css` and `js/arcade.js` (after PR #179's `pullback1`).
+**Checks:** New `test_arcade_sign_browser.cjs`, plus `test_abyss_cabinet_browser.cjs`, `test_arcade_aisle_browser.cjs` and `test_arcade_style_browser.cjs`, on GitHub Actions (headless Chromium, software WebGL). The merging container has no browser. Not tried on a real desktop GPU.
+**Reflect:**
+- Seeking the sign's own animation made the test steady on a slow runner, where wall-clock samples missed the whole pull-in.
+- Risk to watch: the resting spot is in the painting's design space; new aisle art means moving it (base style, last `drop-notice` frame and first `suckSign` frame must match).
+**Next time:** A small dust puff or shadow where the sign lands could sell the impact.
+
+## 2026-12-27 · PR #179 · Pull back out of the arcade menus on Back
+**Shipped:**
+- On desktop, Back from Create, Choose or Settings now shrinks the menu back into the ANIME VS+ cabinet screen while the room pulls out, the push-in played in reverse (1.8 s, then a short fade).
+- A click, Enter, Space or Escape skips it; reduced motion keeps Back instant; phones are unchanged.
+- Back during the push-in no longer throws from the old room's boombox.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=pullback1` on `css/style.css`, `js/arcade.js` and `js/game.js`.
+**Checks:** New `test_arcade_pullback_browser.cjs`, plus `test_arcade_aisle_browser.cjs`, `test_arcade_style_browser.cjs` and `test_abyss_cabinet_browser.cjs`, passed on GitHub Actions (headless Chromium, software WebGL); `test_menu_navigation_browser.cjs` failures all also fail on main. The container that merged it has no browser, so its preflight couldn't run browser tests. Not tried on a real desktop GPU.
+**Reflect:**
+- The new room's first frames (shaders, videos) can stall the page for seconds on slow machines, which skipped the whole animation at first; time now advances in capped 120 ms steps.
+- Risk to watch: on a very slow desktop the pull-back runs longer than 1.8 s rather than jumping.
+**Next time:** The push-in (`AVArcade.enter`) still uses wall-clock time and could get the same capped steps.
+
+## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
+**Shipped:**
+- **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.
+- **Desktop Create Your Fighter background-first CRT pop-in:** Preloads `assets/arcade-aisle.png` (2.2 MB) after the landing gate settles, displays the illustrated arcade room first with unlit dark CRT glass, then loads and powers on all five screens last in a staggered classic white horizontal scan-line → vertical phosphor flash cascade (instant under reduced motion).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags bumped to `?v=gate1` on `css/style.css`, `js/data.js`, `js/arcade.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_title_never_empty_browser.cjs` (9/9), `test_arcade_aisle_browser.cjs`, `test_abyss_cabinet_browser.cjs`, `test_arcade_style_browser.cjs`, delayed-backdrop Playwright verification, and full preflight against `origin/main`. Not tested on a physical phone.
+**Reflect:**
+- Splitting background preload from the active wait timeout prevented a slow-network timeout during the title tour from prematurely marking the backdrop ready.
+- Risk to watch: on very slow connections where `arcade-aisle.png` takes longer than 4 s, the fallback cap reveals the room so players are never stuck.
+**Next time:** Consider encoding `assets/arcade-aisle.png` (2.2 MB) as WebP so cold desktop loads drop to ~250 KB.
+
+## 2026-12-27 · PR #176 · Main-character costume sprites on Select A Universe
+**Shipped:**
+- Every world on **Select A Universe** without custom card sprites (16 worlds, from Death Note and Fairy Tail to One Punch Man, Overlord, Reincarnated as a Slime, Solo Leveling, Soul Eater, Souls, and Yu Yu Hakusho) now displays its main-character LPC costume instead of a generic stand-in.
+- All 14 worlds with custom sprites (Naruto, One Piece, Digimon, Pokémon, Bleach, DBZ, 7ds, Attack on Titan, Black Clover, Chainsaw Man, Demon Slayer, My Hero Academia, Siegelings, and Unbound) keep their custom sprites; Hitman Reborn! keeps `sc_hitman`.
+- Whole outfits stay out of the sprite builder (`UNI_*` excluded from `AVLpc.allKeys()`).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Added `js/lpc_universe_data.js?v=uniface1` + `assets/lpc/universe_faces.png` (26.7 KB) and bumped `?v=uniface1` on `js/data.js` and `js/lpc_sprites.js`.
+**Checks:** `build_universe_faces.js --check`, `test_universe_select.js`, `test_lpc_kit.js` (8,256 checks), `test_gun_attacks.js`, `simulate.js 1 20`, `test_arcade_style_browser.cjs`, and full preflight against `origin/main`; desktop, iPhone 13, and iPhone SE screenshots inspected. Not tested on a physical phone.
+**Reflect:**
+- Baking the 16 costumes from `assets/lpc/kit/` into one 26.7 KB PNG avoided ~150 runtime PNG requests on phones and kept Godot import trivial.
+- Risk to watch: if a future franchise sprite batch adds `cd_*` art for one of these 16 worlds, rerun `node tools/build_universe_faces.js` and update its `UNIVERSE_SELECT` row.
+**Next time:** Consider adding a dedicated Tsuna Sawada look for Hitman Reborn! if it gains a story mode.
+
+## 2026-12-27 · PR #175 · Try abilities before choosing a hero
+**Shipped**
+- Tap a move, summon, trait or title to preview it on the card.
+- Read the move element, summon type and title bonus directly. Sword Arm stays together.
+
+**Compatibility** — Save v23 unchanged. Cache tag cast1. No combat or balance changes.
+**Checks** — Desktop and 390, 375 and 320 pixel phone previews checked. Selection remained unchanged.
+**Reflect** — Reusing the battle renderer kept summon art consistent. Passive effects use representative visuals.
+**Next time** — Watch long element and ability names on small displays.
+
+
+## 2026-12-27 · PR #174 · Hero builds and the night arcade
+**Shipped**
+- Compare starting builds with elemental artwork, inspect highlighted Arm moves and see protections beside each fighter.
+- Swing the hanging lamps, spot the cat and descend through the cracked arcade floor.
+
+**Compatibility** — Save v23 unchanged. Cache tags buildart1 and night3. No balance changes.
+**Checks** — Inspected desktop and phone drafts. Cabinet, FAB and aisle passed before the card changes. The separate navigation suite previously reported seven failures across focus, departing controls and old rack checks.
+**Reflect** — Using battle moves avoids duplicate gear descriptions. Watch small screens and keyboard focus during the monitor zoom.
+**Next time** — Reconcile the older menu navigation suite with the illustrated arcade.
+
+
+## 2026-12-27 · PR #170 · The Abyss FAB navigation, Shadows in the Vents, unified 18-stop path, PC 3-champion draft & living backdrop
+**Shipped:**
+- **Shadows in the Vents & living Abyss backdrop**: Opening The Abyss starts *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) and frames every Abyss screen in a low-glare animated chasm backdrop (obsidian cliffs, pulsing crystals, floating shards, twinkling stars, embers, blinking cavern eyes, soft rim lightning).
+- **Signature FAB navigation & 11-stop Abyss Guide**: Bottom dock pairs Left Flank **Menu** (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide**, Title/Arcade return saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party screen), and Right Flank **Fight / Roll Stop / Continue** CTA.
+- **PC Choose Hero 3-champion showcase**: Wide screens (`>= 960×600`) show all 3 rolled champions side by side in calmer lavender-cream cards with in-place selection and cross-card gear/move inspection; phones keep the single-card draft strip.
+- **Unified 18-stop path & 4 new specialty stops**: Three 6-stop strata (guaranteed fights at Floors 1, 6, 12, and Boss 18) mixing predetermined sprite medallions and glowing `?` mystery stops that spin a live roulette overlay when stepped on, plus **Summon Shrine**, **Item Found**, **Trial Mini-Games** (Crystal Stop & Rift Shells), and **Abyssal Altar**.
+**Compatibility:** Save v23 unchanged; `animevs_abyss_run_v1` adds `revealed[]` with automatic backfill for older runs in `AVAbyss.restore()`. Cache tags bumped (`css/style.css?v=abyssfab8`, `js/data.js?v=abyssfab8`, `js/abyss.js?v=abyssfab8`, `js/abyss_view.js?v=abyssfab8`, `js/game.js?v=abyssfab8`). Adventure battle balance untouched (`simulate.js 1 20` passed).
+**Checks:** `tools/test_abyss.js`, `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape, desktop `1440×860`), `tools/simulate.js 1 20`, `tools/test_arcade_style_browser.cjs`, and `preflight.sh` (58/59 Node tests, pre-existing `test_world_areas.js` timeout on main); visually inspected mobile & `1920×1000` screenshots. Not tested on a physical iPhone.
+**Reflect:**
+- Replacing two-tier between-nodes with one unified 18-stop path and moving PC Choose Hero to 3 side-by-side cards both eliminated visual clutter immediately.
+- Risks to watch: 18-floor XP/gold pacing on deeper Rift Core runs and canvas frame pacing on older phones when both backdrop and zoomed chasm map run together (backdrop is throttled to ~30fps and DPR <= 1.5).
+**Next time:** Tune 18-floor Rift Core difficulty curves with playtest telemetry, and consider adding a third Abyss mini-game or boss-floor preview card.
+
+## 2026-12-27 · PR #173 · Arcade aisle and secret descent
+**Shipped**
+- Choose a menu on the cabinet and zoom into its screen.
+- Wake the broken cabinet to preview The Abyss, then press again to play.
+- Tap the background machines for combos and try the stereo on the TV cart.
+
+**Compatibility** — Save v23 and balance unchanged. Cache tags arcplay2 and riftcab1.
+**Checks** — Desktop aisle, reduced motion, Abyss resume and paper arcade passed individually. Parallel preflight failed on the aisle and two world tests. Both world checks also failed on main and passed on retry. Fetched the published branch ref for this single-branch clone and repeated checks with fewer workers.
+**Reflect** — Stable lamp targets solved missed clicks. Watch small controls on narrow desktops.
+**Next time** — Suspend complete fixtures so the casing moves with the bulbs.
+
+## 2026-12-27 · PR #172 · A neon street behind the arcade
+**Shipped**
+- Switch between a town tour and sparring on the live cabinet.
+- Try the faulty CRT to see test bars collapse into a fading white line.
+- Watch pedestrians cross behind the glass door and window. VOL toggles game sound.
+
+**Compatibility** — Save v23 unchanged. The stylesheet, game and arcade scripts use street1. No tuning changes.
+**Checks** — Desktop interaction and paper-arcade checks passed. Inspected iPhone 13 and SE layouts.
+**Reflect** — Reusing the fighter sprites kept the demo independent of battle state. Screenshots exposed stale frames during dashes and clipped text at 900px. Both were fixed.
+**Next time** — Check frame pacing with three videos playing on an older laptop.
+
+## 2026-12-27 · PR #171 · Fighter bubbles around the tapped fighter
+**Shipped:**
+- Tapping a fighter floats its scan around it in the arena: name, class, element and HP above; ATK, DEF, SPD, ST on the left; effects and trait on the right.
+- Each bubble opens its explanation; Moves swaps in the fighter's moves; Full scan opens the paper panel; ✕ or a second tap closes.
+- The bubbles follow the camera, stay in the open arena and shrink a little on short phones.
+**Compatibility:** save v23 unchanged; cache tags `bubbles1` on battle-hud.css, battle3d.js and game.js; no data or balance change.
+**Checks:** new `tools/test_fighter_bubbles_browser.cjs` and the paper-arcade style test passed in GitHub Actions (no browser in the cloud container); node tests in the preflight.
+**Reflect:**
+- The owner picked this from a mockup drawn on the real battle screen; building it took one fit fix (raised party cards on short phones).
+- Risk: fighters at the screen edge or big bosses may crowd the bubbles; untested on a real iPhone.
+**Next time:** foes could show learned affinities as bubbles; the test fighter has one move, so a many-move fighter should be checked on a phone.
+
+## 2026-12-27 · PR #168 · The Abyss zoomed scrollable map, stratum mist reveal, Quit run & always-play cutscene
+**Shipped:**
+- **Zoomed scrollable chasm camera**: The Abyss floor map now opens zoomed in (`2.25×` portrait / `2.15×` landscape) centered on your active stratum, with touch scrolling, mouse drag-to-pan, and smooth cubic-eased downward camera tracking as you clear floors.
+- **Full map / Zoom in toggle**: Floating `#abyss-zoom` pill switches between the full 12-floor overview and the close-up descent view at any time without outer page scroll.
+- **Stratum threshold mist reveal**: Pure threshold rules (`AVAbyss.revealedZoneIdx` / `revealedDepth` / `isFloorRevealed`) seal lower zones behind an animated Abyssal Mist Veil (`LOCKED · CLEAR FLOOR 4/8 TO REVEAL ...`) and hide unreached floor medallions until you clear Floor 4 (unveils Crystal Cavern) and Floor 8 (unveils Rift Core).
+- **Quit run**: Footer **Quit run** button opens a centered paper-arcade confirmation modal over the blurred live chasm map showing hero, floor, and gold; confirming wipes only `animevs_abyss_run_v1` and leaves the adventure save untouched.
+- **Always-play Abyss cutscene**: Clicking **The Abyss** now plays `AVAbyssIntro.play` on both fresh runs and resumed runs/drafts (with resume captions when returning to an active descent, still skippable with **Skip ▸▸**).
+**Compatibility:** Save v23 unchanged; `animevs_abyss_run_v1` schema unchanged (reveal state derives from `depth` + `room.resolved`). Cache tags bumped (`css/style.css?v=abyss24`, `js/data.js?v=abyss10`, `js/abyss.js?v=abyss4`, `js/abyss_intro.js?v=abyss2`, `js/abyss_view.js?v=abyss25`). Battle balance untouched (`simulate.js 1 20` passed).
+**Checks:** `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `node tools/test_abyss_browser.cjs`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main` all passed. Visually inspected Playwright screenshots across iPhone 13 (`390×844`), iPhone SE (`375×667`), and landscape (`844×390`). Not tested on physical iPhone Safari.
+**Reflect:**
+- Catching the stale `mapCfg.wide` orientation cache in the rotated landscape screenshot saved a real portrait↔landscape bug—computing `wide = w > h * 1.15` directly from the live canvas box kept canvas and DOM synced cleanly.
+- Converting the Quit confirmation from a sparse full-page screen to a centered overlay over the blurred live chasm made the flow feel cohesive and kept players grounded in their descent.
+- Risk to watch: touch-scroll momentum inside `.abyss-viewport` on physical iPhone Safari (uses `-webkit-overflow-scrolling: touch` + `overscroll-behavior: contain`) and canvas memory under 3× DPR (capped to `<= 2800px` max canvas dimension).
+**Next time:** Consider a brief unveiling camera pan + lightning burst preview when crossing Floor 4 or Floor 8 for extra payoff, and verify touch scroll feel on a physical iPhone.
+
+## 2026-12-27 · PR #164 · Fighter Scan as a paper-arcade card
+**Shipped:**
+- The battle Fighter Scan is a white paper card with the HUD's ink outline and hard shadow, not the old dark navy scanner.
+- It is opaque, so party cards and the "Enemy turn" banner no longer show through it.
+- HP bar like the fighter plates (red under 30%), tinted stat tiles, chip effects, small move cards; the term pop-up matches in battle.
+**Compatibility:** save v23 unchanged; cache tags `scan1` on battle-hud.css and game.js; no data or balance change.
+**Checks:** phone pictures at 393x852, 375x667 and 852x393 plus the paper-arcade style test, run in GitHub Actions (the cloud container has no browser). Preflight below.
+**Reflect:**
+- The card is about 30 px taller than the old panel on an upright phone; spacing was tightened so a sideways phone still fits.
+- Risk: long names or many effects on a sideways phone can make it scroll.
+**Next time:** the owner wants to try fighter details as floating bubbles beside the fighter in the arena so the big window is needed less (mockup requested).
+
+## 2026-12-27 · PR #165 · PC full retro arcade room (2 arcades, 3 CRT TVs & background AV-rack boombox)
+**Shipped:**
+- Turned desktop Create Your Fighter (`>= 900×640`, fine pointer) into a full-bleed retro arcade room with a neon ceiling (`ARCADE · OPEN 24H`), receding side cabinets, and a 90s cosmic arcade carpet floor.
+- Placed **2 upright arcade cabinets** on the upper-left: a live **ANIME VS+** cabinet running `startAttract()` 3D town gameplay beside a weathered **VS TURBO II** cabinet marked **OUT OF ORDER** (flickering marquee, cracked dark CRT with `NO SIGNAL`, caution tape, crooked hand-taped sign, bent joystick, and blinking amber `SVC` LED).
+- Built a full-height right-hand **retro AV rack** holding **3 independent CRT TVs** (`VS-TRON` + `VHS HI-FI` VCR deck, `VS-PVM`, and `TRINI-90`) playing 3 distinct muted Theatre clips (`AVIntro.clips`) with clickable `CH` knobs, static bursts, and poster-backed fade-in so no screen flashes black while seeking.
+- Recessed the **boombox** inside the AV rack's dark lower stereo cubby (with RCA cables, VHS/cassette tape spines, overhead shelf shadow, and dimmed ambient lighting that brightens on hover/play while pulsing the rack LED and ceiling neon to `--kick`/`--bass` and `--room-bb-trim`), keeping the 3 bright paper-arcade cards cleanly in the foreground on the lower-left. Phones and Choose Your Look are unchanged and never request `assets/video/` on this screen.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tags bumped to `crt4` (`css/style.css`, `js/data.js`, `js/game.js`).
+**Checks:** Preflight against `origin/main` plus `tools/test_menu_navigation_browser.cjs` (21/21, verifying 2 cabinets, 3 CRT TVs, 3 distinct channels, per-TV channel zapping, and AV-rack boombox containment across `1920×960`, `1440×820`, `1280×720`) and `tools/test_arcade_style_browser.cjs`. Visually checked desktop (`1920×960`, `1440×820`, `1280×720`), iPhone 13 (`390×844`), and iPhone SE (`375×667`). Not tested on a physical phone.
+**Reflect:**
+- Removing the mid-screen horizontal counter bar and tucking the boombox inside the same dark AV rack beneath the 3 CRT TVs immediately made it read as part of the background room while keeping `ArrowDown` card navigation intact.
+- Painting each clip's `.webp` poster behind the CRT tube until `seeked`+`playing` fixed dark fade-in frames, and capping `.fighter-boombox.in-room` to `calc(var(--deck-h) * 1.44)` stopped circular speaker/disc aspect ratios from overflowing on 1920px wide monitors.
+- Watch: 3 simultaneous muted MP4 streams on low-bandwidth connections (mitigated by instant `.webp` posters, `preload="metadata"`, and clean `setView` teardown).
+**Next time:** Optional interactive easter egg when clicking the Out of Order cabinet (quick arcade buzz + flicker) or selectable arcade wall themes.
+
+## 2026-12-27 · PR #167 · Prepare terrain ahead of mobile travel
+**Shipped**
+- Start preparing the next section eight tiles earlier along the travel direction.
+- Spread painting across frames and keep the first view complete.
+- Catch up after long jumps so terrain fits together around rocks.
+
+**Compatibility** — Save v23, no migration or balance change. Both world renderer scripts use stream2.
+**Checks** — Streaming, rock, style and map checks passed. Map reopening missed its timing limit under concurrent load and passed in isolation.
+**Reflection** — Active terrain preparation at the 95th percentile fell from 31.5 ms to 3.6–3.7 ms on two Chromium phone layouts. The teleport test caught gaps during early trials. Some steps still took 22–24 ms.
+**Next time** — Profile sharp turns and shoreline travel on a physical iPhone, including GPU time and memory.
+
+## 2026-12-26 · PR #166 · Protect mobile battle rewards
+**Shipped**
+- Save adventure wins before victory playback and warn if storage fails.
+- Release the arena before Summary and stop drawing scenes behind menus.
+- Restore the saved camera after graphics recovery.
+
+**Compatibility** — Save v23, no migration or tuning changes. Seven scripts and the stylesheet use summary1.
+**Checks** — Chromium passed Resolve through Summary and Continue at 390×844 and 375×667, interrupted wins, cave menus and paper-arcade styling. A separate auto-battle timed out. Deterministic victories now check canvas cleanup.
+**Reflection** — Testing caught a race between frame drawing and graphics loss. The world must retain its restoration listener.
+**Next time** — Check a level 4 win and app switching on a physical iPhone. The reported Safari termination remains unconfirmed.
+
+## 2026-12-26 · PR #159 · The Abyss intro film, 3-champion lock-in draft, and detailed Shop/Loot
+**Shipped:**
+- Starting a fresh Abyss descent now opens with its own 7.4 s full-screen animated plunge (`js/abyss_intro.js`: Ruin Shaft → Crystal Cavern lightning → colossal eldritch leviathan eyes → 3 summoning portals, with SFX cues and `Skip ▸▸`).
+- **Choose Hero** deals **3 distinct rolled champions** with bottom-docked thumb-zone option cards above **Lock in & descend**, backed by an animated universe/element-tinted Abyss Summoning Altar, 4-stat gauges, interactive Starting Gear rows, 2×2 Move Deck, Universe Trait bar, and tap-to-inspect detail ticker.
+- Once locked in, you stay committed to your chosen champion until you win Floor 12 or fall in battle (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit swaps protect `heroId`).
+- **Shop** and **Loot** stalls show every Title, Arm, Summon, boost, and heal's real battle effect plus a live side-by-side **`REPLACES → NEW`** comparison before buying or taking.
+
+**Compatibility:** save v23, no migration (`animevs_abyss_run_v1` `restore()` defaults active legacy runs to `locked: true`); cache tags bumped to `abyss23` (`css/style.css`), `abyss9` (`js/data.js`), `abyss3` (`js/abyss.js`), `abyss1` (`js/abyss_intro.js`), `abyss23` (`js/abyss_view.js`). No adventure combat or balance change.
+**Checks:** full preflight against `origin/main` (`READY TO MERGE`): 58/59 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (intro + 3-choice draft + lock-in + Shop + map across iPhone 13, SE, and landscape) and `tools/test_arcade_style_browser.cjs` passed, plus live MP4 review. No physical phone test.
+**Reflect:**
+- Moving the 3 champion cards to the bottom right above the CTA made one-handed phone browsing feel effortless while keeping 0 px overflow across all three viewports.
+- Clamping rAF elapsed time `>= 0` fixed a first-frame `arc()` negative-radius edge case on fast reloads.
+- Watch: balance of 3-option draft RNG variance and whether players ever want a confirmation before locking in.
+
+**Next time:** optional Rest/Recruit/End-of-Run restyles in the same illustrated style, plus a run seed share code on the victory screen.
+
+## 2026-12-26 · PR #163 · Desktop Create Your Fighter bento layout & anchored boombox
+**Shipped:**
+- Expanded the PC Create Your Fighter screen (`>= 900×640`) up to `1840px` wide so widescreen monitors no longer waste wide empty side margins.
+- Paired `1 · Build` and `2 · Choose` as equal hero cards in the left column and placed `3 · Tune` (Settings) directly above a bottom-right anchored boombox whose bottom edge aligns cleanly with `2 · Choose`.
+- Scaled desktop card art/typography via container queries and made boombox skin rows scrollable at `40px` so the picker stays legible on `1280×720`.
+- Left phone portrait, phone landscape, short wide windows (`< 640px` tall), and `Choose your look` unchanged.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tag `css/style.css?v=pcstart1`.
+**Checks:** `tools/test_menu_navigation_browser.cjs` (20/20, including new `1920×960` and `1280×720` desktop layout checks), `tools/test_arcade_style_browser.cjs`, and `tools/simulate.js 1 20` passed. Checked Playwright screenshots across 9 viewports (`2560×1320` down to `375×667`). Not tested on a physical phone.
+**Reflect:**
+- Sizing the right column from viewport height (`calc((100dvh - 160px) * 0.80)`) kept the boombox's natural height aligned to the exact pixel with `2 · Choose` across 5 desktop resolutions.
+- Running multiple Chromium suites in parallel starved software WebGL; running them sequentially resolved it cleanly. Watch very short desktop windows (`< 640px` tall) if boombox padding changes.
+**Next time:** Build the PC retro arcade backdrop the owner requested — CRT TVs and arcade cabinets behind the hub showing live gameplay (like the title demo) and muted Theatre opening clips in CRT scanlines.
+
+## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
+
+- Players can preview subclass attacks and confirm their choice even if only the portrait loads.
+- A lost 3D context during exploration switches the map to 2D and keeps the saved view preference.
+- The game releases the finished battle before starting a reward preview.
+
+**Compatibility** — Save v23 and balance are unchanged. Four scripts use rewardfix1.
+**Checks** — Mobile Chromium covered Boar Den, Viper Dunes and forced context loss. The enhancer and paper-arcade checks passed.
+**Reflection** — Switching choices exposed a second error because the preview reused a closed canvas. The phone screenshots alone could not establish why the terrain went black.
+**Next time** — Check repeated fights and app switching on physical iPhone Safari.
+
+## 2026-12-26 · PR #161 · The Unbound companion journeys
+
+**Shipped** — Nine personal requests, 36 paired exchanges, six Aurelion dreams and a postgame watch linked to the most recent of 27 world memories.
+
+**Compatibility** — Existing save version and battle balance retained. New flags live in ws.keys. Existing recruits stay opt-in. Cache tag camp1.
+
+**Checks** — Five focused Node suites passed after integrating Party Talk. The reviewed browser fixtures covered both orientations, text mode and a 3D retry. Watch the two late revelations on older saves. Time this route on a physical phone next.
+## 2026-12-26 · PR #160 · Smoother 3D travel
+- Load nearby terrain first and spread work across frames while walking.
+- Keep scenery ready for short reversals and discard stale requests after turns.
+- Save v23, controls and balance stay unchanged. The renderer uses `stream1`.
+- In a 390×844 Chromium camera sweep, peak builds and removals each fell from five to one per frame. The player tile stayed resident there and at 375×667. The world air test passed.
+- The existing rock and landmark cleanup handled queued removals. The wider margin retained 15 chunks at the end of the route, up from 10.
+- Next check memory, sudden turns and heavy individual chunks on a physical phone. Initial map loads remain synchronous.
+
+## 2026-12-26 · PR #157 · Party conversations
+**Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
+
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tags party1 and party2.
+
+**Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
+## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
+**Shipped:**
+- **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.
+- Twelve floors descend through three animated underground strata (**Ruin Shaft**, **Crystal Cavern**, **Rift Core**) with alternating forked lightning storms, an occasional colossal shadowy eldritch leviathan gliding behind the deep cliff walls, stratum wildlife (bats, mana jelly-wisps, blinking cliff eyes, orbiting void eyes, comets), rising torch embers, and waterfall droplets.
+- Every floor medallion shows its real seeded pixel-art enemy, ally, boss, merchant, hearth, or chest (which pops open when cleared), alongside a bouncing `YOU` hero pawn, party HP-bar HUD, and tap-to-scout intel bar.
+- Loot caches, shops, rest rooms, recruits, and post-fight rewards replace worn titles, arms, or summons or boost stats for that descent.
+
+**Compatibility:** save v23, no migration (runs live in `animevs_abyss_run_v1`); cache tags bumped to `abyss18` (`css/style.css`), `abyss8` (`js/data.js`), `abyss4` (`js/game.js`), plus new `abyss2` (`js/abyss.js`) and `abyss19` (`js/abyss_view.js`). Added `ABYSS` tuning table in `js/data.js`; no adventure combat or balance change.
+**Checks:** full preflight against `origin/main` passed (`READY TO MERGE`): 56/57 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape), `tools/test_arcade_style_browser.cjs`, and `tools/test_menu_navigation_browser.cjs` (18/18 including safe areas with system Chrome) all passed, plus live MP4 reviews. No physical phone test.
+**Reflect:**
+- Keeping `AVAbyss.floorPreview` and `zoneOf` pure and data-driven let the chasm canvas go all-out on visuals while staying trivial to port to Godot.
+- Iterating with visual reviews caught cliff-path/text overlaps, Boss rift clipping on SE, and a short lightning window before release.
+- Watch: balance of 12-floor foe HP multipliers (`ABYSS.hpMult`) and canvas animation battery/FPS on older phones (calm / reduced-motion freezes it cleanly).
+
+**Next time:** optional thunder crackle SFX on lightning strikes, a hero-pawn hop animation between cleared floors, and a victory summary / run seed share code.
+
 ## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
 **Shipped:**
 - A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
