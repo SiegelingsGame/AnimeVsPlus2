@@ -110,10 +110,23 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     // Rotate to landscape -> 3-TV landscape arcade room, rotate back -> 2-TV portrait diorama
     await p.setViewportSize({ width: 844, height: 390 });
     await p.waitForSelector('.fighter-start.has-lounge:not(.portrait-lounge)');
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-crt-power]')].every(el => el.dataset.crtPower === 'on'), null, { timeout: 3000 });
     assert.equal(await p.locator('.crt-tv').count(), 3, 'landscape arcade has 3 CRT TVs');
+    const landBox = await p.locator('.fighter-start-inner').boundingBox();
+    assert.ok(landBox && landBox.width >= 760 && landBox.height >= 340, `landscape arcade did not refit cleanly (${JSON.stringify(landBox)})`);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForSelector('.fighter-start.portrait-lounge');
+    await p.waitForFunction(() => [...document.querySelectorAll('[data-crt-power]')].every(el => el.dataset.crtPower === 'on'), null, { timeout: 3000 });
     assert.equal(await p.locator('.crt-tv').count(), 2, 'portrait arcade has 2 CRT TVs');
+
+    // Simulate iOS Safari firing orientationchange ~100ms BEFORE viewport dimensions flip
+    await p.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+    await p.waitForTimeout(90);
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.waitForSelector('.fighter-start.has-lounge:not(.portrait-lounge)', { timeout: 5000 });
+    assert.equal(await p.locator('.crt-tv').count(), 3, 'delayed iOS orientationchange still transitions to landscape arcade');
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForSelector('.fighter-start.portrait-lounge', { timeout: 5000 });
 
     // Settings > Menu style: swap to Simple -> portrait uses classic card menu, persists in landscape too
     await p.click('#settings-path');
