@@ -1,3 +1,7 @@
+Element artwork
+- Distinguish all 25 move elements by shape across draft, Party, shops and combat. Preserve enhancer art and existing state colors.
+- Godot impact — stretch one layered illustration across each move button. No changes to rules or saves.
+
 Connected FAB trays (2026-12-28)
 - Fit Full Scan between the top of the hand and the dock. Check card restoration, Build and Moves, and horizontal overflow.
 - Align Abyss Menu, Guide, Party, move details, Pacts and the shared full Fighter Scan with both flanks. Preserve the raised FAB, scroll room, fighter bubbles and standalone menus.

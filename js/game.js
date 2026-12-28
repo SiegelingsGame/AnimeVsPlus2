@@ -52,20 +52,126 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = E.fmt;
   const elc = el => `--elc:${(ELEMENTS[el] || {}).color || '#888'}`;
-  /** Motif groups: how silhouettes relate to the Buy button on the right. */
-  const EL_MOTIF = {
-    FIRE: 'surge', ENERGY: 'surge', RECKLESS: 'surge', DRACONIC: 'surge',
-    ICE: 'drift', SLEEP: 'drift', WIND: 'drift', LIGHT: 'drift',
-    ELECTRIC: 'strike', SWORD: 'strike', TIME: 'strike',
-    WATER: 'pool', POISON: 'pool', BLEED: 'pool', LIFE: 'pool', ROT: 'pool',
-    EARTH: 'rise', NATURE: 'rise', PHYSICAL: 'rise',
-    PSYCHIC: 'orbit', GRAVITY: 'orbit', DARK: 'orbit', DEATH: 'orbit',
-    RANGED: 'aim', GUN: 'aim',
+  // Each 200 × 56 composition has a sky, horizon, shadow, midtone and highlight.
+  // The focal point sits between the label and the right-hand cost badge.
+  const EL_ART = {
+    LIFE: ['ffdae6 ff6ca6 c81966 ff4385 fffadb',
+      'M0 47Q43 18 91 40T200 3V56H0 M128 58C113 46 74 16 99 3Q114 -5 128 11Q150 -12 164 8C177 26 144 43 128 58',
+      'M128 51C94 23 89 12 105 7Q118 5 128 20Q148 -4 158 12Q166 23 128 51',
+      'M0 31H79L87 22L93 37L101 15L108 29H117L123 24L130 39L138 19L144 30H200V33H142L138 28L130 47L122 30L118 32H106L101 25L94 46L86 28L81 34H0 M127 16Q143 -6 156 9Q145 3 127 16'],
+    BLEED: ['ffb8b4 f55569 840025 d60739 ffabb2',
+      'M0 0H200V21Q176 2 160 13C145 19 162 42 149 43C137 43 151 9 135 10C117 10 137 34 123 35C110 35 127 6 107 9Q42 26 0 4 M0 55C109 69 122 12 200 40V56H0',
+      'M0 0H200V8Q148 -1 145 15Q139 1 120 10Q115 3 83 10Q43 16 0 0 M0 55Q90 59 115 42T200 46V56H0 M100 16C101 22 111 32 101 34Q91 33 100 16',
+      'M5 54Q68 53 112 41Q80 55 5 54 M146 28Q145 43 151 39Q148 38 146 28 M118 18Q117 33 123 31Q120 29 118 18 M123 48Q145 35 180 46Q152 41 123 48'],
+    FIRE: ['ffd58a ff7540 ba2130 ff5115 fff36a',
+      'M0 56V35Q47 48 68 7Q64 34 89 29Q116 19 104 -5Q142 9 125 34Q148 30 157 0Q177 43 200 9V56',
+      'M0 56Q69 44 85 19Q77 47 103 34Q120 28 115 8Q136 25 117 46Q140 46 154 18Q156 47 200 29V56',
+      'M19 56Q66 50 94 33Q80 54 113 33Q124 39 113 51Q148 42 148 30Q158 53 200 42V56 M87 18L94 4Q99 13 87 18'],
+    ICE: ['b5faff 469ee8 2754a9 67e5ff efffff',
+      'M0 0L74 21L94 0L117 35L131 2L146 17L140 42L200 3V56H0L65 40Z',
+      'M0 56L94 0L84 38L116 56L131 2L139 40L180 0L160 42L200 33V56 M0 0L72 23L29 27Z',
+      'M30 56L94 0L87 15Z M98 56L131 2L116 56 M133 56L180 0L147 50L200 42L154 56 M91 38L98 6L104 26Z'],
+    WATER: ['adeaff 42cce9 174cbe 158cff f2ffff',
+      'M0 20Q45 68 92 17Q131 -18 155 21Q118 5 127 36Q141 60 200 17V56H0',
+      'M0 33Q45 65 87 30Q107 10 131 10Q98 29 129 47Q147 59 200 31V56H0',
+      'M0 14Q47 64 91 13Q134 -18 155 21Q142 10 135 18Q136 12 126 16Q127 9 111 15Q99 14 83 29Q41 64 0 20 M90 56Q119 37 135 48T200 30Q163 62 131 51Q115 44 90 56 M77 9L87 2Q80 15 77 9'],
+    EARTH: ['ffda8c d78850 6a392e bb6436 ffd578',
+      'M0 27L59 16L73 22L97 12L121 9L131 23L154 5L200 0V56H0',
+      'M0 42L70 30L95 35L108 24L91 21L116 12L129 29L109 42L97 56H0 M113 56L140 29L164 19L200 22V56',
+      'M0 25L80 13L72 20L91 16L115 5L130 19L110 12L84 25L58 21L0 30 M130 24L154 3L200 0L162 11L149 14L140 33L118 50L135 28 M0 52L96 40L68 50Z'],
+    ELECTRIC: ['fff098 ffad22 652397 ff8400 fffff2',
+      'M0 34L83 9L101 19L119 0H151L123 21L148 16L110 56H85L112 33L55 50L70 32Z M142 26L200 4V15L166 22L180 36L141 34L160 56H148L129 29Z',
+      'M0 39L83 15L105 24L127 0H142L114 25L139 21L98 56H89L123 28L102 32L81 21Z',
+      'M0 37L82 17L104 25L128 0H139L111 27L134 24L96 56L120 29L101 30L81 20Z M130 28L178 13L152 26L178 32L141 31L155 48L132 30Z'],
+    WIND: ['b6f9d7 39cdbc 158d92 78fadc f5fff7',
+      'M0 7C84 56 112 -19 144 12C162 37 92 42 111 16Q103 40 136 21C151 9 116 9 89 24Q34 52 0 21 M0 51Q65 27 117 41T200 17V36Q159 64 106 49T0 56',
+      'M0 0Q29 31 95 12Q34 42 0 9 M0 48Q85 19 130 36T200 6Q185 56 124 41T0 52',
+      'M0 29C54 62 124 -19 148 14Q163 36 102 38Q152 31 143 16C117 -10 49 66 0 34 M20 55Q59 35 104 45T200 29Q161 65 104 49T20 55'],
+    GRAVITY: ['caafff 5332bc 301067 9966ff ffc2ff',
+      'M0 7Q87 51 200 2V21Q115 49 0 14 M0 42Q61 66 200 23V56H0 M93 31A32 26 0 1 0 157 21A32 26 0 1 0 93 31',
+      'M44 55C198 64 186 -27 93 9C60 21 80 65 180 28C58 63 85 -5 146 9C189 37 83 56 44 55',
+      'M0 50C72 76 136 -20 200 10C139 -10 74 78 0 53 M69 50C178 45 174 -15 75 17C163 -19 194 46 69 50 M0 33Q74 56 110 13Q76 62 0 33'],
+    DARK: ['bb9bfa 30194b 180c37 573489 d7a2ff',
+      'M0 0H200V56H68Q95 49 111 45C51 35 95 -19 161 10Q104 -5 100 27Q112 9 141 14Q163 23 200 5L200 0',
+      'M0 0Q58 42 101 11Q69 46 0 15 M72 56Q106 47 99 26Q128 57 188 25Q157 52 132 46Q155 53 200 42V56 M118 11Q157 8 167 25L200 2Q142 16 183 0',
+      'M105 30Q105 3 164 11Q115 -5 105 30 M89 25Q93 54 153 42Q96 48 89 25 M129 18L131 25L141 27L131 29L128 37L126 29L116 27L126 25Z'],
+    LIGHT: ['fffbdc ffc343 e49126 ffe462 ffffff',
+      'M0 0L124 27L53 0H83L126 25L140 0H161L131 26L200 3V11L130 29L200 53L135 36L158 56H140L127 32L95 56H48L119 29L0 44Z',
+      'M0 3L126 24L100 0H117L128 19L139 0L133 23L200 12V25L132 28L200 47L128 33L138 56H113L124 32L0 56Z',
+      'M0 29L109 24L121 20L128 0L134 20L148 25L200 28L147 30L134 34L128 56L121 35L107 30Z'],
+    PSYCHIC: ['efbeff ad5de4 552887 a94df5 ffe2ff',
+      'M0 28Q58 35 92 13Q124 -8 157 16L200 35Q176 28 153 40Q119 57 92 38Q53 16 0 28',
+      'M78 26Q121 -8 165 29Q119 62 78 26 M101 27A20 20 0 1 0 141 27A20 20 0 1 0 101 27 M0 21Q63 22 96 0Q69 27 0 21',
+      'M60 29Q123 -17 173 27Q122 -8 60 29 M108 27L120 12L133 27L120 42Z M118 27L120 17L123 27L120 37Z M32 25Q71 13 104 42T200 19Q154 69 102 45T32 25'],
+    DEATH: ['d4d9ea 707088 302938 59526b f1efe9',
+      'M0 56V34L32 25L50 35L77 20L92 26Q89 -7 122 0Q156 -4 151 30L178 16L200 28V56',
+      'M0 14Q63 58 88 34L112 49L116 56H0 M140 56L152 33L184 28L200 3V56 M95 20Q95 0 123 3Q147 4 147 22L122 16Z',
+      'M95 23Q94 -2 123 2Q150 1 148 29L138 36L136 49L130 53V41H126V54H120V41H116V51L108 48L105 37L95 33Z M101 17L118 24Q99 38 101 17 M142 17L126 24Q144 38 142 17 M122 28L116 36H127Z'],
+    POISON: ['dcff76 8cde24 325328 65af22 e3ff72',
+      'M0 38Q26 23 50 37T102 32T145 27T200 24V56H0 M119 13A13 13 0 1 0 145 13A13 13 0 1 0 119 13 M93 15A7 7 0 1 0 107 15A7 7 0 1 0 93 15',
+      'M0 47Q40 19 73 46Q108 21 134 44Q178 32 200 39V56H0 M122 13A10 10 0 1 0 142 13A10 10 0 1 0 122 13',
+      'M0 36Q32 19 55 36T104 29Q128 14 149 26T200 19Q182 40 150 31T107 35T55 40T0 39 M125 12Q128 2 136 7Q131 7 125 12 M82 56Q93 30 104 56Q94 44 82 56'],
+    ROT: ['d6dd79 92883a 57411f 948331 f2dc75',
+      'M0 0L41 14L76 5L106 22L100 39L116 25L125 3L141 0L133 21L164 11L159 28L200 10V56H71L109 42L115 35L60 47Z',
+      'M0 49L78 31L114 34L136 48L175 31L200 46V56H0 M107 29Q109 4 140 7Q171 14 163 27Z',
+      'M96 21Q124 -19 154 14L144 14L148 22L126 19L116 53L106 56L119 19Z M102 19L114 19L109 24Z M123 5L130 4L132 8H123Z M149 55L158 43L147 42Q165 25 182 38L164 43L156 56Z'],
+    NATURE: ['cdf88f 39b976 127053 65d04f dbff93',
+      'M0 56Q96 47 113 35Q89 22 79 1Q124 -5 121 31Q149 -4 200 0Q181 40 137 32Q171 38 194 56Z',
+      'M0 56Q61 40 114 40Q123 55 155 54L126 38Q151 13 183 7Q169 28 126 38Q107 5 90 7Q95 24 119 38Z',
+      'M14 56Q90 49 120 35Q143 12 190 4Q143 18 121 40Q74 53 14 56 M121 37L86 4Q114 20 121 37 M131 39Q168 34 183 56Q157 41 131 39'],
+    SLEEP: ['e3d8ff 8b95ed 5252b8 a593fc fff5d8',
+      'M0 56V25Q25 21 40 43Q71 14 91 43Q118 30 132 40Q143 15 159 24Q176 -5 200 12V56',
+      'M0 56Q10 17 49 42Q89 29 111 51Q151 19 164 37Q175 12 200 26V56',
+      'M137 0A23 23 0 1 0 147 36Q111 37 137 0 M0 50Q16 29 38 46Q54 24 79 43Q107 32 116 56Q95 41 78 50Q55 33 39 52Q15 37 0 50 M91 4L94 11L102 14L94 16L91 24L89 16L82 14L89 11Z'],
+    PHYSICAL: ['ffdfac e5935f 8c3c27 e67930 fff4ce',
+      'M0 4L91 18L77 0L121 21L135 0L134 20L200 2L151 29L200 54L139 38L138 56L118 40L68 56L93 33L0 49Z',
+      'M0 17L110 25L90 0L124 23L132 11L134 25L173 13L144 28L179 43L132 33L135 52L119 36L83 51L106 32L0 41Z',
+      'M0 28L114 26L106 16L123 26L131 20L130 26L155 21L136 29L158 35L127 31L128 42L119 32L92 42L110 31Z M80 7L91 10L86 15Z M160 49L176 55L156 56Z'],
+    RANGED: ['fff1aa bbb46e 585932 a58b36 fff1a0',
+      'M0 32L116 24L80 6L156 19L100 52L117 32L0 39 M84 0Q177 28 84 56Q191 31 104 0',
+      'M0 24L108 23L92 14L146 20L108 42L118 29L0 36 M0 16L96 19L0 9 M0 52L90 37L0 45',
+      'M0 32L126 24L110 19L145 21L115 34L126 27L0 35 M109 0Q180 22 104 56Q193 22 126 0'],
+    GUN: ['cedfea 7b90a6 283b52 556c85 ffd67d',
+      'M0 14L83 11L104 20V34L82 43L0 46 M133 0H200V8H145L131 19H116 M136 56H200V42H143L128 34H113Z',
+      'M0 18H76L91 24V30L76 37H0 M120 0H134L119 16H109 M117 56L104 39H113L131 56 M144 12H200V16H140Z',
+      'M0 24L98 26L81 8L115 23L111 4L127 22L200 27L126 32L119 50L111 32L85 45L99 30H0 M137 38L200 35V40Z'],
+    SWORD: ['e9faff 9bb7e8 3a467f 8e99d5 ffffff',
+      'M0 53L108 33L86 0L121 27L182 0L139 32L178 56L122 38L0 56 M49 0L111 29L89 25Z',
+      'M0 56L114 33L62 0L121 30L162 0L130 34L164 56L119 36Z M95 56L108 43L158 30Z',
+      'M0 56L111 33L58 0L119 30L177 0L129 32L170 56L121 35Z M87 56L116 38L183 22L123 41Z'],
+    TIME: ['ffebae e59838 7f4130 f8aa39 fff7b5',
+      'M0 0H127A42 42 0 1 0 169 56H0 M92 28A34 34 0 1 0 160 28A34 34 0 1 0 92 28 M96 28A30 30 0 1 0 156 28A30 30 0 1 0 96 28',
+      'M0 6L98 17L0 16 M0 45L105 37L0 56 M126 28L155 0Q169 33 151 48Z M103 7L109 3L114 13L110 16Z M99 25H111V30H99Z M106 49L114 39L118 43L112 53Z',
+      'M121 0L129 29L106 43L123 26Z M129 3L132 13L135 2 M142 12L149 6L145 16 M138 28H154V31H138 M0 30L93 26L0 23Z'],
+    ENERGY: ['c2fbff 1499ff 293799 00c7ec ecffff',
+      'M0 13L98 20A28 28 0 0 1 151 16L200 2V46L151 36A29 29 0 0 1 97 37L0 46Z',
+      'M0 19L102 24A23 23 0 1 1 102 32L0 42Z M108 28A17 17 0 1 0 142 28A17 17 0 1 0 108 28',
+      'M0 26L115 22L125 11L132 22L200 28L133 32L125 44L118 32L0 35Z M102 23Q118 -12 149 18Q118 -18 102 23 M102 38Q139 66 151 26Q144 70 102 38'],
+    RECKLESS: ['ffdb69 fe652b 912441 fc471a fff295',
+      'M0 0L95 9L71 0H108L137 26L102 56H52L91 43L0 49L79 28Z M129 0H154L191 23L141 56H112L148 26Z',
+      'M0 10L93 18L76 4L122 25L68 52L95 34L0 38 M135 0L174 25L117 56L151 25Z',
+      'M0 25L84 24L78 18L113 26L84 36L91 29Z M97 0L135 26L85 56L141 26Z M144 0L182 25L128 56L197 23Z'],
+    DRACONIC: ['ffafb0 cb3766 551441 b52140 ffda62',
+      'M0 0L108 19L94 0L143 12L200 0L156 22L174 32L144 34L115 56L81 48L98 40L75 19Z',
+      'M0 7L120 25L111 11L139 16L188 3L137 25L163 30L128 33L107 52L86 48L107 39L87 25Z',
+      'M95 24L138 30L112 37Z M111 27L116 29L114 35Z M129 18L167 2L139 22Z M91 48L121 42L111 50L112 45L105 52L104 46Z'],
   };
+  const elementScenes = {};
+  function elementArt(key) {
+    if (!EL_ART[key]) return '';
+    if (!elementScenes[key]) {
+      const [palette, ...paths] = EL_ART[key];
+      const [start, end, ...inks] = palette.split(' ');
+      const layers = paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
+      elementScenes[key] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+    }
+    return elementScenes[key];
+  }
   /** Element / enhancer glyph + color for decorative row silhouettes. */
   function elFlair(key) {
     const el = ELEMENTS[key];
-    if (el) return { glyph: el.emoji, color: el.color, motif: EL_MOTIF[key] || 'drift', key };
+    if (el) return { glyph: el.emoji, color: el.color, motif: 'drift', key };
     const en = ENHANCERS[key];
     if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
     return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
@@ -74,26 +180,12 @@
     const f = elFlair(key);
     return `--elflair:'${f.glyph}';--elc:${f.color}`;
   };
-  /** Full-row thematic SVG silhouettes (flames, waves, bolts, peaks…). */
   const EL_FLAIR_SVG = {
-    // Fire / energy — flames rising toward the Buy button
-    surge: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 C18 48 28 22 42 40 C52 18 66 6 78 28 C90 8 108 0 122 24 C138 4 156 2 170 26 C186 6 204 0 222 22 C238 4 256 8 270 30 C286 10 304 4 322 26 C336 12 348 28 360 44 L360 64 Z"/><path d="M48 64 C60 42 74 30 88 48 C100 28 118 18 132 40 C148 22 164 16 178 38 C194 20 214 14 230 36 C246 18 266 22 282 42 C298 24 318 20 340 44 L340 64 Z" opacity=".55"/></svg>`,
-    // Ice / wind — drifting crystals / swirls gathering at the button
     drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
-    // Lightning / sword — jagged bolt arcing into the Buy button
-    strike: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50 L70 18 L58 34 L130 6 L112 28 L200 2 L178 26 L268 8 L248 30 L340 4 L300 36 L360 22 L348 48 L280 40 L220 56 L150 42 L90 58 L40 46 Z"/><path d="M40 60 L90 36 L78 48 L140 24 L126 40 L200 18 L186 36 L270 14 L252 36 L330 16 L310 44 L360 28 L352 52 L280 48 L200 60 L120 52 L60 62 Z" opacity=".5"/></svg>`,
-    // Water / bleed — rolling waves across the row
-    pool: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C40 28 70 56 110 40 C150 24 180 52 220 36 C260 20 300 48 360 30 L360 64 L0 64 Z"/><path d="M0 54 C50 42 90 62 140 50 C190 38 230 60 280 48 C320 40 340 56 360 50 L360 64 L0 64 Z" opacity=".55"/><path d="M20 28 C50 12 80 34 110 20 C140 8 170 30 200 16 C230 4 270 26 310 12 C330 6 350 18 360 14 L360 36 C320 48 280 22 240 36 C200 50 160 28 120 42 C80 54 40 36 0 48 Z" opacity=".35"/></svg>`,
-    // Earth / nature — mountain range cresting toward Buy
-    rise: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L36 34 L58 48 L96 16 L128 40 L168 8 L204 36 L248 4 L286 32 L320 14 L360 40 L360 64 Z"/><path d="M0 64 L48 44 L76 54 L120 30 L156 48 L200 24 L240 46 L280 28 L320 44 L360 36 L360 64 Z" opacity=".5"/></svg>`,
-    // Psychic / gravity — rings orbiting the Buy button
-    orbit: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="300" cy="32" rx="78" ry="28" fill="none" stroke="currentColor" stroke-width="7"/><ellipse cx="300" cy="32" rx="48" ry="16" fill="none" stroke="currentColor" stroke-width="5" opacity=".7"/><circle cx="250" cy="18" r="7"/><circle cx="340" cy="44" r="9"/><circle cx="210" cy="40" r="5" opacity=".7"/><circle cx="160" cy="22" r="4" opacity=".5"/><circle cx="110" cy="38" r="3" opacity=".4"/></svg>`,
-    // Ranged / gun — trail converging on the Buy button
-    aim: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L250 28 L250 36 L0 48 Z" opacity=".45"/><path d="M40 22 L270 12 L270 20 L40 30 Z" opacity=".35"/><path d="M80 48 L290 42 L290 50 L80 56 Z" opacity=".3"/><path d="M250 18 L340 8 L360 18 L340 28 L270 36 Z"/><path d="M260 36 L350 28 L360 38 L345 48 L270 46 Z" opacity=".65"/></svg>`,
-    // Enhancer — rising chevrons into the Buy button
     boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
   };
   const elFlairBg = key => {
+    if (EL_ART[key]) return `<span class="el-flair-bg" aria-hidden="true"><span class="el-sil element-scene" style="${elementArt(key)}"></span></span>`;
     const f = elFlair(key);
     const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
     return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
@@ -7201,7 +7293,7 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
