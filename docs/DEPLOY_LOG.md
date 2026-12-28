@@ -7,6 +7,27 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #190 · Abyssal Pacts and crossings
+**Shipped**
+- Roll one small event between each pair of numbered floors.
+- Spend permanent gems on five paths at champion selection.
+**Compatibility** — Adventure unchanged. Abyss v3 migrates older runs. The pacts190 tags load the combined portrait arcade, enhancer and Abyss changes.
+**Checks** — 100 scripted routes, four Chromium sizes and reward recovery. The mobileMenu assertion failed on the original base too. Physical phones remain untested.
+**Reflect** — Independent seeds kept the floors intact. Small screens needed extra space around the outer seals. Watch early gem pacing and interrupted loot screens.
+**Next time** — connect the owner adapter when stable character IDs exist.
+
+
+## 2026-12-28 · PR #189 · Drain and all enhancers can target enemies or allies
+**Shipped:**
+- **DRAIN** and all 22 enhancers can now target enemies or allies: buff, heal, trade, and stance enhancers (`ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, `STANCE`) target any living fighter including self (`target: 'all'`), while steal, offensive, and pair enhancers (`DRAIN`, `LIFE`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, `GAMBLE`) target any other living fighter (`target: 'any'`).
+- `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, and `STANCE` now apply to the chosen target `t`, and AI `DRAIN` urgently steals stamina from foes poised to Ultimate (`{ uid, urgent: true }`), pushes hurt allies into Focus, or steals stamina from foes/allies to fund its own Ultimate.
+**Compatibility:** Save v24 unchanged. Cache tags bumped to `?v=enhany1` on `js/data.js`, `js/engine.js`, and `js/game.js`. Sim (`simulate.js 1 20`): Director Null 75%, Morrigan 95%, Aurelion 100%, all other encounters 100%.
+**Checks:** `test_element_rules.js`, `test_ai.js`, `test_move_trees.js`, `test_early_summoner.js`, `test_combat_tutorial.js`, `test_tactician.js`, `test_wave_charge.js`, `test_draconic.js`, `test_abyss.js`, `simulate.js 1 20`, `test_wave_browser.cjs`, `test_move_arms_browser.cjs`, `test_arcade_style_browser.cjs`, live 2v1 battle targeting check (`DRAIN` & `RAGE`), and `preflight.sh` against `origin/main` (pre-existing `test_universe_select.js` on main). Physical phone testing not run.
+**Reflect:**
+- Splitting universal targeting into `'all'` (includes self) vs `'any'` (excludes self) kept 1v1 offensive enhancers (`WAVE`, `DRAIN`, `FLOG`, etc.) 1-tap while letting players target any enemy or ally in every multi-fighter battle; auto-targeting self in `BT.practice` preserved Sakura's 1-tap Battle Tutorial `HLT` lesson.
+- Risk to watch: casting `'all'` buffs in 1v1 now opens the target picker so you can choose self or foe; watch whether players expect a quick self-confirm shortcut in 1v1.
+**Next time:** Consider letting the AI evaluate offensive `RAGE`/`STANCE` on high-DEF enemy Tanks if Tactician/Fighter AI ever needs extra counterplay.
+
 ## 2026-12-28 · PR #187 · Abyss Choose Hero mobile landscape layout & dedicated move/item detail page
 **Shipped:**
 - Fixed the large blank space on mobile landscape **Choose Hero** by scoping `.abyss-p-sheet .abyss-trait-bar` so the Party tray rule no longer compresses `.draft-kit`, removing `#abyss-build-tip`, stretching `.draft-kit` to 100% of the right column, and adding horizontal safe-area insets on `.abyss-shell`.

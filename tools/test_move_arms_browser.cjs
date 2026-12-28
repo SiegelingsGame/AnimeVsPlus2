@@ -39,7 +39,7 @@ const hook = `
 })();`;
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--disable-webgl'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--disable-webgl'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -193,7 +193,7 @@ const hook = `
         enhancerCost: action.cost, enhancerTarget: action.target };
     });
     assert.deepEqual(combat, { canEquipEarly: false, level: 10, xp: 0, ap: 442, cost: 80,
-      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'ally' });
+      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'all' });
     await page.evaluate(key => {
       const state = JSON.parse(localStorage.getItem(key));
       state.moveArms = ['FLOG', 'ATK'].map((type, i) => ({

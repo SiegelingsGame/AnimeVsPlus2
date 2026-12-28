@@ -886,6 +886,8 @@
             : 'Layer Boss defeated! Claim your layer completion awards.')
         : 'Take one piece of loot. It replaces what that fighter carries.';
     const winBtn = prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
+    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
+    window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot);
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
       lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
@@ -893,40 +895,43 @@
       story: null, storyNote: null, spin: null,
       continueLabel: win ? winBtn : 'End run',
       onContinue: () => {
-        const standing = snapshot.some(row => runPartyHas(row));
         BT = null; closeModal();
         if (abyssHold) S = abyssHold.adventure;
-        window.AVAbyssView.afterBattle(win && standing, snapshot);
+        window.AVAbyssView.afterBattle();
       },
       menuLabel: null, openMenu: null,
     });
   }
 
-  // Desktop Create Your Fighter room backdrop: preloaded after the landing page settles and awaited before powering on the CRT screens.
-  let arcadeBackdropPromise = null, arcadeBackdropReady = false;
-  function preloadArcadeBackdrop() {
-    if (arcadeBackdropReady) return Promise.resolve(true);
-    if (arcadeBackdropPromise) return arcadeBackdropPromise;
+  // Create Your Fighter room backdrops (landscape aisle & portrait diorama): preloaded after the landing page settles and awaited before powering on the CRT screens.
+  const arcadeBackdropPromise = { landscape: null, portrait: null };
+  const arcadeBackdropReady = { landscape: false, portrait: false };
+  /** The arcade room renders in both orientations unless Settings > Menu style is set to Simple.
+   *  Godot: pick the Landscape or Portrait ArcadeRoom scene, or the Simple menu when opted out. */
+  const arcadeRoomMode = () => defaultSettings().mobileMenu === 'simple' ? null : (innerWidth > innerHeight ? 'landscape' : 'portrait');
+  const arcadeRoomFits = () => !!arcadeRoomMode();
+  function preloadArcadeBackdrop(mode = arcadeRoomMode() || 'landscape') {
+    const key = mode === 'portrait' ? 'portrait' : 'landscape';
+    if (arcadeBackdropReady[key]) return Promise.resolve(true);
+    if (arcadeBackdropPromise[key]) return arcadeBackdropPromise[key];
     const L = D.START_CARDS.lounge;
-    arcadeBackdropPromise = new Promise(resolve => {
+    arcadeBackdropPromise[key] = new Promise(resolve => {
       const img = new Image();
       let done = false;
-      const finish = ok => { if (done) return; done = true; if (ok) arcadeBackdropReady = true; else arcadeBackdropPromise = null; resolve(ok); };
+      const finish = ok => { if (done) return; done = true; if (ok) arcadeBackdropReady[key] = true; else arcadeBackdropPromise[key] = null; resolve(ok); };
       img.onload = () => { if (img.decode) img.decode().then(() => finish(true), () => finish(true)); else finish(true); };
       img.onerror = () => finish(false);
-      img.src = L.backdropSrc || 'assets/arcade-aisle.png';
+      img.src = key === 'portrait' ? (L.portraitBackdropSrc || 'assets/arcade-aisle-portrait.webp') : (L.backdropSrc || 'assets/arcade-aisle.png');
       if (img.complete && img.naturalWidth) img.onload();
     });
-    return arcadeBackdropPromise;
+    return arcadeBackdropPromise[key];
   }
-  function ensureArcadeBackdrop() {
-    if (arcadeBackdropReady) return Promise.resolve(true);
+  function ensureArcadeBackdrop(mode = arcadeRoomMode() || 'landscape') {
+    const key = mode === 'portrait' ? 'portrait' : 'landscape';
+    if (arcadeBackdropReady[key]) return Promise.resolve(true);
     const ms = D.START_CARDS.lounge.backdropTimeoutMs || 4000;
-    return Promise.race([preloadArcadeBackdrop(), new Promise(resolve => setTimeout(() => resolve(false), ms))]);
+    return Promise.race([preloadArcadeBackdrop(key), new Promise(resolve => setTimeout(() => resolve(false), ms))]);
   }
-  /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
-   *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
-  const arcadeRoomFits = () => innerWidth > innerHeight && defaultSettings().mobileMenu !== 'simple';
 
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
@@ -939,9 +944,20 @@
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
     const firstBoot = !booted;
     const abyssSave = window.AVAbyssView?.loadRun?.();
+    const abyssLabel = () => {
+      if (!abyssSave) return T.menu.find(m => m.id === 'abyss').small;
+      if (abyssSave.phase === 'build') return 'Continue the build';
+      const floor = abyssSave.depth + 1;
+      if (window.AVAbyss.pending(abyssSave)) return `Crossing ${floor} → ${floor + 1}`;
+      if (abyssSave.phase === 'loot') return `Floor ${floor} loot`;
+      if (abyssSave.phase === 'layerClear') return `Floor ${floor} awards`;
+      if (abyssSave.room.resolved && floor === abyssSave.rooms.length) return 'Finish descent';
+      const shown = window.AVAbyss?.visibleTotal?.(abyssSave) || abyssSave.rooms.length;
+      return `Floor ${floor + Number(abyssSave.room.resolved)} of ${shown}`;
+    };
     const small = {
       adventure: !hero ? null : () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
-      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Floor ${abyssSave.depth + 1} of ${window.AVAbyss?.visibleTotal?.(abyssSave) || abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
+      abyss: () => `<small>${esc(abyssLabel())}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
@@ -1094,10 +1110,11 @@
         <div class="save-team">${rows}</div>
       </section>`);
     let timer, stopped=false;
+    const portrait = !!host.closest('.portrait-lounge');
     function show(status) {
       clearTimeout(timer);
       screen.classList.toggle('show-save',status);
-      if (!stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
+      if (!portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
         timer=setTimeout(()=>show(!status),status?4700:6400);
     }
     show(false);
@@ -1114,7 +1131,7 @@
 
 
   function fighterStartScreen(from, returning = false) {
-    const pcLounge = arcadeRoomFits();
+    const roomMode = arcadeRoomMode(), pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
     const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
       && !$app.classList.contains('tube-entry') && $app.firstElementChild;
@@ -1132,55 +1149,113 @@
       ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
-    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}"${pcLounge ? ` data-aisle-bg="${arcadeBackdropReady ? 'ready' : 'loading'}"` : ''}>
+    const portraitPauseHtml = () => {
+      const saveState = snapshot || (existing ? migrate(existing) : null);
+      if (saveState) {
+        const fight = saveState.battleCheckpoint, pos = saveState.world || { map: 'world', x: 0, y: 0 };
+        const map = WD.getMap(pos.map);
+        const location = (map?.kind === 'world' && map.areaAt?.(pos.x, pos.y)) || map?.name || pos.map;
+        const party = (saveState.party || []).map(id => saveState.roster.find(c => c.id === id)).filter(Boolean);
+        const team = fight ? fight.B.units.filter(u => u.side === 'party') : party;
+        const rows = team.slice(0, 3).map(c => {
+          const max = fight ? c.maxHp : maxHpOf(c), hp = fight ? c.hp : hpOf(c);
+          return `<div class="save-member">${pxIcon(fight ? spriteForUnit(c) : spriteForChar(c), 32)}
+            <strong>${esc(c.name)}</strong><small>Lv ${c.level}</small>
+            <i><b style="width:${Math.max(0, Math.min(100, 100 * hp / Math.max(1, max)))}%"></b></i><span>${hp}/${max}</span></div>`;
+        }).join('');
+        return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+          <div class="save-pause portrait-pause">
+            <header><b>Ⅱ PAUSED</b><span>${fight ? 'TURN ' + fight.B.turn : (saveState.gold || 0) + ' G'}</span></header>
+            <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
+            <div class="save-team">${rows}</div>
+          </div>
+          <div class="crt-fx" aria-hidden="true"></div>
+          <span class="crt-power-beam" aria-hidden="true"></span>
+        </section>`;
+      }
+      const town = WD.TOWNS[homeTown(existing)].name;
+      const demo = [
+        { key: 'rec_kaede', name: 'Kaede', lv: 1, hp: '110/110' },
+        { key: 'cls_MAGE', name: 'Mage', lv: 1, hp: '95/95' },
+        { key: 'rec_brakk', name: 'Brakk', lv: 1, hp: '130/130' },
+      ];
+      const rows = demo.map(m => `<div class="save-member">${pxIcon(m.key, 32)}
+        <strong>${esc(m.name)}</strong><small>Lv ${m.lv}</small>
+        <i><b style="width:100%"></b></i><span>${m.hp}</span></div>`).join('');
+      return `<section class="cab-party-panel" data-crt-power="off" aria-label="Pause screen and party members">
+        <div class="save-pause portrait-pause">
+          <header><b>Ⅱ PAUSED</b><span>DEMO</span></header>
+          <div class="save-location">◆ ${esc(town)} <small>READY</small></div>
+          <div class="save-team">${rows}</div>
+        </div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </section>`;
+    };
+    const cabLiveHtml = `<div class="arc-cab live" aria-label="Anime VS+">
+      <div class="arc-cab-screen" data-crt-power="off">
+        <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+        <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
+      </div>
+      <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
+      <span class="arc-stick"></span><span class="arc-stick second"></span>
+      <span class="arc-btns">${[1,2,3,4,5,6].map(i=>`<i class="b${i}"></i>`).join('')}</span>
+      ${portraitLounge ? portraitPauseHtml() : ''}
+    </div>`;
+    const cabBrokenHtml = `<div class="arc-cab broken" data-power="off">
+      <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
+      <div class="arc-cab-screen broken-screen" data-crt-power="off">
+        <canvas class="descent-preview" width="268" height="308" aria-hidden="true"></canvas>
+        <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch"></div>
+        <span class="descent-prompt" aria-live="polite"></span>
+        <span class="broken-nosig">${esc(L.noSignal)}</span>
+        <div class="ooo-note"><b>${esc(L.outOfOrder)}</b><small>${esc(L.outSub)}</small></div>
+        <div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="abyss-part turbo-stick" data-part="Joystick"><i></i></button>
+      <button type="button" class="abyss-part turbo-coin left-coin" data-part="Left coin slot"><i></i></button>
+      <button type="button" class="abyss-part turbo-coin right-coin" data-part="Right coin slot"><i></i></button>
+      ${['Yellow','Pink','Blue'].map((color,i)=>`<button type="button" class="abyss-part turbo-key key-${i}" data-part="${color} button"><i></i></button>`).join('')}
+      <button type="button" class="abyss-switch" aria-label="Try powering on VS Turbo II" title="Try powering on VS Turbo II"></button>
+    </div>`;
+    const crtHtml = slot => `<div class="crt-tv ${['main','mini pvm','mini retro'][slot]}" data-crt="${slot}" aria-label="Television ${slot+1}">
+      <div class="crt-tube" data-crt-next="${slot}" data-crt-power="off" title="Click to change channel">
+        <video class="crt-vid" muted playsinline preload="metadata"></video>
+        <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+        <div class="crt-osd" aria-hidden="true"><span class="crt-ch"></span><span class="crt-clip"></span></div>
+        <div class="crt-static" aria-hidden="true"></div><div class="crt-fx" aria-hidden="true"></div>
+        <span class="crt-power-beam" aria-hidden="true"></span>
+      </div>
+      <div class="tv-controls">
+        <span class="crt-dial crt-ch-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i>CH</span>
+        ${slot ? '' : `<span class="crt-dial sound-dial"><i class="crt-knob sm vol"></i>VOL</span>
+        <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
+        <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
+        <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>`}
+      </div>
+    </div>`;
+    const bgReady = roomMode && arcadeBackdropReady[roomMode];
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
         ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
-        ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
-          <div class="arc-cab live" aria-label="Anime VS+">
-            <div class="arc-cab-screen" data-crt-power="off">
-              <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
-              <div class="crt-fx" aria-hidden="true"></div>
-              <span class="crt-power-beam" aria-hidden="true"></span>
-              <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
-            </div>
-            <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
-            <span class="arc-stick"></span><span class="arc-stick second"></span>
-            <span class="arc-btns">${[1,2,3,4,5,6].map(i=>`<i class="b${i}"></i>`).join('')}</span>
+        ${portraitLounge ? `<section class="arcade-lounge portrait-diorama" id="arcade-lounge" aria-label="Retro arcade room">
+          <div class="portrait-diorama-stage">
+            ${cabLiveHtml}
+            ${cabBrokenHtml}
+            ${[0,1].map(crtHtml).join('')}
           </div>
-          <div class="arc-cab broken" data-power="off">
-            <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
-            <div class="arc-cab-screen broken-screen" data-crt-power="off">
-              <canvas class="descent-preview" width="268" height="308" aria-hidden="true"></canvas>
-              <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch"></div>
-              <span class="descent-prompt" aria-live="polite"></span>
-              <span class="broken-nosig">${esc(L.noSignal)}</span>
-              <div class="ooo-note"><b>${esc(L.outOfOrder)}</b><small>${esc(L.outSub)}</small></div>
-              <div class="crt-fx" aria-hidden="true"></div>
-              <span class="crt-power-beam" aria-hidden="true"></span>
-            </div>
-            <button type="button" class="abyss-part turbo-stick" data-part="Joystick"><i></i></button>
-            <button type="button" class="abyss-part turbo-coin left-coin" data-part="Left coin slot"><i></i></button>
-            <button type="button" class="abyss-part turbo-coin right-coin" data-part="Right coin slot"><i></i></button>
-            ${['Yellow','Pink','Blue'].map((color,i)=>`<button type="button" class="abyss-part turbo-key key-${i}" data-part="${color} button"><i></i></button>`).join('')}
-            <button type="button" class="abyss-switch" aria-label="Try powering on VS Turbo II" title="Try powering on VS Turbo II"></button>
-          </div>
+        </section>
+        ${cardsHtml}
+        <div class="portrait-av-bay">
+          <div class="fighter-boombox in-room" id="bb-inline"></div>
+        </div>` : pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
+          ${cabLiveHtml}
+          ${cabBrokenHtml}
           ${cardsHtml}
-          ${[0,1,2].map(slot=>`<div class="crt-tv ${['main','mini pvm','mini retro'][slot]}" data-crt="${slot}" aria-label="Television ${slot+1}">
-            <div class="crt-tube" data-crt-next="${slot}" data-crt-power="off" title="Click to change channel">
-              <video class="crt-vid" muted playsinline preload="metadata"></video>
-              <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
-              <div class="crt-osd" aria-hidden="true"><span class="crt-ch"></span><span class="crt-clip"></span></div>
-              <div class="crt-static" aria-hidden="true"></div><div class="crt-fx" aria-hidden="true"></div>
-              <span class="crt-power-beam" aria-hidden="true"></span>
-            </div>
-            <div class="tv-controls">
-              <span class="crt-dial crt-ch-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i>CH</span>
-              ${slot ? '' : `<span class="crt-dial sound-dial"><i class="crt-knob sm vol"></i>VOL</span>
-              <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
-              <span class="vcr-key" data-crt-prev="0" title="Previous Theatre clip">◀◀</span>
-              <span class="vcr-key" data-crt-next="0" title="Next Theatre clip">▶▶</span>`}
-            </div>
-          </div>`).join('')}
+          ${[0,1,2].map(crtHtml).join('')}
           <div class="fighter-boombox in-room" id="bb-inline"></div>
         </section>` : `<div class="fighter-start-grid">
           ${cardsHtml}
@@ -1198,13 +1273,13 @@
     else choose('#premade-path', () => createScreen('card'));
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
     mountBoombox(document.getElementById('bb-inline'));
-    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot));
+    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot, roomMode));
     if (menu) window.AVArcade.leave($app, menu);
-    // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
+    // Turning a phone while this screen is up swaps between the landscape and portrait arcade layouts.
     const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
     const turn = () => {
       if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return turned.removeEventListener('change', turn);
-      if (arcadeRoomFits() === pcLounge) return;
+      if (arcadeRoomMode() === roomMode) return;
       turned.removeEventListener('change', turn);
       fighterStartScreen(null, returning);
     };
@@ -1212,12 +1287,12 @@
     arrive('[data-first]', from);
   }
 
-  /** Desktop-only retro arcade lounge: live 3D town gameplay inside the hero arcade cabinet (beside an out-of-order
-   *  second cabinet) + 3 independent CRT TVs cycling muted Theatre clips. Waits for the room illustration to exist
-   *  on screen first, then powers the screens on last with a staggered classic white CRT pop-in. Cleans up WebGL,
-   *  timers and all video decoders on view exit so zero contexts or streams leak.
-   *  Godot: one SubViewport arcade cabinet + three VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
-  function mountArcadeLounge(host, existing, snapshot) {
+  /** Retro arcade lounge (landscape aisle & portrait diorama): live 3D town gameplay inside the hero arcade cabinet
+   *  (beside an out-of-order second cabinet) + independent CRT TVs cycling muted Theatre clips. Waits for the room
+   *  illustration to exist on screen first, then powers the screens on last with a staggered classic white CRT pop-in.
+   *  Cleans up WebGL, timers and all video decoders on view exit so zero contexts or streams leak.
+   *  Godot: one SubViewport arcade cabinet + VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
+  function mountArcadeLounge(host, existing, snapshot, roomMode = 'landscape') {
     if (!host) return null;
     const room = host.closest('.fighter-start');
     const clips = window.AVIntro?.clips || [];
@@ -1230,6 +1305,8 @@
       if (dead || attract) return;
       const cabScreen = host.querySelector('.arc-cab.live .arc-cab-screen');
       if (cabScreen) cabScreen.dataset.crtPower = 'on';
+      const partyPanel = host.querySelector('.cab-party-panel');
+      if (partyPanel) partyPanel.dataset.crtPower = 'on';
       const glass = host.querySelector('#fighter-attract-host');
       attract = snapshot ? savedCabinet(glass, snapshot) : startAttract(glass, existing, { immediateWalk: true });
       if (pendingPause) attract.pause(true);
@@ -1343,7 +1420,7 @@
       // Two rAFs ensure the browser composites the background room before the CRT screens begin popping in.
       bootRafs.push(requestAnimationFrame(() => { if (!dead) bootRafs.push(requestAnimationFrame(afterPaint)); }));
     };
-    ensureArcadeBackdrop().then(powerOnScreens);
+    ensureArcadeBackdrop(roomMode).then(powerOnScreens);
 
     host.querySelectorAll('[data-crt-next]').forEach(el => el.addEventListener('click', () => {
       const s = sets[+(el.dataset.crtNext || 0)]; if (s) s.zap(1);
@@ -2310,7 +2387,7 @@
         } });
         const action = () => {
           if (scene._dead) return;
-          const now = performance.now(), key = studioValue(), target = st.step === 'enh' && ENHANCERS[key].target !== 'enemy' ? 'studio-hero' : 'studio-foe';
+          const now = performance.now(), key = studioValue(), target = st.step === 'enh' && !['enemy', 'any'].includes(ENHANCERS[key].target) ? 'studio-hero' : 'studio-foe';
           caption(info.name);
           if (points) { points.hidden = key !== 'TACTICIAN' || st.step !== 'cls'; points.textContent = `0 / ${D.TACTICIAN_STRATEGY.max} STRATEGY`; }
           hero.parry = st.step === 'cls' && key === 'FIGHTER' ? 1 : 0;
@@ -6087,7 +6164,7 @@
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -6312,7 +6389,7 @@
       rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'any' ? 'foe / ally' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
       traits: Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
         row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
@@ -6794,6 +6871,7 @@
       for (const e of enc.enemies) e.sprite = spriteForUnit(e);
       const found = practice ? [] : discoverFighters(enc.enemies);
       if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
+      if (spec.type === 'abyssRoom') window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
@@ -6907,8 +6985,9 @@
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
-    if (entry.target === 'enemy' || entry.target === 'ally' || entry.target === 'any') {
-      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : entry.target === 'ally' ? E.alliesOf(B, u) : E.alive(B).filter(x => x !== u);
+    if (entry.target === 'enemy' || entry.target === 'ally' || entry.target === 'any' || entry.target === 'all') {
+      if (BT.practice && entry.target === 'all') return doAct(action, u.uid);
+      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : entry.target === 'ally' ? E.alliesOf(B, u) : entry.target === 'all' ? E.alive(B) : E.alive(B).filter(x => x !== u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
       BT.pending = BT.pending === action ? null : action;
       return renderBattle();
@@ -6991,7 +7070,7 @@
     if (BT.pending && !u.dead) {
       const cu = E.byUid(B, B.current);
       const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
-      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : entry.target === 'ally' ? u.side === cu.side : entry.target === 'any' ? u !== cu : false);
+      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : entry.target === 'ally' ? u.side === cu.side : entry.target === 'all' ? true : entry.target === 'any' ? u !== cu : false);
       const strikeMove = entry?.move?.element ? entry.move : (entry?.summon && ELEMENTS[entry.summon.type] && (entry.summon.attack || !ENHANCERS[entry.summon.type])) ? { element: entry.summon.type } : null;
       if (targetable && entry.target === 'enemy' && strikeMove) {
         const matchup = E.moveMatchup(cu, u, strikeMove).affinity;
@@ -7071,7 +7150,7 @@
   function promptHtml(B) {
     if (!BT.pending || !BT.waiting || B.over) return '';
     const cu = E.byUid(B, B.current), entry = cu && E.actionList(B, cu).find(a => a.action === BT.pending);
-    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : entry?.target === 'any' ? 'fighter' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
+    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : (entry?.target === 'any' || entry?.target === 'all') ? 'fighter' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
   }
 
   function targetUids() {
@@ -7079,7 +7158,7 @@
     const B = BT.B, cu = E.byUid(B, B.current);
     const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
     if (!entry) return [];
-    return (entry.target === 'enemy' ? E.foesOf(B, cu) : entry.target === 'ally' ? E.alliesOf(B, cu) : E.alive(B).filter(x => x !== cu)).map(u => u.uid);
+    return (entry.target === 'enemy' ? E.foesOf(B, cu) : entry.target === 'ally' ? E.alliesOf(B, cu) : entry.target === 'all' ? E.alive(B) : E.alive(B).filter(x => x !== cu)).map(u => u.uid);
   }
   function pickUnit(uid) {
     if (!BT) return;
@@ -7160,7 +7239,7 @@
     const cap = k => k[0] + k.slice(1).toLowerCase();
     for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
     for (const [k, e] of Object.entries(ELEMENTS)) add(`element:${k}`, cap(k), 'Element', `${e.desc}${e.weak.length ? ` Weak to ${e.weak.map(cap).join(', ')}.` : ''}${e.resist.length ? ` Resists ${e.resist.map(cap).join(', ')}.` : ''}`, [...e.weak.map(w => `element:${w}`), ...e.resist.map(w => `element:${w}`), 'affinity']);
-    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'enemy' ? 'Foe' : e.target === 'any' ? 'Foe or ally' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
+    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'all' ? 'Any fighter (self, ally, or foe)' : e.target === 'any' ? 'Foe or ally' : e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
     const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
     for (const [u, T] of Object.entries(TR.TRAITS)) if (!DISABLED_UNIVERSES.has(u)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
     for (const [k, m] of Object.entries(D.MECHANICS)) add(`mech:${k}`, m.name, 'Boss tactic', m.desc, []);
