@@ -75,7 +75,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await p.click('#settings-path'); await p.click('#done');
   assert.equal(await p.locator('.tube-exit').count(),0);
   console.log('reduced motion passed');
-  // Upright phones never mount the arcade, so Back stays as it was. Sideways phones get the room and its pull-back.
+  // Both upright and sideways phones mount the arcade room (portrait diorama vs landscape aisle) and play its pull-back.
+  // Switching Settings > Menu style to Simple removes the arcade room and keeps Back instant in both orientations.
   // Close the desktop room first: two live rooms on software WebGL starve each other's frames.
   await p.close();
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
@@ -87,14 +88,19 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await m.click('[data-m=new]');
     await m.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
     await m.waitForSelector('#settings-path');
+    assert.equal(await m.locator('#app .arcade-lounge').count(),1,(sideways?'sideways':'upright')+' phones show the arcade room');
     await m.click('#settings-path'); await m.waitForSelector('.settings-shell');
-    if (sideways) await m.waitForSelector('.departing',{state:'detached',timeout:8000});
+    await m.waitForSelector('.departing',{state:'detached',timeout:8000});
     await m.click('#done'); await m.waitForSelector('#settings-path');
-    if (sideways) {
-      assert.equal(await m.locator('#app .arcade-lounge').count(),1,'sideways phones show the arcade room');
-      await m.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
-      assert.equal(await m.locator('.returning,.on-camera').count(),0);
-    } else assert.equal(await m.locator('.tube-exit,.arcade-lounge').count(),0);
+    assert.equal(await m.locator('#app .arcade-lounge').count(),1);
+    await m.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
+    assert.equal(await m.locator('.returning,.on-camera').count(),0);
+    // Opt out via Settings > Menu style = Simple: no arcade room and instant Back.
+    await m.click('#settings-path'); await m.waitForSelector('.settings-shell');
+    await m.waitForSelector('.departing',{state:'detached',timeout:8000});
+    await m.click('[data-setting="mobileMenu"]');
+    await m.click('#done'); await m.waitForSelector('#settings-path');
+    assert.equal(await m.locator('.tube-exit,.arcade-lounge').count(),0,'Simple mode skips the arcade room');
     await m.close();
   }
   console.log('phones passed');

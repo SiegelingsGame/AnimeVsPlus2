@@ -1435,7 +1435,7 @@
       crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
       rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
       signLeft: 'ARCADE', signRight: 'OPEN 24H',
-      backdropSrc: 'assets/arcade-aisle.png', backdropTimeoutMs: 4000,
+      backdropSrc: 'assets/arcade-aisle.png', portraitBackdropSrc: 'assets/arcade-aisle-portrait.webp', backdropTimeoutMs: 4000,
       powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
     },
   };
@@ -1461,7 +1461,7 @@
       { key: 'cutscenes', group: 'picture', icon: '🎞️', label: 'Cutscenes', options: [['all', 'Every Ult.', 'Every Ultimate gets its cut-in.'], ['first', 'First only', 'Once per fighter.'], ['off', 'Off', 'No cut-ins.']] },
       { key: 'graphics', group: 'picture', icon: '🖥️', label: 'Graphics', options: GRAPHICS.order.map(k => [k, GRAPHICS.presets[k].label, `${GRAPHICS.presets[k].blurb}.`]) },
       { key: 'mobileMenu', group: 'picture', icon: '🕹️', label: 'Menu style', options: [
-        ['arcade', 'Arcade', 'Arcade room in landscape. Portrait uses the simple menu.'],
+        ['arcade', 'Arcade', 'Retro arcade room in both landscape and portrait.'],
         ['simple', 'Simple', 'Show the fighter menu as cards in both orientations.'],
       ] },
     ],
