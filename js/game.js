@@ -893,9 +893,15 @@
   // Create Your Fighter room backdrops (landscape aisle & portrait diorama): preloaded after the landing page settles and awaited before powering on the CRT screens.
   const arcadeBackdropPromise = { landscape: null, portrait: null };
   const arcadeBackdropReady = { landscape: false, portrait: false };
+  const isLandscapeViewport = () => {
+    const vw = Math.round(window.visualViewport?.width || innerWidth);
+    const vh = Math.round(window.visualViewport?.height || innerHeight);
+    return vw === vh ? matchMedia('(orientation: landscape)').matches : vw > vh;
+  };
   /** The arcade room renders in both orientations unless Settings > Menu style is set to Simple.
    *  Godot: pick the Landscape or Portrait ArcadeRoom scene, or the Simple menu when opted out. */
-  const arcadeRoomMode = () => defaultSettings().mobileMenu === 'simple' ? null : (innerWidth > innerHeight ? 'landscape' : 'portrait');
+  const arcadeRoomMode = (landscape = isLandscapeViewport()) =>
+    defaultSettings().mobileMenu === 'simple' ? null : (landscape ? 'landscape' : 'portrait');
   const arcadeRoomFits = () => !!arcadeRoomMode();
   function preloadArcadeBackdrop(mode = arcadeRoomMode() || 'landscape') {
     const key = mode === 'portrait' ? 'portrait' : 'landscape';
@@ -1106,10 +1112,12 @@
   }
 
 
-  function fighterStartScreen(from, returning = false) {
-    const roomMode = arcadeRoomMode(), pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
+  function fighterStartScreen(from, returning = false, opts = {}) {
+    const rotating = !!opts.rotating;
+    const roomMode = opts.mode !== undefined ? opts.mode : arcadeRoomMode();
+    const pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
-    const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
+    const backFrom = !rotating && pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
       && !$app.classList.contains('tube-entry') && $app.firstElementChild;
     const menu = backFrom && !backFrom.classList.contains('has-lounge') ? window.AVArcade.freeze(backFrom) : null;
     muteChip(true);
@@ -1214,7 +1222,7 @@
       </div>
     </div>`;
     const bgReady = roomMode && arcadeBackdropReady[roomMode];
-    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}${rotating ? ' rotate-in' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
         ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${portraitLounge ? `<section class="arcade-lounge portrait-diorama" id="arcade-lounge" aria-label="Retro arcade room">
@@ -1249,18 +1257,94 @@
     else choose('#premade-path', () => createScreen('card'));
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
     mountBoombox(document.getElementById('bb-inline'));
-    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot, roomMode));
+    const loungeView = pcLounge ? mountArcadeLounge(document.getElementById('arcade-lounge'), existing, snapshot, roomMode, { instantPower: rotating }) : null;
     if (menu) window.AVArcade.leave($app, menu);
-    // Turning a phone while this screen is up swaps between the landscape and portrait arcade layouts.
+    // Watch orientation/viewport changes across iOS Safari, Home Screen PWAs, Android and desktop.
+    // On iOS Safari, matchMedia('(orientation: landscape)') can fire before innerWidth/innerHeight flip,
+    // so listen to matchMedia, resize, orientationchange and visualViewport and wait briefly for dimensions to settle.
     const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
-    const turn = () => {
-      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return turned.removeEventListener('change', turn);
-      if (arcadeRoomMode() === roomMode) return;
-      turned.removeEventListener('change', turn);
-      fighterStartScreen(null, returning);
+    let rotRaf = 0, rotTimer = 0, rotRecheck1 = 0, rotRecheck2 = 0, rotPending = false, rotTarget = null;
+    const stopRotationWatch = () => {
+      cancelAnimationFrame(rotRaf); clearTimeout(rotTimer); clearTimeout(rotRecheck1); clearTimeout(rotRecheck2);
+      rotRaf = rotTimer = rotRecheck1 = rotRecheck2 = 0;
+      turned.removeEventListener?.('change', onRotateSignal);
+      window.removeEventListener('resize', onRotateSignal);
+      window.removeEventListener('orientationchange', onRotateSignal);
+      window.visualViewport?.removeEventListener('resize', onRotateSignal);
+      window.screen?.orientation?.removeEventListener?.('change', onRotateSignal);
     };
-    turned.addEventListener('change', turn);
-    arrive('[data-first]', from);
+    const commitRotate = targetMode => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+      stopRotationWatch();
+      const swap = () => {
+        if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return;
+        fighterStartScreen(null, returning, { rotating: true, mode: targetMode });
+      };
+      if (targetMode && !arcadeBackdropReady[targetMode]) ensureArcadeBackdrop(targetMode).then(swap);
+      else swap();
+    };
+    const onRotateSignal = ev => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+      const currentLandscape = roomMode === 'landscape';
+      const vwLandscape = isLandscapeViewport();
+      const screenAngle = window.screen?.orientation?.angle;
+      const screenType = window.screen?.orientation?.type || '';
+      const screenLandscape = screenType ? screenType.startsWith('landscape') : (typeof screenAngle === 'number' ? Math.abs(screenAngle) === 90 : null);
+      const targetLandscape = (ev && typeof ev.matches === 'boolean')
+        ? ev.matches
+        : (vwLandscape !== currentLandscape ? vwLandscape
+          : (turned.matches !== currentLandscape ? turned.matches
+            : (screenLandscape !== null && screenLandscape !== currentLandscape ? screenLandscape : currentLandscape)));
+      const targetMode = arcadeRoomMode(targetLandscape);
+      if (targetMode === roomMode) {
+        // iOS Safari can fire orientationchange before innerWidth/matchMedia update; recheck once dimensions settle.
+        if (ev && (ev.type === 'orientationchange' || ev.target === window.screen?.orientation)) {
+          clearTimeout(rotRecheck1); clearTimeout(rotRecheck2);
+          rotRecheck1 = setTimeout(() => onRotateSignal(), 120);
+          rotRecheck2 = setTimeout(() => onRotateSignal(), 320);
+        }
+        return;
+      }
+      if (rotPending && rotTarget === targetMode) {
+        if (vwLandscape === targetLandscape) commitRotate(targetMode);
+        return;
+      }
+      rotPending = true;
+      rotTarget = targetMode;
+      shown.classList.add('is-rotating');
+      if (targetMode) preloadArcadeBackdrop(targetMode);
+      const started = performance.now();
+      const settle = () => {
+        if ($app.firstElementChild !== shown || shown.classList.contains('departing')) { stopRotationWatch(); return; }
+        if (isLandscapeViewport() === targetLandscape || performance.now() - started >= 220) {
+          commitRotate(targetMode);
+          return;
+        }
+        rotRaf = requestAnimationFrame(settle);
+      };
+      if (vwLandscape === targetLandscape) {
+        // Dimensions already match (e.g. desktop resize or fast browser): swap on the next frame for a clean fade.
+        rotRaf = requestAnimationFrame(() => commitRotate(targetMode));
+      } else {
+        // iOS Safari fired matchMedia/orientationchange ahead of innerWidth: poll briefly until dimensions settle.
+        rotRaf = requestAnimationFrame(settle);
+        rotTimer = setTimeout(() => commitRotate(targetMode), 240);
+      }
+    };
+    turned.addEventListener?.('change', onRotateSignal);
+    window.addEventListener('resize', onRotateSignal);
+    window.addEventListener('orientationchange', onRotateSignal);
+    window.visualViewport?.addEventListener('resize', onRotateSignal);
+    window.screen?.orientation?.addEventListener?.('change', onRotateSignal);
+    setView(loungeView ? {
+      destroy() { stopRotationWatch(); loungeView.destroy(); },
+      pause(v) { loungeView.pause(v); },
+    } : { destroy: stopRotationWatch });
+    if (rotating) {
+      shown.addEventListener('animationend', () => shown.classList.remove('rotate-in'), { once: true });
+    } else {
+      arrive('[data-first]', from);
+    }
   }
 
   /** Retro arcade lounge (landscape aisle & portrait diorama): live 3D town gameplay inside the hero arcade cabinet
@@ -1268,7 +1352,7 @@
    *  illustration to exist on screen first, then powers the screens on last with a staggered classic white CRT pop-in.
    *  Cleans up WebGL, timers and all video decoders on view exit so zero contexts or streams leak.
    *  Godot: one SubViewport arcade cabinet + VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
-  function mountArcadeLounge(host, existing, snapshot, roomMode = 'landscape') {
+  function mountArcadeLounge(host, existing, snapshot, roomMode = 'landscape', opts = {}) {
     if (!host) return null;
     const room = host.closest('.fighter-start');
     const clips = window.AVIntro?.clips || [];
@@ -1377,13 +1461,16 @@
     });
 
     // Wait for the arcade room background to exist and paint first, then pop each CRT screen on last.
+    const instant = !!opts.instantPower;
     const schedule = (ms, fn) => {
-      if (calm() || ms <= 0) { if (!dead) fn(); return; }
+      if (instant || calm() || ms <= 0) { if (!dead) fn(); return; }
       bootTimers.push(setTimeout(() => { if (!dead) fn(); }, ms));
     };
     const powerOnScreens = () => {
       if (dead) return;
       if (room) room.dataset.aisleBg = 'ready';
+      // Warm the opposite orientation's backdrop quietly so phone rotation has zero blank-screen wait.
+      preloadArcadeBackdrop(roomMode === 'portrait' ? 'landscape' : 'portrait');
       const afterPaint = () => {
         if (dead) return;
         schedule(delays.cab ?? 120, startCabinetAttract);
@@ -1393,8 +1480,12 @@
           if (brokenScreen) brokenScreen.dataset.crtPower = 'on';
         });
       };
-      // Two rAFs ensure the browser composites the background room before the CRT screens begin popping in.
-      bootRafs.push(requestAnimationFrame(() => { if (!dead) bootRafs.push(requestAnimationFrame(afterPaint)); }));
+      if (instant) {
+        afterPaint();
+      } else {
+        // Two rAFs ensure the browser composites the background room before the CRT screens begin popping in.
+        bootRafs.push(requestAnimationFrame(() => { if (!dead) bootRafs.push(requestAnimationFrame(afterPaint)); }));
+      }
     };
     ensureArcadeBackdrop(roomMode).then(powerOnScreens);
 
