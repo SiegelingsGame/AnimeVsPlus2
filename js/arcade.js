@@ -121,7 +121,7 @@ window.AVArcade = (() => {
       const camera = new DOMMatrix(projection(w,h,corners));
       stage.style.transform = camera.multiply(fromGlass).toString();
       if (fadeEls.length) {
-        const op = Math.max(0, 1 - ease * 2.6);
+        const op = Math.max(0, 1 - ease * (portrait ? 2.6 : 5));
         for (const el of fadeEls) el.style.opacity = op;
       }
       app.style.transform = camera.toString();
@@ -196,7 +196,7 @@ window.AVArcade = (() => {
       const camera = new DOMMatrix(projection(w,h,corners));
       stage.style.transform = camera.multiply(fromGlass).toString();
       if (fadeEls.length) {
-        const op = Math.max(0, 1 - ease * 2.6);
+        const op = Math.max(0, 1 - ease * (portrait ? 2.6 : 5));
         for (const el of fadeEls) el.style.opacity = op;
       }
       glass.style.transform = camera.toString();

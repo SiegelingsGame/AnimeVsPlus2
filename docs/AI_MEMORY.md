@@ -21,6 +21,8 @@ The fallen OUT OF ORDER sign rests on the carpet in design space (its origin is 
 
 The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
 
+Landscape arcade deck (Dec 28): fitRoom switches the cabinet cards to the full-size control deck (`.arcade-deck`, counter-scaled inside the stage with a safe-area probe `.arc-safe`) when stage scaleY × 74 < 46. Keep the deck's right edge at design x 550 so VS Turbo II's joystick, keys and coin slots stay pressable. `.bb-chip` (touch or deck) opens the boombox zoom and mirrors `.jb-marquee`. enter/leave fade both. Run tools/test_arcade_deck_browser.cjs.
+
 AVArcade.leave is the reverse: fighterStartScreen keeps the old menu (only for the three card selectors as `from`), parks it in a `.tube-exit` layer after #app and runs the same camera backwards while the new room is already live. fitRoom skips refits while the stage has `.on-camera`. Run tools/test_arcade_pullback_browser.cjs.
 
 AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
