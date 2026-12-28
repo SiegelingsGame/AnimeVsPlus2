@@ -5413,6 +5413,105 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .bb-focused .in-room .bb-deck-info b { white-space:normal; line-height:1.1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .bb-focused .in-room .bb-deck-info small { display:none; }
 
+/* A-grade pass on the sideways arcade room (Dec 28).
+   1. A soft spotlight keeps the eye on the ANIME VS+ cabinet; the TV stack sits a little quieter until it's hovered.
+   2. The cabinet cards carry their one-line hints again (desktop and iPad).
+   3. Phones held sideways get a full-size control deck in front of the cabinet: finger-sized buttons with hints.
+   4. Touch screens get a full-size boombox label that names the song and opens it.
+   Godot: a vignette ColorRect shader; the deck is an unscaled CanvasLayer VBoxContainer; the label is a Button on the cart. */
+.has-lounge:not(.portrait-lounge) .arc-spot {
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 30% 56% at 21% 60%, #0000 0 52%, #0a031866 100%),
+    linear-gradient(90deg, #0000 34%, #0a031838 52%, #0a031826 100%);
+}
+.has-lounge:not(.portrait-lounge) .crt-tv:not(:hover,:focus-within) :is(.crt-vid,.crt-static) { filter:brightness(.8) saturate(.8); transition:filter .3s; }
+.has-lounge .arc-safe {
+  position:fixed; left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px);
+  top:env(safe-area-inset-top,0px); bottom:env(safe-area-inset-bottom,0px);
+  visibility:hidden; pointer-events:none;
+}
+
+/* 2. Cabinet cards with hints. */
+.fighter-start.has-lounge:not(.portrait-lounge):not(.arcade-deck) .fighter-cards .path-copy { gap:4px; padding:0 4px 0 15px; }
+.fighter-start.has-lounge:not(.portrait-lounge):not(.arcade-deck) .fighter-cards .path-copy strong { font-size:26px; }
+.fighter-start.has-lounge:not(.portrait-lounge) .fighter-cards .path-copy small {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  font:700 15px/1.12 Inter,sans-serif; color:#3b2059; letter-spacing:-.01em;
+}
+.fighter-start.has-lounge:not(.portrait-lounge):not(.arcade-deck) .fighter-cards .path-art { width:74px; }
+
+/* 3. The control deck. Its box is sized in screen pixels; arcade.js counter-scales it inside the room. */
+.has-lounge.arcade-deck .fighter-cards {
+  display:grid; grid-template-rows:auto repeat(3, 48px); gap:5px; padding:6px 7px 8px;
+  border:3px solid #0a0614; border-radius:16px;
+  background:linear-gradient(170deg,#2a0f3df2,#14071ff5 60%,#1d0a2cf5);
+  box-shadow:0 0 0 2px #ff3fa0, 0 0 22px #ff3fa077, 0 10px 26px #050010cc;
+  z-index:3;
+}
+.has-lounge.arcade-deck .fighter-cards::before {
+  content:attr(data-deck-title); display:flex; align-items:center; gap:7px; height:16px; padding:0 4px;
+  font:italic 400 17px/1 'Bebas Neue',Impact,sans-serif; letter-spacing:.06em; text-transform:uppercase;
+  color:#ffd84a; text-shadow:1px 1px #c4126a;
+}
+.has-lounge.arcade-deck .fighter-cards::after {
+  content:'▶ ' attr(data-deck-prompt); position:absolute; top:8px; right:12px;
+  font:900 10px/16px Inter,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#7cfff4;
+  animation:deck-blink 1.1s steps(2,jump-none) infinite;
+}
+@keyframes deck-blink { 0%,55% { opacity:1 } 56%,100% { opacity:.15 } }
+.has-lounge.arcade-deck .fighter-cards .path-card {
+  position:relative; border:3px solid var(--ink); border-radius:12px; min-height:0;
+  box-shadow:0 3px 0 var(--ink);
+}
+.has-lounge.arcade-deck .fighter-cards .custom-path { background:linear-gradient(100deg,#fff1f8,#ffe1f0 70%,#ff9fcb); }
+.has-lounge.arcade-deck .fighter-cards .premade-path { background:linear-gradient(100deg,#f1f4ff,#e2ebff 70%,#9fdcff); }
+.has-lounge.arcade-deck .fighter-cards .settings-path { background:linear-gradient(100deg,#fffaea,#fff0c4 70%,#ffcf6b); }
+.has-lounge.arcade-deck:not(.departing) .fighter-cards:not(:has(:hover,:focus-visible)) .path-card:first-child,
+.has-lounge.arcade-deck .fighter-cards .path-card:is(:hover,:focus-visible) {
+  outline:2px solid #fffcea; box-shadow:0 3px 0 var(--ink), 0 0 12px 3px #ff9e22cc, 0 0 22px #ff3888aa;
+}
+.has-lounge.arcade-deck:not(.departing):not(.quiet-street) .fighter-cards:not(:has(:hover,:focus-visible)) .path-card:first-child { animation:deck-glow 1.6s ease-in-out infinite alternate; }
+@keyframes deck-glow { to { box-shadow:0 3px 0 var(--ink), 0 0 16px 5px #ffb43acc, 0 0 30px #ff3888cc; } }
+.has-lounge.arcade-deck .fighter-cards .path-copy { gap:2px; padding:0 6px 0 12px; }
+.has-lounge.arcade-deck .fighter-cards .path-copy strong { font:italic 400 22px/.95 'Bebas Neue',Impact,sans-serif; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.has-lounge.arcade-deck .fighter-cards .path-copy small {
+  display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font:700 11.5px/1.15 Inter,sans-serif;
+}
+.has-lounge.arcade-deck .fighter-cards .path-art { width:58px; border-left:3px solid var(--ink); border-radius:0 9px 9px 0; }
+.has-lounge.arcade-deck .fighter-cards .path-art > * { scale:.5; }
+.has-lounge.arcade-deck.departing .fighter-cards .picked { outline:3px solid #fff; box-shadow:0 0 18px 8px #ff9918; }
+.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-art { display:none; }
+.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy { padding:0 8px 0 11px; gap:1px; }
+.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy strong { font-size:19px; }
+.has-lounge.arcade-deck.deck-narrow .fighter-cards .path-copy small {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; font-size:10.5px; line-height:1.12;
+}
+.has-lounge.arcade-deck.deck-narrow .fighter-cards::after { right:9px; font-size:9px; letter-spacing:.08em; }
+.bb-focused.arcade-deck .fighter-cards { visibility:hidden; }
+
+/* 4. Boombox label. */
+.has-lounge .bb-chip { display:none; }
+.has-lounge.bb-chip-on .bb-chip {
+  display:flex; align-items:center; gap:8px; z-index:3; min-height:44px; max-width:230px; padding:4px 14px 4px 5px;
+  border:2px solid #0a0614; border-radius:24px; background:#fff; color:#241536; text-align:left;
+  box-shadow:0 3px 0 #ef399d, 0 6px 14px #050010aa; cursor:pointer; touch-action:manipulation;
+}
+.has-lounge .bb-chip-ico {
+  flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%;
+  background:linear-gradient(135deg,#ff4fa7,#8a3cff); color:#fff; font:900 18px/1 Inter,sans-serif;
+}
+.has-lounge .bb-chip-txt { display:grid; min-width:0; }
+.has-lounge .bb-chip-txt b { font:800 13px/1.15 Inter,sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.has-lounge .bb-chip-txt small { font:700 10.5px/1.2 Inter,sans-serif; color:#7a2a73; white-space:nowrap; }
+.has-lounge .bb-chip:is(:hover,:focus-visible) { outline:3px solid #7cfff4; }
+.bb-focused .bb-chip { visibility:hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .has-lounge.arcade-deck .fighter-cards::after,
+  .has-lounge.arcade-deck .fighter-cards .path-card:first-child { animation:none !important; }
+}
+
 /* Portrait Arcade Diorama (Layout 2): living 1152 x 864 upper room stage + crisp paper-arcade cards + recessed VHS boombox bay.
    Godot: VBoxContainer with a SubViewport upper arcade diorama, three paper-arcade Button cards, and the docked Boombox scene. */
 .fighter-start.portrait-lounge {

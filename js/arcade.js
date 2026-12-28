@@ -24,6 +24,8 @@ window.AVArcade = (() => {
       tvMain: [1084, 248, 1338, 236, 1346, 472, 1077, 473],
       tvPvm: [1415, 237, 1583, 232, 1583, 337, 1415, 339],
       tvRetro: [1415, 386, 1587, 384, 1587, 494, 1415, 493],
+      cards: [251, 617, 613, 599, 613, 825, 251, 860],
+      chip: [1322, 784],
       hole: [885, 733],
       floorClip: 'polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)',
       signRest: 'translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)',
@@ -82,7 +84,7 @@ window.AVArcade = (() => {
     target.classList.remove('arrive');
     app.classList.add('tube-entry');
     Object.assign(stage.style,{left:(-parentBox.left)+'px',top:(-parentBox.top)+'px',transformOrigin:'0 0'});
-    const fadeEls = portrait ? [...room.querySelectorAll('.arc-head,.fighter-cards,.portrait-av-bay')] : [];
+    const fadeEls = [...room.querySelectorAll(portrait ? '.arc-head,.fighter-cards,.portrait-av-bay' : '.arcade-deck .fighter-cards,.bb-chip-on .bb-chip')];
     const start = performance.now();
     let raf;
     function finish() {
@@ -148,7 +150,7 @@ window.AVArcade = (() => {
     const flat = [0,0,w,0,w,h,0,h];
     const fromGlass = new DOMMatrix(projection(w,h,cfg.tube)).inverse();
     const rest = ['left','top','transformOrigin','transform'].map(k=>[k,stage.style[k]]);
-    const fadeEls = portrait ? [...room.querySelectorAll('.arc-head,.fighter-cards,.portrait-av-bay')] : [];
+    const fadeEls = [...room.querySelectorAll(portrait ? '.arc-head,.fighter-cards,.portrait-av-bay' : '.arcade-deck .fighter-cards,.bb-chip-on .bb-chip')];
     const glass = document.createElement('div');
     glass.className = 'tube-exit';
     glass.inert = true;
@@ -254,28 +256,79 @@ window.AVArcade = (() => {
     }
     const stage=host.parentElement;
     let focused = false;
+    const cards = host.querySelector('.fighter-cards'), player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
+    // Screen insets (notch, home bar), read from a hidden fixed probe because JS can't read env() directly.
+    room.insertAdjacentHTML('beforeend', '<i class="arc-safe" aria-hidden="true"></i>');
+    const probe = room.lastElementChild;
+    // Below this many screen pixels per card the cabinet buttons are too small to tap or read, so they
+    // come forward as a full-size control deck (phones held sideways). Godot: swap the cabinet's
+    // projected Buttons for an unscaled CanvasLayer VBoxContainer anchored bottom left.
+    // The deck stays left of VS Turbo II (design x 550), so its secret parts can still be pressed.
+    const DECK = { cardH: 74, minTap: 46, leftX: 16, rightX: 550, wide: 250 };
+    const placeDeck = (sx, sy, deck) => {
+      room.classList.toggle('arcade-deck', deck);
+      if (!deck) { room.classList.remove('deck-narrow'); return project(cards, 367, 235, cfg.cards); }
+      const W = room.clientWidth, H = room.clientHeight, safe = probe.getBoundingClientRect();
+      const left0 = (W - cfg.w * sx) / 2, top0 = (H - cfg.h * sy) / 2;
+      const sl = Math.max(safe.left, 0), sb = Math.max(H - safe.bottom, 0);
+      const left = Math.max(sl + 8, left0 + DECK.leftX * sx);
+      const width = Math.round(Math.min(340, Math.max(200, left0 + DECK.rightX * sx - left)));
+      room.classList.toggle('deck-narrow', width < DECK.wide);
+      Object.assign(cards.style, { width: width + 'px', height: 'auto', transformOrigin: '0 0' });
+      const top = H - Math.max(sb, 8) - 6 - cards.offsetHeight;
+      cards.style.transform = `translate(${(left - left0) / sx}px,${(top - top0) / sy}px) scale(${1 / sx},${1 / sy})`;
+    };
+    // A full-size label under the boombox on touch screens and phones: it names the song and opens the boombox.
+    host.insertAdjacentHTML('beforeend', `<button type="button" class="bb-chip"><span class="bb-chip-ico" aria-hidden="true">♫</span><span class="bb-chip-txt"><b></b><small></small></span></button>`);
+    const chip = host.lastElementChild, words = (window.AVData?.START_CARDS?.lounge?.boomboxChip) || { title: 'Boombox', open: 'Tap to pick a song' };
+    const song = () => {
+      const label = box.querySelector('.jb-marquee span')?.textContent || '';
+      const parts = label.split(' · ');
+      chip.querySelector('b').textContent = parts.length > 2 ? parts[1] : words.title;
+      chip.querySelector('small').textContent = parts.length > 2 ? words.playing : words.open;
+      chip.setAttribute('aria-label', `${words.title}: ${chip.textContent.replace('♫', '').trim()}`);
+    };
+    song();
+    const songWatch = new MutationObserver(song);
+    const mq = box.querySelector('.jb-marquee span');
+    if (mq) songWatch.observe(mq, { childList: true, characterData: true, subtree: true });
+    const placeChip = (sx, sy, show) => {
+      room.classList.toggle('bb-chip-on', show);
+      if (!show) return;
+      const W = room.clientWidth, H = room.clientHeight, safe = probe.getBoundingClientRect();
+      const left0 = (W - cfg.w * sx) / 2, top0 = (H - cfg.h * sy) / 2;
+      const cw = chip.offsetWidth, ch = chip.offsetHeight;
+      const cx = Math.min(left0 + cfg.chip[0] * sx, Math.min(safe.right, W) - 8 - cw / 2);
+      const cy = Math.min(top0 + cfg.chip[1] * sy, Math.min(safe.bottom, H) - 8 - ch);
+      chip.style.transform = `translate(${(cx - cw / 2 - left0) / sx}px,${(cy - top0) / sy}px) scale(${1 / sx},${1 / sy})`;
+    };
     const fit=()=>{
       if (stage.classList.contains('on-camera')) return;
       const x=room.clientWidth/cfg.w, y=room.clientHeight/cfg.h;
       const sideways = matchMedia('(pointer: coarse) and (orientation: landscape)').matches;
       const scale = Math.min(room.clientWidth / 460, room.clientHeight / 250);
+      const sx = sideways ? x : Math.min(x,y*1.17), sy = Math.min(y,x*1.27);
       // Centre the projected shelf (1322, 674) relative to the room centre.
       stage.style.transform = focused
         ? `translate(-50%,-50%) scale(${scale}) translate(-486px,-203.5px)`
-        : `translate(-50%,-50%) scale(${sideways ? x : Math.min(x,y*1.17)},${Math.min(y,x*1.27)})`;
+        : `translate(-50%,-50%) scale(${sx},${sy})`;
+      if (focused) return;
+      const deck = sy * DECK.cardH < DECK.minTap;
+      placeDeck(sx, sy, deck);
+      placeChip(sx, sy, deck || matchMedia('(pointer: coarse)').matches);
     };
-    fit();
-    const observer=new ResizeObserver(fit);
-    observer.observe(room);
     const place=(selector,...args)=>project(host.querySelector(selector),...args);
     place('.live .arc-cab-screen',334,248,cfg.tube);
     place('.broken-screen',134,154,cfg.broken);
-    place('.fighter-cards',367,235,[251,617,613,599,613,825,251,860]);
+    place('.fighter-cards',367,235,cfg.cards);
     place('.main .crt-tube',263,232,cfg.tvMain);
     place('.pvm .crt-tube',169,107,cfg.tvPvm);
     place('.retro .crt-tube',169,109,cfg.tvRetro);
     place('#bb-inline',510,296,[1142,574,1501,580,1501,773,1142,761]);
-    const player = host.querySelector('#bb-inline'), box = player.querySelector('.boombox');
+    Object.assign(chip.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' });
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(room);
     player.insertAdjacentHTML('beforeend', '<button type="button" class="bb-expand" aria-label="Zoom in on boombox"></button>');
     room.insertAdjacentHTML('beforeend', '<button type="button" class="bb-return" hidden>Back</button>');
     const expand = player.lastElementChild, back = room.lastElementChild;
@@ -295,6 +348,7 @@ window.AVArcade = (() => {
       (open ? back : expand).focus({ preventScroll:true });
     }
     expand.onclick = () => zoom(true);
+    chip.onclick = () => zoom(true);
     back.onclick = () => zoom(false);
     room.addEventListener('click', e => {
       if (focused && !player.contains(e.target)) {

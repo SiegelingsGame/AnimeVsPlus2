@@ -1437,6 +1437,10 @@
       signLeft: 'ARCADE', signRight: 'OPEN 24H',
       backdropSrc: 'assets/arcade-aisle.png', portraitBackdropSrc: 'assets/arcade-aisle-portrait.webp', backdropTimeoutMs: 4000,
       powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
+      // Phones held sideways: the cabinet buttons come forward as a full-size control deck.
+      deckTitle: 'Select mode', deckPrompt: 'Press start',
+      // Touch screens: the label under the boombox on the cart.
+      boomboxChip: { title: 'Boombox', open: 'Tap to pick a song', playing: 'Now playing · tap to open' },
     },
   };
   const LOOK_CARDS = {

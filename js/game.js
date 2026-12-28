@@ -1153,7 +1153,7 @@
     const snapshot = returning && existing ? migrate(existing) : null;
     const primary = snapshot ? {...C.create, title:'Continue', line:'Resume your adventure', art:[{key:spriteForChar(snapshot.roster.find(c=>c.id===snapshot.party[0]) || snapshot.roster[0]),size:52}]} : C.create;
     const secondary = snapshot ? {...C.premade, title:'New Game', line:'Choose a new fighter'} : C.premade;
-    const cardsHtml = `<div class="fighter-cards">
+    const cardsHtml = `<div class="fighter-cards" data-deck-title="${esc(L.deckTitle)}" data-deck-prompt="${esc(L.deckPrompt)}">
       ${pathCard('create-path', 'custom-path', primary, 0)}
       ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
@@ -1261,6 +1261,7 @@
         <div class="portrait-av-bay">
           <div class="fighter-boombox in-room" id="bb-inline"></div>
         </div>` : pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
+          <div class="arc-spot" aria-hidden="true"></div>
           ${cabLiveHtml}
           ${cabBrokenHtml}
           ${cardsHtml}
