@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
 // The Death Note campaign: the Universe Rift teleports to the Kira Task Force HQ, every map draws in 2D and 3D
-// without errors, each fight builds its card foe with its stand-in sprite, the way into the Shinigami Realm
+// without errors, each fight builds its card foe with its own sprite, the way into the Shinigami Realm
 // stays shut until Light is beaten, and the Ryuk boss battle starts. Screenshots go to output/death-note-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -99,7 +99,7 @@ const AREAS = ['taskforcehq', 'kantonight', 'shinigamirealm'];
     assert.deepEqual(gate, { name: 'Follow Ryuk into the Shinigami Realm', guard: 'light', open: false });
     console.log('The Shinigami Realm is guarded by Light and shut on a new save.');
 
-    // 4. Each fight builds its card foe with its stand-in sprite; Ryuk is the boss and his battle starts.
+    // 4. Each fight builds its card foe with its own sprite; Ryuk is the boss and his battle starts.
     const foes = await page.evaluate(() => deathNote.foes());
     assert.deepEqual(foes.map(f => f.key), ['spar', 'higuchi', 'takada', 'mikami', 'light', 'sidoh', 'rem', 'ryuk']);
     for (const f of foes) {

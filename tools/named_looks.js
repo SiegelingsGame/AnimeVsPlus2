@@ -218,4 +218,70 @@ const LEAGUE = [
     'skin=light eye=red headwear=iron torso=charcoal cape=red legs=black feet=black') },
 ];
 
-module.exports = { universes: { 'God Of War': GOD_OF_WAR, 'League Of Legends': LEAGUE } };
+// ── Death Note ───────────────────────────────────────────────────────────────
+// A Death Note is the floating book (its cover black). Shinigami are builder bodies with drawn wings.
+const DEATH_NOTE = [
+  { card: 'Light Yagami', look: L('male build=lean head=human hair=idol torso=jacket legs=pants feet=shoes weapon=tome',
+    'skin=light eye=red hair=chestnut torso=tan legs=tan feet=brown weapon=black') },
+  { card: 'L', look: L('male build=lean head=human hair=longmessy torso=shirt legs=pants feet=shoes weapon=none',
+    'skin=light eye=gray hair=black torso=white legs=blue feet=white') },
+  { card: 'Misa Amane', look: L('female height=short head=young hair=highpony torso=coat legs=hakama feet=boots weapon=tome',
+    'skin=light eye=red hair=blonde torso=black legs=black feet=black weapon=black') },
+  { card: 'Ryuk', wings: 'black', look: L('male build=lean height=tall head=vampire hair=superspikes torso=leather cape=tattered legs=pants feet=boots weapon=tome',
+    'skin=fur_grey eye=red hair=black torso=black cape=black legs=black feet=black weapon=black') },
+  { card: 'Rem', wings: 'white', look: L('female build=lean height=tall head=skull hair=xlong torso=robe cape=tattered feet=shoes weapon=tome',
+    'head=white hair=white torso=white cape=gray feet=white weapon=black') },
+  { card: 'Sidoh', wings: 'black', look: L('male build=lean head=skull hair=wildcurls torso=leather cape=tattered legs=pants feet=boots weapon=none',
+    'head=gray hair=black torso=maroon cape=black legs=charcoal feet=black') },
+  // the stitched-together doll of a Shinigami
+  { card: 'Gelus', look: L('male build=round height=short head=stitched hair=none torso=tee legs=pants feet=shoes weapon=none',
+    'skin=fur_tan eye=yellow torso=gray legs=gray feet=gray') },
+  { card: 'Shinigami King', wings: 'black', look: L('male build=hulking height=giant head=skull hair=none headwear=spiked torso=robe cape=trimmed feet=boots weapon=scythe',
+    'head=gray headwear=gold torso=black cape=yellow feet=black') },
+  { card: 'Near', look: L('male height=short head=young hair=curly torso=shirt legs=pants feet=shoes weapon=none',
+    'skin=light eye=gray hair=white torso=white legs=white feet=white') },
+  { card: 'Mello', look: L('male build=lean head=young hair=bob torso=leather legs=pants feet=boots weapon=pistol',
+    'skin=light eye=blue hair=blonde torso=black legs=black feet=black') },
+  { card: 'Watari', look: L('male head=elder hair=short torso=coat legs=pants feet=shoes weapon=crossbow',
+    'skin=light eye=gray hair=white torso=charcoal legs=black feet=black') },
+  { card: 'Soichiro Yagami', look: L('male head=human hair=parted torso=coat legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=gray torso=charcoal legs=charcoal feet=black') },
+  { card: 'Aizawa Shuichi', look: L('male head=human hair=afro torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=navy legs=navy feet=black') },
+  { card: 'Matsuda Touta', look: L('male build=lean head=young hair=parted torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=charcoal legs=charcoal feet=black') },
+  { card: 'Mogi Kanzo', look: L('male build=hulking height=tall head=human hair=buzzcut torso=jacket legs=pants feet=shoes weapon=none',
+    'skin=light eye=brown hair=black torso=black legs=black feet=black') },
+  { card: 'Ide Hideki', look: L('male head=human hair=flattop torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=gray legs=gray feet=black') },
+  { card: 'Ukita', look: L('male head=human hair=messy torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=brown legs=charcoal feet=brown') },
+  { card: 'Teru Mikami', look: L('male build=lean head=human hair=page torso=jacket legs=pants feet=shoes weapon=tome',
+    'skin=light eye=gray hair=black torso=black legs=black feet=black weapon=black') },
+  { card: 'Kiyomi Takada', look: L('female head=human hair=bob torso=jacket legs=hakama feet=shoes weapon=wand',
+    'skin=light eye=brown hair=black torso=navy legs=navy feet=black') },
+  { card: 'Higuchi Kyosuke', look: L('male head=human hair=parted torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=dark_brown torso=gray legs=gray feet=black') },
+  // a martial artist: she fights with her feet
+  { card: 'Naomi Misora', look: L('female build=lean head=human hair=xlong torso=leather legs=pants feet=boots weapon=none grip=kick',
+    'skin=light eye=brown hair=black torso=black legs=black feet=black') },
+  { card: 'Raye Penber', look: L('male head=human hair=short torso=coat legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=tan legs=charcoal feet=brown') },
+  { card: 'Halle Lidne', look: L('female build=lean head=human hair=lob torso=jacket legs=pants feet=boots weapon=pistol',
+    'skin=light eye=blue hair=blonde torso=black legs=black feet=black') },
+  { card: 'Anthony Rester', look: L('male build=buff height=tall head=human hair=buzzcut torso=coat legs=pants feet=boots weapon=pistol',
+    'skin=light eye=blue hair=blonde torso=charcoal legs=charcoal feet=black') },
+  { card: 'Stephen Gevanni', look: L('male head=human hair=curtains torso=jacket legs=pants feet=shoes weapon=pistol',
+    'skin=light eye=brown hair=black torso=navy legs=navy feet=black') },
+  { card: 'Minoru Tanaka', look: L('male height=short head=young hair=messy torso=jacket legs=pants feet=shoes weapon=tome',
+    'skin=light eye=brown hair=black torso=navy legs=navy feet=black weapon=black') },
+];
+
+// ── Katekyo Hitman Reborn ────────────────────────────────────────────────────
+const HITMAN_REBORN = [
+  // Tsuna fights with his gloves
+  { card: 'Tsunayoshi Sawada', look: L('male height=short head=young hair=superspikes torso=buttoned hands=gloves legs=pants feet=shoes weapon=none',
+    'skin=light eye=orange hair=chestnut torso=white hands=black legs=charcoal feet=brown') },
+];
+
+module.exports = { universes: { 'God Of War': GOD_OF_WAR, 'League Of Legends': LEAGUE, 'Death Note': DEATH_NOTE, 'Katekyo Hitman Reborn': HITMAN_REBORN } };

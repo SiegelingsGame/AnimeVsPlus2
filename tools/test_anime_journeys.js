@@ -67,7 +67,7 @@ for (const [id, scene] of AJ.scenes) {
     for (const r of [].concat(f.requires || [])) assert(scene.fights.some(g => g.key === r), `${id}: ${f.key} requires a fight here (${r})`);
     checks++;
   }
-  if (scene.guide && scene.guide[3].startsWith('cd_')) assert(sprites[scene.guide[3]], `${id}: guide sprite ${scene.guide[3]} exists`);
+  if (scene.guide && scene.guide[3].startsWith('cd_')) assert(sprites[scene.guide[3]] || AVLpcData.sheets[(globalThis.AVLpcAlias || {})[scene.guide[3]]], `${id}: guide sprite ${scene.guide[3]} exists`);
   areas++;
 }
 for (const c of AJ.campaigns) {
