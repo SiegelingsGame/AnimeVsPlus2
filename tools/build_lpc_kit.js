@@ -318,7 +318,8 @@ function pistolArt(buf, F, sling, bodyA, dir, anim, index, twin) {
  * (facing left is the mirror image):
  *   far arm   the bow's aim (shoot 9: the far arm straight out at the shoulder), cut off at the standing torso's front
  *             and pasted onto the frame's base pose, moved by [dx, dy] for recoil;
- *   near arm  (twin) shoot 9's near arm, which points back, is lifted off; a copy of the far arm, lower and further back,
+ *   near arm  (twin) shoot 9's near arm, which points back, is lifted off and the back it hid is drawn again from the
+ *             row under it; a copy of the far arm, lower and further back,
  *             goes over the chest in its place, its sleeve carried back to the shoulder (`shift`, `shoulder`).
  * Only the layers that draw arms (ARM_PARTS) are cut; hair, hats and capes stay as the base pose has them. The gun
  * layer draws the pistols in the fists (angle in degrees, positive tips the barrel up) and a muzzle flash on a shot.
@@ -406,12 +407,20 @@ function gunBody(body) {
   const fist = pts => { const mx = Math.max(...pts.map(p => p[0])), ys = pts.filter(p => p[0] >= mx - 3).map(p => p[1]); return [mx - 2, Math.round(ys.reduce((a, b) => a + b, 0) / ys.length)]; };
   const key = (x, y) => y * 64 + x, zone = new Map();
   for (const [x, y] of near) for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) if (x + ox <= N.pivot && y + oy >= N.rows[0] && y + oy <= N.rows[1]) zone.set(key(x + ox, y + oy), [x + ox, y + oy]);
+  let lo = 64; for (let x = 0; x < 64; x++) if (A(aim, x, N.rows[1] + 1)) { lo = x; break; }
+  let top = N.rows[0]; while (top < N.rows[1] && !A(aim, N.pivot + 1, top)) top++;
   const nearZone = [...zone.values()], [sx, sy] = N.shift, root = Math.min(...far.map(p => p[0]));
   // the copied arm's footprint over the chest: the far arm moved, and its first column carried back to the shoulder
   const nearFwd = far.map(([x, y]) => [x + sx, y + sy]).concat(far.filter(p => p[0] === root).flatMap(([x, y]) => Array.from({ length: Math.max(0, root + sx - N.shoulder) }, (_, i) => [N.shoulder + i, y + sy])));
   const rows = far.map(p => p[1]), farFist = fist(far);
-  const g = { front, cut, far, farRows: [Math.min(...rows) - 1, Math.max(...rows) + 1], root, near, nearZone, nearFwd, farFist, nearFist: [farFist[0] + sx, farFist[1] + sy] };
+  const g = { front, cut, back: [lo, N.pivot], top, far, farRows: [Math.min(...rows) - 1, Math.max(...rows) + 1], root, near, nearZone, nearFwd, farFist, nearFist: [farFist[0] + sx, farFist[1] + sy] };
   gunBodies.set(body, g); return g;
+}
+/** The darkest colour in a frame (a layer's outline), or null for an empty one. */
+function darkest(buf) {
+  let best = null, sum = 1e9;
+  for (let i = 0; i < buf.length; i += 4) if (buf[i + 3] === 255 && buf[i] + buf[i + 1] + buf[i + 2] < sum) { sum = buf[i] + buf[i + 1] + buf[i + 2]; best = buf.slice(i, i + 4); }
+  return best;
 }
 /** One frame of a pistol attack for one layer, facing right. */
 function gunFrame(layer, motion, k) {
@@ -454,6 +463,13 @@ function gunFrame(layer, motion, k) {
     // the near arm: lifted off where it points back, and a copy of the far arm (from the bow-aim frame) over the chest
     const N = GUNPLAY.near, [ndx, ndy] = [P.near[0] + N.shift[0], P.near[1] + N.shift[1]], [r0, r1] = g.farRows;
     for (const [x, y] of g.nearZone) set(buf, x, y, clear);
+    // the bow arm hid the back; it is drawn again by carrying the back below it up to the shoulder, with an outline on top
+    const [lo, hi] = g.back, ink = darkest(buf);
+    for (let x = lo; x <= N.pivot; x++) {
+      const p = px(buf, x, N.rows[1] + 1); if (!p[3]) continue;
+      for (let y = g.top; y <= N.rows[1]; y++) if (!px(buf, x, y)[3]) set(buf, x, y, p);
+      if (ink && !px(buf, x, g.top - 1)[3]) set(buf, x, g.top - 1, ink);
+    }
     // the chest under the arm is cleared first, so a sleeveless top does not cover it
     for (const [x, y] of g.nearFwd) set(buf, x + P.near[0], y + P.near[1], clear);
     for (let y = r0; y <= r1; y++) {
