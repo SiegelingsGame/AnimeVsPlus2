@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-29 · Digivolution countdown
+- Digimon show a countdown above the fighter. Early Focus triggers Resolve, and the second round can skip an available form. Each supported successor gets its own Focus window.
+- Compatibility — battle state only. Watch the countdown placement on smaller phones.
+- Checks — Digivolution timing regression, element rules and battle simulator passed locally.
+
+
 ## 2026-12-29 · PR #208 · Pistol and Twin pistols shoot like guns
 - The Pistol attack draws, holds the arm straight out, then fires with a muzzle flash and recoil. Twin pistols hold both arms out, a pistol in each hand, and fire four shots alternating between the hands. Gun moves by a pistol holder play this attack. Before, both played the slingshot's bow draw.
 - Compatibility — save v24 unchanged. Two new kit motions (`shoot_pistol`, `shoot_twin`, about 790 small sheets, 500 KB); the four old pistol bow-draw sheets are removed; every other kit PNG is byte-identical. Cache tags `gunplay1` on `js/lpc_kit_data.js` and `js/attack_styles.js`, `gunplay2` on `js/game.js`. Bullet timing `GUN_FIRE` in `js/attack_styles.js`.

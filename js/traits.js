@@ -60,11 +60,34 @@
       resolve(B, u, H) { const g = Math.round((u.tr.links || 0) * root.AVData.SIEGELING.resolveAp * u.tier * lvlScale(u)); u.apBuff += g; H.log(B, `🔗 Notch Surge! ${u.name} converts ${u.tr.links || 0} Links into +${g} AP.`, 'resolve'); },
     },
     'Digimon': {
-      name: 'Digivolve · Mega Digivolution',
-      desc: 'On Resolve gain 50% ATK & DEF. Resolve within the first 3 rounds to Mega Digivolve instead: double ATK & DEF and extra HP.',
+      name: 'Digivolve',
+      desc: 'Each new form gets a fresh window. First Focus through round 3 triggers Resolve during Focus. Rounds 1–2 double HP, ATK, DEF and SPD. Round 2 also skips one form when possible. Later Focus unlocks manual Resolve.',
       resolve(B, u, H) {
-        if (B.round <= 3) { u.atk *= 2; u.def *= 2; const g = 100 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🦖 MEGA DIGIVOLUTION! ${u.name} doubles ATK & DEF.`, 'resolve'); }
-        else { u.atk = Math.round(u.atk * 1.5); u.def = Math.round(u.def * 1.5); H.log(B, `🦖 ${u.name} digivolves! +50% ATK & DEF.`, 'resolve'); }
+        const rule = root.AVData.DIGIVOLUTION;
+        const current = u.tr.digivolvedForm || u.card || u.name;
+        const next = Object.hasOwn(rule.next, current) ? rule.next[current] : null;
+        const round = u.tr.digiFocusRound;
+        const form = (round === rule.skipFocusRound && rule.next[next]) || next;
+        if (round > 0 && round <= rule.doubleFocusRound) {
+          const hp = u.hp;
+          u.maxHp *= 2;
+          H.heal(B, u, hp);
+          u.atk *= 2;
+          u.def *= 2;
+          u.spd *= 2;
+          H.log(B, `🦖 ${u.name} doubles HP, ATK, DEF and SPD!`, 'resolve');
+        }
+        u.tr.digiResolved = true;
+        if (form) {
+          H.log(B, `🦖 ${u.name} Digivolves into ${form}!`, 'resolve');
+          u.tr.digivolvedForm = form;
+          u.name = form;
+          if (rule.next[form]) {
+            u.tr.digiStartRound = B.round + 1;
+            u.tr.digiFocusRound = 0;
+            u.tr.digiResolved = false;
+          }
+        }
       },
     },
     'Naruto': {

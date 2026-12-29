@@ -476,7 +476,10 @@
     return spriteForCharAuto(c);
   }
   function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || cardSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
-  function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || cardSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
+  function spriteForUnit(u) {
+    const evolved = u.tr?.digivolvedForm && cardSprite({ card: u.tr.digivolvedForm });
+    if (evolved) return evolved;
+    if (u.sprite) return u.sprite; return pokemonSprite(u) || cardSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
   const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" data-px="${esc(key)}" data-px-size="${size}" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
   const VS = window.AVVS, TR = window.AVTraits, P = window.AVUniverseProgression;
@@ -7473,7 +7476,7 @@
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
-      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
+      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="After Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.enabled ? `+${D.RESOLVE_STAMINA} ST` : u.tr?.digivolvedForm && !u.tr.digiResolved ? 'Focus again' : u.resolved ? 'Used' : 'Focus first' }</small></button>`;
       const sm = a.summon;
       const smEl = (sm.attack || !ENHANCERS[sm.type]) && ELEMENTS[sm.type] ? sm.type : null;
       const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${ELEMENTS[smEl].emoji} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
@@ -8016,6 +8019,9 @@
   function renderBattle() {
     if (!BT?.scene || !document.getElementById('arena')) return;
     const B = BT.B;
+    for (const unit of B.units) {
+      if (unit.tr?.digivolvedForm) BT.scene.setUnitSprite?.(unit.uid, spriteForUnit(unit));
+    }
     BT.scene.setSpeed?.(S.settings.speed);
     const impact = BT.entering ? null : BT.scene.consume();
     if (impact != null) {
