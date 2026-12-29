@@ -5,6 +5,16 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
+
+**Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
+**Compatibility:** save v24 unchanged; tag `lpc_named_data.js?v=kratosaxe1`. Only the three Kratos sheets and their records changed (checked against main after #220).
+**Checks:** `build_named_sprites.js --check` and every `tools/test_*.js` pass except `test_universe_select.js` (fails on main too); named sprites, LPC and arcade style browser tests passed on GitHub's headless Chromium. No physical phone test.
+**Reflect:**
+- After #220, the named data file had to be taken from main and the Kratos sheets rebuilt with `--only`.
+- Risks: Kratos has no shield now; the builder has no axe-and-shield set.
+**Next time:** Darius and Draven (League) could carry axes too.
+
 ## 2026-12-29 · PR #218 · Axe and Twin axes in the sprite builder
 
 **Shipped:** two new weapons in the sprite builder. **Axe** swings heavy and twirls as its second way; **Twin axes** hold an axe in each hand with both grips (front-and-back combo, both-forward cyclone). In battle an axe leaps in hard and, when thrown, spins end over end and comes back to the hand.
