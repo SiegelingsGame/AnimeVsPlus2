@@ -1,6 +1,0 @@
-390x844 1 areas in 2D and 3D, old save, entry and map passed
-375x667 1 areas in 2D and 3D, old save, entry and map passed
-844x390 1 areas in 2D and 3D, old save, entry and map passed
-1280x800 1 areas in 2D and 3D, old save, entry and map passed
-exit 0
-7f4c92e Browser tests: close a conversation with Goodbye
