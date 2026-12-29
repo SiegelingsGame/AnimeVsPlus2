@@ -1321,7 +1321,7 @@
 
   function fighterStartScreen(from, returning = false, opts = {}) {
     const rotating = !!opts.rotating;
-    const roomMode = arcadeRoomMode();
+    const roomMode = opts.chooser ? null : arcadeRoomMode();
     const pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
     const backFrom = !rotating && pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
@@ -1386,6 +1386,7 @@
     const cabLiveHtml = `<div class="arc-cab live" aria-label="Anime VS+">
       <div class="arc-cab-screen" data-crt-power="off">
         <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+        <button type="button" id="play-crt" aria-label="${snapshot ? 'Continue adventure' : 'New game: choose a fighter'}"></button>
         <div class="crt-fx" aria-hidden="true"></div>
         <span class="crt-power-beam" aria-hidden="true"></span>
         <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
@@ -1431,7 +1432,7 @@
     const bgReady = roomMode && arcadeBackdropReady[roomMode];
     $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}${rotating ? ' rotate-in' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
-        ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
+        ${arcHead(opts.chooser ? 'Back' : 'Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${portraitLounge ? `<section class="arcade-lounge portrait-diorama" id="arcade-lounge" aria-label="Retro arcade room">
           <div class="portrait-diorama-stage">
             ${cabLiveHtml}
@@ -1454,12 +1455,15 @@
         </div>`}
       </div>
     </main>`;
-    on('#back', 'click', () => titleScreen('.lp-adventure'));
+    on('#back', 'click', () => opts.chooser ? fighterStartScreen('#play-crt') : titleScreen('.lp-adventure'));
     const choose = (id, open) => on(id, 'click', button => {
       if (pcLounge) window.AVArcade.enter($app, button, open);
       else open();
     });
-    choose('#create-path', () => snapshot ? resumeAdventure(load() || snapshot) : lookChoiceScreen());
+    const resume = () => resumeAdventure(load() || snapshot);
+    choose('#create-path', snapshot ? resume : () => lookChoiceScreen());
+    // The projected glass contains the target, so it follows both room transforms.
+    if (pcLounge) choose('#play-crt', snapshot ? resume : () => fighterStartScreen(null, false, {chooser:true}));
     if (snapshot) on('#premade-path', 'click', () => fighterStartScreen());
     else choose('#premade-path', () => createScreen('card'));
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
