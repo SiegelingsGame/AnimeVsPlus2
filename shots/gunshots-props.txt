@@ -1,8 +1,4 @@
-pistol-idle 0 []
-pistol-ranged 0.5 []
-pistol-ranged 0.8 []
-pistol-gun 0.5 [{"t0":20907,"dur":1629.7799999999988,"hand":0,"size":0.7,"canvas":true,"vis":true,"pos":[-3.2,1.07,0.76],"scale":[0.7,0.7,1],"op":1,"ro":7,"inScene":true,"map":true,"now":21721.89,"unit":[-3.41,0.07,0],"usize":1.75}]
-pistol-gun 0.8 [{"t0":19933.899999999994,"dur":1629.7799999999988,"hand":0,"size":0.7,"canvas":true,"vis":true,"pos":[-3.41,1.11,0.78],"scale":[0.7,0.7,1],"op":1,"ro":7,"inScene":true,"map":true,"now":21237.723999999995,"unit":[-3.53,0.11,0],"usize":1.75}]
-twin-idle 0 []
-twin-gun 0.5 [{"t0":19865.29999999999,"dur":1629.7799999999988,"hand":0,"size":0.7,"canvas":true,"vis":true,"pos":[-3.23,1.08,0.77],"scale":[0.7,0.7,1],"op":1,"ro":7,"inScene":true,"map":true,"now":20680.189999999988,"unit":[-3.41,0.08,0],"usize":1.75},{"t0":19925.29999999999,"dur":1569.7799999999988,"hand":1,"size":0.64,"canvas":true,"vis":true,"pos":[-3.26,0.85,0.63],"scale":[0.64,0.64,1],"op":1,"ro":6,"inScene":true,"map":true,"now":20680.189999999988,"unit":[-3.41,0.08,0],"usize":1.75}]
-twin-gun 0.8 [{"t0":20803.79999999999,"dur":1629.7799999999988,"hand":0,"size":0.7,"canvas":true,"vis":true,"pos":[-3.39,1.11,0.78],"scale":[0.7,0.7,1],"op":1,"ro":7,"inScene":true,"map":true,"now":22107.62399999999,"unit":[-3.53,0.11,0],"usize":1.75},{"t0":20863.79999999999,"dur":1569.7799999999988,"hand":1,"size":0.64,"canvas":true,"vis":true,"pos":[-3.42,0.88,0.64],"scale":[0.64,0.64,1],"op":1,"ro":6,"inScene":true,"map":true,"now":22107.62399999999,"unit":[-3.53,0.11,0],"usize":1.75}]
+strip pistol shoot_pistol fps 16 frames 11
+strip twin shoot_twin fps 16 frames 12
+strip twin-b shoot_twin fps 16 frames 12
+strip pistol-b shoot_pistol fps 16 frames 11
