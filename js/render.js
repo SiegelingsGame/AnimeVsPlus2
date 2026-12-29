@@ -432,12 +432,12 @@
       this._click = e => { const u = this.pick(this.S.toInternal(e)); if (u && this.o.onPick) this.o.onPick(u); };
       this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
       this._leave = () => this.hoverUnit(null);
-      this._resize = () => this.S.resize();
+      this._resize = () => { this.S.resize(); this.o.onResize?.(); };
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
       canvas.addEventListener('mouseleave', this._leave);
       root.addEventListener('resize', this._resize);
-      if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
+      if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(this._resize); this._ro.observe(canvas.parentElement); }
       onReady(() => { this.started = true; this.loop(); });
     }
     get W() { return this.S.w; }
@@ -627,6 +627,7 @@
       const now = performance.now();
       this.update(now, Math.min(0.05, (now - this.last) / 1000)); this.last = now;
       this.draw(now);
+      this.o.onFrame?.(true);
       this._raf = requestAnimationFrame(() => this.loop());
     }
     update(now, dt) {

@@ -386,7 +386,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
 }
 /* Phone held sideways: the arena keeps the left, the HUD column takes the right. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; }
+  .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; --ah-side-layout: 1; }
   /* Two columns: the arena on the left, and a full-height pink column on the right that runs through the right
      and bottom safe areas. Top to bottom it holds the turn tracker, the party cards, the move deck and the dock.
      The column's background is the grid's ::before so its three parts share one panel. */
@@ -475,6 +475,12 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .dense .bp-lv { display: inline; }
   .ahud .dense .bp-fx, .ahud .ah-foes.dense .bp-fx { display: flex; justify-content: flex-start; }
   .ahud .dense .bp-fx span:nth-child(n+3):not(.more) { display: inline-flex; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .ahud .ah-bottom { width: min(100%, clamp(680px, 64vw, 860px)); }
+  .ahud .ah-move .ah-name { font-size: 17px; }
+  .ahud .ah-tac b, .ahud .battle-status-ribbon { font-size: 14px; }
+  .ahud .ah-tac small { font-size: 11px; }
 }
 @container bp (width < 128px) { .ahud .bp-hp small, .ahud .bp-el, .ahud .dense .bp-lv { display: none; } }
 @media (prefers-reduced-motion: reduce) {

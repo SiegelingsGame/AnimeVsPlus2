@@ -745,7 +745,7 @@
 
   function newState(hero) {
     return {
-      v: 24, battleCheckpoint: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 25, battleCheckpoint: null, pendingPokemonCapture: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -921,6 +921,7 @@
     // are filled in when their map is first opened (see `seenMap`).
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
     if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
+    if (st.v < 25) { st.pendingPokemonCapture = null; st.v = 25; }
     const cp = st.battleCheckpoint;
     if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
@@ -1255,6 +1256,14 @@
     walking = null;
     S = migrate(existing);
     for (const c of S.roster) if (c.look) ensureCustomSprite(c);
+    if (S.pendingPokemonCapture) {
+      setView(null);
+      $app.innerHTML = '<div class="capture-resume-room" aria-hidden="true"></div>';
+      return showBattleResults({
+        win: true, captureOnly: true, spin: S.pendingPokemonCapture, xpRows: [], levelRewards: [],
+        onContinue: () => { closeModal(); withWorld(() => enterWorld()); },
+      });
+    }
     withWorld(() => {
       const fight = S.battleCheckpoint;
       if (fight) startBattle(fight.spec, fight.enc, null, fight);
@@ -1272,28 +1281,6 @@
     const living = party.filter(c=>hpOf(c)>0);
     const keys = (living.length ? living : party.slice(0,1)).map(spriteForChar);
     const noop = () => {};
-    host.classList.add('live','saved-game');
-    let scene;
-    if (fight) {
-      const canvas = document.createElement('canvas');
-      host.append(canvas);
-      const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360 };
-      try { scene = new R.Battle3D(canvas, fight.B, opts); }
-      catch (_) {
-        const fresh = canvas.cloneNode();
-        canvas.replaceWith(fresh);
-        scene = new R.BattleScene(fresh, fight.B, opts);
-      }
-    } else {
-      scene = new window.AVExplore.Explorer(host, {
-        state:{...pos}, quiet:true, demo:true, zoom:1.35,
-        partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
-        regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
-        onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
-        isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
-        isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
-      });
-    }
     const screen = host.parentElement;
     const team = fight ? fight.B.units.filter(u=>u.side==='party') : party;
     const rows = team.map(c=>{
@@ -1308,23 +1295,54 @@
         <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
         <div class="save-team">${rows}</div>
       </section>`);
-    let timer, stopped=false;
+    let scene, timer, stopped = false, ready = false, wantsStatus = false;
     const portrait = !!host.closest('.portrait-lounge');
+    host.classList.add('saved-game');
     function show(status) {
+      wantsStatus = status;
       clearTimeout(timer);
-      screen.classList.toggle('show-save',status);
-      if (!portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
-        timer=setTimeout(()=>show(!status),status?4700:6400);
+      screen.classList.toggle('show-save', !ready || status);
+      if (ready && !portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx !== 'calm')
+        timer = setTimeout(() => show(!status), status ? 4700 : 6400);
     }
+    const onFrame = (drawn = true) => {
+      if (ready === drawn) return;
+      ready = drawn;
+      host.classList.toggle('live', ready);
+      show(wantsStatus);
+    };
+    // Godot: show the saved party panel until the cabinet SubViewport draws a usable frame.
     show(false);
+    try {
+      if (fight) {
+        const canvas = document.createElement('canvas');
+        host.append(canvas);
+        const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
+        try { scene = new R.Battle3D(canvas, fight.B, opts); }
+        catch (_) {
+          const fresh = canvas.cloneNode();
+          canvas.replaceWith(fresh);
+          scene = new R.BattleScene(fresh, fight.B, opts);
+        }
+      } else {
+        scene = new window.AVExplore.Explorer(host, {
+          state:{...pos}, quiet:true, demo:true, zoom:1.35, onFrame, onGraphics: kind => { if (kind === 'lost') onFrame(false); },
+          partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
+          regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
+          onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
+          isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
+          isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
+        });
+      }
+    } catch (_) { onFrame(false); }
     return {
       show,
       pause(v) {
-        stopped=v;
-        if(fight) scene.pause(v,'cabinet'); else scene.halt(v);
-        show(screen.classList.contains('show-save'));
+        stopped = v;
+        if (fight) scene?.pause(v, 'cabinet'); else scene?.halt(v);
+        show(wantsStatus);
       },
-      destroy(){clearTimeout(timer);scene.destroy();}
+      destroy() { clearTimeout(timer); scene?.destroy(); }
     };
   }
 
@@ -7823,7 +7841,7 @@
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
     if (R.Battle3D && R.Battle3D.supported()) {
-      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); }
+      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
       catch (e) {
         console.warn('3D battle unavailable', e);
         // A canvas that acquired WebGL cannot be reused by the 2D fallback.
@@ -7831,7 +7849,7 @@
         failed.replaceWith(failed.cloneNode(false));
       }
     }
-    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit });
+    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
     BT.scene = scene;
     setView(scene);
     const toggleAuto = () => {
@@ -8126,8 +8144,8 @@
     const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), stage = $app.querySelector('.battle .ah-stage'), rail = document.getElementById('side-party');
     if (!box || !top || !stage || !rail) return;
     const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = stage.getBoundingClientRect(), r = rail.getBoundingClientRect();
-    const beside = c.left > b.left + b.width * 0.35; // stage column on the right (phone held sideways)
-    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? b.right - c.left : 0, left: 0 });
+    const beside = getComputedStyle(box).getPropertyValue('--ah-side-layout').trim() === '1';
+    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? Math.max(0, b.right - c.left) : 0, left: 0 });
   }
 
 
@@ -8391,6 +8409,9 @@
     const personalNotes = Arcs.battle(S, B.units, win);
     queueBeats(beforeBeats);
     if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
+    // Keep the rolled Pokémon result with the settled battle so reload cannot roll or award it again.
+    const pokemonCapture = win && spec.type === 'pokemon' ? winSpin(spec, enc) : null;
+    if (pokemonCapture) S.pendingPokemonCapture = pokemonCapture;
     const checkpoint = save();
     if (!checkpoint) toast('Could not save the battle. Check available storage before leaving.');
 
@@ -8517,7 +8538,7 @@
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.victory(S, B.units) : story || memories.at(-1), storyNote,
-      spin: win ? winSpin(spec, enc) : null,
+      spin: spec.type === 'pokemon' ? pokemonCapture : win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
         : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(() => { if (conscious().length) preBattle(nextRound); }); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
@@ -8634,12 +8655,24 @@
     return () => clearTimeout(timer);
   }
 
+  function captureReveal(spin, animate = false) {
+    const outcome = spin.declined ? 'declined' : spin.done ? spin.key : 'ready';
+    const entry = D.WIN_SPIN.outcomes.find(result => result.key === outcome);
+    const label = entry?.label || (spin.declined ? 'Capture skipped' : 'Ready to spin');
+    return `<div class="capture-showcase" data-outcome="${outcome}"${animate ? ' data-reveal' : ''}>
+      <div class="capture-art" aria-hidden="true">${pxIcon(spriteForUnit(spin.foe), 78)}${entry ? `<span class="capture-emblem">${entry.icon}</span>` : ''}</div>
+      <div class="capture-copy"><b>${esc(label)}</b><p>${esc(spin.status || 'Spin for a chance to recruit this Pokémon.')}</p></div>
+    </div>`;
+  }
+
   function showBattleResults(report) {
     // The report owns the screen. Release the arena before allocating a reward preview.
     if (BT?.scene && VIEW === BT.scene) { setView(null); BT.scene = null; }
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
-    const stages = ['Battle results', 'Party XP', ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
+    const capture = report.spin?.zone === 'pokemon' ? report.spin : null;
+    const stages = report.captureOnly ? ['Capture'] : ['Battle results', ...(capture ? ['Capture'] : []), 'Party XP',
+      ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
     const learned = [];
     let rewardIndex = 0, summaryGroup = 'Loot', summaryIndex = 0;
     const infoCard = ({ title, detail, icon }) => `<div class="result-report-item"><span aria-hidden="true">${icon}</span><div><b>${esc(title)}</b><small>${esc(detail)}</small></div></div>`;
@@ -8665,15 +8698,17 @@
         const reward = stage === 'Level rewards' ? report.levelRewards[rewardIndex] : null;
         const advancesToSummary = reward ? rewardIndex + 1 === report.levelRewards.length : index === stages.length - 2;
         const nextText = advancesToSummary ? 'Summary' : 'Next';
-        footer.innerHTML = stage === 'Summary'
+        footer.innerHTML = stage === 'Capture'
+          ? `<button type="button" class="btn ghost" id="capture-skip" ${capture.done || capture.declined ? 'hidden' : ''}>Skip capture</button><button type="button" class="btn primary" id="result-next" ${capture.done || capture.declined ? '' : 'disabled'}>${report.captureOnly ? 'Continue adventure' : 'Next: Party XP'}</button>`
+          : stage === 'Summary'
           ? `${report.openMenu ? `<button class="btn" id="menu2">${esc(report.menuLabel)}</button>` : ''}<button class="btn primary" id="x">${esc(report.continueLabel)}</button>`
-          : `${stage === 'Party XP' ? '<button class="btn ghost" id="result-back">Back</button>' : ''}${reward?.slot ? '<button class="btn primary" id="confirm-path"></button>' : `<button class="btn primary" id="result-next">${nextText}</button>`}`;
+          : `${stage === 'Party XP' ? '<button class="btn ghost" id="result-back">Back</button>' : ''}${reward?.slot ? '<button class="btn primary" id="confirm-path"></button>' : `<button class="btn primary" id="result-next">${stage === 'Battle results' && capture ? 'Next: Capture' : nextText}</button>`}`;
         const nextReward = () => {
           rewardIndex++;
           render(rewardIndex < report.levelRewards.length ? stage : 'Summary');
         };
         if (stage === 'Battle results') {
-          const spin = report.spin, W = D.WIN_SPIN;
+          const spin = capture ? null : report.spin, W = D.WIN_SPIN;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
             ${report.lost ? `<div class="result-story" id="result-lost"><p>${esc(report.lost)}</p></div>` : ''}${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
             ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
@@ -8688,6 +8723,36 @@
               <div><small>Gold</small><strong>${report.gold}</strong></div>
             </div>
             ${report.mvp ? `<article class="result-mvp">${pxIcon(spriteForUnit(report.mvp), 61)}<div><small>Most damage</small><h3>${esc(report.mvp.name)}</h3><p>${fmt(report.mvp.stats.dealt)} damage dealt</p></div></article>` : ''}`;
+        } else if (stage === 'Capture') {
+          const settled = capture.done || capture.declined;
+          panel.innerHTML = `${heading('Capture', `${capture.foe.name} · Lv ${capture.foe.level}`)}
+            <div class="capture-reveal" aria-live="polite" aria-atomic="true">${captureReveal(capture)}</div>
+            <div class="capture-controls" ${settled ? 'hidden' : ''}>
+              <div class="ws-reel" role="list" aria-label="Possible outcomes">${D.WIN_SPIN.outcomes.map(result =>
+                `<span class="ws-slot ws-${result.key}" role="listitem">${result.icon} ${esc(result.label)}</span>`).join('')}</div>
+              <button type="button" class="btn primary" id="capture-spin">Spin!</button>
+            </div>`;
+          const next = footer.querySelector('#result-next'), skip = footer.querySelector('#capture-skip');
+          const reveal = animate => {
+            panel.querySelector('.capture-reveal').innerHTML = captureReveal(capture, animate);
+            panel.querySelector('.capture-controls').hidden = true;
+            skip.hidden = true;
+            next.disabled = false;
+            next.focus({ preventScroll: true });
+          };
+          on('#capture-spin', 'click', button => {
+            if (capture.done || capture.declined) return;
+            button.disabled = skip.disabled = true;
+            applyWinSpin(capture); // Commit the award and receipt together before the animation plays.
+            cleanup = animateSpin(panel.querySelector('.ws-reel'), capture.index, () => reveal(true));
+          }, panel);
+          on('#capture-skip', 'click', () => {
+            if (capture.done || capture.declined) return;
+            capture.declined = true;
+            capture.status = 'You left this Pokémon in the wild.';
+            save();
+            reveal(false);
+          }, footer);
         } else if (stage === 'Party XP') {
           const bonus = report.xp - report.baseXp;
           const reason = report.win ? `Enemies defeated · ${fmt(report.baseXp)} XP` : `Defeat XP · 25% of ${fmt(report.encounterXp)} XP`;
@@ -8713,7 +8778,8 @@
             ...learned,
             ...report.levelRewards.flatMap(reward => (reward.grants || []).map(detail => ({ title: reward.fighter.name, detail, icon: '✦' }))),
           ];
-          const groups = { Loot: report.spoils.map(infoCard), Progress: progression.map(infoCard), Notes: report.notes.map(note => `<div class="result-report-note">${note}</div>`) };
+          const captureNote = capture ? `<div class="result-report-note">${esc(capture.status)}</div>` : '';
+          const groups = { Loot: report.spoils.map(infoCard), Progress: progression.map(infoCard), Notes: [...(captureNote ? [captureNote] : []), ...report.notes.map(note => `<div class="result-report-note">${note}</div>`)] };
           const pageSize = matchMedia('(max-height: 520px)').matches ? 1 : matchMedia('(max-height: 650px)').matches ? 2 : 3;
           const count = Math.max(1, Math.ceil(groups[summaryGroup].length / pageSize));
           summaryIndex = Math.min(summaryIndex, count - 1);
@@ -8739,7 +8805,22 @@
           });
           const prev = cleanup; cleanup = () => { stop(); if (spin.index >= 0 && !spin.done) applyWinSpin(spin); prev?.(); };
         }, panel);
-        on('#result-next', 'click', () => reward ? nextReward() : render(stages[index + 1]), footer);
+        on('#result-next', 'click', button => {
+          if (button.disabled) return;
+          if (stage === 'Capture') {
+            if (!capture.done && !capture.declined) return;
+            if (S.pendingPokemonCapture === capture) {
+              S.pendingPokemonCapture = null;
+              if (!save()) {
+                S.pendingPokemonCapture = capture;
+                toast('Could not save capture progress. Check available storage and try again.');
+                return;
+              }
+            }
+            if (report.captureOnly) return report.onContinue();
+          }
+          if (reward) nextReward(); else render(stages[index + 1]);
+        }, footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
         const leave = action => () => { if (footer.isConnected) action(); };
         on('#x', 'click', leave(report.onContinue), footer);
