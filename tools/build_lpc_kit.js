@@ -145,10 +145,16 @@ function scale2x({ w, h, px }) {
 /** Cut a weapon out of its standing pose: an 8x sprite, its angle, its reach from the grip and its brightest colour. */
 const blades = new Map();
 function bladeOf(layer) {
-  const id = layer.blade.map(b => b.rel).join('|'); if (blades.has(id)) return blades.get(id);
+  if (layer.carry) return heldBlade(layer);
+  return bladeFrom(layer.blade.map(b => b.rel).join('|'), layer.blade, DUAL.grip);
+}
+/** Cut a weapon out of `srcs` ([{ rel, F, col? }], the right-facing frame `col` of each) held at `grip` (64px cell). */
+function bladeFrom(id, srcs, grip, repaint) {
+  if (blades.has(id)) return blades.get(id);
   const S = DUAL.size, buf = new Uint8ClampedArray(S * S * 4), pad = (S - 64) / 2;
-  for (const { rel, F } of layer.blade) { const src = load(rel), off = (S - F) / 2; blit(buf, S, src, 0, DIRS.right * F, F, F, off, off); }
-  const gx = DUAL.grip[0] + pad, gy = DUAL.grip[1] + pad;
+  for (const { rel, F, col = 0 } of srcs) { const src = load(rel), off = (S - F) / 2, rows = src.h / F >= 4 ? DIRS.right : 0; blit(buf, S, src, col * F, rows * F, F, F, off, off); }
+  if (repaint) repaint(buf, S);
+  const gx = grip[0] + pad, gy = grip[1] + pad;
   let reach = 0, angle = 0, bright = [0, 0, 0];
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = (y * S + x) * 4; if (buf[i + 3] < 200) { buf[i + 3] = 0; continue; }
@@ -159,6 +165,29 @@ function bladeOf(layer) {
   for (let i = 0; i < S * S; i++) big.px[i] = buf[i * 4 + 3] ? ((buf[i * 4] << 16) | (buf[i * 4 + 1] << 8) | buf[i * 4 + 2]) + 1 : 0;
   for (let i = 0; i < 3; i++) big = scale2x(big);
   const b = { big, gx, gy, reach, angle, bright }; blades.set(id, b); return b;
+}
+/**
+ * A single weapon for its second way to fight: all its own layers' standing pose (walk 0) put together, held where the
+ * two-weapon blades are. A weapon LPC only draws attacking (club, wand) is cut from its attack's first frame, held where it
+ * touches the body there. Repainted weapons (spear, trident) are repainted first.
+ */
+function heldBlade(layer) {
+  const own = layer.carryFrom, id = 'held:' + layer.body + ':' + layer.option;
+  if (blades.has(id)) return blades.get(id);
+  const art = layer.art === 'spear' || layer.art === 'trident' ? (buf, S) => polearm(buf, S, buf.slice(), 'right', true, layer.art) : null;
+  let srcs = own.flatMap(l => (l.std.walk ? [{ rel: l.std.walk, F: 64 }] : l.custom.walk_128 ? [{ rel: l.custom.walk_128, F: 128 }] : []));
+  let grip = DUAL.grip;
+  if (!srcs.length) {
+    const m = weaponMotion[layer.option], F = CUSTOM[m] ? CUSTOM[m].frameSize : 64, c = CUSTOM[m] ? CUSTOM[m].frames[DIRS.right][0].split(',') : [m, '0'];
+    srcs = own.flatMap(l => (l.custom[m] ? [{ rel: l.custom[m], F }] : l.std[m] ? [{ rel: l.std[m], F: 64 }] : []));
+    // the fist: weapon pixels on or next to the body's own, in that frame
+    const body = cellArt(layerPlan.find(l => l.body === layer.body && l.part === 'base'), c[0].split('-')[0], +c[1]), W = new Uint8ClampedArray(64 * 64 * 4);
+    for (const s of srcs) { const src = load(s.rel), off = (64 - s.F) / 2, rows = src.h / s.F >= 4 ? DIRS.right : 0; blit(W, 64, src, 0, rows * s.F, s.F, s.F, off, off); }
+    let sx = 0, sy = 0, n = 0;
+    for (let y = 1; y < 63; y++) for (let x = 1; x < 63; x++) if (W[(y * 64 + x) * 4 + 3] && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => body[((y + b) * 64 + x + a) * 4 + 3])) { sx += x; sy += y; n++; }
+    if (n) grip = [sx / n, sy / n];
+  }
+  const b = bladeFrom(id, srcs, grip, art); blades.set(id, b); return b;
 }
 /** Draw a hand's weapon (and the streak of its strike) for one frame, facing right. */
 function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
@@ -365,6 +394,204 @@ const GUNPLAY = {
   },
 };
 for (const m of ['shoot_pistol', 'shoot_twin']) CUSTOM[m] = { frameSize: 64, gunplay: true, frames: DIRS_ORDER.map(() => GUNPLAY[m].frames.map(f => (f.holster || f.base === 'walk' ? 'walk,0' : GUNPLAY.arm.join(',')))) };
+/*
+ * Bare fists (owner: the first attack is a boxing combo, the second way a kung fu kicking fighter). LPC has no punches or
+ * kicks, so both are built from poses every outfit has, like the pistol attacks (facing right, 64px cells):
+ *   box   jab with the far arm (the bow-aim arm pasted on the standing pose, as GUNPLAY), a cross with the near arm (the
+ *         twin pistols' near arm, the far arm pulled out of sight), then an uppercut (the slash's rising swing).
+ *         Frames: { cell } a plain LPC cell, { base, far, near } as GUNPLAY, `farHide` leaves the far arm out.
+ *   kick  the front leg of a walking stride swung up round the hip (every layer below the hip turns the same way, so
+ *         trousers and boots go with it): a front kick, then a jumping high kick. `lift` degrees from hanging, `lean`
+ *         moves the body above the hips back, `rise` lifts the whole figure.
+ * Godot: ordinary baked attack rows; `hits` are the frames a blow lands.
+ */
+const FIGHT = {
+  box: {
+    hits: [2, 5, 9],
+    frames: [
+      { cell: 'thrust,1' },
+      { base: 'walk', far: [-2, 1] },
+      { base: 'walk', far: [0, 0] },
+      { cell: 'thrust,1' },
+      { base: 'shoot', farHide: 1, near: [1, 1] },
+      { base: 'shoot', farHide: 1, near: [5, 0] },
+      { cell: 'thrust,1' },
+      { cell: 'slash,3' },
+      { cell: 'slash,4' },
+      { cell: 'slash,5' },
+      { cell: 'thrust,1' },
+    ],
+  },
+};
+const KICK = {
+  hits: [3, 8],
+  hip: 46, // the row the legs turn round (hips at 47 in the 64px frame)
+  guard: ['thrust', 1], // the body above the hips: fists up
+  strides: [5, 6, 7], // walk frames to start from (in 1-3 the trousers leave the hips bare)
+  frames: [
+    { lift: 0 }, { lift: 35 }, { lift: 75, lean: -1 }, { lift: 95, lean: -2 }, { lift: 55 },
+    { lift: 25 }, { lift: 50, rise: 1 }, { lift: 105, lean: -2, rise: 3 }, { lift: 120, lean: -3, rise: 3 }, { lift: 70, rise: 1 }, { lift: 0 },
+  ],
+};
+CUSTOM.box = { frameSize: 64, fight: true, frames: DIRS_ORDER.map(() => FIGHT.box.frames.map(f => f.cell || (f.base === 'walk' ? 'walk,0' : GUNPLAY.arm.join(',')))) };
+CUSTOM.kick = { frameSize: 64, fight: true, frames: DIRS_ORDER.map(() => KICK.frames.map((_, i) => (i % 2 ? 'walk,0' : 'thrust,1'))) };
+/*
+ * The second way to hold a single weapon (tools/lpc_kit.js `styles`): the body moves as in the two-weapon combo (its sheets are
+ * shared), and the weapon, cut out of its standing pose, is drawn in the far hand at these angles (degrees from the way the
+ * fighter faces, clockwise; `from` = where the streak of the swing starts):
+ *   reverse  blade pointing back along the forearm, as a ninja holds it: backhand cuts on the same arm path;
+ *   twirl    spun in the hand a quarter turn a frame, ending in a thrust.
+ * Hand positions are DUAL's far hand. Godot: baked attack rows, the body's frames are the 'dual' ones.
+ */
+const HOLD = {
+  reverse: { angles: DUAL.attack.map(f => f.far[2] + 180), len: DUAL.attack.map(f => f.far[3] || 1), streak: { 3: 240, 4: 180, 8: 140 }, walk: DUAL.walk.far.map(([x, y, a]) => [x, y, a + 180]) },
+  twirl: { angles: [-90, 0, 90, 180, 270, 360, 450, 540, 630, 720, 692], len: DUAL.attack.map(() => 1), streak: { 1: -90, 2: 0, 3: 90, 4: 180, 5: 270, 6: 0, 7: 90, 8: 180, 9: 630 } },
+};
+for (const m of Object.keys(HOLD)) CUSTOM[m] = CUSTOM.dual;
+/* Sword & pistol: the sword is DUAL's far blade, and a pistol is drawn in the near hand at these angles (degrees up), with a
+ * muzzle flash on `fire`; it hangs pointing down while the sword works. */
+const GUNSWORD = { pistol: [-75, -75, -75, -75, -75, 85, 85, 12, 4, 14, -75], walk: -75, fire: [8] };
+CUSTOM.gunsword = CUSTOM.dual;
+COMBOS.gunsword = DUAL;
+
+/** One frame of a fighting move ('box') for one layer, facing right: a plain cell, or arms cut and pasted as gunFrame does. */
+function fightFrame(layer, motion, k) {
+  const P = FIGHT[motion].frames[k];
+  if (P.cell) { const [a, i] = P.cell.split(','); return { buf: cellArt(layer, a, +i) || new Uint8ClampedArray(64 * 64 * 4), any: !!layer.std[a] }; }
+  return gunFrame(layer, motion, k, P);
+}
+/** Per body: the stride frame a kick starts from (feet furthest apart), the hip pivot and the line between the legs. */
+const kickBodies = new Map();
+function kickBody(body) {
+  if (kickBodies.has(body)) return kickBodies.get(body);
+  const base = layerPlan.find(l => l.body === body && l.part === 'base'), A = (b, x, y) => b[(y * 64 + x) * 4 + 3] > 0;
+  let best = null;
+  for (const i of KICK.strides) {
+    const b = cellArt(base, 'walk', i); let sole = 63; while (sole > 0 && ![...Array(64).keys()].some(x => A(b, x, sole))) sole--;
+    const row = y => { const xs = []; for (let x = 0; x < 64; x++) if (A(b, x, y)) xs.push(x); return xs; };
+    const xs = row(sole - 2); if (!xs.length) continue;
+    let gap = 0, at = 0; for (let j = 1; j < xs.length; j++) if (xs[j] - xs[j - 1] > gap) { gap = xs[j] - xs[j - 1]; at = (xs[j] + xs[j - 1]) / 2; }
+    if (!best || gap > best.gap) best = { i, gap, at, sole };
+  }
+  const b = cellArt(base, 'walk', best.i), hipXs = []; for (let x = 0; x < 64; x++) if (A(b, x, KICK.hip)) hipXs.push(x);
+  const px = (hipXs[0] + hipXs[hipXs.length - 1]) / 2;
+  // the guard's body is moved so its hips sit on the stride's
+  const mid = (img, y) => { const xs = []; for (let x = 0; x < 64; x++) if (A(img, x, y)) xs.push(x); return xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : 32; };
+  const guard = cellArt(base, ...KICK.guard), shift = Math.round(mid(b, KICK.hip - 1) - mid(guard, KICK.hip - 1));
+  const g = { frame: best.i, shift, pivot: [px + 0.5, KICK.hip], line: y => px + (best.at - px) * (y - KICK.hip) / (best.sole - 2 - KICK.hip) };
+  kickBodies.set(body, g); return g;
+}
+/** One frame of the kick for one layer, facing right: the front leg turned up round the hip. */
+function kickFrame(layer, k) {
+  const P = KICK.frames[k], g = kickBody(layer.body), F = 64;
+  const src = cellArt(layer, 'walk', g.frame);
+  if (!src) return { buf: new Uint8ClampedArray(F * F * 4), any: false };
+  const front = (x, y) => y > KICK.hip && x + 0.5 > g.line(y), guard = cellArt(layer, ...KICK.guard), top = y => guard && y <= KICK.hip;
+  const out = new Uint8ClampedArray(F * F * 4), lean = P.lean || 0, rise = P.rise || 0;
+  // once the leg is up, the other one stands straight under the body (the standing pose's legs, which overlap side on)
+  const stand = P.lift >= 20 ? cellArt(layer, 'walk', 0) || src : src;
+  // the support leg and everything above the hips, the body leaning back above them
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const up = top(y), from = up ? guard : stand, i = (y * F + x) * 4; if (!from[i + 3] || (!up && stand === src && front(x, y))) continue;
+    const dx = (up ? g.shift : 0) + (y < KICK.hip - 2 ? Math.round(lean * (KICK.hip - 2 - y) / 14) : 0), tx = x + dx, ty = y - rise;
+    if (tx >= 0 && ty >= 0 && tx < F && ty < F) out.set(from.subarray(i, i + 4), (ty * F + tx) * 4);
+  }
+  // the kicking leg: an 8x copy turned round the hip, so it stays a clean pixel line
+  let big = { w: F, h: F, px: new Uint32Array(F * F) };
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) { const i = (y * F + x) * 4; if (src[i + 3] && front(x, y)) big.px[y * F + x] = ((src[i] << 16) | (src[i + 1] << 8) | src[i + 2]) + 1; }
+  for (let i = 0; i < 3; i++) big = scale2x(big);
+  const r = -P.lift * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), [cx, cy] = g.pivot;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 + rise - cy, sx = cx + dx * c + dy * s, sy = cy - dx * s + dy * c; // turned back by -lift
+    const bx = Math.floor(sx * 8), by = Math.floor(sy * 8);
+    if (bx < 0 || by < 0 || bx >= big.w || by >= big.h) continue;
+    const v = big.px[by * big.w + bx]; if (v) out.set([(v - 1) >> 16, ((v - 1) >> 8) & 255, (v - 1) & 255, 255], (y * F + x) * 4);
+  }
+  return { buf: out, any: true };
+}
+
+/*
+ * Spear and trident (owner: polearms with their own animations). The gnarled staff is repainted in every frame: its wood stays,
+ * its knotted head goes, and a steel head is drawn on its far end (the end further up and forward), in front of the body.
+ */
+function polearm(buf, F, whole, dir, front, kind) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const wood = ['#2b1a12', '#5a3820', '#8a5a34'].map(rgb), steel = ['#1d131e', '#6d7a92', '#c3cfdc', '#f4f8fc'].map(rgb);
+  const pts = []; for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (whole[(y * F + x) * 4 + 3] > 200) pts.push([x, y]);
+  const mine = buf.slice(); buf.fill(0);
+  if (pts.length < 8) return;
+  const far = p => pts.reduce((m, q) => (Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(m[0] - p[0], m[1] - p[1]) ? q : m));
+  const a = far(pts[0]), b = far(a), sgn = dir === 'left' ? -1 : 1, score = p => -p[1] + sgn * p[0] * 0.8;
+  const [tip, butt] = score(a) > score(b) ? [a, b] : [b, a], len = Math.hypot(tip[0] - butt[0], tip[1] - butt[1]);
+  const ux = (tip[0] - butt[0]) / len, uy = (tip[1] - butt[1]) / len, nx = -uy, ny = ux;
+  // a straight shaft from end to end in place of the gnarled one, each pixel kept by the layer whose staff was nearest
+  // there (so the hand still closes over it where the staff went behind the fingers); the head starts 5px from the end
+  const owner = (x, y) => { let best = 9, mineHit = false; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= F || Y >= F || whole[(Y * F + X) * 4 + 3] <= 200) continue; const d = dx * dx + dy * dy; if (d < best) { best = d; mineHit = mine[(Y * F + X) * 4 + 3] > 0; } } return mineHit; };
+  const shaft = len - 5;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const rx = x + 0.5 - butt[0] - 0.5, ry = y + 0.5 - butt[1] - 0.5, t = rx * ux + ry * uy, d = Math.abs(rx * nx + ry * ny);
+    if (t < -0.5 || t > shaft || d > 1.6 || !owner(x, y)) continue;
+    buf.set([...(d > 1 ? wood[0] : d > 0.45 ? wood[1] : wood[2]), 255], (y * F + x) * 4);
+  }
+  if (!front) return;
+  const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < F && y < F) buf.set([...col, 255], (y * F + x) * 4); };
+  const line = (x0, y0, ux_, uy_, n, col) => { for (let t = 0; t <= n; t += 0.5) put(x0 + ux_ * t, y0 + uy_ * t, col); };
+  const bx = butt[0] + ux * shaft, by = butt[1] + uy * shaft; // the top of the shaft: the head starts here
+  if (kind === 'trident') {
+    // a crossbar and three prongs, the middle one longest, each with a barb
+    for (let w = -4; w <= 4; w += 0.5) { put(bx + nx * w, by + ny * w, steel[0]); put(bx + nx * w + ux, by + ny * w + uy, steel[Math.abs(w) > 3.5 ? 0 : 1]); }
+    for (const w of [-4, 0, 4]) {
+      const n = w ? 7 : 10, x0 = bx + nx * w + ux * 2, y0 = by + ny * w + uy * 2;
+      line(x0 - nx * 0.5, y0 - ny * 0.5, ux, uy, n - 1, steel[0]); line(x0, y0, ux, uy, n - 1, steel[w ? 1 : 2]);
+      put(x0 + ux * n, y0 + uy * n, steel[3]); put(x0 + ux * (n - 2) - nx * Math.sign(w || 1), y0 + uy * (n - 2) - ny * Math.sign(w || 1), steel[0]);
+    }
+  } else {
+    // a leaf-shaped steel head, light along its spine, on a dark socket
+    for (let t = 0; t <= 11; t += 0.5) {
+      const half = t < 4 ? 0.8 + t * 0.55 : (11 - t) * 0.42;
+      for (let w = -half - 0.6; w <= half + 0.6; w += 0.5) put(bx + ux * (t + 1) + nx * w, by + uy * (t + 1) + ny * w, steel[Math.abs(w) > half ? 0 : Math.abs(w) < 0.6 ? 3 : t > 7 ? 2 : 1]);
+    }
+    for (const w of [-1.5, -1, 0, 1, 1.5]) { put(bx + nx * w, by + ny * w, steel[0]); put(bx + ux + nx * w, by + uy + ny * w, w ? steel[0] : steel[1]); }
+  }
+}
+
+/*
+ * The floating spell book (owner: a floating book the fighter conjures with). Drawn here in every clip, facing right: open,
+ * hovering in front of the chest and bobbing as the fighter walks; casting lifts it and lights its pages; the attack pushes it
+ * out at the target ('thrust'), or the fighter points and the book fires from in front of the hand ('shoot_pistol', the
+ * second way). The cover uses the cloth base ramp, so it takes the weapon colour.
+ */
+const TOME = {
+  open: ['...KKKK.KKKK...', '..KPPPPKPPPPK..', '.KPLLPPKPPLLPK.', 'KPPPPPPKPPPPPPK', 'KPLLLPPKPPLLLPK', 'KCPPPPPKPPPPPCK', 'KCCCCCCKCCCCCCK', '.KcCCCCcCCCCcK.', '..KKKKKKKKKKK..'],
+  shut: ['.KKKKKKKKKK.', 'KCCCCCCCCCCK', 'KCcccccccccK', 'KCcGGGGGGcCK', 'KCcGcccGccCK', 'KCcGGGGGGcCK', 'KCcccccccccK', 'KCCCCCCCCCCK', '.KPPPPPPPPK.'],
+  // a faint ring of light under the floating book
+  halo: ['..wwwwwwwwwww..'],
+  spark: ['..w..', '.wWw.', 'wWWWw', '.wWw.', '..w..'],
+  col: { P: '#f4ecd2', L: '#9a8f7a', G: '#f2cf65', W: '#fffdf0', w: '#9ff3ff' }, // none of them in the cloth ramp, so they keep their colour
+  walkBob: [0, 0, -1, -1, -1, 0, 0, 1, 1],
+  thrust: [[0, 0], [-1, 0], [-2, 0], [-1, 0], [4, -1], [8, -1], [6, 0], [2, 0]], thrustGlow: [4, 5, 6],
+  cast: [[0, 0], [0, -1], [0, -2], [1, -3], [1, -4], [1, -4], [1, -3]], castGlow: [3, 4, 5, 6],
+};
+function tomeArt(layer, motion, cell, k) {
+  const F = 64, buf = new Uint8ClampedArray(F * F * 4), ramp = palettes('cloth').base.map(rgbOf), col = { ...Object.fromEntries(Object.entries(TOME.col).map(([c, h]) => [c, rgbOf(h)])), K: ramp[0], C: ramp[3], c: ramp[2] };
+  const draw = (rows, x0, y0) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '.') return; const tx = x0 + x, ty = y0 + y; if (tx >= 0 && ty >= 0 && tx < F && ty < F) buf.set([...col[ch], 255], (ty * F + tx) * 4); }));
+  const spark = (x, y) => draw(TOME.spark, x - 2, y - 2);
+  // the body's front at chest height in the standing pose: the book hovers a little ahead of it
+  const g = gunBody(layer.body), chest = 37, front = g.front[chest] + 4;
+  let x = front, y = chest - 6, shut = false, glow = 0;
+  if (motion === 'walk' || motion === 'walk_128') y += TOME.walkBob[k % 9];
+  else if (motion === 'spellcast') { const [dx, dy] = TOME.cast[k] || [0, 0]; x += dx; y += dy - 2; glow = TOME.castGlow.includes(k) ? 1 + (k > 4) : 0; }
+  else if (motion === 'hurt') { y += [0, 3, 8, 14, 18, 20][k] ?? 20; x -= k; shut = k >= 2; }
+  else if (motion === 'thrust') { const [dx, dy] = TOME.thrust[k] || [0, 0]; x += dx; y += dy; glow = TOME.thrustGlow.includes(k) ? 1 + (k === 5) : 0; }
+  else if (motion === 'shoot_pistol') {
+    const P = GUNPLAY.shoot_pistol.frames[k], [fx, fy] = g.farFist;
+    if (!P.holster && P.far) { x = fx - 9 + P.far[0]; y = fy - 15 + P.far[1]; /* over the pointing hand */ glow = GUNPLAY.shoot_pistol.fire.includes(k) ? 2 : k > 3 ? 1 : 0; }
+  }
+  if (!shut) draw(TOME.halo, x, y + 11);
+  draw(shut ? TOME.shut : TOME.open, x, y);
+  if (glow) { spark(x + 4, y - 2); if (glow > 1) { spark(x + 11, y - 4); spark(x + 16, y + 2); } }
+  return { buf, any: true };
+}
 const FLASH = { rows: ['..y....', '.yYYy..', 'yYWWWYy', '.yYYy..', '..y....'], at: [-1, 2], col: { W: '#fffbe0', Y: '#ffd23f', y: '#ff8a1f' } };
 /** Draw a small bitmap (rows of letters, `at` = its anchor pixel) turned by `deg` (positive tips it up), facing right or mirrored. */
 function drawBits(buf, F, x0, y0, deg, flip, bits) {
@@ -423,8 +650,8 @@ function darkest(buf) {
   return best;
 }
 /** One frame of a pistol attack for one layer, facing right. */
-function gunFrame(layer, motion, k) {
-  const P = GUNPLAY[motion].frames[k], g = gunBody(layer.body), F = 64, twin = motion === 'shoot_twin';
+function gunFrame(layer, motion, k, P = GUNPLAY[motion].frames[k]) {
+  const g = gunBody(layer.body), F = 64, twin = motion === 'shoot_twin';
   const set = (buf, x, y, px) => { if (x < 0 || y < 0 || x >= F || y >= F) return; buf.set(px, (y * F + x) * 4); };
   if (layer.art === 'pistol' || layer.art === 'twinpistol') {
     if (layer.z <= 100) return { buf: new Uint8ClampedArray(F * F * 4), any: false }; // the slingshot's back layer stays empty
@@ -456,10 +683,10 @@ function gunFrame(layer, motion, k) {
   if (!aim) return { buf, any: true };
   const px = (b, x, y) => b.slice((y * F + x) * 4, (y * F + x) * 4 + 4), clear = [0, 0, 0, 0];
   // the far arm: everything in front of the standing torso, in the arm's rows, from the bow-aim frame
-  const [r0, r1] = g.farRows, [fdx, fdy] = P.far;
+  const [r0, r1] = g.farRows, [fdx, fdy] = P.far || [0, 0];
   for (let y = r0; y <= r1; y++) for (let x = g.cut + 1; x < F; x++) { set(buf, x, y, clear); set(buf, x + fdx, y + fdy, clear); }
-  for (let y = r0; y <= r1; y++) for (let x = g.cut + 1; x < F; x++) { const p = px(aim, x, y); if (p[3]) set(buf, x + fdx, y + fdy, p); }
-  if (twin && P.near) {
+  if (!P.farHide) for (let y = r0; y <= r1; y++) for (let x = g.cut + 1; x < F; x++) { const p = px(aim, x, y); if (p[3]) set(buf, x + fdx, y + fdy, p); }
+  if (P.near) {
     // the near arm: lifted off where it points back, and a copy of the far arm (from the bow-aim frame) over the chest
     const N = GUNPLAY.near, [ndx, ndy] = [P.near[0] + N.shift[0], P.near[1] + N.shift[1]], [r0, r1] = g.farRows;
     for (const [x, y] of g.nearZone) set(buf, x, y, clear);
@@ -570,7 +797,7 @@ function strawHat(buf, F, ribbon) {
 const problems = [], needed = new Set(), credits = new Map();
 const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
-  if (w.offhand) { weaponMotion[w.id] = 'dual'; weaponWalk[w.id] = 'walk_128'; continue; }
+  if (w.offhand) { weaponMotion[w.id] = gripsOf(w)[0].motion; weaponWalk[w.id] = 'walk_128'; continue; }
   if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; }
   if (w.motion) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; } // a pose built here (GUNPLAY)
   const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
@@ -578,7 +805,24 @@ for (const w of KIT.parts.weapon) {
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
   weaponWalk[w.id] = anims.includes('walk_128') ? 'walk_128' : 'walk';
 }
-const MOTIONS = [...new Set([...Object.values(weaponMotion), ...KIT.grips.map(g => g.motion)])], WALKS = [...new Set(Object.values(weaponWalk))];
+/** How a two-weapon set can be held: the grips it names, or every grip not kept for one weapon. */
+function gripsOf(w) { return w.grips ? w.grips.map(id => KIT.grips.find(g => g.id === id)) : KIT.grips.filter(g => !g.only); }
+/** A single weapon's second way to fight: { id, label, motion?, body?, order?, fps, fire? }, or null. */
+function altOf(w) {
+  if (!w.alt) return null;
+  const a = typeof w.alt === 'string' ? { style: w.alt } : w.alt, st = KIT.styles[a.style];
+  return { id: a.style, ...st, ...(a.order && { order: a.order }), ...(a.fire != null && { fire: a.fire }) };
+}
+// the ways each weapon fights, as the builder offers them (the first is the weapon's own)
+const STYLES = {};
+for (const w of KIT.parts.weapon) {
+  if (w.offhand) { STYLES[w.id] = gripsOf(w).map(g => ({ ...g, only: undefined })); continue; }
+  const alt = altOf(w);
+  STYLES[w.id] = [{ id: 'main', label: w.main || 'Standard', motion: weaponMotion[w.id] }].concat(alt ? [{ ...alt, motion: alt.motion || weaponMotion[w.id], ...(alt.motion === 'reverse' && { walk: true }) }] : []);
+}
+// attacks every body layer needs sheets for; a style with a `body` borrows that motion's sheets instead
+const BORROWED = new Set([...KIT.grips, ...Object.values(KIT.styles)].filter(s => s.body).map(s => s.motion));
+const MOTIONS = [...new Set([...Object.values(weaponMotion), ...Object.values(STYLES).flat().map(s => s.motion)])].filter(m => !BORROWED.has(m)), WALKS = [...new Set(Object.values(weaponWalk))];
 // Sheet groups: common (cast + ko), walk_<motion> (idle + move) and the attack motions.
 const GROUPS = { common: { cast: { motion: 'spellcast' }, ko: { motion: 'hurt' } } };
 for (const w of WALKS) GROUPS['walk_' + w] = { idle: { motion: w, only: [0] }, move: { motion: w } };
@@ -606,10 +850,15 @@ for (const body of KIT.bodies.map(b => b.id)) {
           if (rel) { blade.push({ rel, F: l.custom_animation ? 128 : 64 }); credited(def, rel); }
         }
         if (!blade.length) problems.push(`${part}/${opt.id}: ${base} has no standing pose`);
-        layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: DUAL.z[hand], def, hand, blade, std: {}, custom: {}, channels: [] });
+        layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: DUAL.z[hand], def, hand, blade, std: {}, custom: {}, channels: [], gun: hand === 'near' && opt.offhandArt === 'pistol' });
       }
       continue;
     }
+    if (opt.drawn) { // art made here only (the spell book): one layer in front of the body, its cover in the cloth ramp
+      layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: 141, drawn: opt.drawn, std: {}, custom: {}, channels: [{ use: part, material: 'cloth', from: palettes('cloth').base }] });
+      continue;
+    }
+    const first = layerPlan.length;
     for (const ref of items) {
       const { base, variant: chosen, material, dye } = itemOf(ref);
       const def = defs[base];
@@ -635,6 +884,14 @@ for (const body of KIT.bodies.map(b => b.id)) {
         for (const rel of [...Object.values(entry.std), ...Object.values(entry.custom)]) credited(def, rel);
         layerPlan.push(entry);
       }
+    }
+    // a second way drawn here (reverse grip, twirl): the weapon's own layers make the blade; the front one carries it
+    const alt = part === 'weapon' && altOf(opt);
+    if (alt && HOLD[alt.motion]) {
+      const own = layerPlan.slice(first).filter(l => l.ref === itemOf(items[0]).base);
+      own.forEach(l => { l.own = true; });
+      const carrier = own.reduce((m, l) => (l.z > m.z ? l : m));
+      carrier.carry = alt.motion; carrier.carryFrom = own;
     }
   }
 }
@@ -673,8 +930,18 @@ function compose(layer, motion, dir, only, grip) {
   if (only) { cs = only.map(i => cs[i]); at = only.map(i => at[i]); }
   let any = false;
   const frames = cs.map((cell, i) => {
-    if (GUNPLAY[motion] && !layer.hand) { const r = gunFrame(layer, motion, at[i]); any = any || r.any; return dir === 'right' ? r.buf : mirrored(r.buf, F); }
+    const built = layer.drawn ? tomeArt(layer, motion, cell, at[i])
+      : layer.hand ? null
+        : FIGHT[motion] ? fightFrame(layer, motion, at[i]) : motion === 'kick' ? kickFrame(layer, at[i]) : GUNPLAY[motion] ? gunFrame(layer, motion, at[i]) : null;
+    if (built) { any = any || built.any; return dir === 'right' ? built.buf : mirrored(built.buf, F); }
     const buf = new Uint8ClampedArray(F * F * 4);
+    // a single weapon held another way: the front layer draws the whole weapon in the far hand, its other layers stay empty
+    if (layer.own && (HOLD[motion] || grip)) {
+      if (layer.carry !== (HOLD[motion] ? motion : grip)) return buf;
+      const H = HOLD[layer.carry], n = at[i], pose = HOLD[motion] ? [...DUAL.attack[n].far.slice(0, 2), H.angles[n], H.len[n]] : H.walk[n];
+      any = true; drawBlade(buf, F, layer, pose, HOLD[motion] ? H.streak[n] ?? null : null);
+      return dir === 'right' ? buf : mirrored(buf, F);
+    }
     const row = cell.row == null ? DIRS[dir] : cell.row, face_ = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face_ === 'front';
     if (layer.hand) {
       const set = COMBOS[motion] || (grip === 'forward' ? WHIRL : DUAL), step = COMBOS[motion] ? set.attack[at[i]] : null;
@@ -682,6 +949,12 @@ function compose(layer, motion, dir, only, grip) {
       const pose = step ? step[layer.hand] : motion === 'walk_128' && set.walk[layer.hand][at[i]];
       if (!pose) return buf;
       any = true;
+      if (layer.gun) { // Sword & pistol: the pistol in the near hand, a flash on the shot
+        const pad = (F - 64) / 2, x = Math.round(pose[0] + pad), y = Math.round(pose[1] + pad), deg = step ? GUNSWORD.pistol[at[i]] : GUNSWORD.walk;
+        drawPistol(buf, F, x, y, deg, false);
+        if (step && GUNSWORD.fire.includes(at[i])) { const [mx, my] = muzzleOf(x, y, deg); drawBits(buf, F, mx, my, 0, false, FLASH); }
+        return dir === 'right' ? buf : mirrored(buf, F);
+      }
       drawBlade(buf, F, layer, pose, step && step.streak && step.streak[0] === layer.hand ? step.streak[1] : null);
       return dir === 'right' ? buf : mirrored(buf, F);
     }
@@ -698,6 +971,15 @@ function compose(layer, motion, dir, only, grip) {
       const whole = new Uint8ClampedArray(F * F * 4);
       for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
       scythe(buf, F, whole, dir, layer.z > 100);
+    }
+    if ((layer.art === 'spear' || layer.art === 'trident') && any) {
+      const whole = new Uint8ClampedArray(F * F * 4);
+      for (const l of layerPlan) {
+        if (l.body !== layer.body || l.part !== layer.part || l.option !== layer.option) continue;
+        if (l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
+        else if (!Object.keys(l.custom).length && l.std[cell.anim]) { const src = load(l.std[cell.anim]), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2; blit(whole, F, src, Math.min(cell.index, Math.floor(src.w / 64) - 1) * 64, sy * 64, 64, 64, off, off); }
+      }
+      polearm(buf, F, whole, face_ === 'front' || face_ === 'back' ? 'right' : face_, layer.z > 100, layer.art);
     }
     if (layer.art === 'checker') checker(buf, F);
     if ((layer.art === 'pistol' || layer.art === 'twinpistol') && any) {
@@ -728,36 +1010,37 @@ const layout = { attack: {} };
 const catalog = {};
 let bytes = 0, files = 0;
 for (const L of layerPlan) {
-  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels, sheets: {} };
+  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels, sheets: {}, ...(L.own && { own: true }) };
+  const opt = L.part === 'weapon' ? KIT.parts.weapon.find(o => o.id === L.option) : null, alt = opt && altOf(opt);
+  const write = (file, rows) => { const p = pack(rows), png = encodePNG(p.W, p.H, p.img); fs.writeFileSync(path.join(ROOT, file), png); bytes += png.length; files++; return file; };
   // common + walk groups (weapons only for their own walk motion)
   for (const [group, clips] of Object.entries(GROUPS)) {
     if (L.hand && group === 'common') continue; // casting and falling are drawn empty-handed
     if (L.part === 'weapon' && group.startsWith('walk_') && group !== 'walk_' + weaponWalk[L.option]) continue;
+    // the reverse grip walks with the blade held back (drawn by its front layer; the builder hides the weapon's other layers)
+    if (L.carry === 'reverse' && group.startsWith('walk_')) {
+      const rr = Object.values(clips).flatMap(c => ['left', 'right'].map(dir => compose(L, c.motion, dir, c.only, 'reverse')));
+      rec.sheets[`${group}_reverse`] = write(`assets/lpc/kit/${name}-${group}_reverse.png`, rr);
+    }
     const rows = [];
     for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) {
       const r = compose(L, c.motion, dir, c.only); rows.push({ ...r, clip, dir });
       ((layout[group] = layout[group] || {})[clip] = layout[group][clip] || {})[dir] = { n: r.frames.length, f: r.F };
     }
     if (!rows.some(r => r.any)) continue;
-    const p = pack(rows), png = encodePNG(p.W, p.H, p.img);
-    fs.writeFileSync(path.join(OUT, `${name}-${group}.png`), png); bytes += png.length; files++;
-    rec.sheets[group] = `assets/lpc/kit/${name}-${group}.png`;
+    rec.sheets[group] = write(`assets/lpc/kit/${name}-${group}.png`, rows);
     // the same walk with the weapons held the other way; the body's art is shared
-    if (L.hand) for (const grip of KIT.grips.slice(1).map(g => g.id)) {
-      const q = pack(Object.values(clips).flatMap(c => ['left', 'right'].map(dir => compose(L, c.motion, dir, c.only, grip)))), file = `assets/lpc/kit/${name}-${group}_${grip}.png`, out = encodePNG(q.W, q.H, q.img);
-      fs.writeFileSync(path.join(ROOT, file), out); bytes += out.length; files++;
-      rec.sheets[`${group}_${grip}`] = file;
+    if (L.hand) for (const grip of gripsOf(opt).filter(g => g.motion === 'whirl').map(g => g.id)) {
+      rec.sheets[`${group}_${grip}`] = write(`assets/lpc/kit/${name}-${group}_${grip}.png`, Object.values(clips).flatMap(c => ['left', 'right'].map(dir => compose(L, c.motion, dir, c.only, grip))));
     }
   }
-  // attack clips: weapons only for their own motion; everything else for every weapon motion
-  const motions = L.hand ? KIT.grips.map(g => g.motion) : L.part === 'weapon' ? [weaponMotion[L.option]] : MOTIONS;
+  // attack clips: weapons only for their own motions; everything else for every motion the body draws
+  const motions = L.hand ? gripsOf(opt).map(g => g.motion) : L.part === 'weapon' ? [...new Set([weaponMotion[L.option], ...(alt && alt.motion ? [alt.motion] : [])])] : MOTIONS;
   for (const m of motions) {
     const rr = ['left', 'right'].map(dir => ({ ...compose(L, m, dir), dir }));
     layout.attack[m] = { left: { n: rr[0].frames.length, f: rr[0].F }, right: { n: rr[1].frames.length, f: rr[1].F } };
     if (!rr.some(r => r.any)) continue;
-    const p = pack(rr), png = encodePNG(p.W, p.H, p.img);
-    fs.writeFileSync(path.join(OUT, `${name}-${m}.png`), png); bytes += png.length; files++;
-    rec.sheets[m] = `assets/lpc/kit/${name}-${m}.png`;
+    rec.sheets[m] = write(`assets/lpc/kit/${name}-${m}.png`, rr);
   }
   ((catalog[L.body] = catalog[L.body] || {})[L.part] = catalog[L.body][L.part] || {})[L.option] = (catalog[L.body][L.part][L.option] || []).concat([rec]);
 }
@@ -767,7 +1050,7 @@ const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) 
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;
-const data = { bodies: KIT.bodies, builds: KIT.builds, heights: KIT.heights, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
+const data = { bodies: KIT.bodies, builds: KIT.builds, heights: KIT.heights, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips.filter(g => !g.only), styles: STYLES, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
 fs.writeFileSync(path.join(ROOT, 'js/lpc_kit_data.js'), '/* Generated by tools/build_lpc_kit.js from tools/lpc_kit.js (LPC art, see assets/lpc/kit/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcKit = ${JSON.stringify(data)}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];

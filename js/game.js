@@ -2272,7 +2272,7 @@
     setView(null);
     const L = CU.normalize(look || K.defaults);
     const ui = { skin: 'light', step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot', shoot_pistol: 'Aim and fire', shoot_twin: 'Alternating fire' };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot', shoot_pistol: 'Aim and fire', shoot_twin: 'Alternating fire', box: 'Jab, cross, uppercut', kick: 'Front kick, high kick', reverse: 'Backhand cuts', twirl: 'Spin and strike', gunsword: 'Cuts and a shot' };
     // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
     const STEPS = [['body', '🧍', 'Body', '#ffe066', [9, 10, 62]], ['height', '📏', 'Height', '#ffb3a7', [9, 10, 62]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
       ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];
@@ -2300,14 +2300,21 @@
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-row"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
     const partMat = part => (K.materials[part] || {})[L[part]] || null;
     const headUses = slot => K.layers[L.body].head[L.head].some(r => r.channels.some(c => c.use === slot));
-    /** The row under the pictures: the part's colours, or the grip of two weapons. */
+    /** What a fighting style is called under its name: its own note, or its attack. */
+    const styleNote = g => g.note || MOTION[g.motion] || '';
+    /** The row under the pictures: the part's colours, or the ways a weapon fights (a shield's or book's colours after them). */
     function extrasHtml(part) {
-      if (part === 'weapon' && K.options.weapon.find(o => o.id === L.weapon)?.dual) return `<div class="sb-row"><h4>Grip</h4><div class="sb-grips">${K.grips.map(g => `<button class="btn chip ${L.grip === g.id ? 'sel' : ''}" data-part="grip" data-val="${g.id}">${esc(g.label)} <small>${MOTION[g.motion]}</small></button>`).join('')}</div></div>`;
+      const styles = part === 'weapon' ? K.styles[L.weapon] || [] : [];
+      if (styles.length > 1) {
+        const grip = CU.normalize(L).grip, mat = partMat('weapon');
+        const colours = mat ? Object.entries(K.swatches[mat]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors.weapon === name ? 'sel' : ''}" data-color="weapon" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="Colour: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('') : '';
+        return `<div class="sb-row"><h4>Style</h4><div class="sb-grips">${styles.map(g => `<button class="btn chip ${grip === g.id ? 'sel' : ''}" data-part="grip" data-val="${g.id}">${esc(g.label)} <small>${esc(styleNote(g))}</small></button>`).join('')}${colours}</div></div>`;
+      }
       const row = part === 'body' || part === 'height' ? swatches('skin', 'body', 'Skin') : part === 'head' ? (headUses('eye') ? swatches('eye', 'eye', 'Eyes') : swatches('skin', 'body', 'Skin'))
         : part === 'hair' ? swatches('hair', L.hair === 'none' && !headUses('hair') ? null : 'hair', L.hair === 'none' ? 'Beard' : 'Colour') : swatches(part, partMat(part), part === 'weapon' ? 'Shield' : 'Colour');
       return row || '<p class="sb-none">No colours to pick for this one.</p>';
     }
-    const noteOf = part => { if (part !== 'weapon') return ''; const o = K.options.weapon.find(x => x.id === L.weapon); return ` · ${MOTION[o.dual ? K.grips.find(x => x.id === L.grip).motion : K.motions[o.id]] || ''}`; };
+    const noteOf = part => { if (part !== 'weapon') return ''; const list = K.styles[L.weapon] || [], g = list.find(x => x.id === CU.normalize(L).grip) || list[0]; return g ? ` · ${styleNote(g)}` : ''; };
     // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a row of
     // steps, a name between two arrows, a horizontal ScrollContainer of TextureButtons, and Previous / Next / Finish.
     $app.innerHTML = `<main class="setup-shell sprite-builder">
