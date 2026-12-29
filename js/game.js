@@ -1340,17 +1340,18 @@
       ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
+    const keys = [snapshot ? 'Continue' : 'Create Fighter', snapshot ? 'New Game' : 'Select Premade', 'Settings'];
+    const ids = ['create-path','premade-path','settings-path'];
+    const faces = [
+      pxIcon(primary.art[0].key,40),
+      secondary.trio.map(a=>pxIcon(a.key,29)).join(''),
+      '<i></i><i></i><i></i>'
+    ];
+    const switches = `${keys.map((label,i)=>`<button id="${ids[i]}" class="cab-key" data-key="0${i+1}" ${i?'':'data-first'}><strong>${label}</strong><span aria-hidden="true">${faces[i]}</span></button>`).join('')}`;
     let loungeView;
     if (portraitLounge || choosing) {
       const start = () => fighterStartScreen(null, false, true);
       const resume = () => resumeAdventure(load() || snapshot);
-      const keys = [snapshot ? 'Continue' : 'Create Fighter', snapshot ? 'New Game' : 'Select Premade', 'Settings'];
-      const ids = ['create-path','premade-path','settings-path'];
-      const faces = [
-        pxIcon(primary.art[0].key,40),
-        secondary.trio.map(a=>pxIcon(a.key,29)).join(''),
-        '<i></i><i></i><i></i>'
-      ];
       $app.innerHTML = roomMode ? `<main class="setup-shell fighter-start cabinet-room" aria-label="Anime VS+ arcade">
         <section id="arcade-lounge" class="cab-stage">
           <button id="back">‹ Title</button>
@@ -1366,7 +1367,7 @@
           <button id="cab-cycle" aria-label="${snapshot?'Toggle party and last location':'Cycle game previews'}"></button>
           <button id="cab-prev" aria-label="${snapshot?'Show saved game':'Previous town'}"></button>
           <button id="cab-demo" aria-label="${snapshot?'Show party and location':'Show combat'}"></button>
-          <nav class="cab-panel">${keys.map((label,i)=>`<button id="${ids[i]}" class="cab-key" data-key="0${i+1}" ${i?'':'data-first'}><strong>${label}</strong><span aria-hidden="true">${faces[i]}</span></button>`).join('')}<span class="vortex"></span></nav>
+          <nav class="cab-panel">${switches}<span class="vortex"></span></nav>
           ${[0,1].map(i=>`<button class="crt-tv" data-crt="${i}" data-crt-next="${i}" aria-label="Change channel ${i+1}"><span class="crt-tube"><video muted playsinline preload="metadata" class="crt-vid"></video><span class="crt-standby" hidden>AV+</span><span class="crt-static"></span></span></button>`).join('')}
           <div class="cab-player"><div id="bb-inline"></div><button class="bb-expand" aria-label="Open Boombox">Boombox</button><button class="bb-return" hidden>‹ Arcade</button></div>
         </section></main>` : `<main class="setup-shell fighter-start"><div class="fighter-start-inner">
@@ -1438,7 +1439,7 @@
           ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
             ${cabLiveHtml}
             ${cabBrokenHtml}
-            ${cardsHtml}
+            <div class="fighter-cards cabinet-switches">${switches}</div>
             ${[0,1,2].map(crtHtml).join('')}
             <div class="fighter-boombox in-room" id="bb-inline"></div>
           </section>` : `<div class="fighter-start-grid">

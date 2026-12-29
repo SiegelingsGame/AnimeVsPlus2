@@ -799,7 +799,7 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 
 ### Continue arcade
 
-Portrait uses one integrated cabinet. Landscape keeps the original two machines, TV rack, music deck and camera transitions. Both show the saved scene and party. Switch to Simple in Settings for the card menu.
+The cat occasionally peeks over the main cabinet in both orientations. Tap it to pet it. Both cabinets use the same illustrated menu switches. Portrait uses one integrated cabinet. Landscape keeps the original two machines, TV rack, music deck and camera transitions. Both show the saved scene and party. Switch to Simple in Settings for the card menu.
 
 On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
 

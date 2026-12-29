@@ -16,7 +16,7 @@ Enhancer targeting (`js/data.js`, `js/engine.js`, `js/game.js`): all 22 `ENHANCE
 
 Abyss Choose Hero (`js/abyss_view.js`, `.draft-kit` in `css/style.css`): clicking any move, title, arm, summon, or trait replaces the move area in place with a full-area `.draft-detail` page (full element/enhancer/title/summon/trait rules + generous `[data-detail-back]` Return button, Escape returns) instead of `#abyss-build-tip`. Keep `.abyss-p-sheet .abyss-trait-bar` scoped to `.abyss-p-sheet` in landscape CSS so it never hijacks `.draft-kit`, and keep `.abyss-move-chip.is-arm::after` scoped to chips so the sheen never overlays `.draft-detail-card.is-arm`. `previewCast` clamps `Math.max(0, now - begin)` and skips non-positive ring radii.
 
-nightStreet draws the exterior in window coordinates. Cat visits share the aisle clock.
+nightStreet draws the exterior in window coordinates. The clipped cat head uses the street clock and fixed coordinates on the marquee lip. Keep the landscape switch rack projected at 367 × 235.
 
 The four desktop lights in hangingLights use SVG groups at the mount origin. Keep the cable, case and emitter together. The ceiling insert hides the original painted lights while the scene is animated.
 

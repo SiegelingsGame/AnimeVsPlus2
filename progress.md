@@ -1,4 +1,5 @@
 Arcade home remaster
+- The cat peeks over the marquee in both layouts. Landscape uses the portrait switch art inside its original projected panel.
 - Portrait uses illustrated switches and a fallen marquee projected onto the carpet. Landscape retains the shipped two cabinets, TV rack, music deck, camera and Abyss path.
 - Checked Adventure entry, orientation, repair, portal, saved battle, settings, Simple and reduced motion in Chromium. Physical phone testing remains open.
 - Godot impact — switch room scenes on rotation. Keep the portrait timer local to the cabinet. No save format changes.

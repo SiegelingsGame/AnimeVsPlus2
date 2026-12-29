@@ -552,31 +552,24 @@ window.AVArcade = (() => {
     };
   }
 
-  function catVisits(scene,run,portrait) {
-    const places = portrait
-      ? [[515,546,.9,-18],[395,277,.95,7],[621,326,.82,16],[560,391,.55,0],[0,44,.65,0]]
-      : [[573,389,1.15,-19],[493,122,1.12,7],[1037,383,.93,17],[809,347,.63,0],[0,44,.73,0]];
-    const peeks=places.map(([x,y,size,angle],i)=>{
-      const light=i===4;
-      const parent=light ? scene.querySelectorAll('.tube-lamp.rose .fixture')[1] : scene;
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      svg.setAttribute('viewBox','0 0 60 48');svg.setAttribute('width',60*size);svg.setAttribute('height',48*size);
-      svg.setAttribute('x',x-30*size);svg.setAttribute('y',y-48*size);
-      svg.style.cssText='overflow:hidden;pointer-events:none;left:'+(x-30*size)+'px;top:'+(y-48*size)+'px;transform:rotate('+angle+'deg)';
-      svg.innerHTML='<g><path fill="#17132c" stroke="#c65d9e" stroke-width="1.5" d="M7 44L8 7 22 18Q30 15 38 18L52 6 53 42Q33 57 7 44Z"/><path fill="#fc87b9" d="M11 13L18 20 11 22M48 13L42 20 49 23"/><path fill="#ffdbc8" d="M16 39Q30 33 45 39Q31 52 16 39"/><path stroke="#62fffd" stroke-width="4" stroke-linecap="round" d="M16 29l7 2M37 31l7 -2"/><path stroke="#ff7fa7" stroke-width="3" d="M28 37h4"/><path stroke="#221735" stroke-width="9" stroke-linecap="round" d="M9 47h7M44 47h7"/></g>';
-      parent.append(svg);svg.style.display='none';return svg;
-    });
-    let last=-1;
-    return ()=>{
-      const time=run.currentTime||0,phase=time%17000;
-      const slot=phase>6100&&phase<9800 ? 0 : phase>11700&&phase<15100 ? 1 : -1;
-      const index=slot<0 ? -1 : (Math.floor(time/17000)*2+slot)%peeks.length;
-      if(index===last) return;
-      if(last>=0) peeks[last].style.display='none';
-      last=index;
-      if(index<0) return;
-      const svg=peeks[index];svg.style.display='block';
-      svg.firstElementChild.animate([48,3,0,5,3,48].map((y,i)=>({transform:'translateY('+y+'px)',offset:[0,.18,.33,.65,.82,1][i]})),{duration:3200,fill:'both',easing:'ease-in-out'});
+  // The cabinet lip clips the head. Use the existing street clock so pausing
+  // the lounge also freezes the glance and blink.
+  function cabinetCat(scene, portrait) {
+    const cat = scene.querySelector('.alley-cat');
+    cat.innerHTML = `<svg viewBox="0 0 60 48" aria-hidden="true"><g><path fill="#17132c" stroke="#c65d9e" stroke-width="1.5" d="M7 44L8 7 22 18Q30 15 38 18L52 6 53 42Q33 57 7 44Z"/><path fill="#fc87b9" d="M11 13L18 20 11 22M48 13L42 20 49 23"/><path fill="#ffdbc8" d="M16 39Q30 33 45 39Q31 52 16 39"/><path class="peek-eyes" stroke="#62fffd" stroke-width="4" stroke-linecap="round" d="M16 29l7 2M37 31l7 -2"/><path stroke="#ff7fa7" stroke-width="3" d="M28 37h4"/><path stroke="#221735" stroke-width="9" stroke-linecap="round" d="M9 47h7M44 47h7"/></g></svg>`;
+    const head=cat.querySelector('g'), eyes=cat.querySelector('.peek-eyes');
+    const [x,y,size,tilt]=portrait ? [430,292,1.32,4] : [510,113,1.1,7];
+    Object.assign(cat.style,{left:x-30*size+'px',top:y-48*size+'px',
+      width:60*size+'px',height:48*size+'px',transform:'rotate('+tilt+'deg)'});
+    return time=>{
+      const t=time%27000;
+      const visible=t>=1200 && t<5200;
+      if(!visible){cat.hidden=true;return;}
+      cat.hidden=false;
+      const lift=Math.min(1,(t-1200)/650,(5200-t)/500);
+      const look=Math.max(0,Math.min(1,(t-2650)/350));
+      head.setAttribute('transform','translate('+(look*5-2.5)+' '+(52*(1-lift)**2)+')');
+      eyes.setAttribute('stroke-width',t>3400 && t<3560 ? 1 : 4);
     };
   }
 
@@ -683,40 +676,11 @@ window.AVArcade = (() => {
       <span class="tiny-game" role="button" tabindex="0" aria-label="Try the distant arcade machine"></span>
       <span class="sky-visitor" aria-hidden="true">🛸</span>
       <span class="extra-life" aria-hidden="true">1UP</span>
-      <div class="cat-lane"><span class="alley-cat" role="button" tabindex="0" aria-label="Pet the arcade cat">
-        <svg viewBox="0 0 120 76" aria-hidden="true">
-          <ellipse cx="66" cy="69" rx="45" ry="5" fill="#100721" opacity=".65"/>
-          <g class="cat-bounce" stroke="#0b0920" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-            <path class="cat-tail" d="M45 40 Q23 46 19 24 Q16 10 6 16" fill="none" stroke-width="9"/>
-            <path class="cat-tail" d="M43 37 Q23 42 21 23 Q18 8 6 13" fill="none" stroke="#b35ea1" stroke-width="2"/>
-            <g fill="#201735">
-              <path class="paw back" d="M40 40 Q34 51 42 56 L40 64 Q52 68 52 62 L47 60 L52 45Z"/>
-              <path class="paw front" d="M73 41 L83 42 81 60 Q91 61 88 65 L76 65Z"/>
-              <path d="M33 45 C33 22 64 30 75 30 L87 26 Q98 48 80 51 L57 49 Q30 63 33 45Z"/>
-              <path class="paw front" d="M42 39 Q34 50 44 56 L41 64 Q53 68 53 63 L48 60 L54 44Z"/>
-              <path class="paw back" d="M74 42 L84 43 81 60 Q91 61 89 65 L76 65Z"/>
-              <path d="M78 32 L76 10 88 18 Q94 15 101 17 L111 8 110 28 115 35 Q109 49 88 44 L79 39Z"/>
-            </g>
-            <path d="M37 35 Q46 25 76 31 M78 24 L77 11 88 19 100 18 110 9" fill="none" stroke="#ff86cc" stroke-width="2"/>
-            <path d="M79 14 L85 20 80 23 M108 14 L104 20 108 22" stroke="none" fill="#e86ba3"/>
-            <path d="M84 39 Q101 34 112 36 Q106 48 89 43Z" stroke="none" fill="#ffdec1"/>
-            <path d="M89 29 l6 1 M105 29 l4 -1" stroke="#6ffff5" stroke-width="4"/>
-            <path d="M100 35 h3 M73 37 l-12 -3 M75 41 l-12 2" stroke="#ffd0e0" stroke-width="1.6"/>
-            <path d="M76 38 L87 46" stroke="#ff3188" stroke-width="5"/>
-            <circle cx="85" cy="49" r="4" stroke-width="1.5" fill="#ffe465"/>
-          </g>
-        </svg>
-      </span></div>`;
+      <span class="alley-cat" role="button" tabindex="0" aria-label="Pet the arcade cat" hidden></span>`;
     host.prepend(scene);
     backRow(scene,audio,portrait);
-    const cat = scene.querySelector('.alley-cat');
-    const run = cat.animate([
-      {transform:'translateX(-117px)',offset:0},
-      {transform:'translateX(78px)',offset:.10},
-      {transform:'translateX(90px)',offset:.135},
-      {transform:'translateX(310px)',offset:.23},
-      {transform:'translateX(310px)',offset:1}
-    ],{duration:17000,delay:1200,iterations:Infinity,fill:'both'});
+    const cat=scene.querySelector('.alley-cat'), visit=cabinetCat(scene,portrait);
+    const run=scene.animate([], {duration:27000,iterations:Infinity});
     function secret(selector, action) {
       const el=scene.querySelector(selector);
       el.onclick=()=>{ audio.sfx('click'); action(); };
@@ -738,11 +702,12 @@ window.AVArcade = (() => {
     secret('.alley-cat',()=>{
       const heart=document.createElement('i');
       heart.className='cat-heart'; heart.textContent='♥';
-      heart.style.left=cat.offsetLeft+new DOMMatrix(getComputedStyle(cat).transform).m41+(portrait ? cat.parentElement.offsetLeft : 820)+'px';
+      heart.style.left=cat.offsetLeft+cat.offsetWidth/2+'px';
+      heart.style.top=cat.offsetTop+12+'px';
       scene.append(heart); bonus(heart); heart.getAnimations()[0].onfinish=()=>heart.remove();
     });
-    const street=nightStreet(scene,portrait),visit=catVisits(scene,run,portrait);
-    const tick=setInterval(()=>{if(!document.hidden && run.playState==='running'){street(run.currentTime/1000);visit();}},50);
+    const street=nightStreet(scene,portrait);
+    const tick=setInterval(()=>{if(!document.hidden && run.playState==='running'){street(run.currentTime/1000);visit(run.currentTime);}},50);
     return {pause:()=>run.pause(),play:()=>run.play(),cancel(){clearInterval(tick);run.cancel();}};
   }
 

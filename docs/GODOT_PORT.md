@@ -249,7 +249,7 @@ Export the resolved Naruto area records and tile rows after loading areas_naruto
 
 Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
 
-Use the portrait WebP with the portraitLayout coordinates. Retain the existing landscape aisle with its two cabinets, three TVs and camera transitions.
+Clip the cat head at the cabinet lip and share the switch art between rooms. Use the portrait WebP with the portraitLayout coordinates. Retain the existing landscape aisle with its two cabinets, three TVs and camera transitions.
 
 After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
 
