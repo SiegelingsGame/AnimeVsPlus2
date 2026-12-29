@@ -4,8 +4,8 @@ The browser report in [sprite-roster.jsonl](sprite-roster.jsonl) is an inventory
 
 | Runtime group | Coverage |
 | --- | --- |
-| 1,673 cards including 17 Siegelings added at boot | 534 atlas routes, 17 species, 13 new creature designs, 1,109 class fallbacks |
-| 338 summons | 8 atlas, 5 wing variants, 1 shadow bear, 3 dedicated animal sprites, 321 indirect or generic routes |
+| 1,673 cards including 17 Siegelings added at boot | 534 atlas routes, 17 species, 16 authored creature routes, 1,106 class fallbacks |
+| 338 summons | 8 atlas, 5 wing variants, 1 shadow bear, 1 crab, 3 dedicated animal sprites, 320 indirect or generic routes |
 | 9 recruits | 8 LPC routes and one new scout |
 | Adventure | 43 region foes, 6 stage bosses, 46 named world and town placements, 6 resident sheets and atlas keys |
 | Other references | 1,169 scenario identities, 27 raid records and 486 distinct Abyss names. Resolve 2 raid and 36 Abyss names before assigning art. These are database references, not proof of missing in-game encounters. |
@@ -13,6 +13,10 @@ The browser report in [sprite-roster.jsonl](sprite-roster.jsonl) is an inventory
 ## Giant beasts and undead
 
 The second batch adds 14 original bodies across seven card keys, five regional encounters and two wildlife keys. Tank Shadow also uses its card art when summoned. Brown and polar bears use the same wildlife tiles and destination reservations. Clock sparks distinguish the Chrono Wraith from the winged Star Eater. GIANTS=1 selects this contact sheet and five representative fights. SHEET_ONLY=1 runs frame and footprint checks without starting fights.
+
+## Six new silhouettes
+
+WILD=1 captures the boar, hooded viper, airborne Aurelion, crab, centipede and walking tree, plus Party and three staged encounters. The first three build on project designs in animated_cast.js and creatures_hd.js. The others use original forms. No new franchise reference sheets were supplied. The crab covers both a card and a summon. This pass adds six drawings across seven routes. Across all three passes there are 35 animated keys including shared variants, not 35 unique anatomies. The 34 original-family rows include duplicate routes, while Cat, Dog and Chick are counted under species. The test samples the afternoon city to keep resident counts consistent.
 
 ## Art review queue
 

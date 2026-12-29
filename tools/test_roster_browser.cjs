@@ -13,23 +13,26 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.route('**/js/game.js*', route=>route.fulfill({contentType:'text/javascript',
       body:fs.readFileSync('js/game.js','utf8').replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `
   window.probe = { spriteForUnit, summonSpriteFor, spriteForChar,
-    seed() {
-      const save = newState(E.createCharacter({name:'Scout',cls:'FIGHTER',element:'FIRE',level:30}));
+    seed(card) {
+      const save = newState(card ? E.charFromCard(E.findCard(card),{isHero:true,level:30,gear:{...STARTER_GEAR}}) : E.createCharacter({name:'Scout',cls:'FIGHTER',element:'FIRE',level:30}));
       save.wins=2;
       save.settings = {auto:false,cutscenes:'off'};
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     },
     fight(name) {
       const tpl=D.REGIONS.flatMap(r=>r.enemies).find(e=>e.name===name);
-      const enemy = tpl ? E.makeEnemy(tpl,20) : E.makeCardUnit(VS.cards.find(c=>c.n===name),20,{isBoss:true});
+      const boss=D.REGIONS.flatMap(r=>r.stages).find(s=>s.boss?.name===name)?.boss;
+      const enemy = boss ? E.makeEnemy(boss,33,{isBoss:true}) : tpl ? E.makeEnemy(tpl,20) : E.makeCardUnit(VS.cards.find(c=>c.n===name),20,{isBoss:true});
       startBattle({type:'explore',ri:0},{title:name,enemies:[enemy],flee:true});
       return enemy.sprite;
     }
   };
   titleScreen();
 })(); `)}));
+    // Fix the census hour because the morning city omits Detective Marlowe.
+    await page.addInitScript(()=>{ if (!sessionStorage.rosterHour) { sessionStorage.rosterHour="set"; Date.prototype.getHours=()=>15; } });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
-    const result = await page.evaluate(giants=>{
+    const result = await page.evaluate(({giants,wild})=>{
       const rows={}, C=AVCustom, cards=new Map();
       function add(id,key,role,fallback=false) {
         if (rows[id]) { if (!rows[id].roles.includes(role)) rows[id].roles.push(role); return; }
@@ -81,7 +84,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         if(!ex.blocked(4,3) || ex.blocked(5,3) || ex.blocked(3,4)) throw Error(key+' reservation');
       }
       const canvas=document.createElement('canvas');
-      canvas.width=1024;canvas.height=Math.ceil((giants?giantKeys:keys).length/4)*240;
+      const selected=wild?keys.filter(k=>['boar','cobra','sunwyrm','root','centipede','crab'].includes(AVRosterBodies[k]?.family)):giants?giantKeys:keys;
+      if(wild && selected.length!==6) throw Error('Wild roster');
+      const columns=wild?3:4;
+      canvas.width=columns*256;canvas.height=Math.ceil(selected.length/columns)*240;
       const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
       g.fillStyle='#251e42';g.fillRect(0,0,canvas.width,canvas.height);
       keys.forEach((k,j)=>{
@@ -98,15 +104,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             }
           }
         }
-        if(giants && !giantKeys.includes(k)) return;
-        const cell=giants?giantKeys.indexOf(k):j;
-        const x=cell%4*256,y=Math.floor(cell/4)*240;
+        if(!selected.includes(k)) return;
+        const cell=selected.indexOf(k);
+        const x=cell%columns*256,y=Math.floor(cell/columns)*240;
         g.fillStyle='#554774';g.fillRect(x+4,y+4,248,232);
         g.drawImage(C.source(k),x+32,y+6,192,192);
         g.font='bold 17px sans-serif';g.fillStyle='#fff2c8';g.textAlign='center';g.fillText(({rec_tessa:'Scout Tessa',w_bear:'Brown Bear',w_polarbear:'Polar Bear'})[k]||k.slice(3),x+128,y+218,238);
       });
       return {rows,png:canvas.toDataURL()};
-    },!!process.env.GIANTS);
+    },{giants:!!process.env.GIANTS,wild:!!process.env.WILD});
     const ledger=Object.entries(result.rows).map(([id,v])=>JSON.stringify({id,...v})).sort().join('\n')+'\n';
     console.log(Object.keys(result.rows).length,Object.values(result.rows).reduce((a,v)=>(a[v.status]=(a[v.status]||0)+1,a),{}));
     if(process.env.WRITE_ROSTER) fs.writeFileSync('docs/sprite-roster.jsonl',ledger);
@@ -115,7 +121,17 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     if(dir) fs.writeFileSync(dir+'/roster.png',Buffer.from(result.png.split(',')[1],'base64'));
     if(process.env.SHEET_ONLY) return;
     await page.evaluate(()=>probe.seed());
-    const fights=process.env.GIANTS ? [['Cinder Hound',390,844],['Spider Demon Father',844,390],['Tank Shadow',375,667],['Skeletons',390,844],['Star Eater',844,390]] : [['Cerberus',390,844],['Statue Of God',844,390],['Ancient Wyvern',375,667]];
+    if(process.env.WILD) {
+      await page.evaluate(()=>probe.seed('Crablante'));
+      await page.reload({waitUntil:'domcontentloaded'});
+      for(const selector of ['[data-m="cont"]','#create-path','.xmenu','[data-tab="party"]','[data-open-char]'])
+        await page.locator(selector).first().click();
+      await page.locator('.ccard [data-px="cd_Crablante"]').first().waitFor({timeout:5000});
+      await page.waitForTimeout(2200);
+      if(dir) await page.screenshot({path:dir+'/Party.png'});
+      await page.evaluate(()=>probe.seed());
+    }
+    const fights=process.env.WILD ? [['Aurelion, Dragon of Eternity',844,390],['Elder Centipede',375,667],['Curse Rotted Greatwood',390,844]] : process.env.GIANTS ? [['Cinder Hound',390,844],['Spider Demon Father',844,390],['Tank Shadow',375,667],['Skeletons',390,844],['Star Eater',844,390]] : [['Cerberus',390,844],['Statue Of God',844,390],['Ancient Wyvern',375,667]];
     for(const [name,width,height] of fights) {
       await page.setViewportSize({width,height});
       await page.reload({waitUntil:'domcontentloaded'});

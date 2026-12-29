@@ -1,6 +1,6 @@
 /* ANIME VS+ — custom LPC sprites built in the browser from the part kit (presentation only).
  * A fighter's look (c.look) is plain data: { body, build, height, head, hair, headwear, torso, cape, hands, legs, feet, weapon,
- * grip (two-weapon sets only: a KIT.grips id), colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
+ * grip (the way it fights: an id from AVLpcKit.styles[weapon], the weapon's own way first), colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
  * (tools/build_lpc_kit.js -> assets/lpc/kit, js/lpc_kit_data.js) in z order, recolours each layer by swapping its
  * LPC base ramp for the chosen ramp, and packs the clips exactly like tools/build_lpc.js. The result is registered
  * as an AVLpcData sheet under the key 'cu_<id>', so every renderer animates it like any class sprite.
@@ -28,11 +28,19 @@
     out.build = KIT.builds.some(b => b.id === L.build) ? L.build : d.build;
     out.height = KIT.heights.some(h => h.id === L.height) ? L.height : d.height;
     for (const p of PARTS.slice(1)) out[p] = KIT.options[p].some(o => o.id === L[p]) ? L[p] : d[p];
-    out.grip = KIT.grips.some(g => g.id === L.grip) ? L.grip : KIT.grips[0].id;
+    const styles = KIT.styles[out.weapon] || [];
+    out.grip = styles.some(g => g.id === L.grip) ? L.grip : styles.length ? styles[0].id : KIT.grips[0].id;
     return out;
   }
-  /** How a look holds its two weapons (a KIT.grips entry), or null with a single weapon. */
-  const gripOf = look => (optionOf('weapon', look.weapon).dual ? KIT.grips.find(g => g.id === look.grip) || KIT.grips[0] : null);
+  /**
+   * How a look fights (an AVLpcKit.styles entry: two weapons' grip, or a single weapon's second way), or null for a single
+   * weapon's own way. `motion` = the attack sheet; `body` = the motion whose sheets the body, clothes and shield borrow;
+   * `walk` = the weapon walks held that way too (its other layers are hidden); `order`/`idle` = frames of the attack sheet.
+   */
+  const gripOf = look => {
+    const list = KIT.styles[look.weapon] || [], st = list.find(g => g.id === look.grip) || list[0] || null;
+    return st && (optionOf('weapon', look.weapon).dual || st !== list[0]) ? st : null;
+  };
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /** Target ramp for a layer channel, or null to keep the art's own colours. */
   function rampFor(ch, part, look) {
@@ -156,7 +164,13 @@
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
     const tg = tmp.getContext('2d', { willReadFrequently: true }); tg.imageSmoothingEnabled = false;
-    const imgs = await Promise.all(layers.map(L => { const src = L.rec.sheets[`${group}_${look.grip}`] || L.rec.sheets[group]; return src ? loadImage(src) : null; }));
+    const grip = gripOf(look);
+    const imgs = await Promise.all(layers.map(L => {
+      const own = L.rec.sheets[`${group}_${look.grip}`];
+      if (!own && L.rec.own && grip && grip.walk && group.startsWith('walk_')) return null; // the front layer draws the whole weapon
+      const src = own || L.rec.sheets[group] || (grip && grip.body && group === grip.motion && !L.rec.sheets[grip.motion] && L.part !== 'weapon' ? L.rec.sheets[grip.body] : null);
+      return src ? loadImage(src) : null;
+    }));
     let hat = null;
     if (layers.some(L => L.trim)) {
       const hc = document.createElement('canvas'); hc.width = w; hc.height = h;
@@ -174,7 +188,7 @@
       if (fig) bent.push({ part: L.part, data: tg.getImageData(0, 0, w, h).data }); else g.drawImage(tmp, 0, 0);
     });
     if (fig) {
-      const grip = gripOf(look), { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins));
+      const { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins));
       c.width = tmp.width = W; c.height = tmp.height = H;
       for (const p of px) { tg.putImageData(p, 0, 0); g.drawImage(tmp, 0, 0); }
     }
@@ -214,14 +228,16 @@
     for (const r of rows) {
       if (r.frames) r.frames.forEach((k, i) => og.drawImage(r.canvas, k * r.f, r.sy, r.f, r.f, i * r.f, y, r.f, r.f));
       else og.drawImage(r.canvas, 0, r.sy, r.n * r.f, r.f, 0, y, r.n * r.f, r.f);
-      clips[r.clip] = clips[r.clip] || { fps: r.clip !== 'attack' ? FPS[r.clip] : grip ? grip.fps : /shoot/.test(motion) ? 16 : FPS.attack, loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
+      clips[r.clip] = clips[r.clip] || { fps: r.clip !== 'attack' ? FPS[r.clip] : grip && grip.fps ? grip.fps : /shoot/.test(motion) ? 16 : FPS.attack, loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
       clips[r.clip][r.dir] = { y, f: r.f, n: r.n, feet: (r.f - 64) / 2 + 62 };
       y += r.f;
     }
     // a short blob: URL (not a data: URL) because portraits put the sheet URL in inline CSS
     const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
     const held = optionOf('weapon', look.weapon);
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual || held.guns > 1, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true };
+    // where the shot of a firing style leaves, as a share of the attack clip (AVAttackStyle uses it for the bullet)
+    const fire = grip && grip.fire != null ? (grip.fire + 0.5) / clips.attack.right.n : null;
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual || held.guns > 1, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true, ...(fire != null && { fire }), ...(grip && { grip: grip.id }) };
     return { canvas: out, record, look };
   }
 
@@ -229,8 +245,8 @@
    *  figure keeps every part in the same place; `figure` draws the look's own build and height, in the middle of a frame PAD larger all round. */
   async function still(rawLook, part, figure) {
     const look = normalize(figure ? rawLook : { ...rawLook, build: 'average', height: 'average' }), layers = layersOf(look).filter(L => !part || L.part === part), walk = 'walk_' + KIT.walks[look.weapon];
-    if (part === 'weapon' && gripOf(look)) { // two weapons: the moment both are raised, which fits a square
-      const m = KIT.grips[0].motion, f = KIT.layout.attack[m].right.f; return stack(layers, m, f, f, look, [[0, f, 'attack']], [6 * f, f]);
+    if (part === 'weapon' && optionOf('weapon', look.weapon).dual) { // two weapons: the moment both are raised, which fits a square
+      const m = KIT.styles[look.weapon][0].motion, f = KIT.layout.attack[m].right.f; return stack(layers, m, f, f, look, [[0, f, 'attack']], [6 * f, f]);
     }
     if (!part || layers.some(L => L.rec.sheets[walk])) { const f = KIT.layout[walk].idle.right.f; return stack(layers, walk, f, f, look, [[0, f, 'idle', 'right']], [0, f]).then(c => { if (!figure || c.width > f) return c; const o = document.createElement('canvas'); o.width = o.height = f + 2 * PAD; o.getContext('2d').drawImage(c, PAD, PAD); return o; }); }
     // some weapons only appear in the attack
@@ -257,7 +273,7 @@
     for (const [slot, mat] of [['skin', 'body'], ['eye', 'eye'], ['hair', 'hair']]) look.colors[slot] = pick(Object.keys(KIT.swatches[mat]));
     look.colors.skin = optionOf('head', look.head).skin || look.colors.skin;
     for (const p of ['headwear', 'torso', 'cape', 'hands', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
-    look.grip = pick(KIT.grips).id;
+    look.grip = pick(KIT.styles[look.weapon] || KIT.grips).id;
     return normalize(look);
   }
   root.AVLpcCustom = { PARTS, normalize, compose, still, register, key, ready, randomLook };

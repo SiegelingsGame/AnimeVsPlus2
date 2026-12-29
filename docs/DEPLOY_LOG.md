@@ -13,6 +13,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-29 · PR #212 · Weapon styles, boxing and kicks, spear, trident, spell book, sword & pistol
+- Every weapon has a second way to fight in the sprite builder's new Style row: reverse grip, twirl, rapid fire or double throw. Bare fists box (jab, cross, uppercut) or kick (front kick, jumping high kick). New weapons: Spear, Trident, Floating spell book, Sword & pistol.
+- Compatibility — save v24 unchanged; a single weapon's saved grip becomes its own way (`main`). Kit grows by about 1.1 MB (new `box`, `kick`, `reverse`, `twirl`, `gunsword`, book and polearm sheets); every older kit PNG is byte-identical. Cache tags `styles1` (kit data, `lpc_custom.js`, `attack_styles.js`, `style.css`), `styles3` (`game.js`).
+- Checks — `test_lpc_kit.js` (10675 checks), `test_gun_attacks.js`; on GitHub's headless Chromium the sprite builder (extended for every style and the new weapons), arcade style, LPC, LPC moves and attack FX tests passed. Frame pictures for every new attack. No physical phone test.
+- Reflect — the first kicks showed three legs (the standing pose's near leg stayed); the owner caught it from the pictures. LPC's spears and tridents are CC-BY-SA, so ours repaint the gnarled staff. Watch kicks in long robes (the skirt turns with the leg) and the small dagger in reverse grip.
+- Next time — a kick drawn for robes, more second ways per weapon, a page-blast effect for the book.
+
 ## 2026-12-29 · Digivolution countdown
 - Digimon show a countdown above the fighter. Early Focus triggers Resolve, and the second round can skip an available form. Each supported successor gets its own Focus window.
 - Compatibility — battle state only. Watch the countdown placement on smaller phones.

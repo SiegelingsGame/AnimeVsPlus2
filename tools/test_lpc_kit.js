@@ -35,9 +35,10 @@ const duals = K.options.weapon.filter(o => o.dual);
 ok(duals.length >= 5, 'dual weapons are offered');
 for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
   const recs = K.layers[body].weapon[o.id];
-  ok(K.motions[o.id] === 'dual' && recs.length === 2 && recs[0].z < 10 && recs[1].z > 100, `${body} ${o.id}: a weapon behind and one in front`);
-  for (const [group, n, f] of [['walk_walk_128', 9, 128], ['dual', K.layout.attack.dual.right.n, 128]]) for (const [h, r] of recs.entries()) {
-    const img = decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))), rowY = group === 'dual' ? f : f * 3; // the right-facing row
+  const m = K.styles[o.id][0].motion;
+  ok(K.motions[o.id] === m && recs.length === 2 && recs[0].z < 10 && recs[1].z > 100, `${body} ${o.id}: a weapon behind and one in front`);
+  for (const [group, n, f] of [['walk_walk_128', 9, 128], [m, K.layout.attack[m].right.n, 128]]) for (const [h, r] of recs.entries()) {
+    const img = decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))), rowY = group === m ? f : f * 3; // the right-facing row
     for (let i = 0; i < n; i++) {
       let px = 0; for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) if (img.data[((rowY + y) * img.w + i * f + x) * 4 + 3] > 200) px++;
       ok(px > 15, `${body} ${o.id}: ${h ? 'near' : 'far'} hand is empty in ${group} frame ${i}`);
@@ -46,12 +47,12 @@ for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
 }
 // grips: each has its own attack, frames that exist, and weapons in view in every frame of its walk and attack
 ok(new Set(K.grips.map(g => g.motion)).size === K.grips.length && K.grips.length > 1, 'each grip has its own attack');
-for (const g of K.grips) {
+for (const o of duals) for (const g of K.styles[o.id]) {
   const N = K.layout.attack[g.motion].right.n;
-  ok([...(g.idle || []), ...(g.order || [])].every(i => i >= 0 && i < N), `${g.id}: frame lists`);
-  for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
+  ok([...(g.idle || []), ...(g.order || [])].every(i => i >= 0 && i < N), `${o.id} ${g.id}: frame lists`);
+  for (const body of K.bodies.map(b => b.id)) {
     const F = K.layout.attack[g.motion].right.f;
-    for (const [group, n, y0, f] of [['walk_walk_128' + (g === K.grips[0] ? '' : '_' + g.id), 9, 384, 128], [g.motion, N, F, F]]) {
+    for (const [group, n, y0, f] of [['walk_walk_128' + (g.motion === 'whirl' ? '_' + g.id : ''), 9, 384, 128], [g.motion, N, F, F]]) {
       const imgs = K.layers[body].weapon[o.id].map(r => r.sheets[group] && decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))));
       ok(imgs.every(Boolean), `${body} ${o.id}: ${group} art`);
       for (let i = 0; i < n; i++) {
@@ -63,6 +64,25 @@ for (const g of K.grips) {
     }
   }
 }
+// every weapon fights two ways (owner: an alternate wielding style for all weapons), and each way has its frames
+for (const o of K.options.weapon) {
+  const list = K.styles[o.id] || [];
+  ok(list.length >= 2 && new Set(list.map(g => g.id)).size === list.length, `${o.id}: two ways to fight`);
+  for (const g of list) {
+    const L = K.layout.attack[g.motion], N = L && L.right.n;
+    ok(L, `${o.id} ${g.id}: attack ${g.motion}`);
+    ok((g.order || []).every(i => i >= 0 && i < N) && (g.fire == null || g.fire < (g.order || []).length + N), `${o.id} ${g.id}: frame lists`);
+    for (const body of K.bodies.map(b => b.id)) {
+      const recs = K.layers[body].weapon[o.id] || [];
+      if (o.id !== 'none') ok(recs.some(r => r.sheets[g.motion]), `${body} ${o.id} ${g.id}: weapon art for ${g.motion}`);
+      // the body borrows another motion's sheets, or has its own
+      ok(K.layers[body].base.body[0].sheets[g.body || g.motion], `${body} ${o.id} ${g.id}: body art`);
+      if (g.walk) ok(recs.some(r => r.sheets['walk_' + K.walks[o.id] + '_' + g.id]), `${body} ${o.id} ${g.id}: walks held that way`);
+    }
+  }
+}
+for (const id of ['spear', 'trident', 'tome', 'gunsword']) ok(K.options.weapon.some(o => o.id === id), `weapon ${id}`);
+ok(K.motions.none === 'box' && K.styles.none.some(g => g.motion === 'kick'), 'bare fists box, and kick as their second way');
 for (const [part, opts] of Object.entries(K.options)) for (const o of opts) if (o.tint) ok(K.swatches[(K.materials[part] || {})[o.id]]?.[o.tint], `${part}/${o.id}: starting colour ${o.tint}`);
 // single pieces: a part and a colour that exist, no doubles, and labels that never give a character or a show away
 const swatchesOf = (part, id) => K.swatches[part === 'hair' ? 'hair' : (K.materials[part] || {})[id]];

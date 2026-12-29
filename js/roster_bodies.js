@@ -61,6 +61,147 @@
       shape(light,x-4,y,x+dir*8,y-12,x+dir*4,y-3,x+3,y+1);
       shape(ivory,x-2,y-2,x+dir*8,y-12,x+1,y-2);
     }
+    if(family==='crab') {
+      for(const d of [-1,1]) {
+        for(let j=0;j<3;j++) {
+          const x=31+d*(24-5*j),y=56+j%2*2+step*d;
+          rod(31+d*8,39,x,39+j*3,2,dark);
+          rod(x,39+j*3,x+d*2,y,1,mid);
+          box(x-1,39+j*3,3,3,light);
+        }
+        g.save();g.translate(31,0);g.scale(d,1);
+        const lift=strike?7:d*bob;
+        rod(11,38,24,29-lift,3,dark);
+        oval(21,24-lift,7,7,mid);
+        shape(mid,14,24-lift,15,11-lift,21,17-lift,23,25-lift,28,14-lift,28,27-lift);
+        shape(light,15,11-lift,20,17-lift,16,19-lift);
+        box(16,23-lift,3,4,light);
+        rod(5,31,7,22+bob,2,dark);oval(7,21+bob,3,3,ink);box(6,20+bob,3,2,eye);
+        g.restore();
+      }
+      oval(31,39+bob,17,10,dark);oval(31,36+bob,16,8,mid);
+      shape(light,15,36+bob,23,28+bob,38,28+bob,26,32+bob);
+      gem(31,37+bob,6,dark);gem(31,37+bob,4,glow);
+      for(let j=0;j<3;j++) box(24+j*5,45+bob,3,2,ivory);
+      return;
+    }
+    if(family==='root') {
+      for(const d of [-1,1]) {
+        const x=31+14*d;
+        shape(dark,30,38,x,39,x+d*3,51,31+26*d,59,31+16*d,57,x-d*6,60,x-d*5,52);
+        rod(x-d*4,42,x,54+step*d,2,mid);
+        const y=strike?39:26+d*bob;
+        rod(x,34,31+22*d,y,3,dark);
+        for(let j=-1;j<=1;j++) rod(31+22*d,y,31+(23+j*4)*d,y-9+j*3,1,mid);
+        rod(x-d*4,26,x+d*5,9,2,dark);rod(x,18,x-d,7,1,mid);
+        oval(x+3*d,10,7,5,'#50734b');oval(x,9,5,3,'#96ad57');
+      }
+      g.translate(lean,bob);
+      shape(mid,17,17,28,22,38,13,46,18,41,36,46,48,15,48,21,32);
+      for(let j=0;j<5;j++) rod(20+5*j,43,23+4*j,32+j%2*4,1,dark);
+      oval(31,11,12,7,'#415e45');oval(30,8,9,4,'#86a84e');
+      for(const x of [24,36]) {oval(x,28,5,4,ink);box(x-2,28,5,2,eye);}
+      gem(31,38,6,ink);gem(31,38,3,glow);
+      return;
+    }
+    if(family==='boar') {
+      for(const [j,x] of [11,20,33,42].entries()) {
+        const k=x+(j%2?step:-step)*2;
+        rod(x,40,k,56,3,j%2?mid:dark);box(k-3,55,8,5,ink);
+      }
+      g.translate(lean,bob);
+      oval(26,36,21,15,dark);oval(26,33,20,12,mid);
+      for(let j=0;j<6;j++) {
+        const x=7+j*6,y=13+Math.abs(j-3)*3;
+        shape('#386244',x,y,x+9,y+7,x+8,34,x+3,29);
+        shape(glow,x,y,x+6,y+5,x+5,y+11);
+      }
+      oval(42,35,12,13,dark);shape(mid,32,20,45,27,37,34);
+      box(43,32,8,4,ink);box(46,33,5,2,ivory);
+      oval(52,42,6,5,light);box(51,40,2,4,ink);box(56,40,2,4,ink);
+      shape(ivory,32,40,40,44,48,41,42,49,35,48);
+      shape(ivory,53,46,58,41,59,33,59,45,55,49);
+      return;
+    }
+    if(family==='centipede') {
+      // Legs sweep perpendicular to the curved spine, under the overlapping plates.
+      const path=[[9,44],[15,49],[23,52],[32,51],[39,47],[39,40],[32,36],[23,35],[16,32],[14,25],[18,18],[25,13],[33,12],[41,15],[46,22]];
+      path.forEach(([x,y],j)=>{
+        const [px,py]=path[j?j-1:1],a=Math.atan2(y-py,x-px);
+        y+=Math.round(Math.sin(j+i*Math.PI/2));
+        for(const d of [-1,1]) {
+          const k=a+d*1.8+step*.18;
+          const tx=Math.max(2,x+Math.round(11*Math.cos(k)));
+          const ty=Math.max(2,Math.min(60,y+Math.round(11*Math.sin(k))));
+          rod(x,y,tx,ty,0,light);box(tx,ty,2,2,glow);
+        }
+        oval(x,y,6,5,dark);oval(x,y-1,5,3,mid);box(x-2,y-3,4,2,j%3===i%3?glow:light);
+      });
+      g.translate(lean,bob);
+      oval(47,28,9,8,dark);oval(47,26,8,6,mid);
+      for(const d of [-1,1]) {
+        const x=47+d*5;
+        rod(x,22,x+d*4,11,0,ink);gem(x+d*4,11,2,glow);
+        box(x-2,26,4,3,eye);
+        shape(ivory,x-2,33,x+2,33,x+d*2,39,47+d,42);
+      }
+      return;
+    }
+    if(family==='sunwyrm') {
+      // Layered wing fans hinge at the shoulders. The tail curls behind the talons.
+      g.translate(lean,bob);
+      const flap=[0,5,10,4][i];
+      for(let j=0;j<32;j++) {
+        const y=40+Math.round(14*Math.sin((j+step)/12));
+        box(7+j,y,1,2+Math.floor(j/8),dark);box(7+j,y,1,2,light);
+      }
+      gem(8,40,4,glow);
+      for(const d of [-1,1]) {
+        for(let j=2;j>=0;j--) {
+          const x=31+d*(27-j*2),y=6+flap+10*j;
+          shape(dark,31,27,x,y,x-d*3,y+11,31+d*11,38+j*2);
+          shape(mid,31+d*6,26,x,y,x-d*5,y+10,31+d*9,35+j*2);
+          rod(31+d*8,26+j*4,x,y,0,ivory);
+        }
+        rod(31+d*5,35,31+d*11,44,3,dark);
+        for(let k=0;k<3;k++) box(28+d*11+k*3,44,2,4-k%2,ivory);
+      }
+      oval(31,31,10,13,dark);
+      for(let j=0;j<4;j++) shape(light,22+j,27+j*4,31,30+j*4,40-j,27+j*4,31,34+j*4);
+      gem(31,32,5,glow);
+      g.translate(0,strike?4:0);
+      for(const d of [-1,1]) {
+        horn(31+d*7,16,d);
+        shape(light,31+d*6,18,31+d*18,12,31+d*12,23,31+d*16,25,31+d*6,27);
+      }
+      oval(31,19,11,9,dark);oval(31,16,9,7,mid);gem(31,13,5,glow);
+      for(const x of [23,34]) {box(x,18,6,4,ink);box(x+1,19,4,2,eye);}
+      box(26,22,11,4,light);box(26,26,11,strike?6:2,ink);
+      for(const x of [27,34]) box(x,26,2,3,ivory);
+      return;
+    }
+    if(family==='cobra') {
+      g.translate(lean,0);
+      for(let j=0;j<2;j++) {
+        oval(29,53-j*8,21-j*5,6,dark);oval(28,51-j*8,19-j*5,4,mid);
+        for(let k=0;k<5;k++) gem(17+6*k,51-j*8,2,light);
+      }
+      for(let y=43;y>=20;y--) {
+        const x=29+Math.round(6*Math.sin((y-20)*.23+i*.4));
+        box(x-5,y,12,1,dark);box(x-4,y,9,1,mid);box(x+2,y,4,1,y%4?light:dark);
+      }
+      g.translate(0,bob+(strike?4:0));
+      for(const d of [-1,1]) {
+        oval(31+d*10,23,9,13,dark);oval(31+d*11,21,7,10,mid);
+        gem(31+d*12,20,6,light);gem(31+d*12,20,4,ink);
+      }
+      oval(31,20,11,9,dark);oval(31,18,10,7,mid);gem(31,14,4,glow);
+      for(const x of [24,34]) {box(x,18,6,4,ink);box(x+1,19,4,2,eye);}
+      box(25,24,13,5,ink);
+      for(const x of [26,35]) shape(ivory,x,24,x+3,24,x+1,31);
+      if(strike) {rod(31,27,32,34,0,glow);box(31,34,4,1,glow);}
+      return;
+    }
     if(family==='spider') {
       // Far pairs flex in opposition to the two foreground pairs on each side.
       function legs(pair) {
@@ -391,6 +532,13 @@
   register('Bone Colossus','skeleton',1.58,'482239 ad7870 ffe4c0 ff595c','Horned skull with ruby gauntlets',1);
   register('Chrono Wraith','skull',1.36,'281531 8251ad e6c7ff ffd75c','Floating skull with twelve clock sparks',1);
   register('Star Eater','skull',1.51,'261b45 3b417d b6c1ff 68ffff','Winged void skull with spectral fire');
+
+  register('Thornback Boar','boar',1.31,'422a31 885038 eba87a 9fc94f','Leaf bristles and hooked ivory tusks');
+  register('Sand Viper','cobra',1.33,'784236 c58b42 f9d885 f74a37','Amber hood with paired dark diamonds');
+  register('Aurelion, Dragon of Eternity','sunwyrm',1.54,'734325 df942b ffe391 69fff9','Swept tail, six sun fans and twin horns');
+  register('Crablante','crab',1.34,'74233b e24b39 ffad58 fff477','Twin pincers and stalk eyes');
+  register('Elder Centipede','centipede',1.47,'2b1b39 705485 d09b69 85fff4','Fifteen jointed plates and forward mandibles');
+  register('Curse Rotted Greatwood','root',1.49,'40263a 906242 d8af68 ff953d','Forked walking roots and hollow ember core');
 
   // Summon-only silhouettes. Keep the original map species and their movement untouched.
   const pets = {

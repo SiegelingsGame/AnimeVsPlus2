@@ -2778,6 +2778,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .sb-grips .chip { flex: 1 1 auto; min-height: 32px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 12px; font-weight: 800; line-height: 1.05; box-shadow: 0 3px 0 var(--ink); }
 .sb-grips .chip.sel { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink), 0 0 0 2px var(--arc-pink); }
 .sb-grips .chip small { color: var(--arc-muted); font-size: 10px; font-weight: 700; }
+.sb-grips .chip { white-space: nowrap; } /* one line each: the row scrolls sideways instead of growing */
+.sb-grips .sb-swatch { align-self: center; }
 .sb-none { margin: 0; color: var(--arc-muted); font-size: 12px; font-weight: 700; text-align: center; }
 /* Previous part, the big Next, and Finish, which looks different on purpose: it leaves the builder */
 .sb-foot { flex: none; display: flex; gap: 12px; padding: 4px 4px 3px; }
@@ -2808,7 +2810,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 }
 @media (orientation: landscape) and (max-height: 480px) { .sb-panel { padding-top: 9px; } } /* clear of the sound button */
 @media (max-width: 345px), (orientation: landscape) and (max-width: 640px) { .sb-foot { gap: 8px; } .sb-foot .btn { padding-inline: 9px; font-size: 13px; } .sb-foot .btn.primary { min-width: 0; font-size: 18px; } }
-@media (orientation: landscape) and (max-height: 345px) { .sb-thumb span { display: none; } .sb-strip { padding-block: 4px 6px; } }
+@media (orientation: landscape) and (max-height: 345px) { .sb-thumb span { display: none; } .sb-strip { padding-block: 4px 6px; } .sb-grips .chip small { display: none; } .sb-grips .chip { min-height: 28px; } }
 /* a tall window beside the stage: the pictures become a grid that scrolls on its own */
 @media (orientation: landscape) and (min-height: 600px) {
   .sprite-builder { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }

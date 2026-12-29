@@ -1095,13 +1095,13 @@
 {"id":"One Punch Man|Carnage Kabuto","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"One Punch Man|Child Emperor","roles":["card","scenario","abyss"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
 {"id":"One Punch Man|Cosmic Garou","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"One Punch Man|Crablante","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
+{"id":"One Punch Man|Crablante","roles":["card","scenario","abyss"],"key":"cd_Crablante","status":"original-family","source":"cd_Crablante","family":"crab","bulk":1.34,"palette":["#74233b","#e24b39","#ffad58","#fff477"],"feature":"Twin pincers and stalk eyes"}
 {"id":"One Punch Man|Daedric Genos","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"One Punch Man|Dark Shine","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"One Punch Man|Deep Sea King","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"One Punch Man|Dr. Genus","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
 {"id":"One Punch Man|Drive Knight","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"One Punch Man|Elder Centipede","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
+{"id":"One Punch Man|Elder Centipede","roles":["card","scenario","abyss"],"key":"cd_Elder Centipede","status":"original-family","source":"cd_Elder Centipede","family":"centipede","bulk":1.47,"palette":["#2b1b39","#705485","#d09b69","#85fff4"],"feature":"Fifteen jointed plates and forward mandibles"}
 {"id":"One Punch Man|Evil Natural Water","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"One Punch Man|Flashy Flash","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"One Punch Man|G4 Final Form","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
@@ -1493,7 +1493,7 @@
 {"id":"Souls|Champion Gundyr","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Souls|Cleric Beast","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Souls|Crystal Sage","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Souls|Curse Rotted Greatwood","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
+{"id":"Souls|Curse Rotted Greatwood","roles":["card","scenario","abyss"],"key":"cd_Curse Rotted Greatwood","status":"original-family","source":"cd_Curse Rotted Greatwood","family":"root","bulk":1.49,"palette":["#40263a","#906242","#d8af68","#ff953d"],"feature":"Forked walking roots and hollow ember core"}
 {"id":"Souls|Dancer Of The Boreal Valley","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Dark Eater Midir","roles":["card","scenario"],"key":"cd_Dark Eater Midir","status":"original-family","source":"cd_Dark Eater Midir","family":"wing","bulk":1.35,"palette":["#241738","#594078","#b294d6","#ff77d0"],"feature":"Amethyst spine"}
 {"id":"Souls|Darkwraith","roles":["card","scenario","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
@@ -1822,7 +1822,7 @@
 {"id":"atlas|w_vulture","roles":["world"],"key":"w_vulture","status":"atlas","source":"w_vulture"}
 {"id":"atlas|w_wolf","roles":["world"],"key":"w_wolf","status":"atlas","source":"w_wolf"}
 {"id":"enemy|Astral Ghost","roles":["enemy"],"key":"mon_ghost_teal","status":"species","source":"mon_ghost_teal"}
-{"id":"enemy|Aurelion, Dragon of Eternity","roles":["stage-boss"],"key":"en_Aurelion, Dragon of Eternity","status":"shared","source":"boss_aurelion"}
+{"id":"enemy|Aurelion, Dragon of Eternity","roles":["stage-boss"],"key":"cd_Aurelion, Dragon of Eternity","status":"original-family","source":"cd_Aurelion, Dragon of Eternity","family":"sunwyrm","bulk":1.54,"palette":["#734325","#df942b","#ffe391","#69fff9"],"feature":"Swept tail, six sun fans and twin horns"}
 {"id":"enemy|Bandit Archer","roles":["enemy"],"key":"en_Bandit Archer","status":"lpc","source":"FOE_bandit_archer"}
 {"id":"enemy|Bandit King Gorran","roles":["stage-boss"],"key":"en_Bandit King Gorran","status":"lpc","source":"BOSS_gorran"}
 {"id":"enemy|Blood Bat","roles":["enemy"],"key":"mon_bat_red","status":"species","source":"mon_bat_red"}
@@ -1852,7 +1852,7 @@
 {"id":"enemy|Psi Agent","roles":["enemy"],"key":"en_Psi Agent","status":"lpc","source":"FOE_psi_agent"}
 {"id":"enemy|Riot Mech","roles":["enemy"],"key":"en_Riot Mech","status":"shared","source":"foe_riot_mech"}
 {"id":"enemy|Rot Shroomling","roles":["enemy"],"key":"mon_shroom_purple","status":"species","source":"mon_shroom_purple"}
-{"id":"enemy|Sand Viper","roles":["enemy"],"key":"en_Sand Viper","status":"lpc","source":"FOE_sand_viper"}
+{"id":"enemy|Sand Viper","roles":["enemy"],"key":"cd_Sand Viper","status":"original-family","source":"cd_Sand Viper","family":"cobra","bulk":1.33,"palette":["#784236","#c58b42","#f9d885","#f74a37"],"feature":"Amber hood with paired dark diamonds"}
 {"id":"enemy|Scrap Golem","roles":["enemy"],"key":"mon_golem_grey","status":"species","source":"mon_golem_grey"}
 {"id":"enemy|Seraph Sentinel","roles":["enemy"],"key":"en_Seraph Sentinel","status":"lpc","source":"FOE_seraph_sentinel"}
 {"id":"enemy|Shade Stalker","roles":["enemy"],"key":"en_Shade Stalker","status":"lpc","source":"FOE_shade_stalker"}
@@ -1861,7 +1861,7 @@
 {"id":"enemy|Star Eater","roles":["enemy"],"key":"cd_Star Eater","status":"original-family","source":"cd_Star Eater","family":"skull","bulk":1.51,"palette":["#261b45","#3b417d","#b6c1ff","#68ffff"],"feature":"Winged void skull with spectral fire"}
 {"id":"enemy|Star Wisp","roles":["enemy"],"key":"mon_wisp_purple","status":"species","source":"mon_wisp_purple"}
 {"id":"enemy|Syndicate Gunner","roles":["enemy"],"key":"en_Syndicate Gunner","status":"lpc","source":"FOE_syndicate_gunner"}
-{"id":"enemy|Thornback Boar","roles":["enemy"],"key":"en_Thornback Boar","status":"lpc","source":"FOE_thornback_boar"}
+{"id":"enemy|Thornback Boar","roles":["enemy"],"key":"cd_Thornback Boar","status":"original-family","source":"cd_Thornback Boar","family":"boar","bulk":1.31,"palette":["#422a31","#885038","#eba87a","#9fc94f"],"feature":"Leaf bristles and hooked ivory tusks"}
 {"id":"enemy|Void Eye","roles":["enemy"],"key":"mon_eye_purple","status":"species","source":"mon_eye_purple"}
 {"id":"enemy|Void Slime","roles":["enemy"],"key":"mon_slime_purple","status":"species","source":"mon_slime_purple"}
 {"id":"enemy|Volt Beetle","roles":["enemy"],"key":"mon_beetle_teal","status":"species","source":"mon_beetle_teal"}
@@ -2088,7 +2088,7 @@
 {"id":"pet|One Punch Man|Atomic Samurai","roles":["summon"],"key":"en_Seraph Sentinel","status":"fallback","source":"FOE_seraph_sentinel"}
 {"id":"pet|One Punch Man|Blizzard","roles":["summon"],"key":"en_Harpy","status":"fallback","source":"FOE_harpy"}
 {"id":"pet|One Punch Man|Coward King","roles":["summon"],"key":"en_Seraph Sentinel","status":"fallback","source":"FOE_seraph_sentinel"}
-{"id":"pet|One Punch Man|Crablante","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
+{"id":"pet|One Punch Man|Crablante","roles":["summon"],"key":"cd_Crablante","status":"original-family","source":"cd_Crablante","family":"crab","bulk":1.34,"palette":["#74233b","#e24b39","#ffad58","#fff477"],"feature":"Twin pincers and stalk eyes"}
 {"id":"pet|One Punch Man|Golden Ball","roles":["summon"],"key":"en_Bandit Archer","status":"fallback","source":"FOE_bandit_archer"}
 {"id":"pet|One Punch Man|Hammerhead","roles":["summon"],"key":"en_Yeti Brute","status":"fallback","source":"FOE_yeti_brute"}
 {"id":"pet|One Punch Man|King","roles":["summon"],"key":"cd_King","status":"atlas","source":"cd_King"}
