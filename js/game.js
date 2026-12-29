@@ -640,7 +640,13 @@
   function save() {
     if (wiped || practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { return false; }
+    // Shops can cover the world or hub without remounting its header.
+    for (const el of document.querySelectorAll('[data-wallet]')) {
+      const value = fmt(el.dataset.wallet === 'gems' ? S.ws.gems : S[el.dataset.wallet]);
+      if (el.textContent !== value) el.textContent = value;
+    }
+    return true;
   }
   // Player profile: progress that outlives a save file, like enhancers mastered per class.
   // Godot: user://profile.json with the same shape.
@@ -2979,7 +2985,7 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
+  const TABS = [['map', '🗺️ Map'], ['party', '👥 Party'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
   // ---------------- Hub page helpers ----------------
   // Sub-tabs and pages keep every hub screen inside one phone screen instead of a long scroll.
   // UI holds the current sub-tab and page per screen; it is view state only and is not saved.
@@ -3042,6 +3048,10 @@
       world.pause(true, 'hub');
       VIEW = { world, party: S.party.join(','), destroy: () => world.destroy() };
     } else if (!VIEW?.world) setView(null);
+    // Older saves and post-battle move rewards may still request the former tab.
+    const requested = tab || S.tab;
+    if (requested === 'moves' || requested === 'gear') { UI.partyView = requested; tab = 'party'; }
+    if (requested === 'map' && S.tab !== 'map') UI.mapReturn = S.tab;
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
@@ -3055,21 +3065,24 @@
           <div class="hub-row">
             <button class="btn primary hub-back" id="back" title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}">◀ <span>${S.inDojo ? 'Leave Dojo' : 'World'}</span></button>
             <h2 class="hub-title">${tabParts(tabs.find(([k]) => k === S.tab)[1])[1]}</h2>
-            <span class="gold hub-gold" title="Gold · Gems · Essence">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}<span class="hub-cur gem">${pxIcon('i_gem', 15, 'vertical-align:-2px;')} ${fmt(S.ws.gems)}</span><span class="hub-cur ess">✨ ${fmt(S.essence)}</span></span>
+            <span class="gold hub-gold" title="Gold · Gems · Essence">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} <span data-wallet="gold">${fmt(S.gold)}</span><span class="hub-cur gem">${pxIcon('i_gem', 15, 'vertical-align:-2px;')} <span data-wallet="gems">${fmt(S.ws.gems)}</span></span><span class="hub-cur ess">✨ <span data-wallet="essence">${fmt(S.essence)}</span></span></span>
             <button class="btn hub-quit" id="menu" title="Quit to the title screen">⏏ <span>Quit</span></button>
           </div>
         </div>
         <div class="wrap hub-page" id="tab"></div>
         <nav class="hub-tabs" style="--n:${tabs.length}" role="tablist" aria-label="Menu pages">
           <button class="hub-tab hub-dock-back" data-back title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}"><i aria-hidden="true">◀</i><span>${S.inDojo ? 'Leave' : 'World'}</span></button>
-          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'gear' && S.moveArms.length ? `<em>${S.moveArms.length}</em>` : ''}</button>`; }).join('')}
+          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'party' && S.moveArms.length ? `<em>${S.moveArms.length}</em>` : ''}</button>`; }).join('')}
         </nav>
       </div>`;
-    on('[data-tab]', 'click', b => { if (b.dataset.tab === 'party') UI.partyView = 'list'; hub(b.dataset.tab); });
+    on('[data-tab]', 'click', b => {
+      if (b.dataset.tab === 'party') UI.partyView = 'list';
+      hub(b.dataset.tab);
+    });
     on('#back, [data-back]', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', confirmQuit);
     const t = document.getElementById('tab');
-    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ map: pauseMap, party: partyTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
     on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
     on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
     on('[data-roster-pick]', 'click', () => rosterPicker(), t);
@@ -3123,7 +3136,7 @@
     hub(S.tab);
     return true;
   }
-  /** The character view (Party, Moves › Equipped) and the Party list never scroll: if the card is taller than the page, shrink it to fit.
+  /** The Party character view and the Party list never scroll: if the card is taller than the page, shrink it to fit.
    *  Godot: a container with stretch-shrink / scale-to-fit on the card scene. */
   function fitCharView(t) {
     const card = t.querySelector(':scope > .ccard, :scope > .party-list');
@@ -3456,6 +3469,8 @@
   }
 
   function partyTab(t) {
+    if (UI.partyView === 'gear') return gearTab(t);
+    if (UI.partyView === 'moves') return movesTab(t);
     if (UI.partyView !== 'detail') return partyList(t);
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
@@ -3463,11 +3478,11 @@
     const story = c.recruitId && D.RECRUITS[c.recruitId] && window.AVCompanionStories?.[c.recruitId];
     t.innerHTML = `
       ${rosterChips(c)}
-      ${charCard(c, `<div class="row card-actions">
+      ${charCard(c, `${c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : ''}<div class="row card-actions">
         <button class="btn party-back" data-sub="partyView|list" title="Back to the party list" aria-label="Back to the party list">◀</button>
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
-        <button class="btn" data-edit="${c.id}">Moves</button>
-        <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
+        ${c.pendingChoices?.length ? '<button class="btn" data-learn>Learn</button>' : ''}
+        <button class="btn" id="party-gear">Gear${S.moveArms.length ? ` · ${S.moveArms.length}` : ''}</button>
         <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!story)}`;
     if (story) on('.companion-talk', 'click', button => companionCard(c, story, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
@@ -3481,23 +3496,29 @@
       }
       hub('party');
     }, t);
-    on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
-    on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
+    const openMoves = slot => {
+      UI['moves-slot'] = slot;
+      UI['moves-' + slot + ':pg'] = 0;
+      hub('moves');
+    };
+    on('[data-learn]', 'click', () => openMoves('basic'), t);
+    t.querySelectorAll('.ccard .movelist > .mv').forEach((row, i) => {
+      const slot = D.SLOT_ORDER[i];
+      row.dataset.manageMove = slot;
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      row.onclick = () => openMoves(slot);
+      row.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+      };
+    });
+    on('#party-gear', 'click', () => {
+      UI.gear = 'loadout'; UI.armPick = null; hub('gear');
+    }, t);
     t.insertAdjacentHTML('beforeend', `<div class="train-room" style="height:0"><span class="tr-tag">Training room</span></div>`);
     // Mount after hub() has moved the controls into the thumb bar and fitCharView has sized the card.
     requestAnimationFrame(() => requestAnimationFrame(() => mountTrainingRoom(t, c)));
-    // Sprite modes live in a small picker so the Party controls stay two rows tall.
-    on('#sprite-pick', 'click', () => modal(`<h2>🎨 Sprite · ${esc(c.name)}</h2><div class="sprite-modes">${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sp-close">Close</button></div>`, m => {
-      on('#sp-close', 'click', closeModal, m);
-      on('[data-smode]', 'click', b => { closeModal(); setMode(b); }, m);
-      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
-    }), t);
-    const setMode = b => {
-      c.spriteMode = b.dataset.smode === 'auto' ? undefined : b.dataset.smode; save();
-      const p = c.spriteMode === 'custom' && ensureCustomSprite(c, true);
-      if (p) p.then(() => S && S.tab === 'party' && hub('party')); else hub('party');
-    };
+    on('#sprite-pick', 'click', () => spriteMenu(c, designSprite), t);
     const designSprite = () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
       onBack: () => hub('party'),
       onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } });
@@ -3526,23 +3547,46 @@
     if ($modal.firstChild) room.pause(true);
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
-  function styleModal(c) {
+  function spriteMenu(c, designSprite) {
     if (!c) return;
     const fs = Object.assign({ fight: 'mixed', finisher: 'auto', aura: '' }, c.fightStyle || {});
     const opt = (list, v) => list.map(([k, l]) => `<option value="${k}" ${(v || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
     const imbue = window.AVAttackStyle?.CLASS_IMBUE[c.cls];
     const classNote = imbue ? `Combat style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Combat style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
-    modal(`<h2>⚔️ Fighting style · ${esc(c.name)}</h2>
-      <p class="muted small">${esc(classNote)} Imbuers close in with every element burning on the weapon; Elementalists cast every element and keep the weapon for physical blows.</p>
-      <div class="setting-row"><span>Elements</span><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
-      <div class="setting-row"><span>Ultimate finisher</span><select id="fs-finisher">${opt(STYLE_FINISHERS, fs.finisher)}</select></div>
-      <div class="setting-row"><span>Aura colour</span><select id="fs-aura">${opt(STYLE_AURAS, fs.aura)}</select></div>
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="fs-cancel">Cancel</button><button class="btn primary" id="fs-save">Save style</button></div>`);
-    on('#fs-cancel', 'click', closeModal);
-    on('#fs-save', 'click', () => {
-      const val = id => document.getElementById(id).value;
-      c.fightStyle = { fight: val('fs-fight'), finisher: val('fs-finisher'), aura: val('fs-aura') || null };
-      save(); closeModal(); toast(`${c.name}'s fighting style saved.`); hub('party');
+    let mode = c.spriteMode || 'auto';
+    modal(`<section class="sprite-editor">
+      <h2>Sprite &amp; style · ${esc(c.name)}</h2>
+      <div class="sprite-stage"></div>
+      <div class="sprite-modes">${spriteModes(c).map(([k,l]) => `<button class="btn chip" data-smode="${k}">${l}</button>`).join('')}
+        ${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
+      <h3>Fighting style</h3>
+      <p class="muted small">${esc(classNote)}</p>
+      <div class="setting-row"><label for="fs-fight">Elements</label><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
+      <div class="setting-row"><label for="fs-finisher">Ultimate finisher</label><select id="fs-finisher">${opt(STYLE_FINISHERS, fs.finisher)}</select></div>
+      <div class="setting-row"><label for="fs-aura">Aura colour</label><select id="fs-aura">${opt(STYLE_AURAS, fs.aura)}</select></div>
+      <div class="row sprite-actions"><button class="btn ghost" id="fs-cancel">Cancel</button><button class="btn primary" id="fs-save">Save</button></div>
+    </section>`, m => {
+      const field = key => m.querySelector('#fs-' + key);
+      const preview = () => {
+        const stage = m.querySelector('.sprite-stage');
+        stage.style.setProperty('--aura', field('aura').value || ELEMENTS[c.element].color);
+        stage.innerHTML = pxIcon(spriteForChar({ ...c, spriteMode: mode }), 76) +
+          `<span>${esc(field('fight').selectedOptions[0].text)}<br>${esc(field('finisher').selectedOptions[0].text)}</span>`;
+        for (const b of m.querySelectorAll('[data-smode]')) {
+          b.classList.toggle('sel', b.dataset.smode === mode);
+          b.setAttribute('aria-pressed', String(b.dataset.smode === mode));
+        }
+      };
+      on('[data-smode]', 'click', b => { mode = b.dataset.smode; preview(); }, m);
+      on('select', 'change', preview, m);
+      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
+      on('#fs-cancel', 'click', closeModal, m);
+      on('#fs-save', 'click', () => {
+        c.spriteMode = mode === 'auto' ? undefined : mode;
+        c.fightStyle = { fight: field('fight').value, finisher: field('finisher').value, aura: field('aura').value || null };
+        closeModal(); hub('party');
+      }, m);
+      preview();
     });
   }
 
@@ -3560,7 +3604,7 @@
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
     const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
     if (sub.cur !== 'loadout') sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="gear|loadout">◀ Loadout</button></div>`;
-    else sub.html = '';
+    else sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="partyView|detail">◀ ${esc(c.name)}</button></div>`;
     let body;
     if (sub.cur === 'loadout') {
       const st = E.charStats(c), arm = ownedArm(g.arm), pet = activePet(c), petLocked = c.cls !== 'SUMMONER' && c.level < D.RESOLVE_UNLOCK;
@@ -3867,29 +3911,24 @@
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const choice = c.pendingChoices?.length ? '<div class="panel level-choice" id="hub-level-choice" style="margin-bottom:10px"></div>' : '';
-    const sub = subnav('moves', [['equipped', 'Equipped'], ['learned', `Learned · ${c.moves.length}`]], 'equipped');
-    let body;
-    if (sub.cur === 'equipped') {
-      body = charCard(c, c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : '');
-    } else if (sub.cur === 'learned') {
-      const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
-      const slot = slots.cur;
-      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(90, 110));
-      body = `<div class="panel">${slots.html}
-        <p class="muted small">Equip learned moves for free. Move Arms are learned by using them. ReArm one to keep training it. At Lv 10 it fits any unlocked slot and keeps its stamina cost.</p>
-        <div class="movelist">${pg.items.map(m => {
-          const equipped = D.SLOT_ORDER.find(s => c.equipped[s] === m.id);
-          const mastered = m.armLevel === E.MAX_ARM_LEVEL;
-          const slots = D.SLOT_ORDER.filter(s => E.canEquipMove(c, m, s) && s !== equipped && (m.armLevel || c.level >= D.TRAIN_UNLOCK));
-          return moveLine(m, c, `<span class="mv-actions">
-            ${equipped ? `<span class="tag">${mastered ? D.SLOT_LABEL[equipped] + ' equipped' : 'Equipped'}</span>` : ''}
-            ${slots.map(s => `<button class="btn small" data-equip="${esc(m.id)}" data-move-slot="${s}">${mastered ? D.SLOT_LABEL[s] : 'Equip'}</button>`).join('')}
-            ${m.armLevel ? `<button class="btn small ghost" data-rearm="${esc(m.id)}" title="Return to Gear">ReArm</button>`
-              : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}
-          </span>`);
-        }).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
-    }
-    t.innerHTML = `${rosterChips(c)}${choice || sub.html + body}`;
+    const back = `<div class="subnav gear-back"><button class="btn chip" data-sub="partyView|detail">◀ ${esc(c.name)}</button></div>`;
+    const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
+    const slot = slots.cur;
+    const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(90, 110));
+    const body = `<div class="panel">${slots.html}
+      <p class="muted small">Equip learned moves for free. Move Arms are learned by using them. ReArm one to keep training it. At Lv 10 it fits any unlocked slot and keeps its stamina cost.</p>
+      <div class="movelist">${pg.items.map(m => {
+        const equipped = D.SLOT_ORDER.find(s => c.equipped[s] === m.id);
+        const mastered = m.armLevel === E.MAX_ARM_LEVEL;
+        const slots = D.SLOT_ORDER.filter(s => E.canEquipMove(c, m, s) && s !== equipped && (m.armLevel || c.level >= D.TRAIN_UNLOCK));
+        return moveLine(m, c, `<span class="mv-actions">
+          ${equipped ? `<span class="tag">${mastered ? D.SLOT_LABEL[equipped] + ' equipped' : 'Equipped'}</span>` : ''}
+          ${slots.map(s => `<button class="btn small" data-equip="${esc(m.id)}" data-move-slot="${s}">${mastered ? D.SLOT_LABEL[s] : 'Equip'}</button>`).join('')}
+          ${m.armLevel ? `<button class="btn small ghost" data-rearm="${esc(m.id)}" title="Return to Gear">ReArm</button>`
+            : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}
+        </span>`);
+      }).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+    t.innerHTML = `${rosterChips(c)}${back}${choice || body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
     const choicePanel = t.querySelector('#hub-level-choice');
     if (choicePanel) {
@@ -4112,11 +4151,11 @@
     let body;
     if (sub.cur === 'items') {
       const pg = paged('bag-items', ids, fitRows(66, 130));
-      // Read-only wallet: the three currencies at a glance (spent in shops, the Dojo and the Moves tab).
+      // Read-only wallet: the three currencies at a glance (spent in shops, the Dojo and Party).
       body = `<div class="wallet-strip" aria-label="Wallet">
-          <span class="wcur gold">${pxIcon('ui_coin', 26)}<span><b>${fmt(S.gold)}</b><small>Gold</small></span></span>
-          <span class="wcur gem">${pxIcon('i_gem', 26)}<span><b>${fmt(S.ws.gems)}</b><small>Gems</small></span></span>
-          <span class="wcur ess"><i aria-hidden="true">✨</i><span><b>${fmt(S.essence)}</b><small>Essence</small></span></span>
+          <span class="wcur gold">${pxIcon('ui_coin', 26)}<span><b><span data-wallet="gold">${fmt(S.gold)}</span></b><small>Gold</small></span></span>
+          <span class="wcur gem">${pxIcon('i_gem', 26)}<span><b><span data-wallet="gems">${fmt(S.ws.gems)}</span></b><small>Gems</small></span></span>
+          <span class="wcur ess"><i aria-hidden="true">✨</i><span><b><span data-wallet="essence">${fmt(S.essence)}</span></b><small>Essence</small></span></span>
         </div><div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
         <div class="movelist">${pg.items.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div>${pg.html}</div>`;
     } else if (sub.cur === 'tools') {
@@ -5068,6 +5107,17 @@
     // Town layouts can change between versions: never load inside a wall.
     Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
     lookAround(WD.getMap(S.world.map), S.world.x, S.world.y);
+    mountExplorer(host, { quiet, tutorial, stage, afterBattle });
+  }
+
+  function pauseMap(t) {
+    t.classList.add('pause-map');
+    const host = document.createElement('div');
+    t.append(host);
+    mountExplorer(host, { mapOnly: true, quiet: true });
+  }
+
+  function mountExplorer(host, { quiet, tutorial, stage, afterBattle, mapOnly }) {
     const lesson = tutorial ? (walking = { phase: 'intro', x: S.world.x, y: S.world.y }) : walking, W = D.TUTORIAL.world;
     const lessonPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
     const lessonGuide = `${lessonPlace} Guide`, hand = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
@@ -5093,10 +5143,13 @@
       }, 250);
     };
     const ex = new window.AVExplore.Explorer(host, {
-      state: S.world, quiet, afterBattle,
+      state: S.world, quiet, afterBattle, mapOnly,
+      onMapBack: () => hub(UI.mapReturn || 'party'),
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
       graphics: () => S.settings.graphics,
+      autoBattle: () => !!S.settings.auto,
+      setAutoBattle: enabled => { S.settings.auto = enabled; save(); },
       setGraphics: g => { S.settings.graphics = g; save(); },
       onDialogue: name => lessonTalked(name),
       viewMode: () => S.settings.viewMode ?? 'centered',
@@ -5191,7 +5244,7 @@
       onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
-        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span> <span style="color:#ffd6fb;margin-left:8px">✨ ${fmt(S.essence)}</span>`;
+        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} <span data-wallet="gold">${fmt(S.gold)}</span> <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} <span data-wallet="gems">${fmt(S.ws.gems)}</span></span> <span style="color:#ffd6fb;margin-left:8px">✨ <span data-wallet="essence">${fmt(S.essence)}</span></span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
         const held = VIEW?.map && AR.carrying(S, VIEW.map.id); // what is being carried for a secret, and how long it lasts
         if (held) partyEl.insertAdjacentHTML('beforeend', `<div class="xpm xheld">✋ <div><b>${esc(held.name)}</b>${held.left ? ` <span>${held.left} steps</span>` : ''}</div></div>`);
@@ -5256,6 +5309,7 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
+    if (mapOnly) return;
     if (!stage) waitForStory(ex);
     const begin = met => {
       if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
@@ -6217,7 +6271,7 @@
   function openMerchant(type, ri, npc, exp) {
     const mult = regionMult(ri), lvl = partyAvgLevel();
     const close = () => { closeModal(); exp.updateHud(); };
-    const wallet = `<span class="gold">${pxIcon('ui_coin', 16, 'vertical-align:-3px;')} ${fmt(S.gold)}</span> <span style="color:#9fe8ff;font-weight:800">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
+    const wallet = () => `<span class="gold">${pxIcon('ui_coin', 16, 'vertical-align:-3px;')} <span data-wallet="gold">${fmt(S.gold)}</span></span> <span style="color:#9fe8ff;font-weight:800">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} <span data-wallet="gems">${fmt(S.ws.gems)}</span></span>`;
     const intro = {
       general: '"Seeds that make you stronger, herbs for the road. Best prices this side of the Geostorm!"',
       outfitter: '"Every adventurer needs the right tools. Pickaxes for ore, rods for fishing, hammers for... walls that need hammering."',
@@ -6279,13 +6333,14 @@
     for (const k of SKINS.filter(x => x.shop && x.shop.at === type)) {
       goods.push({ id: `skin_${k.id}`, name: `${k.name} boombox skin`, iconHtml: skinSwatch(k), desc: k.desc, gold: k.shop.gold, gems: k.shop.gems, owned: ownsSkin(k.id), buy: () => { grantSkin(k.id); return `${k.name} boombox skin. Pick it with 🎨 on the boombox.`; } });
     }
-    const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
-      ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
+    const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet()}</div></div>
+      ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold);background:#fff3b8;color:var(--ink)">${msg}</div>` : ''}
       <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.lockLv ? `<span class="tag locked" title="Unlocks when a fighter reaches level ${g2.lockLv}">🔒 Lv ${g2.lockLv}<small>${g2.gold}g</small></span>` : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.id === 'sellfield' ? 'Sell all' : `${g2.pick ? 'Buy for…' : 'Buy'} ${price}`}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
         const g2 = goods[+b.dataset.buy];
+        if (!b.isConnected || !g2 || g2.owned || g2.lockLv || g2.sold || (g2.gems ? S.ws.gems < g2.gems : S.gold < g2.gold)) return;
         const pay = () => { if (g2.gems) S.ws.gems -= g2.gems; else S.gold -= g2.gold; AU.sfx('coin'); };
         if (g2.pick) {
           modal(`<h2>${esc(g2.name)}</h2><p class="muted">Who eats it?</p><div class="movelist">${S.roster.map(c => `<button class="btn mv" data-who="${c.id}" style="width:100%">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b> <span class="muted small">Lv ${c.level}</span></button>`).join('')}</div><div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost" id="cancel">Cancel</button></div>`, m2 => {
@@ -6477,7 +6532,7 @@
   }
 
   // Codex (world side): hand-written cards from D.GUIDE_CODEX plus cards built from the game's own tables.
-  const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['gear', '🎖️ Gear'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
+  const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
   function codexGuideBody(sub = 'world') {
     const fromData = list => (list || []).map(c => gCard(c.icon, esc(c.name), esc(c.tag || ''), (c.pills || []).map(([t, tone]) => gPill(esc(t), tone || '')), scanRich(c.desc || ''))).join('');
     const intro = {
@@ -8383,7 +8438,7 @@
     if (areaNews.length) notes.push(...areaNews.map(esc));
     if (!win && wonRounds) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
-    for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
+    for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. Tap the matching move in Party to equip it.`);
     for (const e of affinity) {
       const el = `${ELEMENTS[e.el].emoji} ${e.el}`;
       if (e.kind === 'weak') notes.push(`⚠️ ${esc(e.name)} is now weak to ${el} after a critical hit. A Dojo can train it away, or into a resistance.`);
@@ -8719,6 +8774,6 @@
       latestLog: BT.B.log.at(-1)?.text || null,
     } : null,
   });
-  window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };
+  window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW.o.mapOnly && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };
   titleScreen();
 })();
