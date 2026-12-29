@@ -174,7 +174,9 @@ function bladeFrom(id, srcs, grip, repaint) {
 function heldBlade(layer) {
   const own = layer.carryFrom, id = 'held:' + layer.body + ':' + layer.option;
   if (blades.has(id)) return blades.get(id);
-  const art = layer.art === 'spear' || layer.art === 'trident' ? (buf, S) => polearm(buf, S, buf.slice(), 'right', true, layer.art) : null;
+  let art;
+  if (layer.art === 'scythe') art = (buf, S) => scythe(buf, S, buf.slice(), 'right', true);
+  if (layer.art === 'spear' || layer.art === 'trident') art = (buf, S) => polearm(buf, S, buf.slice(), 'right', true, layer.art);
   let srcs = own.flatMap(l => (l.std.walk ? [{ rel: l.std.walk, F: 64 }] : l.custom.walk_128 ? [{ rel: l.custom.walk_128, F: 128 }] : []));
   let grip = DUAL.grip;
   if (!srcs.length) {
@@ -893,7 +895,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
     // a second way drawn here (reverse grip, twirl): the weapon's own layers make the blade; the front one carries it
     const alt = part === 'weapon' && altOf(opt);
     if (alt && HOLD[alt.motion]) {
-      const own = layerPlan.slice(first).filter(l => l.ref === itemOf(items[0]).base);
+      const own = layerPlan.slice(first).filter(l => !l.ref.startsWith('shield_'));
       own.forEach(l => { l.own = true; });
       const carrier = own.reduce((m, l) => (l.z > m.z ? l : m));
       carrier.carry = alt.motion; carrier.carryFrom = own;
@@ -946,6 +948,18 @@ function compose(layer, motion, dir, only, grip) {
       const H = HOLD[layer.carry], n = at[i], pose = HOLD[motion] ? [...DUAL.attack[n].far.slice(0, 2), H.angles[n], H.len[n]] : H.walk[n];
       any = true; drawBlade(buf, F, layer, pose, HOLD[motion] ? H.streak[n] ?? null : null);
       return dir === 'right' ? buf : mirrored(buf, F);
+    }
+    // The source shield has no art for some cast and shoot poses borrowed by these attacks.
+    // Carry the shield with the near fist throughout, keeping its body-relative layers.
+    if (HOLD[motion] && layer.ref?.startsWith('shield_') && layer.std.walk) {
+      const heater = layer.option === 'knight' && layer.std.slash;
+      const src = load(heater || layer.std.walk), pad = (F - 64) / 2;
+      // The heater is edge-on while walking. Use its raised guard during the swing.
+      const [x, y] = DUAL.attack[at[i]].near, [guardX, guardY] = heater ? DUAL.attack[0].near : DUAL.walk.near[0];
+      blit(buf, F, src, heater ? 64 : 0, DIRS[dir] * 64, 64, 64,
+        pad + Math.round((x - guardX) * (dir === 'right' ? 1 : -1)), pad + Math.round(y - guardY));
+      any = true;
+      return buf;
     }
     const row = cell.row == null ? DIRS[dir] : cell.row, face_ = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face_ === 'front';
     if (layer.hand) {
