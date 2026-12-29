@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /*
- * Frame pictures of custom sprite looks, straight from the kit (no browser): every frame of one clip, facing right,
+ * Frame pictures of custom sprite looks, straight from the kit (no browser): every frame of one clip, facing left or right,
  * stacked and recoloured the way js/lpc_custom.js does it (average build and height), scaled up, one strip per row.
  *
  *   node tools/kit_frames.js out.png 'weapon=katana grip=reverse clip=attack' 'weapon=none clip=attack' ...
  *
- * Each argument is one row: part=option pairs over the default look, `grip=` a style id (see AVLpcKit.styles), `clip=` one
+ * Each argument is one row: part=option pairs over the default look, `grip=` a style id (see AVLpcKit.styles), `dir=left|right` (right by default), `clip=` one
  * of idle | move | attack | cast | ko, `colors.<slot>=` a swatch. `--scale=N` (4), `--cell=N` px per frame (96).
  */
 'use strict';
@@ -24,7 +24,7 @@ const imgs = new Map(), load = f => { if (!imgs.has(f)) imgs.set(f, decodePNG(fs
 const optionOf = (part, id) => K.options[part].find(o => o.id === id) || {};
 
 function lookOf(spec) {
-  const look = JSON.parse(JSON.stringify(K.defaults)), extra = { clip: 'attack' };
+  const look = JSON.parse(JSON.stringify(K.defaults)), extra = { clip: 'attack', dir: 'right' };
   for (const kv of spec.split(/\s+/).filter(Boolean)) {
     const [k, v] = kv.split('=');
     if (k.startsWith('colors.')) look.colors[k.slice(7)] = v; else if (k in extra) extra[k] = v; else look[k] = v;
@@ -33,14 +33,14 @@ function lookOf(spec) {
 }
 /** The style a look attacks in, as js/lpc_custom.js styleOf picks it. */
 const styleOf = look => { const list = (K.styles || {})[look.weapon] || []; return list.find(s => s.id === look.grip) || list[0] || null; };
-function frames(look, clip) {
+function frames(look, clip, dir) {
   const st = styleOf(look), motion = st ? st.motion : K.motions[look.weapon], walk = 'walk_' + K.walks[look.weapon];
   const group = clip === 'idle' || clip === 'move' ? walk : clip === 'attack' ? motion : 'common';
   const layout = clip === 'attack' ? K.layout.attack[motion] : K.layout[group][clip];
-  const { n, f } = layout.right;
-  // the right-facing row's y in its sheet: rows go clip by clip, left then right
+  const { n, f } = layout[dir];
+  // the selected facing row's y in its sheet: rows go clip by clip, left then right
   const clipsOf = group === walk ? ['idle', 'move'] : group === 'common' ? ['cast', 'ko'] : ['attack'];
-  let y0 = 0; for (const c of clipsOf) { const L = c === 'attack' ? K.layout.attack[motion] : K.layout[group][c]; if (c === clip) { y0 += L.left.f; break; } y0 += L.left.f + L.right.f; }
+  let y0 = 0; for (const c of clipsOf) { const L = c === 'attack' ? K.layout.attack[motion] : K.layout[group][c]; if (c === clip) { if (dir === 'right') y0 += L.left.f; break; } y0 += L.left.f + L.right.f; }
   const layers = [];
   const hw = (K.layers[look.body].headwear[look.headwear] || []), fit = optionOf('headwear', look.headwear).fit;
   for (const p of PARTS) {
@@ -74,7 +74,7 @@ function frames(look, clip) {
 }
 // 3x5 digits for frame numbers
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
-const rows = rowsSpec.map(s => { const r = lookOf(s); return { ...r, cells: frames(r.look, r.clip) }; });
+const rows = rowsSpec.map(s => { const r = lookOf(s); return { ...r, cells: frames(r.look, r.clip, r.dir) }; });
 const cell = crop, gap = 4;
 const W = Math.max(...rows.map(r => r.cells.length)) * (cell + gap) * scale, H = rows.length * (cell + 10) * scale;
 const img = new Uint8ClampedArray(W * H * 4);
