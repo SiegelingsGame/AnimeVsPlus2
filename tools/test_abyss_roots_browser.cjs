@@ -57,7 +57,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await p.waitForSelector('#abyss-map');
       await p.evaluate(() => {
         const r = AVAbyssView.current();
-        if (r.fighters[0].bonus.hp !== 60) throw Error('missing bonus');
+        if (r.fighters[0].statMul?.hp !== 1.12 || r.fighters[0].statMul?.def !== 1.12) throw Error('missing bonus');
         AVAbyssView.checkpointBattle(true, []);
       });
       await enter();
