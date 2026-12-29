@@ -37,8 +37,10 @@ const label = SIDE === 'before' ? 'Before the change' : 'After the change';
   console.log('tall grass run at', spot);
 
   // Walk back and forth on it. Count tall-grass tiles entered and wild battles started (a battle is counted, not fought).
+  const walks = [];
+  for (let w = 0; w < +(process.env.WALKS || 1); w++) {
   await page.evaluate(({ x, y }) => wildTest.start(x, y, '2d'), spot); await ready();
-  const result = await page.evaluate(async ({ x, y, STEPS }) => {
+  const r = await page.evaluate(async ({ x, y, STEPS }) => {
     const ex = __AVX, K = AVWorld.K; let steps = 0, fights = 0;
     ex.encounter = function () { fights++; };
     const enter = ex.enterTile.bind(ex); ex.enterTile = function () { if (this.tile(this.p.x, this.p.y) === K.TALL) steps++; return enter(); };
@@ -52,6 +54,9 @@ const label = SIDE === 'before' ? 'Before the change' : 'After the change';
     }
     return { steps, fights, guard };
   }, { ...spot, STEPS });
+  walks.push(r); console.log('walk', w + 1, JSON.stringify(r));
+  }
+  const result = { steps: walks.reduce((a, r) => a + r.steps, 0), fights: walks.reduce((a, r) => a + r.fights, 0), walks: walks.map(r => r.fights) };
   console.log(SIDE, JSON.stringify(result), 'encounters', JSON.stringify(await page.evaluate(() => AVData.ENCOUNTERS)));
   if (SHOTS) fs.writeFileSync(path.join(SHOTS, `${SIDE}-result.json`), JSON.stringify({ ...result, spot, rates: await page.evaluate(() => AVData.ENCOUNTERS) }, null, 1));
 
