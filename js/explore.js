@@ -1398,7 +1398,7 @@
     }
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
-      const who = this.npcAt(tx, ty), target = { x: tx, y: ty, ...(who?.animal && { animal: who }) };
+      const who = this.npcAt(tx, ty), target = { x: tx, y: ty, ...(who && { who }) };
       // Service doors and survey props are deliberately passable so they never cut off a route.
       const service = !!this.serviceAt(tx, ty) || this.objs.some(o => o.site && !o.block && o.x === tx && o.y === ty);
       if (tx === this.p.x && ty === this.p.y) {
@@ -1504,6 +1504,7 @@
       if (this.o.questSiteAt?.(x, y, this)) return 'look';
       let n = this.npcAt(x, y);
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(2 * x - p.x, 2 * y - p.y);
+      if (!n && !this.somethingAt(x, y)) n = this.personInReach();
       if (n) return n.shop && !n.act ? 'shop' : n.act && HUD.verbs[n.act] ? n.act : 'talk';
       if (this.o.questSiteAt?.(p.x, p.y, this)) return 'look';
       const g = this.gateAt(x, y);
@@ -1591,12 +1592,15 @@
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
+      // A with nobody in front: the nearest person within reach answers, whichever way the player faces
+      if (!n && !target && !this.somethingAt(x, y)) { n = this.personInReach(); if (n) this.faceToward(n); }
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
         if ((n.quest != null || n.id) && this.o.onQuestNpc?.(n, this)) return;
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
-        this.say(n.name, this.o.linesFor ? this.o.linesFor(n) : n.lines.slice());
+        const lines = this.o.linesFor ? this.o.linesFor(n) : n.lines.slice();
+        if (n.animal || !n.name) this.say(n.name, lines); else this.converse(n, lines);
         return;
       }
       if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
@@ -1613,6 +1617,22 @@
       if (ob) { this.o.onStage(ob.site.ri, ob.site.si, this); return; }
       const tree = this.objs.find(o => o.x === x && o.y === y && W.sceneryTree(o));
       if (tree) this.o.onSceneryTree?.(tree, this);
+    }
+
+    /** Something A uses in the facing tile, or under the player, that a person within reach must not take over. */
+    somethingAt(x, y) {
+      return this.objs.some(o => o.x === x && o.y === y && (o.act || o.site || o.counter)) || !!this.serviceAt(this.p.x, this.p.y) || !!this.gateAt(x, y);
+    }
+    /** The nearest person (or pet) within WORLD_HUD.talk.reach tiles, diagonals included. */
+    personInReach() {
+      const p = this.p; let best = null, close = HUD.talk.reach;
+      for (const n of this.npcs) { const d = Math.hypot(n.px - p.px, n.py - p.py); if (d <= close) { best = n; close = d; } }
+      return best;
+    }
+    faceToward(n) {
+      if (this.viewMode === 'first') return;
+      const dx = n.x - this.p.x, dy = n.y - this.p.y;
+      if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     }
 
     // ------------------------------------------------------------ dialog
@@ -1635,6 +1655,44 @@
     }
     choose(name, lines, choices) {
       this.say(name, lines, null, choices);
+    }
+    /** A conversation with a person: `lines`, then replies (AVData.WORLD_HUD.talk) until the player says goodbye.
+     *  "Tell me more" is the rest of their everyday lines, "Where is…?" points to a building, the waystone or the way out.
+     *  Godot: a DialogueBox state that returns to its menu after every answer. */
+    converse(n, lines) {
+      const TK = HUD.talk, first = lines?.length ? lines.slice() : n.lines?.slice() || [];
+      const heard = new Set(first), more = () => (n.lines || []).filter(l => !heard.has(l));
+      const menu = say => {
+        const replies = [];
+        if (more().length) replies.push({ label: TK.more, next: () => { const rest = more(); rest.forEach(l => heard.add(l)); menu(rest); } });
+        const places = this.placesToAsk(n);
+        if (places.length) replies.push({ label: TK.where, next: () => this.say(n.name, [TK.which], null, [
+          ...places.map(p => ({ label: p.label, next: () => menu([p.answer]) })), { label: TK.back, next: () => menu([TK.ask]) },
+        ]) });
+        if (first.length) replies.push({ label: TK.again, next: () => menu(first) });
+        replies.push({ label: TK.bye });
+        this.say(n.name, say.length ? say : [TK.ask], null, replies);
+      };
+      menu(first);
+    }
+    /** What a person in a town can point the way to: its buildings (homes aside), the waystone and the way out. */
+    placesToAsk(n) {
+      const m = this.map, TK = HUD.talk; if (m.kind !== 'town') return [];
+      const out = [], from = { x: n.x, y: n.y }, seen = new Set();
+      const tell = (label, name, x, y) => {
+        const dx = x - from.x, dy = y - from.y, far = Math.hypot(dx, dy);
+        const dir = TK.dirs[['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]];
+        const line = (far <= 4 ? TK.near : TK.far).replace('{place}', name).replace('{dir}', dir);
+        out.push({ label, answer: line[0].toUpperCase() + line.slice(1) });
+      };
+      for (const b of m.buildings) {
+        if (b.type === 'house' || b.noDoor || !b.door || !b.name || seen.has(b.name)) continue;
+        seen.add(b.name); tell(b.name, `the ${b.name}`, b.door.x, b.door.y);
+      }
+      if (this.waystone) tell(...TK.places.waystone, this.waystone.x, this.waystone.y);
+      const exit = Object.entries(m.warps).find(([, w]) => w.to === 'world');
+      if (exit) { const [x, y] = exit[0].split(',').map(Number); tell(...TK.places.exit, x, y); }
+      return out;
     }
     finishDialog(next) {
       const replies = this.$('.xreplies');
@@ -1811,8 +1869,8 @@
     arrived() {
       const it = this.pendingInteract; if (!it) return;
       this.pendingInteract = null;
-      // An animal may have finished a step since the tap: go where it stands now. It waits meanwhile (see the wander code).
-      const a = it.animal; if (a && this.npcs.includes(a) && (a.x !== it.x || a.y !== it.y)) { this.walkTo(a.x, a.y); return; }
+      // A person or an animal may have finished a step since the tap: go where they stand now. They wait meanwhile (see the wander code).
+      const a = it.who; if (a && this.npcs.includes(a) && (a.x !== it.x || a.y !== it.y)) { this.walkTo(a.x, a.y); return; }
       const dx = it.x - this.p.x, dy = it.y - this.p.y;
       if (Math.abs(dx) + Math.abs(dy) === 1) this.interact(it);
     }
@@ -1886,7 +1944,7 @@
         } else if (n.path?.length) { // sent somewhere by a story scene (js/game.js), whatever else is going on
           const [tx, ty] = n.path[0];
           if (!(tx === this.p.x && ty === this.p.y || tx === this.p.mv?.tx && ty === this.p.mv?.ty)) { n.path.shift(); n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; }
-        } else if (n.home && (n.wander || n.back) && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+        } else if (n.home && (n.wander || n.back) && now > n.next && this.pendingInteract?.who !== n && !this.dialog && !this.paused && Math.hypot(n.px - this.p.px, n.py - this.p.py) > HUD.talk.still) {
           // Wanderers stay near home; someone who stepped aside for the player (makeWay) walks back. Story scenes place people with neither.
           n.next = now + 1500 + Math.random() * 3000;
           if (n.back && n.x === n.back.x && n.y === n.back.y) { n.back = null; continue; }

@@ -4541,7 +4541,7 @@
     }));
     const chat = TL.linesFor(npc, S);
     exp.choose(npc.name, [chat[0], 'What did you want to talk about?'], [
-      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, chat.slice(1)) },
+      ...replies, { label: 'Just passing through', next: () => exp.converse(npc, chat.slice(1)) },
     ]);
     return true;
   }
@@ -4569,7 +4569,8 @@
           return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
         }))];
         toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
-        exp.say(npc.name, reward.note ? [said, reward.note] : [said], recruit ? () => enterWorld(true) : undefined);
+        const words = reward.note ? [said, reward.note] : [said];
+        if (recruit) exp.say(npc.name, words, () => enterWorld(true)); else exp.converse(npc, words);
       };
       exp.choose(npc.name, [...greeting, quest.report || 'You’re back. Let’s hear your report.'], [
         { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
@@ -4579,7 +4580,7 @@
         ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
         : reminder];
       if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
-      else exp.say(npc.name, lines);
+      else exp.converse(npc, lines);
     } else {
       exp.choose(npc.name, [...greeting, offer], [{
         label: 'I’ll help', detail: willowmereReward(reward),
@@ -4593,7 +4594,7 @@
           if (id === 0 && !S.ws.discovered?.['woodlands-hatch']) {
             lines.push('The old surveyors hid a supply hatch near their farther mark. Look from eye level if you want to find the latch.');
           }
-          exp.say(npc.name, lines);
+          exp.converse(npc, lines);
         },
       }, ...otherTopic, { label: 'Maybe later', ...(quest.universe && { next: () => { (UI.declined ??= {})[id] = (UI.declined[id] || 0) + 1; } }) }]);
     }
