@@ -1061,7 +1061,7 @@
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
-        const model = m.kind !== 'world' && root.AVTownArt?.models[o.key];
+        const model = (m.kind !== 'world' || o.key === 't_bench') && root.AVTownArt?.models[o.key]; // the overworld's benches are modelled too
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
           if (o.light) { const pl = new THREE.PointLight(col(o.light), 0.45 + this.L.night * 0.9, 6, 1.7); pl.position.set(0, 1.8, 0.8); built.add(pl); }

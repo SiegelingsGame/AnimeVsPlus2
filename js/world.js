@@ -1501,10 +1501,13 @@
     // scattered greenery on remaining ground
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
+    // Players found the town cramped: no loose trees inside it, and nothing beside a street, a door or another thing, so
+    // every lane keeps its width. The dice are thrown as before, so what is left stands where it always did.
+    const clear = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => get(m, x + dx, y + dy) === K.GROUND && !used.has(key(x + dx, y + dy)));
     for (let y = 2; y < 24; y++) for (let x = 1; x < 31; x++) {
       if (get(m, x, y) !== K.GROUND || used.has(key(x, y))) continue;
-      if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
-      else if (rnd() < 0.05) prop(x, y, OW_DECO[biome].trees[0], true, 2);
+      if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; if (clear(x, y)) prop(x, y, sk, !!bl, sc); }
+      else rnd(); // where a tree went
     }
     addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
     addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
