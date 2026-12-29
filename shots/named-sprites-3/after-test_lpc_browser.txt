@@ -1,0 +1,8 @@
+page.evaluate: TypeError: Cannot read properties of null (reading 'units')
+    at Object.frameOf (http://127.0.0.1:8765/js/game.js?v=abyssfix1:8812:90)
+    at eval (eval at evaluate (:311:30), <anonymous>:1:19)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_lpc_browser.cjs:57:27 {
+  log: []
+}
