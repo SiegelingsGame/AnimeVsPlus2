@@ -62,7 +62,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-28 (PR #158, Pistol and Twin pistols weapons).
+Last updated: 2026-12-29 (PR #202, Settings → Clear data).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -249,6 +249,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-29 · [PR #202](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/202) (via /gamedeploy): Settings → Clear data beside the mute chip (`js/device_data.js`, `confirmClearData` in `js/game.js`, `?v=clearData1`). Every storage key must start with `animevs`. Save v24 unchanged.
 - 2026-12-28 · [PR #158](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/158) (via /gamedeploy): Pistol and Twin pistols in the sprite builder (`tools/lpc_kit.js`, `pistolArt()` in `tools/build_lpc_kit.js`, family `gun`). Rebuild the kit with `node tools/build_lpc_kit.js`; older kit PNGs must stay byte-identical.
 - 2026-12-28 · PR #193 · Keep the gold affordable state distinct from dashed prerequisites. Use the updated layered map fixtures in test_abyss_roots_browser.cjs.
 - 2026-12-28 · PR #192 · Merged Abyssal Pacts into the 100-floor descent. Layer awards stay on the boss until the crossing rolls. 18-floor runs are discarded; the gem wallet stays.
@@ -258,7 +259,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-28 · [PR #187](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/187) (via /gamedeploy): Fixed Abyss Choose Hero mobile landscape blank gap (scoped `.abyss-p-sheet .abyss-trait-bar`, stretched `.draft-kit`, horizontal safe-area insets on `.abyss-shell`) and replaced `#abyss-build-tip` with a full-area inline `.draft-detail` page + generous `[data-detail-back]` Return button (`?v=abyssdetail1`, `previewCast` negative-radius guard). Save v24 unchanged.
 - 2026-12-28 · [PR #185](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/185) (via /gamedeploy): Hardened mobile GPU/canvas memory across post-battle subclass selection (bounded `AVLpc.canvases` LRU + `trimCache`, per-instance `Battle3D._lpcTex`, zeroed `canvasTex`/`texCache`/`sprCache`/cutscene canvases, lightweight mobile `Battle3D` `preview: true`, and `mountLevelChoice` double-tap/listener/visibility guards; `?v=mobmem1`). Save v24 unchanged.
 - 2026-12-28 · [PR #181](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/181) (via /gamedeploy): Stacked secondary mobile landscape `.lp-menu` buttons icon-above-label with direct-child `> span` sizing (`1.55fr` `.lead`) and hid `.cine.abyss-intro .cine-bar` on mobile/touch viewports for edge-to-edge full-screen Abyss intro (`css/style.css?v=mobfix2`). Save v24 unchanged.
-- 2026-12-28 · [PR #183](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/183) (via /gamedeploy): Life steal (`D.LIFE_STEAL`, target 'any' from #182) drains a foe past shields, never more than it has left; AI steals only when the heal is used. Owner chose to keep Zagred, Marco (simmerdown/lid) and Muichiro (thousandstep/teacher) harder: `LIFE_STEAL_HARD` in test_world_areas.js, Zagred armed floor 50%. Save v24 unchanged.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
