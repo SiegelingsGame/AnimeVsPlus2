@@ -1,0 +1,16 @@
+Portal teleport reached Tokyo Jujutsu High.
+jujutsuhigh 2d: drawn → output/jjk-jujutsuhigh-2d.png
+shibuyanight 2d: drawn → output/jjk-shibuyanight-2d.png
+shrine 2d: drawn → output/jjk-shrine-2d.png
+jujutsuhigh centered: drawn → output/jjk-jujutsuhigh-3d.png
+shibuyanight centered: drawn → output/jjk-shibuyanight-3d.png
+shrine centered: drawn → output/jjk-shrine-3d.png
+fight spar: Training with Maki (Maki Zenin, cd_Maki Zenin)
+fight finger: Finger Bearer (Finger Bearer, cd_Finger Bearer)
+fight hanami: Hanami (Hanami, cd_Hanami)
+fight jogo: Jogo (Jogo, cd_Jogo)
+fight mahito: Mahito (Mahito, cd_Mahito)
+fight uraume: Uraume (Uraume, cd_Uraume)
+fight sukuna: Ryomen Sukuna (Ryomen Sukuna (Heian), cd_Ryomen Sukuna (Heian), boss)
+JJK campaign check passed: portal, 3 maps in 2D and 3D, 7 fights, Sukuna battle.
+exit 0

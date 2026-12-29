@@ -1,0 +1,30 @@
+     "ownFrame": true,
+     "box": {
+      "x": 320,
+      "y": 320.734375,
+      "r": 352,
+      "b": 352.734375
+     },
+     "size": [
+      16,
+      16
+     ],
+     "matchesAtlas": true,
+     "cols": [
+      4,
+      10
+     ]
+    }
+   ]
+  },
+  "slowSheet": {
+   "drawnBeforeLoadFromSheet": [
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "problems": []
+}
+exit 0
