@@ -1,3 +1,9 @@
+Latest request (2026-12-29, fewer wild battles)
+- **Implementation** — A friend of the owner hit far too many fights in the open world; the owner asked to cut encounter battles by at least half. `AVData.ENCOUNTERS` in `js/data.js`: grace 6 → 27, tall 0.05625 → 0.028125, ground 0.028125 → 0.0140625, road 0.010125 → 0.0050625, caveGrace 12 → 24, caveChance 0.04 → 0.02. README encounter-rate note updated.
+- **Verification** — 1000 steps walked back and forth in tall grass on the open world in headless Chromium (main 30 battles, branch 13); a Node simulation of the roll rules; `test_world_geography.js`; preflight Node tests.
+- **Godot impact** — data only.
+- **Notes for next change** — nothing rolls during the red warning (`WILD_RED_MS`, 1.8 s, up to ~15 tiles at a run), and `stepsSince` doesn't count those tiles. Any change to the grace or the warning length changes the real fight rate more than the per-step chance suggests.
+
 Latest request (2026-12-29, named sprites: Death Note and Hitman Reborn)
 - **Implementation** — The owner asked to carry the named sprites on to Death Note and Hitman Reborn. `tools/named_looks.js` adds all 26 Death Note cards and Hitman Reborn's one card (Tsunayoshi Sawada); Death Notes are the floating book, and Ryuk, Rem, Sidoh and the Shinigami King get drawn wings (black and white ramps). The Death Note campaign's 8 fights and its guides (L, Soichiro Yagami) use their own sprites.
 - **Verification** — `build_named_sprites.js --check`, the earlier 89 sheets rebuilt byte-identical, `test_death_note_campaign.js`, `test_gun_attacks.js`, `test_world_quests.js` (fixture regenerated for the three Death Note maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
