@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-29 · PR #208 · Pistol and Twin pistols shoot like guns
+- The Pistol attack draws, holds the arm straight out, then fires with a muzzle flash and recoil. Twin pistols hold both arms out, a pistol in each hand, and fire four shots alternating between the hands. Gun moves by a pistol holder play this attack. Before, both played the slingshot's bow draw.
+- Compatibility — save v24 unchanged. Two new kit motions (`shoot_pistol`, `shoot_twin`, about 790 small sheets, 500 KB); the four old pistol bow-draw sheets are removed; every other kit PNG is byte-identical. Cache tags `gunplay1` on `js/lpc_kit_data.js` and `js/attack_styles.js`, `gunplay2` on `js/game.js`. Bullet timing `GUN_FIRE` in `js/attack_styles.js`.
+- Checks — `preflight.sh --quick`: 62 of 63 node tests (`test_universe_select.js` fails on main too); `test_lpc_kit.js` (9074 checks), `test_gun_attacks.js`; on GitHub's headless Chromium the sprite builder, attack FX, arcade style, LPC, LPC moves and studio layout tests passed, and `test_training_room_browser.cjs` times out the same way on main. Frame sheets checked for all 17 tops on both bodies. No physical phone test.
+- Reflect — the first twin pose lost the back and shoulder that the bow arm had hidden; the owner caught it from the frame picture. Watch bulky backs (armour, capes) in the twin pose.
+
 ## 2026-12-29 · PR #207 · Elemental move details
 
 **Shipped** — Abyss move details reuse the move artwork and scale it to fit behind the description.

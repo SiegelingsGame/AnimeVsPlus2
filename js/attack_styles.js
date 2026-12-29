@@ -14,6 +14,7 @@
  *                          and maces are hurled and recalled (the only time a melee weapon is thrown); fists throw a rock.
  *   GUN                    every fighter puts its own weapon away, draws a pistol (two with a two-weapon set), aims and
  *                          fires, then holsters it and takes its weapon back (gunPose picks the empty-handed aim frames).
+ *                          A fighter holding pistols (Pistol, Twin pistols) fires them in its own attack clip instead.
  *   TIME                   time stops — the camera freezes and the fighter teleports behind the target to strike.
  *   GRAVITY                melee (imbued) for melee wielders; ranged for casters and ranged weapons. The target
  *                          is crushed flat for a moment (battle3d).
@@ -197,6 +198,9 @@
   const STRIKE_CLIP = { bow: 'cast', sling: 'cast' };
 
   const RANGED_MOVES = ['hover', 'channel', 'recoil', 'step'], MELEE_MOVES = ['lunge', 'charge', 'leap', 'blink'];
+  // where a held pistol's shot lands in its attack clip (tools/build_lpc_kit.js GUNPLAY: the shot frame of the Pistol's 11
+  // frames, the last of Twin pistols' four alternating shots in 12)
+  const GUN_FIRE = [7.5 / 11, 9.5 / 12];
   const GUN = { melee: false, clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun', holster: true, force: true };
 
   function isMelee(element) { return MELEE_ELEMENTS.includes(element); }
@@ -229,8 +233,9 @@
     const strikeClip = STRIKE_CLIP[family] || 'attack';
     const strike = extra => Object.assign({ melee: true, clip: strikeClip, move: approach, pace, sfx: 'swing' }, extra);
 
-    // every weapon, bows and crossbows too, is put away for a drawn pistol (owner: a gun attack swaps the weapon sprite)
-    if (el === 'GUN') return GUN;
+    // every weapon, bows and crossbows too, is put away for a drawn pistol (owner: a gun attack swaps the weapon sprite);
+    // a fighter already holding pistols fires them in its own attack (arm out, shot, recoil; twin pistols in turn)
+    if (el === 'GUN') return family === 'gun' ? Object.assign(decide(family, name, 'RANGED', cls), { force: true }) : GUN;
     if (el === 'TIME') return strike({ move: 'warp', imbue: true, timeStop: true, pace: 1.15, force: true });
     if (el === 'RECKLESS') {
       if (caster) return strike({ move: 'blink', overload: true, catalyst: { at: 'tip' }, release: 0.62, pace: 1.1, force: true });
@@ -244,7 +249,7 @@
         case 'sling': return { melee: false, clip: 'attack', move: 'step', release: 0.6, pace: 1, sfx: 'arrow', projectile: P.stone };
         case 'boomerang': return { melee: false, clip: 'attack', move: 'step', release: 0.5, pace: 1.05, sfx: 'swing', projectile: P.boomerang };
         // a held pistol (sprite builder): it fires its own bullet from the shoot pose, arm out
-        case 'gun': return { melee: false, clip: 'attack', move: 'recoil', release: 0.72, pace: 0.95, sfx: 'gun', projectile: P.bullet };
+        case 'gun': return { melee: false, clip: 'attack', move: 'recoil', release: GUN_FIRE[0], pace: 0.95, sfx: 'gun', projectile: P.bullet };
         case 'dagger': return { melee: false, clip: 'attack', move: 'recoil', release: 0.52, pace: 0.85, sfx: 'swing', projectile: P.dagger };
         case 'blade': case 'blunt': return { melee: false, clip: 'attack', move: 'step', release: 0.55, pace: 1.1, sfx: 'swing', projectile: THROWN[name] };
         case 'staff': return { melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' } };
@@ -304,7 +309,7 @@
     if (held && cls === 'TANK' && base.melee && !base.force && element === 'PHYSICAL') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true });
     // a Fighter carrying a shield leads a physical Special with a shield bash
     if (held && cls === 'FIGHTER' && shieldOf(key) && base.melee && !base.combo && element === 'PHYSICAL' && type === 'special') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true, hits: 1 });
-    if (held && cls === 'RANGER' && type === 'special' && base.projectile) base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
+    if (held && cls === 'RANGER' && type === 'special' && base.projectile && FAMILY[held.name] !== 'gun') base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
     // the fighter's chosen Ultimate finisher replaces the approach of a melee Ultimate
     if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
       base = Object.assign({}, base, { move: prefs.finisher, force: true, combo: prefs.finisher === 'iai' ? 'iai' : base.combo });
@@ -315,6 +320,8 @@
     // both weapons held forward: every melee swing is a whirlwind (one clip, however many hits), rushing in unless the attack
     // has an approach of its own
     if (sh && sh.spins && base.melee && !base.bash) base = Object.assign({}, base, { swings: 1, spins: true }, base.force ? {} : { move: 'whirl', force: true });
+    // twin pistols: the bullet that shows leaves with the last of their shots
+    if (sh && sh.dual && FAMILY[held.name] === 'gun' && base.clip === 'attack' && base.sfx === 'gun' && !base.combo) base = Object.assign({}, base, { release: GUN_FIRE[1] });
     const melee = !!base.melee;
     // a drawn pistol: two of them, fired in turn, for a fighter that holds two weapons; more shots on bigger moves
     const guns = base.prop === 'gun' ? (sh && sh.dual ? 2 : 1) : 0;

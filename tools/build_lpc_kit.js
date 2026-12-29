@@ -312,6 +312,173 @@ function pistolArt(buf, F, sling, bodyA, dir, anim, index, twin) {
   else drawPistol(buf, F, mid + (flip ? 1 : -1), hipY - 3, -90, flip);
   if (twin) drawPistol(buf, F, front + (flip ? 2 : -2), hipY - 3, -90, !flip);
 }
+/*
+ * Pistol attacks (owner: hold the arm out and fire with recoil; twin pistols hold both arms out, a gun in each hand,
+ * firing in turn). LPC has no such pose, so each frame is built from poses every outfit has, facing right in 64px cells
+ * (facing left is the mirror image):
+ *   far arm   the bow's aim (shoot 9: the far arm straight out at the shoulder), cut off at the standing torso's front
+ *             and pasted onto the frame's base pose, moved by [dx, dy] for recoil;
+ *   near arm  (twin) shoot 9's near arm, which points back, is lifted off and the back it hid is drawn again from the
+ *             row under it; a copy of the far arm, lower and further back,
+ *             goes over the chest in its place, its sleeve carried back to the shoulder (`shift`, `shoulder`).
+ * Only the layers that draw arms (ARM_PARTS) are cut; hair, hats and capes stay as the base pose has them. The gun
+ * layer draws the pistols in the fists (angle in degrees, positive tips the barrel up) and a muzzle flash on a shot.
+ * Frames: { base } 'walk' (standing) or 'shoot' (shoot 9, the archer's stance); holster: guns on the hip, no arm work.
+ * Godot: these are ordinary baked attack rows; the shot frame is `fire` (the battle's release point).
+ */
+const GUNPLAY = {
+  arm: ['shoot', 9], parts: ['base', 'torso', 'hands'], band: [24, 42], near: { rows: [32, 41], pivot: 29, shift: [-6, 4], shoulder: 31 },
+  // twin pistols stand in the archer's stance, whose head is the standing head one pixel back; these parts come standing
+  still: { parts: ['head', 'hair', 'headwear', 'cape'], shift: [-1, 0] },
+  shoot_pistol: {
+    fire: [7],
+    frames: [
+      { holster: 1 },
+      { base: 'walk', far: [0, 3], gun: [-34] },
+      { base: 'walk', far: [0, 1], gun: [-10] },
+      { base: 'walk', far: [0, 0], gun: [0] },
+      { base: 'walk', far: [0, 0], gun: [0] },
+      { base: 'walk', far: [0, 0], gun: [0] },
+      { base: 'walk', far: [0, 0], gun: [0] },
+      { base: 'walk', far: [-2, -1], gun: [18], flash: 'far' },
+      { base: 'walk', far: [-1, -1], gun: [9] },
+      { base: 'walk', far: [0, 0], gun: [2] },
+      { base: 'walk', far: [0, 2], gun: [-24] },
+    ],
+  },
+  shoot_twin: {
+    fire: [3, 5, 7, 9],
+    frames: [
+      { holster: 1 },
+      { base: 'shoot', far: [0, 2], near: [0, 2], gun: [-30, -30] },
+      { base: 'shoot', far: [0, 0], near: [0, 0], gun: [0, 0] },
+      { base: 'shoot', far: [-2, -1], near: [0, 0], gun: [18, 0], flash: 'far' },
+      { base: 'shoot', far: [-1, 0], near: [0, 0], gun: [6, 0] },
+      { base: 'shoot', far: [0, 0], near: [-2, -1], gun: [0, 18], flash: 'near' },
+      { base: 'shoot', far: [0, 0], near: [-1, 0], gun: [0, 6] },
+      { base: 'shoot', far: [-2, -1], near: [0, 0], gun: [18, 0], flash: 'far' },
+      { base: 'shoot', far: [-1, 0], near: [0, 0], gun: [6, 0] },
+      { base: 'shoot', far: [0, 0], near: [-2, -1], gun: [0, 18], flash: 'near' },
+      { base: 'shoot', far: [0, 0], near: [-1, 0], gun: [0, 6] },
+      { base: 'shoot', far: [0, 2], near: [0, 2], gun: [-26, -26] },
+    ],
+  },
+};
+for (const m of ['shoot_pistol', 'shoot_twin']) CUSTOM[m] = { frameSize: 64, gunplay: true, frames: DIRS_ORDER.map(() => GUNPLAY[m].frames.map(f => (f.holster || f.base === 'walk' ? 'walk,0' : GUNPLAY.arm.join(',')))) };
+const FLASH = { rows: ['..y....', '.yYYy..', 'yYWWWYy', '.yYYy..', '..y....'], at: [-1, 2], col: { W: '#fffbe0', Y: '#ffd23f', y: '#ff8a1f' } };
+/** Draw a small bitmap (rows of letters, `at` = its anchor pixel) turned by `deg` (positive tips it up), facing right or mirrored. */
+function drawBits(buf, F, x0, y0, deg, flip, bits) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  for (let uy = -12; uy <= 12; uy++) for (let ux = -12; ux <= 12; ux++) {
+    const vx = flip ? -ux : ux, sx = Math.round(vx * c - uy * s + bits.at[0]), sy = Math.round(vx * s + uy * c + bits.at[1]);
+    const ch = (bits.rows[sy] || '')[sx];
+    if (!ch || ch === '.') continue;
+    const tx = x0 + ux, ty = y0 + uy; if (tx < 0 || ty < 0 || tx >= F || ty >= F) continue;
+    const [R, G, B] = rgbOf(bits.col[ch]), i = (ty * F + tx) * 4; buf[i] = R; buf[i + 1] = G; buf[i + 2] = B; buf[i + 3] = 255;
+  }
+}
+/** Where the barrel of a pistol drawn at (x0, y0) turned by `deg` ends, facing right. */
+function muzzleOf(x0, y0, deg) {
+  const r = deg * Math.PI / 180, dx = PISTOL.rows[0].length - 1 - PISTOL.at[0], dy = 1.5 - PISTOL.at[1];
+  return [Math.round(x0 + dx * Math.cos(r) + dy * Math.sin(r)), Math.round(y0 - dx * Math.sin(r) + dy * Math.cos(r))];
+}
+/** A layer's right-facing 64px frame of a cell ([anim, index]), or null when the layer has no art for it. */
+function cellArt(layer, anim, index) {
+  const rel = layer.std[anim]; if (!rel) return null;
+  const src = load(rel), buf = new Uint8ClampedArray(64 * 64 * 4), sy = src.h <= 64 ? 0 : DIRS.right;
+  blit(buf, 64, src, Math.min(index, Math.floor(src.w / 64) - 1) * 64, sy * 64, 64, 64, 0, 0);
+  return buf;
+}
+/** Per body: the standing torso's front edge per row, the bow-aim's far arm (pixels in front of it) and near arm, and the fists. */
+const gunBodies = new Map();
+function gunBody(body) {
+  if (gunBodies.has(body)) return gunBodies.get(body);
+  const base = layerPlan.find(l => l.body === body && l.part === 'base'), stand = cellArt(base, 'walk', 0), aim = cellArt(base, ...GUNPLAY.arm);
+  const A = (b, x, y) => x >= 0 && y >= 0 && x < 64 && y < 64 && b[(y * 64 + x) * 4 + 3] > 0;
+  const front = []; let last = 40;
+  for (let y = 63; y >= 0; y--) { let m = -1; for (let x = 0; x < 64; x++) if (A(stand, x, y)) m = x; if (m >= 0) last = m; front[y] = last; }
+  const far = [], near = [], [b0, b1] = GUNPLAY.band, N = GUNPLAY.near;
+  // one straight cut a pixel inside the standing torso's front at shoulder height, so no shoulder is copied
+  const cut = Math.max(...front.slice(b0, b0 + 16)) - 1;
+  for (let y = b0; y <= b1; y++) for (let x = 0; x < 64; x++) if (A(aim, x, y)) {
+    if (x > cut) far.push([x, y]);
+    if (x <= N.pivot && y >= N.rows[0] && y <= N.rows[1]) near.push([x, y]);
+  }
+  const fist = pts => { const mx = Math.max(...pts.map(p => p[0])), ys = pts.filter(p => p[0] >= mx - 3).map(p => p[1]); return [mx - 2, Math.round(ys.reduce((a, b) => a + b, 0) / ys.length)]; };
+  const key = (x, y) => y * 64 + x, zone = new Map();
+  for (const [x, y] of near) for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) if (x + ox <= N.pivot && y + oy >= N.rows[0] && y + oy <= N.rows[1]) zone.set(key(x + ox, y + oy), [x + ox, y + oy]);
+  let lo = 64; for (let x = 0; x < 64; x++) if (A(aim, x, N.rows[1] + 1)) { lo = x; break; }
+  let top = N.rows[0]; while (top < N.rows[1] && !A(aim, N.pivot + 1, top)) top++;
+  const nearZone = [...zone.values()], [sx, sy] = N.shift, root = Math.min(...far.map(p => p[0]));
+  // the copied arm's footprint over the chest: the far arm moved, and its first column carried back to the shoulder
+  const nearFwd = far.map(([x, y]) => [x + sx, y + sy]).concat(far.filter(p => p[0] === root).flatMap(([x, y]) => Array.from({ length: Math.max(0, root + sx - N.shoulder) }, (_, i) => [N.shoulder + i, y + sy])));
+  const rows = far.map(p => p[1]), farFist = fist(far);
+  const g = { front, cut, back: [lo, N.pivot], top, far, farRows: [Math.min(...rows) - 1, Math.max(...rows) + 1], root, near, nearZone, nearFwd, farFist, nearFist: [farFist[0] + sx, farFist[1] + sy] };
+  gunBodies.set(body, g); return g;
+}
+/** The darkest colour in a frame (a layer's outline), or null for an empty one. */
+function darkest(buf) {
+  let best = null, sum = 1e9;
+  for (let i = 0; i < buf.length; i += 4) if (buf[i + 3] === 255 && buf[i] + buf[i + 1] + buf[i + 2] < sum) { sum = buf[i] + buf[i + 1] + buf[i + 2]; best = buf.slice(i, i + 4); }
+  return best;
+}
+/** One frame of a pistol attack for one layer, facing right. */
+function gunFrame(layer, motion, k) {
+  const P = GUNPLAY[motion].frames[k], g = gunBody(layer.body), F = 64, twin = motion === 'shoot_twin';
+  const set = (buf, x, y, px) => { if (x < 0 || y < 0 || x >= F || y >= F) return; buf.set(px, (y * F + x) * 4); };
+  if (layer.art === 'pistol' || layer.art === 'twinpistol') {
+    if (layer.z <= 100) return { buf: new Uint8ClampedArray(F * F * 4), any: false }; // the slingshot's back layer stays empty
+    const buf = new Uint8ClampedArray(F * F * 4);
+    if (P.holster) {
+      const stand = cellArt(layerPlan.find(l => l.body === layer.body && l.part === 'base'), 'walk', 0), bodyA = new Uint8Array(F * F);
+      for (let i = 0; i < F * F; i++) bodyA[i] = stand[i * 4 + 3] ? 1 : 0;
+      pistolArt(buf, F, new Uint8ClampedArray(F * F * 4), bodyA, 'right', 'walk', 0, twin);
+      return { buf, any: true };
+    }
+    const guns = [['far', g.farFist, P.far]].concat(twin ? [['near', g.nearFist, P.near]] : []);
+    guns.forEach(([hand, [fx, fy], [dx, dy]], i) => {
+      const deg = P.gun[i], x = fx + dx, y = fy + dy;
+      drawPistol(buf, F, x, y, deg, false);
+      if (P.flash === hand) { const [mx, my] = muzzleOf(x, y, deg); drawBits(buf, F, mx, my, 0, false, FLASH); } // upright: a turned 5px flash breaks up
+    });
+    return { buf, any: true };
+  }
+  const still = !P.holster && P.base !== 'walk' && GUNPLAY.still.parts.includes(layer.part);
+  const base = P.holster || P.base === 'walk' || still ? ['walk', 0] : GUNPLAY.arm, raw = cellArt(layer, ...base);
+  if (!raw) return { buf: new Uint8ClampedArray(F * F * 4), any: false };
+  let buf = raw;
+  if (still) { // the standing head, hair and cape, moved to where the stance has them (complete where the bow arm hid them)
+    const [sx, sy] = GUNPLAY.still.shift; buf = new Uint8ClampedArray(F * F * 4);
+    for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) { const i = (y * F + x) * 4; if (raw[i + 3]) set(buf, x + sx, y + sy, raw.subarray(i, i + 4)); }
+  }
+  if (P.holster || !GUNPLAY.parts.includes(layer.part)) return { buf, any: true };
+  const aim = cellArt(layer, ...GUNPLAY.arm);
+  if (!aim) return { buf, any: true };
+  const px = (b, x, y) => b.slice((y * F + x) * 4, (y * F + x) * 4 + 4), clear = [0, 0, 0, 0];
+  // the far arm: everything in front of the standing torso, in the arm's rows, from the bow-aim frame
+  const [r0, r1] = g.farRows, [fdx, fdy] = P.far;
+  for (let y = r0; y <= r1; y++) for (let x = g.cut + 1; x < F; x++) { set(buf, x, y, clear); set(buf, x + fdx, y + fdy, clear); }
+  for (let y = r0; y <= r1; y++) for (let x = g.cut + 1; x < F; x++) { const p = px(aim, x, y); if (p[3]) set(buf, x + fdx, y + fdy, p); }
+  if (twin && P.near) {
+    // the near arm: lifted off where it points back, and a copy of the far arm (from the bow-aim frame) over the chest
+    const N = GUNPLAY.near, [ndx, ndy] = [P.near[0] + N.shift[0], P.near[1] + N.shift[1]], [r0, r1] = g.farRows;
+    for (const [x, y] of g.nearZone) set(buf, x, y, clear);
+    // the bow arm hid the back; it is drawn again by carrying the back below it up to the shoulder, with an outline on top
+    const [lo, hi] = g.back, ink = darkest(buf);
+    for (let x = lo; x <= N.pivot; x++) {
+      const p = px(buf, x, N.rows[1] + 1); if (!p[3]) continue;
+      for (let y = g.top; y <= N.rows[1]; y++) if (!px(buf, x, y)[3]) set(buf, x, y, p);
+      if (ink && !px(buf, x, g.top - 1)[3]) set(buf, x, g.top - 1, ink);
+    }
+    // the chest under the arm is cleared first, so a sleeveless top does not cover it
+    for (const [x, y] of g.nearFwd) set(buf, x + P.near[0], y + P.near[1], clear);
+    for (let y = r0; y <= r1; y++) {
+      for (let x = g.cut + 1; x < F; x++) { const p = px(aim, x, y); if (p[3]) set(buf, x + ndx, y + ndy, p); }
+      const p = px(aim, g.root, y); if (p[3]) for (let x = N.shoulder; x < g.root + N.shift[0]; x++) set(buf, x + P.near[0], y + ndy, p);
+    }
+  }
+  return { buf, any: true };
+}
 const FACES = ['tidy', 'young', 'zombie', 'android', 'robot'];
 const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function face(kind, buf, F, dir, front, skin, iris) {
@@ -405,6 +572,7 @@ const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
   if (w.offhand) { weaponMotion[w.id] = 'dual'; weaponWalk[w.id] = 'walk_128'; continue; }
   if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; }
+  if (w.motion) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; } // a pose built here (GUNPLAY)
   const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
@@ -461,7 +629,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
           const rel = resolveCustom(l[body], variant); if (rel) entry.custom[l.custom_animation] = rel;
         } else {
           const all = [...MOTIONS, ...WALKS];
-          const anims = new Set(['walk', 'spellcast', 'hurt', ...all.filter(m => !CUSTOM[m]), ...all.filter(m => CUSTOM[m]).flatMap(m => CUSTOM[m].frames.flat().map(t => t.split('-')[0].split(',')[0]))]);
+          const anims = new Set(['walk', 'spellcast', 'hurt', GUNPLAY.arm[0], ...all.filter(m => !CUSTOM[m]), ...all.filter(m => CUSTOM[m]).flatMap(m => CUSTOM[m].frames.flat().map(t => t.split('-')[0].split(',')[0]))]);
           for (const a of anims) { const rel = resolve(l[body], a, variant) || ({ backslash: 1, halfslash: 1 }[a] && resolve(l[body], 'slash', variant)); if (rel) entry.std[a] = rel; }
         }
         for (const rel of [...Object.values(entry.std), ...Object.values(entry.custom)]) credited(def, rel);
@@ -505,6 +673,7 @@ function compose(layer, motion, dir, only, grip) {
   if (only) { cs = only.map(i => cs[i]); at = only.map(i => at[i]); }
   let any = false;
   const frames = cs.map((cell, i) => {
+    if (GUNPLAY[motion] && !layer.hand) { const r = gunFrame(layer, motion, at[i]); any = any || r.any; return dir === 'right' ? r.buf : mirrored(r.buf, F); }
     const buf = new Uint8ClampedArray(F * F * 4);
     const row = cell.row == null ? DIRS[dir] : cell.row, face_ = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face_ === 'front';
     if (layer.hand) {

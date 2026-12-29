@@ -212,8 +212,8 @@ module.exports = {
       { id: 'boomerang', label: 'Boomerang', items: ['weapon_ranged_boomerang'] },
       // LPC has no gun: the slingshot's frames say where the hand is, and the build draws a pistol there instead (in the
       // fist when shooting, holstered on the hip otherwise). Twin pistols tuck the second one in the belt.
-      { id: 'pistol', label: 'Pistol', items: ['weapon_ranged_slingshot'], style: 'pistol', art: { weapon_ranged_slingshot: 'pistol' } },
-      { id: 'dualpistol', label: 'Twin pistols', items: ['weapon_ranged_slingshot'], style: 'pistol', guns: 2, art: { weapon_ranged_slingshot: 'twinpistol' } },
+      { id: 'pistol', label: 'Pistol', items: ['weapon_ranged_slingshot'], style: 'pistol', motion: 'shoot_pistol', art: { weapon_ranged_slingshot: 'pistol' } },
+      { id: 'dualpistol', label: 'Twin pistols', items: ['weapon_ranged_slingshot'], style: 'pistol', guns: 2, motion: 'shoot_twin', art: { weapon_ranged_slingshot: 'twinpistol' } },
       { id: 'scimitar', label: 'Scimitar', items: ['weapon_sword_scimitar'] },
       { id: 'scythe', label: 'Scythe', items: ['weapon_sword_longsword_alt'], style: 'longsword_alt', art: { weapon_sword_longsword_alt: 'scythe' } },
       { id: 'energysword', label: 'Energy sword', items: ['weapon_sword_glowsword:blue'], style: 'glowsword' },

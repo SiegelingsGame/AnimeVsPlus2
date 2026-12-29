@@ -1,3 +1,8 @@
+Latest request (2026-12-29, pistol attacks that read as shooting)
+- **Implementation** — The owner said the Pistol and Twin pistols attacks did not look like shooting (they played the slingshot's bow draw). `GUNPLAY` in `tools/build_lpc_kit.js` builds two new kit attack motions from poses every outfit has: `shoot_pistol` (holstered, draw, arm held straight out, a shot with a muzzle flash and the arm and pistol kicking back, then lowered) and `shoot_twin` (both arms out, a pistol in each hand, four shots alternating far and near). `js/attack_styles.js` fires the bullet on the shot frame (`GUN_FIRE`), and a GUN move by a pistol holder plays this attack instead of drawing a prop. Sprite builder names: Aim and fire, Alternating fire.
+- **Verification** — `test_lpc_kit.js` (9074 checks), `test_gun_attacks.js`, every older kit PNG byte-identical; frame sheets checked for all 17 tops on both bodies; browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — Baked attack rows like the others; only `GUN_FIRE` timing is new (in `docs/GODOT_PORT.md`).
+
 Party, Map and quick controls
 - Keep the map inside pause. Open Gear from the fighter card and edit Style inside Sprite. Godot should retain the fighter ID across subviews and reuse map rendering while paused.
 - Open learned moves from a fighter’s equipped rows. The old Moves tab gives way to Map beside World. Quick Options writes the same AutoBattle setting as combat.
