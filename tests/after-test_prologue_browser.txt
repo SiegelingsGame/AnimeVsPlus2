@@ -1,6 +1,0 @@
-page.waitForFunction: Timeout 60000ms exceeded.
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_prologue_browser.cjs:39:22 {
-  log: [],
-  name: 'TimeoutError'
-}
-a7eae77 Town test: conversations end with Goodbye
