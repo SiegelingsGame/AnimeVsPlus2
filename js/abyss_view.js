@@ -241,7 +241,7 @@
     const elCol = elInfo.color || '#ff4fa7';
     const uTrait = T()?.TRAITS?.[sel.universe] || null;
     const tSum = formatTitleSummary(E().findTitle(sel.gear?.title));
-    const aSum = formatArmSummary(E().findArm(sel.gear?.arm));
+    const aSum = formatArmSummary(E().findArm(sel.gear?.arm), sel);
     const pet = E().findPet(sel.gear?.pet) || E().starterSummon(sel);
     const pSum = formatPetSummary(pet);
     const { moves } = championDetails(sel);
@@ -308,13 +308,13 @@
           </button>
         </div>
         <div class="abyss-moves-grid abyss-p-moves" aria-label="Moves">
-          ${moves.map(([slot, m]) => {
+          ${moves.map(([slot, m, armed]) => {
             const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
             const dot = mEl?.color || '#7be0a8';
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-            return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
+            return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
               ${host.elFlairBg(m.type || m.element, m)}
-              <small>${m.type ? 'Enh' : esc(slot)} · ${esc(draftType(m.type || m.element))}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
+              <small>${m.type ? 'Enh' : esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? ' · Arm' : ''}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </button>`;
           }).join('')}
         </div>
@@ -740,13 +740,18 @@
     const full = T()?.titleDesc ? T().titleDesc(title) : parts.join(' · ');
     return { short: (parts.join(' · ') || 'Passive bonus') + more, full: `${title.n} — ${full || 'Passive bonus'}` };
   }
-  function formatArmSummary(arm) {
+  function formatArmSummary(arm, fighter) {
     if (!arm) return { short: 'No arm equipped', full: 'No arm equipped.' };
     const kind = String(arm.k || 'ARM').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
     const el = arm.e ? arm.e[0] + arm.e.slice(1).toLowerCase() : '';
-    const short = [kind, arm.v ? `${arm.v}` : '', el].filter(Boolean).join(' · ');
-    const role = arm.k === 'BASIC' || arm.k === 'SPECIAL' || arm.k === 'ULTIMATE'
-      ? `Replaces your ${kind} move in battle with a ${arm.v || 0} AP ${el || ''} strike`
+    const attack = ['BASIC','SPECIAL','ULTIMATE'].includes(arm.k) && D().ELEMENTS[arm.e];
+    const move = fighter && attack && E().abyssArmMove(fighter, arm);
+    const power = attack ? (move ? move.ap + ' AP' : fighter ? 'Locked' : arm.v + ' base AP') : arm.v;
+    const short = [kind, power || '', el].filter(Boolean).join(' · ');
+    const role = attack
+      ? fighter && !move
+        ? `Replaces ${kind} at Lv ${D().SLOT_UNLOCK[arm.k.toLowerCase()]}`
+        : `Replaces your ${kind} move with a ${power} ${el} strike`
       : `Equips a ${short} combat arm`;
     return { short, full: `${arm.n} — ${role}${arm.u ? ` (${D().universeName(arm.u)})` : ''}.` };
   }
@@ -1209,16 +1214,16 @@
     const title = E().findTitle(ch.gear?.title);
     const titleElement = title?.a?.find(a=>a[0] === 'ELEMENTAL BUFF' && D().ELEMENTS[a[2]])?.[2];
     const tSum = formatTitleSummary(title);
-    const aSum = formatArmSummary(E().findArm(ch.gear?.arm));
+    const aSum = formatArmSummary(E().findArm(ch.gear?.arm), ch);
     const pSum = formatPetSummary(E().findPet(ch.gear?.pet));
     // Preview the battle loadout, including growth, replacement Arms and AP bonuses.
-    const unit = E().makeUnit(ch, 'ally');
+    const unit = E().makeUnit(ch, 'ally', { abyssArms: true });
     const arm = unit.arm;
-    const armSlot = arm?.move?.slot || arm?.k?.toLowerCase();
+    const armSlot = arm?.move?.slot;
     const moves = ['basic','special','ultimate','enhancer'].filter(k => unit.moves[k])
-      .map(k => [k[0].toUpperCase()+k.slice(1), unit.moves[k], k === armSlot]);
+      .map(k => [k[0].toUpperCase()+k.slice(1), unit.moves[k], !!unit.moves[k].abyssArm || k === armSlot]);
     let effect = null;
-    if (arm && !moves.some(m => m[2])) {
+    if (arm && !moves.some(m => m[2]) && !['BASIC', 'SPECIAL', 'ULTIMATE'].includes(arm.k)) {
       const field = {SHIELD:'shield', BARRIER:'barrier', PARRY:'parry'}[arm.k];
       const base = field && E().makeUnit(ch, 'ally', {gear:{...ch.gear,arm:null}});
       const value = field ? unit[field] - base[field] : arm.k === 'SIPHON' ? unit.siphon : arm.v;
@@ -1302,7 +1307,7 @@
       if (!found) return null;
       const [slot, m, armed] = found;
       const armNote = armed && d.arm
-        ? `${d.arm.n} — ${d.arm.move ? 'Replaces' : 'Boosts'} ${slot}${d.arm.u ? ` (${D().universeName(d.arm.u)})` : ''}.`
+        ? `${d.arm.n} — Replaces ${slot}${d.arm.u ? ` (${D().universeName(d.arm.u)})` : ''}.`
         : '';
       if (m.slot === 'enhancer') {
         const en = D().ENHANCERS?.[m.type];
@@ -3609,13 +3614,25 @@
 
   /** Live roulette roll overlay when stepping onto a "?" mystery floor stop. */
   function rollMysteryFloor(onEnter, minor, resume = false) {
-    const delta = minor && (minor.gems || minor.gold || minor.hp || 0);
-    const line = minor && (delta ? (delta > 0 ? '+' : '') + delta +
-      (minor.gems ? ' gems' : minor.gold ? ' gold' : ' HP') : 'No change');
     const res = minor || X().revealFloor(run, run.depth);
     if (!minor) saveRun();
     const finalKind = res.kind;
-    const finalInfo = minor ? { ...minor, icon: '♦', sprite: 'ui_coin', line } : A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
+    const event = minor && A().crossings.find(e => e.name === minor.name);
+    const signed = n => (n > 0 ? '+' : '−') + Math.abs(n);
+    const effects = minor && [
+      minor.gems && `${signed(minor.gems)} gem${minor.gems === 1 ? '' : 's'}`,
+      minor.gold && `${signed(minor.gold)} gold`,
+      minor.hp && `${signed(minor.hp)} HP`,
+      minor.clue && `Next stop: ${minor.clue}`,
+    ].filter(Boolean);
+    const quiet = event?.heal ? 'The lead fighter is already at full health.'
+      : event?.toll ? 'The keeper waves you through without payment.'
+      : event?.scouts ? 'The next stop remains hidden.'
+      : event?.damage ? 'The lead fighter holds on.'
+      : 'The party presses on.';
+    const finalInfo = minor
+      ? { icon: '✦', sprite: 't_signpost', ...event, ...minor, line: effects.length ? effects.join(' · ') : quiet }
+      : A().kinds[finalKind] || { name: 'Stop', icon: '✦', line: '' };
     const isCombat = finalKind === 'fight' || finalKind === 'elite' || finalKind === 'boss';
     const pool = (A().weights || []).map(([k]) => k).filter(k => A().kinds[k]);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
@@ -3624,12 +3641,13 @@
 
     const ov = document.createElement('div');
     ov.className = 'abyss-roll';
-    ov.innerHTML = `<div class="abyss-roll-card" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
+    ov.innerHTML = `<div class="abyss-roll-card${minor ? ' abyss-crossing-receipt tone-' + (event?.tone || 'scout') : ''}" role="dialog" aria-modal="true" aria-label="Rolling mystery stop">
       <small class="abyss-roll-kicker">${minor ? "CROSSING " + (X().crossingCount(run) + 1) + "/" + A().crossingStops : "FLOOR " + (run.depth + 1) + " · MYSTERY STOP"}</small>
       <div class="abyss-roll-reel">
         <span class="abyss-roll-ico">${host.icon(finalInfo.sprite || 'cls_SWORDSMAN', 44)}</span>
         <strong class="abyss-roll-name">${esc(finalInfo.name)}</strong>
       </div>
+      ${event ? `<p class="abyss-crossing-story">${esc(event.story)}</p>` : ''}
       <p class="abyss-roll-line">Rolling fate…</p>
       <button type="button" class="abyss-roll-go${isCombat ? ' is-fight' : ''}" id="abyss-roll-go" disabled>Rolling…</button>
     </div>`;
@@ -3651,7 +3669,7 @@
       reelEl.classList.add('is-locked');
       goBtn.disabled = false;
       goBtn.textContent = minor ? "Continue ▸" : isCombat ? `⚔️ Fight now!` : `Enter ${finalInfo.short || finalInfo.name} ▸`;
-      host.sfx?.(isCombat ? 'encounter' : 'coin');
+      host.sfx?.(isCombat ? 'encounter' : minor && !minor.gold && !minor.gems ? 'blip' : 'coin');
     };
 
     goBtn.onclick = () => { if (ov.isConnected && done) { ov.remove(); onEnter(); } };
@@ -3666,7 +3684,7 @@
       if (!ov.isConnected || done) return;
       if (stepIdx >= delays.length) return finishRoll();
       const k = pool[(stepIdx + run.depth) % pool.length];
-      const info = minor ? { ...A().crossings[stepIdx % A().crossings.length], icon: "♦", sprite: "ui_coin" } : A().kinds[k];
+      const info = minor ? A().crossings[stepIdx % A().crossings.length] : A().kinds[k];
       icoEl.innerHTML = host.icon(info.sprite || 'cls_SWORDSMAN', 44);
       nameEl.textContent = `${info.icon} ${info.name}`;
       host.sfx?.('blip', 0, stepIdx % 5);
@@ -4006,9 +4024,9 @@
     }
     if (item.kind === 'arm') {
       const obj = E().findArm(item.name);
-      const sum = formatArmSummary(obj);
+      const sum = formatArmSummary(obj, fighter);
       const curName = fighter?.gear?.arm || null;
-      const curSum = curName ? formatArmSummary(E().findArm(curName)) : null;
+      const curSum = curName ? formatArmSummary(E().findArm(curName), fighter) : null;
       return {
         tag: 'ARM', tone: 'arm', icon: 'cls_SWORDSMAN',
         short: sum.short, full: sum.full,

@@ -5,6 +5,8 @@ global.window = global;
 for (const f of ['siegeling_data', 'data', 'vs_data', 'siegelings', 'traits', 'engine', 'abyss']) require(`../js/${f}.js`);
 const X = AVAbyss, A = AVData.ABYSS, E = AVEngine;
 const copy = r => X.restore(JSON.parse(JSON.stringify(r)));
+const sprites = require('../assets/sprites.json').frames;
+for (const event of A.crossings) assert(sprites[event.sprite], event.sprite);
 const seen = new Set(), totals = [0, 0, 0];
 const profile = X.profile('one'), other = X.profile('two');
 assert(!X.purchase(profile, 'purse'));
@@ -67,6 +69,8 @@ for (let seed = 1; seed <= 100; seed++) {
       const clone = copy(r), gold = r.gold;
       const result = X.rollCrossing(r);
       assert.deepEqual(result, X.rollCrossing(clone));
+      assert.equal(new Set(r.room.crossingSeen).size, stop + 1);
+      if (result.clue) assert(r.revealed[r.depth + 1]);
       seen.add(result.name);
       assert.equal(r.gold, gold + result.gold);
       assert.equal(r.fighters[0].hp, 50 + result.hp);

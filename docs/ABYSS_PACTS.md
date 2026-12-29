@@ -40,4 +40,4 @@ Unmodified Fighter baselines from the combat stat formula illustrate the scale. 
 
 Permanent stat nodes add within their category. Blood caps at +30% HP and the general ATK and DEF branches each cap at +32%. The +35% boss effects apply once to the prepared battle unit and the +25% elite effects apply only in elites. Victory and shop recovery cap at maximum HP. Deathless is consumed once. Gear rerolls consume a saved charge.
 
-The three crossings each roll independently. A gem seam pays 1 gem with a 1-in-8 chance per roll, for 0.375 gems per link in expectation, down from 0.5 at the old midpoint. The new pool has three quiet outcomes, and all eight are non-combat. Purse and toll average a net +0.375 gold per link before the zero-gold floor.
+Each link rolls three weighted crossing events without replacement. The rewards include small caches, a one-gem seam, recovery, traps and scouting. Receipt rewards remain banked on reload. The weights keep gem income close to the original three-stop economy. Scouting reveals the next stop within the unlocked map and gives no currency.

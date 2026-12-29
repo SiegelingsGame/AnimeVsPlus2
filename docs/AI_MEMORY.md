@@ -1,4 +1,5 @@
 # Shared AI memory
+Use the Abyss Arm option in combat and its loadout previews. Keep catalog names in saves and keep Adventure training separate. Minor crossings store encountered names alongside paid receipts.
 Abyss crossings use v5 with three seeded receipts per edge. Use acknowledgeCrossing before tryExit. Pact rules 2 apply to new runs only. See tools/test_abyss_roots.js.
 The large roster sprites are 64px. Scout Tessa and the three animal summons are 32px. Keep visual scale in the species definition and test both facings before updating the inventory.
 Sprite inventory and pending art reviews live in docs/SPRITE_ROSTER.md. New cd_ bodies use AVCustom and the existing battle bulk multiplier. Run tools/test_roster_browser.cjs.

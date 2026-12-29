@@ -102,7 +102,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await p.waitForSelector('#abyss-map');
       assert.equal(await p.evaluate(() => JSON.stringify(AVAbyssView.loadRun())), saved);
       assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
-      assert.equal(await p.innerText('.abyss-roll-name'), '♦ ' + JSON.parse(saved).room.crossing.name);
+      assert((await p.innerText('.abyss-roll-name')).endsWith(JSON.parse(saved).room.crossing.name));
       await p.click('#abyss-roll-go');
       for (let stop = 1; stop < 3; stop++) {
         await p.click('#abyss-act');

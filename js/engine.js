@@ -49,10 +49,16 @@
     return armIdx[KIND[slot] + '|' + element] || [];
   }
   /** A move built from an arm record: AP follows the level curve, scaled by how strong the arm is. */
-  function moveFromArm(a, level) {
+  function moveFromArm(a, level, id = newId('m')) {
     const slot = a.k.toLowerCase();
     const ratio = clamp(a.v / VS().medians.arm[a.k], 0.85, 1.2);
-    return { id: newId('m'), slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
+    return { id, slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
+  }
+  // Abyss catalog Arms are stable replacements, without Adventure training state.
+  function abyssArmMove(ch, arm) {
+    const slot = arm?.k?.toLowerCase();
+    if (!Object.hasOwn(KIND, slot) || !Object.hasOwn(ELEMENTS, arm.e) || !slotUnlocked(ch, slot)) return null;
+    return { ...moveFromArm(arm, growthLevels(ch).tech, 'abyss-arm:' + arm.n), abyssArm: true };
   }
   /** A class's signature name for a standard move (D.CLASS_MOVE_NAMES), or null. */
   function classMoveName(cls, slot, element) { return (cls && D.CLASS_MOVE_NAMES && D.CLASS_MOVE_NAMES[cls]?.[slot]?.[element]) || null; }
@@ -608,7 +614,7 @@
     else for (const slot of D.SLOT_ORDER) { const m = equippedMove(src, slot); if (m) u.moves[slot] = { ...m, ap: moveApFor(src, m) }; }
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
-    applyGear(u, opts.gear || src.gear, src);
+    applyGear(u, opts.gear || src.gear, src, opts.abyssArms);
     if (side === 'party' && u.cls === 'SUMMONER' && !u.summon && !opts.noInnateSummon) {
       const pet = starterSummon(u);
       if (pet) {
@@ -633,7 +639,7 @@
   /** AP scale for gear values recorded in the Discord game's numbers (special-move median 220). */
   const gearScale = u => D.moveAP('special', u.level) / 220;
   /** Equip the fighter's title, arm, summon, and elemental talisman. */
-  function applyGear(u, gear, src) {
+  function applyGear(u, gear, src, abyssArms) {
     if (!gear || !VS()) return;
     const rec = (v, f) => (v && typeof v === 'object') ? v : f(v);
     const title = rec(gear.title, findTitle), arm = rec(gear.arm, findArm);
@@ -663,7 +669,12 @@
         case 'SIPHON': u.siphon = Math.round(v * sc * 0.5); break;
         case 'ULTIMAX': u.apBuff += Math.round(v * sc * 0.15); u.atk += Math.round(v * 0.15); u.def += Math.round(v * 0.15); break;
         case 'MANA': u.mana = v; break;
-        default: // attack arms equipped as gear add their AP to that slot's move
+        default: // Abyss catalog attack Arms replace the move. Legacy gear retains its bonus.
+          if (abyssArms) {
+            const move = abyssArmMove(src, arm);
+            if (move) u.moves[move.slot] = move;
+            break;
+          }
           if (u.moves[arm.k.toLowerCase()]) {
             const slot = arm.k.toLowerCase(), m = u.moves[slot];
             const bonus = Math.round(D.moveAP(slot, u.level) * 0.15 * clamp(v / VS().medians.arm[arm.k], 0.5, 1.5));
@@ -2344,7 +2355,7 @@
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
