@@ -633,11 +633,12 @@
   //  Save state
   // ------------------------------------------------------------------
   let S = null; // game state
+  let wiped = false; // Settings → Clear data ran: write nothing more before the page reloads
   let practiceActive = false;
   let abyssActive = false; // The Abyss keeps its own run; never write that party over the adventure.
   let abyssHold = null; // adventure state set aside while an Abyss battle uses S
   function save() {
-    if (practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
+    if (wiped || practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
@@ -645,7 +646,7 @@
   // Godot: user://profile.json with the same shape.
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
-  function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  function saveProfile() { if (wiped) return; try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
   // Hidden fighters (the original game's Dungeon, Scenario, Destiny, Raid and Tales characters) join this list when you
   // meet them in battle: D.cardKey values, kept in the profile so they stay selectable in every new adventure.
   PROFILE.found = Array.isArray(PROFILE.found) ? PROFILE.found.filter(k => typeof k === 'string') : [];
@@ -728,7 +729,7 @@
     }
     catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', showFoeCards: false }; }
   }
-  function saveDefaults(value) { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
+  function saveDefaults(value) { if (wiped) return; try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
   // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
   window.AVEffectsMode = defaultSettings().effects || 'full';
   calmEffects(window.AVEffectsMode);
@@ -1230,7 +1231,7 @@
     const cards = premadeCards();
     return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
   };
-  const arcHead = (back, title) => `<header class="arc-head"><button type="button" class="arc-back" id="back">← ${back}</button><h1>${title}</h1></header>`;
+  const arcHead = (back, title, extra = '') => `<header class="arc-head"><button type="button" class="arc-back" id="back">← ${back}</button><h1>${title}</h1>${extra}</header>`;
   /** One of the big paper cards: words on the left (or below), a ray-burst panel with sprites beside them. */
   function pathCard(id, kind, card, i, counts = {}) {
     const words = text => esc(text.replace(/\{(\w+)\}/g, (_, k) => counts[k]));
@@ -2041,10 +2042,30 @@
   }
 
   /** The options board. Every tile is a button: a tap moves to the next choice and the green screen says what it does. */
+  /**
+   * Settings → Clear data: ask first, then wipe everything the game keeps on this device and start again from the
+   * title. Saves are stopped first so nothing in memory is written back before the page reloads.
+   * Godot: a ConfirmationDialog, then the user:// reset and get_tree().reload_current_scene().
+   */
+  function confirmClearData(opener) {
+    const C = D.SETTINGS_BOARD.clear, ask = C.ask;
+    AU.sfx('click');
+    menuPanel(`<div class="quit-confirm clear-confirm"><div class="quit-icon" aria-hidden="true">${C.icon}</div><h2>${esc(ask.title)}</h2><p>${esc(ask.text)}</p>
+      <div class="row"><button class="btn" id="clear-stay">${esc(ask.stay)}</button><span class="spacer"></span><button class="btn primary danger" id="clear-go">${esc(ask.go)}</button></div></div>`, opener, '#clear-stay');
+    on('#clear-stay', 'click', closeModal, $modal);
+    on('#clear-go', 'click', async () => {
+      wiped = true; // save(), saveProfile() and saveDefaults() write nothing from here on
+      let result = null;
+      try { result = await window.AVDeviceData.reset('device'); } catch (e) { result = null; }
+      if (!result || result.failed.length) { wiped = false; closeModal(); toast(esc(C.failed)); return; }
+      closeModal(); toast(esc(C.done));
+      setTimeout(() => location.reload(), 700);
+    }, $modal);
+  }
   function settingsScreen(back = () => fighterStartScreen('#settings-path')) {
     muteChip(true);
     setView(null);
-    const prefs = defaultSettings(), IG = window.AVInstallGuide, B = D.SETTINGS_BOARD;
+    const prefs = defaultSettings(), IG = window.AVInstallGuide, DD = window.AVDeviceData, B = D.SETTINGS_BOARD;
     const now = key => key === 'sound' ? AU.mode : key === 'showFoeCards' ? prefs[key] === true : prefs[key];
     const at = t => Math.max(0, t.options.findIndex(([v]) => v === now(t.key)));
     const face = (t, value, pips = '') => `<i class="set-ico" aria-hidden="true">${t.icon}</i><span class="set-label">${esc(t.label)}</span><b class="set-value">${esc(value)}</b>${pips}`;
@@ -2056,7 +2077,7 @@
     ];
     // Godot: a GridContainer of Buttons and one Label, all from AVData.SETTINGS_BOARD.
     $app.innerHTML = `<main class="setup-shell settings-shell" data-keys="list">
-      ${arcHead('Back', 'Settings')}
+      ${arcHead('Back', 'Settings', DD ? `<button type="button" class="arc-clear" id="clear-data" aria-label="${esc(B.clear.aria)}" aria-describedby="set-says"><i aria-hidden="true">${B.clear.icon}</i><span>${esc(B.clear.label)}</span></button>` : '')}
       <div class="settings-grid" role="group" aria-label="Settings">${tiles.map(({ t, attrs, html }, i) =>
         `<button type="button" class="setting-tile arc-press xsound" data-group="${t.group}" ${attrs} aria-describedby="set-says" style="--i:${Math.floor(i / 2)}">${html}</button>`).join('')}</div>
       <p class="set-screen" id="set-says" aria-live="polite"><b></b><span>${esc(B.rest)}</span></p>
@@ -2101,6 +2122,8 @@
     on('#back, #done', 'click', () => back());
     on('#install-guide', 'click', () => { AU.sfx('click'); IG.open(); });
     on('#open-theatre', 'click', b => { AU.sfx('click'); openTheatre(b); });
+    for (const ev of ['focus', 'mouseenter']) on('#clear-data', ev, () => say(B.clear.label, B.clear.says));
+    on('#clear-data', 'click', b => confirmClearData(b));
     arrive('.setting-tile');
   }
 

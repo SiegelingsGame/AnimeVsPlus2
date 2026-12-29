@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-29 · PR #202 · Settings: Clear data beside the mute chip
+**Shipped:**
+- A 🗑️ Clear data pill beside the mute button on Settings, upright and sideways, phone to desktop.
+- It asks first (Keep my data has the focus), then deletes this device's adventure, Abyss runs and gems, profile, settings, sound and boombox songs, and restarts at a fresh title.
+- Only `animevs…` keys go: other games on the same GitHub Pages origin keep theirs.
+**Compatibility:** save v24 unchanged, no migration. New `js/device_data.js?v=clearData1`, `data.js?v=clearData1`, `game.js` and `style.css` `?v=clearData2` (both changed on main too). No tuning or balance change.
+**Checks:** on GitHub's Chromium: `test_clear_data_browser.cjs` 10/10 (8 sizes, confirm, a real clear), arcade style, title never empty, `test_device_data.js`, `simulate.js 1 5`. `test_menu_navigation_browser.cjs` settings checks pass; its 11 New Game/Create/lounge failures also fail on main e1d36bf. Not run on a physical phone.
+**Reflect:**
+- Every storage key already shared the `animevs` prefix, which made a safe prefix-only reset easy; the Node test keeps it that way.
+- Risk: a phone that blocks storage removal gets a toast and no reset; new storage kinds (IndexedDB, a service worker) must join `AVDeviceData`.
+**Next time:** the account reset (`AVDeviceData.scopes.account`) once accounts exist.
+
 ## 2026-12-28 · PR #197 · Party details and crossing results
 
 Party and Choose Hero share one inspector. Crossings bank once and wait at the diamond for Continue. Seven Deadly Sins refreshes unlocked summons on foe Focus across modes. Abyss v4 reads older runs and treats old paid crossings as acknowledged. Adventure saves are unchanged. Keep both score1 and partyCrossing4 cache tags.

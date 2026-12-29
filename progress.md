@@ -1,3 +1,8 @@
+Settings → Clear data (2026-12-28)
+- A 🗑️ Clear data pill beside the mute chip on Settings asks first (Keep my data has the focus), then removes every `animevs…` key on this device and reloads to a fresh title. Other keys on the origin stay. Account reset has a slot in `AVDeviceData.scopes`.
+- Checked `tools/test_device_data.js`, `tools/test_clear_data_browser.cjs` (eight sizes plus the clear itself), menu navigation, arcade style and title tests on GitHub's Chromium. No physical phone.
+- Godot impact — deleting the user:// files after a ConfirmationDialog. No rules or save-shape changes.
+
 Move readability
 - Raise Arm grid labels above the art and wrap long names. Separate power and stamina in Moves and shops. Preserve vector proportions with responsive right-side artwork.
 - Checked Gear, Protections, Equipped and Learned in Chromium at 320×568, 375×667, 390×844 and 844×390. Checked Dojo, Arcana, Choose Hero and battle using test fixtures.

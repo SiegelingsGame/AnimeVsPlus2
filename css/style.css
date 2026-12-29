@@ -3924,6 +3924,27 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* the corner sound button would sit on the dimmed screen, over the panel's edge */
 body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
+/* Settings → Clear data: a corner pill right beside the mute chip, on the Settings screen only (js/game.js settingsScreen).
+   It sits in the same fixed row as the chip, so the header keeps room for both.
+   Godot: a second Button in the mute button's CanvasLayer, shown by the Settings scene. */
+.arc-clear { position: fixed; z-index: 9000; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 58px);
+  height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 15px 0 11px; border: 3px solid var(--ink); border-radius: 999px;
+  background: #fff; color: var(--arc-text); font: 400 20px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink), 0 8px 18px rgba(0,0,0,.35); transition: transform .07s, box-shadow .07s, background .12s; }
+.arc-clear i { font-style: normal; font-size: 18px; line-height: 1; }
+.arc-clear span { display: block; }
+.arc-clear:hover { background: #ffe3ea; }
+.arc-clear:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.setup-shell .arc-clear:focus-visible { outline: 0; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); }
+body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
+.settings-shell .arc-head { padding-right: 186px; }
+@media (max-width: 520px) { .arc-clear { height: 42px; right: calc(max(12px, env(safe-area-inset-right)) + 51px); padding: 0 12px 0 9px; font-size: 18px; gap: 5px; } .arc-clear i { font-size: 16px; } .settings-shell .arc-head { padding-right: 168px; } }
+/* narrow phones: the label goes on two lines so Back and the title keep their room */
+@media (max-width: 410px) { .arc-clear { padding: 0 11px 0 8px; font-size: 15px; line-height: .92; } .arc-clear span { width: 2.6em; white-space: normal; } .settings-shell .arc-head { padding-right: 138px; } }
+@media (orientation: landscape) and (max-height: 560px) { .arc-clear { top: max(8px, env(safe-area-inset-top)); height: 44px; right: calc(max(12px, env(safe-area-inset-right)) + 54px); } .settings-shell .arc-head { padding-right: 176px; } }
+@media (orientation: landscape) and (min-height: 561px) { .settings-shell .arc-head { padding-right: 186px; } }
+.clear-confirm .quit-icon { background: #ffe3ea; }
+
 /* Notices on the menu screens are paper and hang under the header, off the buttons at the foot. The world and the
    battle keep their own. */
 #app:has(> :is(.landing, .setup-shell, .tutorial-result)) ~ #toast-root { top: calc(max(12px, env(safe-area-inset-top)) + 56px); bottom: auto; width: max-content; max-width: min(420px, calc(100vw - 32px)); }
