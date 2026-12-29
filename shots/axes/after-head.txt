@@ -1,1 +1,1 @@
-f79581c Give Kratos the Leviathan Axe in his named sprites
+f08f122 Write the deploy notes for Kratos's axe
