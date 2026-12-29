@@ -1,0 +1,28 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    follow: null,
+    keys: [
+      'beat:arrive:0',
+      'beat:arrive:1',
+...
+    open: true,
++   v: 24,
+-   v: 23,
+    visited: [
+      'town:0',
+      'town:1',
+      'town:3'
+    ]
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_towns_browser.cjs:323:14 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Object],
+  expected: [Object],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+61d654c Town test: quest run closes the conversation menu

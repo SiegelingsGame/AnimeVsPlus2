@@ -1,0 +1,7 @@
+ok    new game: Holt, the letter, then the road north
+page.waitForFunction: Timeout 60000ms exceeded.
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_unbound_browser.cjs:63:105 {
+  log: [],
+  name: 'TimeoutError'
+}
+61d654c Town test: quest run closes the conversation menu

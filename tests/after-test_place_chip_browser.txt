@@ -1,0 +1,9 @@
+page.waitForFunction: Timeout 15000ms exceeded.
+    at gone (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_place_chip_browser.cjs:67:31)
+    at checkSize (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_place_chip_browser.cjs:115:67)
+    at async worker (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_place_chip_browser.cjs:159:53)
+    at async /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_place_chip_browser.cjs:160:3 {
+  log: [],
+  name: 'TimeoutError'
+}
+61d654c Town test: quest run closes the conversation menu

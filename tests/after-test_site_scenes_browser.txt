@@ -1,0 +1,6 @@
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 43 played, plus defeat, cancel, prompts, skip and leaving
+exit 0
+61d654c Town test: quest run closes the conversation menu

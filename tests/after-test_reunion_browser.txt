@@ -1,0 +1,13 @@
+AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+
+'I slept until noon. Nobody called. I kept waiting for the floor to light up, and it was only the baker.'
+    at afterwards (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:69:12)
+    at async /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:88:126 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'I slept until noon. Nobody called. I kept waiting for the floor to light up, and it was only the baker.',
+  expected: 'I slept until noon. Nobody called. I kept waiting for the floor to light up, and it was only the baker.',
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+61d654c Town test: quest run closes the conversation menu

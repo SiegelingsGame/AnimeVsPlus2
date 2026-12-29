@@ -1,0 +1,61 @@
+  390x844 nine-lamps
+  375x667 the-unlit-name
+  844x390 the-route-that-sings
+  375x667 the-eleventh-lantern
+  844x390 the-man-who-was-never-there
+  390x844 threat-level-pending
+  375x667 half-of-a-pair
+  390x844 the-eighth-umbrella
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    22,
++   24
+-   23
+  ]
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_world_quests_browser.cjs:232:42 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+  390x844 the-empty-slot
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    22,
++   24
+-   23
+  ]
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_world_quests_browser.cjs:232:42 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    22,
++   24
+-   23
+  ]
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_world_quests_browser.cjs:232:42 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+ac36da0 Merge pull request #218 from SiegelingsGame/claude/axe-weapons
