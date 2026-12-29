@@ -22,7 +22,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 **Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, FMA, Fairy Tail, JJK and Death Note campaign, premade card and LPC browser tests passed. No physical phone test.
 **Reflect:**
 - Campaign tests that asserted borrowed sprites needed a named-alias check; the next universes' tests will too.
-- Risks: 3.7 MB more PNGs, loaded only when shown.
+- Risks: about 6 MB more PNGs, loaded only when shown.
 **Next time:** switch named fighters that hold the mace (Kratos and others) to the new axe; more universes.
 
 ## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
