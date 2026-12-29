@@ -8,7 +8,7 @@ Anchor the bottom of each Abyss tray and full battle scan to the top of the side
 Reuse the Choose Hero detail scene inside Party. Bind the marker to the diamond until the banked crossing is acknowledged, then tween to the next floor. Run v4 adds optional room.crossing.awaitingContinue. Older crossings count as acknowledged. Call the existing summon refresh from the Seven Deadly Sins enemy Focus hook.
 
 
-Arcade rotation — choose the room from the current viewport size on size_changed. Recheck after loading the backdrop and preserve the focused control, music and Continue state. Ignore late orientation hints.
+Use one cabinet Control. Reproject its SubViewport and change the backdrop on size_changed. Keep timers, music, party selection and the dropped marquee alive during rotation.
 
 Reuse the Abyss three-button dock for Pacts. The center seal toggles prerequisite details and shows the gem balance. Back and Bind flank it. No save or engine changes.
 
@@ -23,15 +23,12 @@ Use a ceiling plate behind four hanging scenes. Rotate each cable, housing and e
 
 Keep fixed input areas around the swinging lights and cabinet controls. Use transient pixel sprites for rapid taps and stagger the neon glow. Place the interactive stereo face on a solid cart-mounted case.
 
-The fallen sign stays on the floor as a Sprite2D; on the second press tween it up, then spiral it into the floor opening before the camera dive.
+Tween the original marquee to the floor above the foreground. Either sign or a five-second Timer restores the cabinet. Keep Settings enabled. Entering the portal cancels repair and hands off once to the descent.
 
-Godot impact — Use a falling sign animation and a scrolling map texture alternating with the descent preview. The second press enters the same Abyss scene as the title and sets the return screen to the arcade.
+Godot impact — preview the current descent on a read-only map texture. Reconcile rewards only on entry. Reuse two portrait or three landscape VideoStreamPlayers and stop hidden streams.
 
-Back from those menus plays the same cabinet camera tween backwards over a still of the old menu, then fades it into the cabinet viewport.
 
-Godot impact — Tween the cabinet camera into the real destination viewport, then remove the glass overlay. Animate the cat and room lighting on separate tracks. Respect reduced motion.
 
-Godot impact — Recreate the illustrated desktop aisle with a background TextureRect and projected SubViewport textures. Map clicks through each panel’s inverse transform.
 
 
 Godot impact — Layer a static skyline, walking silhouettes and glass behind the desktop cabinets. Switch the live SubViewport between town and sparring. Use AnimationPlayer for the faulty CRT bars and collapsing beam. No save changes.
@@ -252,7 +249,7 @@ Export the resolved Naruto area records and tile rows after loading areas_naruto
 
 Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
 
-Adventure selects creation or Continue from the local hero. When Settings `Menu style` (`mobileMenu`) is `arcade` (default), landscape viewports use the 3-TV `ArcadeRoom` (`assets/arcade-aisle.png`, 1672×941) and portrait viewports use the vertical `PortraitArcadeDiorama` (`assets/arcade-aisle-portrait.webp`, 1152×864 upper diorama stage with 2 stacked CRT TVs, live cabinet with the pause/party screen projected into its lower bay, VS Turbo II Abyss cabinet, and alley cat above 3 paper-arcade PathCards and a full-width directly-playable lower Boombox); switching `Menu style` to `simple` uses the classic card-and-boombox menu in both orientations. Rotating the device waits for the new viewport size (iOS can report orientation first), then crossfades between the portrait and landscape scenes with both backdrops preloaded and instant screen power-on. Abyss retains its separate entry and save.
+Use the portrait, landscape and wide WebPs with the matching js/arcade.js coordinates. Scale the illustration and inputs together. Keep Simple as a separate card view.
 
 After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
 

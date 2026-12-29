@@ -7,7 +7,7 @@ The full scan and #ah-dock share .ah-dock-wrap. The dock replaces its own HTML e
 Abyss v4 stores room.crossing.awaitingContinue only during the result overlay. Restore the saved result directly without rolling again. Party and Choose Hero share championDetails, inspectItem and detailPageHtml.
 
 
-Arcade rotation uses the layout viewport. Treat visualViewport and orientation events as wakeups only. Keep watching through backdrop decode. Run tools/test_arcade_rotation_browser.cjs with TEST_BROWSER=webkit and the Chromium default.
+Adventure uses one persistent cabinet with three layout records in js/arcade.js and scoped styles in css/cabinet.css. ResizeObserver reprojects the glass and preserves the five-second sign timer. loadRun({preview:true}) skips gem reconciliation until actual entry. Use tools/test_cabinet_browser.cjs, tools/test_cabinet_resume_browser.cjs and tools/test_continue_arcade_browser.cjs. Older two-cabinet and camera-transition checks reference retired markup.
 
 Pacts uses dockShell inside the modal. Scope lookups to the dialog because the Choose Hero dock stays mounted underneath.
 
@@ -16,21 +16,16 @@ Enhancer targeting (`js/data.js`, `js/engine.js`, `js/game.js`): all 22 `ENHANCE
 
 Abyss Choose Hero (`js/abyss_view.js`, `.draft-kit` in `css/style.css`): clicking any move, title, arm, summon, or trait replaces the move area in place with a full-area `.draft-detail` page (full element/enhancer/title/summon/trait rules + generous `[data-detail-back]` Return button, Escape returns) instead of `#abyss-build-tip`. Keep `.abyss-p-sheet .abyss-trait-bar` scoped to `.abyss-p-sheet` in landscape CSS so it never hijacks `.draft-kit`, and keep `.abyss-move-chip.is-arm::after` scoped to chips so the sheen never overlays `.draft-detail-card.is-arm`. `previewCast` clamps `Math.max(0, now - begin)` and skips non-positive ring radii.
 
-nightStreet draws the exterior in window coordinates. Cat visits share the aisle run clock. floorDrop hands the original seed to the regular Abyss intro after the second cabinet press.
+nightStreet draws the exterior in window coordinates. Cat visits share the aisle clock.
 
 The four desktop lights in hangingLights use SVG groups at the mount origin. Keep the cable, case and emitter together. The ceiling insert hides the original painted lights while the scene is animated.
 
-Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
+Keep lamp hit areas stationary and animate their children. Back-row combos are local to the scene.
 
-The fallen OUT OF ORDER sign rests on the carpet in design space (its origin is 610,371; the floor hole's centre is 885,733). Its resting transform is the base style of `.broken > .ooo-note`, so keep the last `drop-notice` keyframe, the base style and the first `suckSign` keyframe identical. Run tools/test_arcade_sign_browser.cjs.
 
-The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
 
-AVArcade.leave is the reverse: fighterStartScreen keeps the old menu (only for the three card selectors as `from`), parks it in a `.tube-exit` layer after #app and runs the same camera backwards while the new room is already live. fitRoom skips refits while the stage has `.on-camera`. Run tools/test_arcade_pullback_browser.cjs.
 
-AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
 
-The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art. Preload `assets/arcade-aisle.png` (`preloadArcadeBackdrop`) after the landing page's first-load gate opens, wait for `ensureArcadeBackdrop` (`data-aisle-bg="ready"`) so the room paints first, and keep all five CRT screens off (`data-crt-power="off"`) until they pop on last with the staggered white CRT beam (`START_CARDS.lounge.powerOnMs`). On the landing page's initial boot only (`TITLE_SCREEN.gate`), hold `.lp-band` / `.lp-loc` behind `.boot-gating` / `.lp-gate` until the town preview draws its first live frames (capped at `maxMs`) and starts its walk, then kick off `warmWorld()`.
 
 
 
@@ -140,7 +135,6 @@ Last updated: 2026-12-28 (PR #158, Pistol and Twin pistols weapons).
 Abyss opens as 12 floors, then 94, then 100. Crossings sit between floors, including after layer awards. Choose Hero opens Pacts. Run save v3; an 18-floor save is discarded and the gem wallet is kept.
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.
-Desktop fighter selection uses js/arcade.js for the storefront and cabinet controls. mountArcadeLounge still owns TV tuning and teardown. Skip the opening before testing the cabinet buttons.
 
 Adventure victories save before optional films. Covered scenes resume when their last overlay closes. WebGL restoration reuses the current map.
 - 3D travel uses two queues in `syncChunks`. Drain them even on stationary frames. Route removals through `dropChunk` to release rock, building and landmark references.
@@ -270,7 +264,7 @@ Final clean --quick preflight on 9575eed passed 45/45 on the first run and all t
 
 Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
 
-Adventure selects creation or Continue from the local hero. `arcadeRoomMode()` in `js/game.js` returns `'landscape'` (`assets/arcade-aisle.png`, 1672×941, 3 CRT TVs), `'portrait'` (`assets/arcade-aisle-portrait.webp`, 1152×864 upper `.portrait-diorama-stage` + `.cab-party-panel` lower-cabinet pause/party screen + 2 stacked CRT TVs + full-width paper-arcade cards + full-width directly-playable `.portrait-av-bay` boombox), or `null` when Settings `mobileMenu === 'simple'`. Portrait diorama projection coordinates live in `ROOMS.portrait` (`js/arcade.js`); keep `.portrait-lounge .broken > .ooo-note` and `@keyframes drop-notice-portrait` aligned with `ROOMS.portrait.signRest`. Turning a device swaps between portrait and landscape rooms. iOS Safari can fire `matchMedia('(orientation: landscape)')` / `orientationchange` before `innerWidth` flips, so `fighterStartScreen` watches `matchMedia`, `resize`, `orientationchange`, `visualViewport`, and `screen.orientation`, polls until `isLandscapeViewport()` settles (or 240 ms), and remounts with `opts.mode` plus `instantPower`. Keep the watcher teardown in `setView({ destroy })`. Preload the opposite backdrop after the current room paints. Test with `tools/test_portrait_arcade_browser.cjs`, including the delayed-`orientationchange` case. Abyss retains its separate entry and save.
+Simple mode and New Game use the card chooser. Continue restores the saved adventure, including a battle checkpoint. The integrated cabinet shows two companion TVs in portrait and three across.
 
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
 

@@ -47,11 +47,11 @@
   }
   function unbindEsc() { if (escOn) { window.removeEventListener('keydown', escOn, true); escOn = null; } }
 
-  function loadRun() {
+  function loadRun({preview = false} = {}) {
     try {
       const id = owner();
       const saved = X().restore(JSON.parse(localStorage.getItem(runKey(id)) || 'null'));
-      if (saved) {
+      if (saved && !preview) {
         const meta = wallet(id);
         if (saved.earned > meta.earned) { X().bank(meta, saved); persist(meta); }
       }

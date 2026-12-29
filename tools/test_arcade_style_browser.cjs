@@ -161,6 +161,8 @@ async function phoneScreens(browser, errors) {
     await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.modal-bg')?.remove());
 
     // 2. Character studio (New Game → Create → class look)
+    // Paper cards live in Simple mode. test_cabinet_browser covers the neon hardware.
+    await page.evaluate(()=>localStorage.setItem("animevs_adventure_defaults_v1",JSON.stringify({mobileMenu:"simple"})));
     await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
     await page.click('[data-m="new"]');
     // the setup screens before it: Create Your Fighter, Settings, Select A Universe, Choose Your Look
