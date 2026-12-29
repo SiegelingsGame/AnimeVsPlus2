@@ -11,6 +11,11 @@ Sprite families · first pass
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
 
+Latest request (2026-12-29, Axe and Twin axes)
+- **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.
+- **Verification** — `test_lpc_kit.js` (new axe checks: no mace head left, edges drawn), `test_gun_attacks.js`, older kit PNGs byte-identical, frame pictures via `tools/kit_frames.js`.
+- **Godot impact** — baked kit rows only, like the spear and trident.
+
 Latest request (2026-12-29, weapon styles, boxing and kicks, polearms, spell book, sword & pistol)
 - **Implementation** — The owner asked for a gun-and-sword weapon, an alternate wielding style for every weapon, a boxing first attack with a kung fu kicking alternate, spears and tridents with animations, and a floating book. Weapons carry `alt` (tools/lpc_kit.js `styles`), built into `AVLpcKit.styles[weapon]` and picked by `look.grip` in a Style row. `tools/build_lpc_kit.js` adds `FIGHT.box`, `KICK`, `HOLD.reverse`/`HOLD.twirl` (single weapon drawn on the `dual` body frames), `GUNSWORD`, `polearm()` and `tomeArt()`. `js/attack_styles.js` has the spear/trident/gunsword/tome families, javelin missiles and `record.fire` for firing styles.
 - **Verification** — `test_lpc_kit.js` (10675 checks), `test_gun_attacks.js`, older kit PNGs byte-identical, five browser tests on GitHub's Chromium, frame pictures via `tools/kit_frames.js`. No physical phone test.
