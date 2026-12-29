@@ -203,15 +203,18 @@ const hook = `
       state.roster[0].gear.arm = null;
       localStorage.setItem(key, JSON.stringify(state));
     }, key);
-    for (const [width, height] of [[390, 844], [375, 667]]) {
+    for (const [width, height] of [[390, 844], [375, 667], [320, 568], [844, 390]]) {
       await page.setViewportSize({ width, height });
       await openGear();
       for (const mode of ['gear', 'pick']) {
         if (mode === 'pick') await page.locator('#arm-pick').click();
         for (const [name, label, ap] of [['Copy Technique', 'Flog: Steal Attack', '15'], ['Crew Morale', 'Atk: Increase Attack', '19']]) {
           const row = page.locator('.arm-row').filter({ hasText: name });
+          // Short screens paginate the two fixture arms separately.
+          if (!await row.count()) await page.locator('[data-pg^="gear-arms|"]:enabled').click();
           const effect = row.locator('.slot-tag.arm-effect');
           await effect.waitFor({ timeout: 4000 });
+          assert(await row.locator(".arm-main > *").evaluateAll(items => items.every(item => +getComputedStyle(item).zIndex > 0)), "arm details must paint above the artwork");
           assert.equal(await effect.innerText(), label);
           assert.equal(await row.locator('.arm-ap').innerText(), ap);
           assert(await effect.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
