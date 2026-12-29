@@ -252,8 +252,8 @@
       const [palette, ...paths] = type ? ['161d2b 283246'] : EL_ART[key];
       const [start, end, ...inks] = palette.split(' ');
       const layers = type ? enhancerPanel(face) : paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
-      elementScenes[id] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="xMaxYMid meet"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
+      elementScenes[id] = `--scene-base:#${start};--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
     }
     return elementScenes[id];
   }
@@ -3190,11 +3190,15 @@
   function moveLine(m, who, extra = '', cls = '') {
     const ap = !who ? m.ap : typeof who === 'object' ? E.moveApFor(who, m) : E.moveApAt(m, who);
     const rank = m.armLevel ? ` · Lv ${m.armLevel}` : '';
-    if (m.slot === 'enhancer') {
-      const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type, m)}" title="${esc(en.desc)}">${elFlairBg(m.type, m)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
-    }
-    return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+    const en = m.slot === 'enhancer' && ENHANCERS[m.type];
+    const key = en ? m.type : m.element;
+    const info = en || ELEMENTS[key];
+    const power = !en && key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
+    return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(info.desc)}">${elFlairBg(key, m)}
+      <b>${info.emoji} ${esc(m.name)}</b>
+      <span class="move-info"><span class="muted small">${slotTag(m.slot)}${en ? ' ' + m.type : ''}${rank}</span>
+        <span class="move-values"><span class="move-ap">${power}</span><span class="cost">${COST[m.slot]} ST</span></span>
+      </span>${extra}</div>`;
   }
 
   // ---------------- Growth points ----------------

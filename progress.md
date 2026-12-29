@@ -1,3 +1,8 @@
+Move readability
+- Raise Arm grid labels above the art and wrap long names. Separate power and stamina in Moves and shops. Preserve vector proportions with responsive right-side artwork.
+- Checked Gear, Protections, Equipped and Learned in Chromium at 320×568, 375×667, 390×844 and 844×390. Checked Dojo, Arcana, Choose Hero and battle using test fixtures.
+- Godot impact — keep label controls above aspect-preserving textures and size pages from the wrapped rows.
+
 Original arcade controls
 - The main glass opens the existing fighter choices or resumes the saved adventure in either orientation.
 - Keep both picker lists inside the deck footprint. At 390×844 the stage stays 267 px tall after opening skins and returning.
