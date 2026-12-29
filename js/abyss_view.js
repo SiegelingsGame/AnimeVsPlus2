@@ -1311,7 +1311,7 @@
         return {
           tone: armed ? 'is-arm' : 'is-enh',
           kind: 'ENHANCER', armBadge: armed ? 'ARM' : '',
-          name: m.name,
+          move: m, name: m.name,
           pills: [`${en?.emoji || '✨'} ${draftType(m.type)}`, `+${m.ap}`, m.type === 'GAMBLE' ? 'All ST' : `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
           armNote, desc, accent: '#7be0a8',
         };
@@ -1321,7 +1321,7 @@
       return {
         tone: armed ? 'is-arm' : 'is-move',
         kind: slot.toUpperCase(), armBadge: armed ? 'ARM' : '',
-        name: m.name,
+        move: m, name: m.name,
         pills: [`${mEl?.emoji || '⚔️'} ${draftType(m.element || 'PHYSICAL')}`, `${m.ap} AP`, cost != null ? `${cost} ST` : ''].filter(Boolean),
         armNote,
         desc: mEl?.desc || `${m.ap} AP ${draftType(m.element)} move.`,
@@ -1333,6 +1333,7 @@
 
   const detailPageHtml = item => `
     <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
+      ${item.move ? host.elFlairBg(item.move.type || item.move.element, item.move) : ''}
       <div class="draft-detail-head">
         ${item.iconHtml ? `<span class="draft-detail-ico">${item.iconHtml}</span>` : ''}
         <div class="draft-detail-title">

@@ -1,4 +1,5 @@
 # Godot port plan
+Reuse the move chip texture in the Abyss detail panel. Fit it proportionally at the right with a soft mask, ignore pointer input and keep the description and Return control above it.
 Fit move textures to the right with aspect preserved. Layer wrapping Arm labels and separate AP and ST badges above a palette extension. Keep the full action row reachable when the list paginates.
 Place a transparent focusable button inside the main CRT projection. Reuse Continue or the fighter chooser and keep the other TVs independent.
 In portrait, let the player set the Boombox height. Overlay Pick a Look and Load Disc with a ScrollContainer below each fixed header.
