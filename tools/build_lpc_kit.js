@@ -478,7 +478,12 @@ function kickBody(body) {
   // the guard's body is moved so its hips sit on the stride's
   const mid = (img, y) => { const xs = []; for (let x = 0; x < 64; x++) if (A(img, x, y)) xs.push(x); return xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : 32; };
   const guard = cellArt(base, ...KICK.guard), shift = Math.round(mid(b, KICK.hip - 1) - mid(guard, KICK.hip - 1));
-  const g = { frame: best.i, shift, pivot: [px + 0.5, KICK.hip], line: y => px + (best.at - px) * (y - KICK.hip) / (best.sole - 2 - KICK.hip) };
+  // standing, the legs are side by side: the gap between them low on the shins is where the near one starts
+  const st = cellArt(base, 'walk', 0); let foot = 63; while (foot > 0 && ![...Array(64).keys()].some(x => A(st, x, foot))) foot--;
+  const gaps = [];
+  for (let y = foot - 8; y <= foot - 3; y++) { const xs = []; for (let x = 0; x < 64; x++) if (A(st, x, y)) xs.push(x); for (let j = 1; j < xs.length; j++) if (xs[j] - xs[j - 1] > 1) gaps.push((xs[j] + xs[j - 1]) / 2); }
+  const split = gaps.length ? gaps.sort((p, q) => p - q)[gaps.length >> 1] : px;
+  const g = { frame: best.i, shift, split, pivot: [px + 0.5, KICK.hip], line: y => px + (best.at - px) * (y - KICK.hip) / (best.sole - 2 - KICK.hip) };
   kickBodies.set(body, g); return g;
 }
 /** One frame of the kick for one layer, facing right: the front leg turned up round the hip. */
@@ -488,11 +493,11 @@ function kickFrame(layer, k) {
   if (!src) return { buf: new Uint8ClampedArray(F * F * 4), any: false };
   const front = (x, y) => y > KICK.hip && x + 0.5 > g.line(y), guard = cellArt(layer, ...KICK.guard), top = y => guard && y <= KICK.hip;
   const out = new Uint8ClampedArray(F * F * 4), lean = P.lean || 0, rise = P.rise || 0;
-  // once the leg is up, the other one stands straight under the body (the standing pose's legs, which overlap side on)
+  // once the leg is up, the other one stands straight under the body: the standing pose's far leg, the near one left out
   const stand = P.lift >= 20 ? cellArt(layer, 'walk', 0) || src : src;
   // the support leg and everything above the hips, the body leaning back above them
   for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
-    const up = top(y), from = up ? guard : stand, i = (y * F + x) * 4; if (!from[i + 3] || (!up && stand === src && front(x, y))) continue;
+    const up = top(y), from = up ? guard : stand, i = (y * F + x) * 4; if (!from[i + 3] || (!up && (stand === src ? front(x, y) : y > KICK.hip + 2 && x > g.split))) continue;
     const dx = (up ? g.shift : 0) + (y < KICK.hip - 2 ? Math.round(lean * (KICK.hip - 2 - y) / 14) : 0), tx = x + dx, ty = y - rise;
     if (tx >= 0 && ty >= 0 && tx < F && ty < F) out.set(from.subarray(i, i + 4), (ty * F + tx) * 4);
   }
