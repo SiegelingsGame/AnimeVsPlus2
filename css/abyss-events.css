@@ -1,0 +1,39 @@
+/* Minor stops stay distinct when the full map compresses the trail. */
+.abyss-mid { width:14px; height:14px; font-size:9px; border-radius:3px }
+.abyss-mid.current { z-index:5; width:20px; height:20px; font-size:12px }
+.is-full .abyss-mid:not(.current) { width:7px; height:7px; border-width:1px; font-size:0 }
+.abyss-event-sheet { width:min(100%,720px); margin:auto; flex:0 1 auto; min-height:0; max-height:100%; overflow:auto }
+.abyss-event-spotlight {
+  --event-tint:var(--elc,#ba8dff);
+  background:radial-gradient(ellipse at 10% 40%,color-mix(in srgb,var(--event-tint) 50%,white),transparent 67%),#f9f0ff;
+  border:3px solid var(--ink); border-radius:13px; box-shadow:0 3px 0 var(--ink);
+  color:var(--ink); padding:clamp(6px,2vw,14px);
+}
+.abyss-event-spotlight.is-recruit,.abyss-event-spotlight.is-foe {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:clamp(6px,2vw,14px); align-items:center;
+}
+.abyss-event-art { display:grid; place-items:center; width:clamp(54px,20vw,94px); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#fff 5%,transparent 72%) }
+.abyss-event-art .pxi { max-width:100%; max-height:100% }
+.abyss-event-copy { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere }
+.abyss-event-copy strong { font-size:clamp(15px,4vw,26px); line-height:1.04 }
+.abyss-event-copy small,.abyss-event-copy > span { font-size:12px; font-weight:800 }
+.abyss-event-stats { display:flex; flex-wrap:wrap; gap:3px; font-size:11px }
+.abyss-event-stats span { padding:2px 5px; border:1px solid var(--ink); border-radius:8px; background:#fff }
+.abyss-event-note { margin:8px 0; font-size:12px; color:#fff }
+.abyss-event-spotlight.is-find { --event-tint:#bb7cf1 }
+.abyss-event-spotlight.is-loot { --event-tint:#ffd454 }
+.abyss-fight-preview .movelist { display:grid; gap:8px }
+.abyss-fight-preview .prebattle-actions { justify-content:center }
+@media (orientation:landscape) and (max-height:520px) {
+  .abyss-event-spotlight.is-find + .abyss-stall-main { grid-template-columns:1fr }
+  .abyss-event-spotlight.is-foe .abyss-event-art { width:52px }
+}
+.abyss-shell .abyss-stall.abyss-event-sheet { flex:0 1 auto; margin-block:auto; overflow:auto; padding:4px }
+.abyss-event-sheet .abyss-stall-main { flex:0 0 auto; overflow:visible }
+.abyss-event-sheet .abyss-compare { min-height:0; justify-content:flex-start }
+.abyss-event-spotlight.is-find .abyss-stall-npc { width:82px; height:82px }
+.abyss-event-spotlight.is-find .abyss-stall-copy { min-width:0 }
+@media (orientation:landscape) and (max-height:520px) {
+  .abyss-event-sheet .abyss-event-spotlight.is-find .abyss-stall-npc { width:66px; height:66px; overflow:hidden }
+}

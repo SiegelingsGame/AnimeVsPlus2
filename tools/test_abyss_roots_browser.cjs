@@ -84,7 +84,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
         assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
         assert.equal(await p.locator('.abyss-point .abyss-pawn').count(), 0);
         await p.waitForTimeout(450);
-        assert.equal(await p.locator('[data-mid]').count(), 12);
+        assert.equal(await p.locator('[data-mid]').count(), 36);
         assert.equal(await p.locator('[data-floor]').count(), 12);
         await shot(view);
         await p.click('#abyss-zoom');
@@ -98,6 +98,10 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
       assert.equal(await p.innerText('.abyss-roll-name'), '♦ ' + JSON.parse(saved).room.crossing.name);
       await p.click('#abyss-roll-go');
+      for (let stop = 1; stop < 3; stop++) {
+        await p.click('#abyss-act');
+        await p.click('#abyss-roll-go');
+      }
       await p.waitForSelector('[data-floor="1"] .abyss-pawn');
       assert.equal(await p.locator('.abyss-mid.current').count(), 0);
       await p.click('#abyss-menu-btn');
