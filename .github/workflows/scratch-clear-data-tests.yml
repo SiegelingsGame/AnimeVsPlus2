@@ -38,6 +38,7 @@ jobs:
           cd after
           git log --oneline -1 > "$R/head.txt"
           (SHOTS="$R/shots" timeout 900 node tools/test_clear_data_browser.cjs 2>&1; echo "exit $?") | tee "$R/clear_data.txt"
+          (timeout 900 node tools/test_arcade_style_browser.cjs 2>&1; echo "exit $?") | tail -20 > "$R/arcade_style.txt"
       - name: Keep the results on this scratch branch
         if: always()
         run: |
