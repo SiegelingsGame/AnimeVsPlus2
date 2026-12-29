@@ -1,4 +1,5 @@
 # Shared AI memory
+Abyss crossings use v5 with three seeded receipts per edge. Use acknowledgeCrossing before tryExit. Pact rules 2 apply to new runs only. See tools/test_abyss_roots.js.
 The large roster sprites are 64px. Scout Tessa and the three animal summons are 32px. Keep visual scale in the species definition and test both facings before updating the inventory.
 Sprite inventory and pending art reviews live in docs/SPRITE_ROSTER.md. New cd_ bodies use AVCustom and the existing battle bulk multiplier. Run tools/test_roster_browser.cjs.
 Digivolution tracks its window on the battle unit and uses the existing roster links in DIGIVOLUTION.next. Run tools/test_digivolution.js for skipping, chaining and late Resolve.

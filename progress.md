@@ -1,3 +1,6 @@
+Abyss descent
+- Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.
+
 Sprite families · first pass
 - Increase battle scale and detail. Check all 420 frames for clipping in both directions.
 - Add original creature frames, Scout Tessa and three dedicated animal summons. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
