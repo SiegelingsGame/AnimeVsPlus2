@@ -1,4 +1,0 @@
-ok    old saves, the view button, V and Options: 3D and first person only; 3D takes all 452 maps
-ok    without WebGL the world still draws, in 2D
-exit 0
-ac36da0 Merge pull request #218 from SiegelingsGame/claude/axe-weapons
