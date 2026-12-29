@@ -67,7 +67,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-29 (PR #202, Settings → Clear data).
+Last updated: 2026-12-29 (PR #208, pistol shooting moves).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -255,6 +255,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-29 · [PR #208](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/208) (via /gamedeploy): Pistol and Twin pistols attacks built by `GUNPLAY` in `tools/build_lpc_kit.js` (motions `shoot_pistol`, `shoot_twin`); keep `GUN_FIRE` in `js/attack_styles.js` on the shot frames. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
 - 2026-12-29 · [PR #202](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/202) (via /gamedeploy): Settings → Clear data beside the mute chip (`js/device_data.js`, `confirmClearData` in `js/game.js`, `?v=clearData1`). Every storage key must start with `animevs`. Save v24 unchanged.
 - 2026-12-28 · [PR #158](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/158) (via /gamedeploy): Pistol and Twin pistols in the sprite builder (`tools/lpc_kit.js`, `pistolArt()` in `tools/build_lpc_kit.js`, family `gun`). Rebuild the kit with `node tools/build_lpc_kit.js`; older kit PNGs must stay byte-identical.
 - 2026-12-28 · PR #193 · Keep the gold affordable state distinct from dashed prerequisites. Use the updated layered map fixtures in test_abyss_roots_browser.cjs.
