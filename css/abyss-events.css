@@ -44,3 +44,20 @@
     grid-template-rows:minmax(0,1fr) auto; gap:12px; width:min(100%,1060px); margin-inline:auto }
   .abyss-recruit-build .abyss-recruit-swap { grid-column:1 / -1 }
 }
+
+.abyss-crossing-receipt {
+  --crossing-tint:#bfa1ff;
+  background:linear-gradient(160deg,#fff 12%,color-mix(in srgb,var(--crossing-tint) 40%,white));
+}
+.abyss-crossing-receipt.tone-rest { --crossing-tint:#7ee2b0 }
+.abyss-crossing-receipt.tone-hazard { --crossing-tint:#ff9c9b }
+.abyss-crossing-receipt.tone-crystal { --crossing-tint:#92baff }
+.abyss-crossing-receipt.tone-treasure,.abyss-crossing-receipt.tone-toll { --crossing-tint:#ffd466 }
+.abyss-crossing-receipt .abyss-roll-reel.is-locked {
+  background:radial-gradient(ellipse at 50% 30%,#fff,var(--crossing-tint));
+  transform:none;
+}
+.abyss-crossing-story { margin:0; font-weight:700; font-size:12px; line-height:1.3 }
+@media (prefers-reduced-motion:reduce) {
+  .abyss-crossing-receipt,.abyss-crossing-receipt .abyss-roll-reel { animation:none; transition:none }
+}
