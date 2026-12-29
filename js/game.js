@@ -1272,28 +1272,6 @@
     const living = party.filter(c=>hpOf(c)>0);
     const keys = (living.length ? living : party.slice(0,1)).map(spriteForChar);
     const noop = () => {};
-    host.classList.add('live','saved-game');
-    let scene;
-    if (fight) {
-      const canvas = document.createElement('canvas');
-      host.append(canvas);
-      const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360 };
-      try { scene = new R.Battle3D(canvas, fight.B, opts); }
-      catch (_) {
-        const fresh = canvas.cloneNode();
-        canvas.replaceWith(fresh);
-        scene = new R.BattleScene(fresh, fight.B, opts);
-      }
-    } else {
-      scene = new window.AVExplore.Explorer(host, {
-        state:{...pos}, quiet:true, demo:true, zoom:1.35,
-        partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
-        regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
-        onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
-        isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
-        isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
-      });
-    }
     const screen = host.parentElement;
     const team = fight ? fight.B.units.filter(u=>u.side==='party') : party;
     const rows = team.map(c=>{
@@ -1308,23 +1286,54 @@
         <div class="save-location">◆ ${esc(location)} <small>${pos.x} · ${pos.y}</small></div>
         <div class="save-team">${rows}</div>
       </section>`);
-    let timer, stopped=false;
+    let scene, timer, stopped = false, ready = false, wantsStatus = false;
     const portrait = !!host.closest('.portrait-lounge');
+    host.classList.add('saved-game');
     function show(status) {
+      wantsStatus = status;
       clearTimeout(timer);
-      screen.classList.toggle('show-save',status);
-      if (!portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx!=='calm')
-        timer=setTimeout(()=>show(!status),status?4700:6400);
+      screen.classList.toggle('show-save', !ready || status);
+      if (ready && !portrait && !stopped && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.fx !== 'calm')
+        timer = setTimeout(() => show(!status), status ? 4700 : 6400);
     }
+    const onFrame = (drawn = true) => {
+      if (ready === drawn) return;
+      ready = drawn;
+      host.classList.toggle('live', ready);
+      show(wantsStatus);
+    };
+    // Godot: show the saved party panel until the cabinet SubViewport draws a usable frame.
     show(false);
+    try {
+      if (fight) {
+        const canvas = document.createElement('canvas');
+        host.append(canvas);
+        const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
+        try { scene = new R.Battle3D(canvas, fight.B, opts); }
+        catch (_) {
+          const fresh = canvas.cloneNode();
+          canvas.replaceWith(fresh);
+          scene = new R.BattleScene(fresh, fight.B, opts);
+        }
+      } else {
+        scene = new window.AVExplore.Explorer(host, {
+          state:{...pos}, quiet:true, demo:true, zoom:1.35, onFrame, onGraphics: kind => { if (kind === 'lost') onFrame(false); },
+          partyKeys:()=>keys, cleared:ri=>state.progress[D.REGIONS[ri].id]||0,
+          regionOpen:()=>true, gateOpen:()=>true, gateText:()=>'', onMove:noop, onMenu:noop, hud:noop,
+          onEncounter:noop, onStage:noop, onShop:noop, onObject:noop, onFish:noop,
+          isGone:uid=>uid===P.PORTAL.uid ? !P.portalFormed(state) : AR.isGone(state,uid) ?? !!(state.ws.gone[uid]||state.ws.mined[uid]),
+          isSearched:uid=>!!state.ws.searched[uid], caveName:()=>map.name
+        });
+      }
+    } catch (_) { onFrame(false); }
     return {
       show,
       pause(v) {
-        stopped=v;
-        if(fight) scene.pause(v,'cabinet'); else scene.halt(v);
-        show(screen.classList.contains('show-save'));
+        stopped = v;
+        if (fight) scene?.pause(v, 'cabinet'); else scene?.halt(v);
+        show(wantsStatus);
       },
-      destroy(){clearTimeout(timer);scene.destroy();}
+      destroy() { clearTimeout(timer); scene?.destroy(); }
     };
   }
 
@@ -7823,7 +7832,7 @@
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
     if (R.Battle3D && R.Battle3D.supported()) {
-      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); }
+      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
       catch (e) {
         console.warn('3D battle unavailable', e);
         // A canvas that acquired WebGL cannot be reused by the 2D fallback.
@@ -7831,7 +7840,7 @@
         failed.replaceWith(failed.cloneNode(false));
       }
     }
-    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit });
+    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
     BT.scene = scene;
     setView(scene);
     const toggleAuto = () => {
@@ -8126,8 +8135,8 @@
     const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), stage = $app.querySelector('.battle .ah-stage'), rail = document.getElementById('side-party');
     if (!box || !top || !stage || !rail) return;
     const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = stage.getBoundingClientRect(), r = rail.getBoundingClientRect();
-    const beside = c.left > b.left + b.width * 0.35; // stage column on the right (phone held sideways)
-    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? b.right - c.left : 0, left: 0 });
+    const beside = getComputedStyle(box).getPropertyValue('--ah-side-layout').trim() === '1';
+    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? Math.max(0, b.right - c.left) : 0, left: 0 });
   }
 
 
