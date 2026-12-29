@@ -174,8 +174,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('.abyss-layer-reveal .abyss-intro-canvas').waitFor();
   await page.locator('.abyss-layer-reveal .xskip').click();
   await page.locator('.abyss-mid.current').waitFor();
-  await page.locator('#abyss-act').click();
-  await page.locator('#abyss-roll-go').click();
+  for (let stop = 0; stop < 3; stop++) {
+    await page.locator('#abyss-act').click();
+    await page.locator('#abyss-roll-go').click();
+  }
   await page.locator('#abyss-map[data-layer="1"]').waitFor();
   assert.match(await page.locator('.abyss-head h1').innerText(), /L2 · Floor 13 \/ 94/i, 'Layer 2 map opens on Floor 13 / 94');
   assert.match(await page.locator('.abyss-layer-pill').innerText(), /L2\/8 · Sunken Ossuary/i);
@@ -223,8 +225,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('.abyss-finale-reveal .abyss-intro-canvas').waitFor();
   await page.locator('.abyss-finale-reveal .xskip').click();
   await page.locator('.abyss-mid.current').waitFor();
-  await page.locator('#abyss-act').click();
-  await page.locator('#abyss-roll-go').click();
+  for (let stop = 0; stop < 3; stop++) {
+    await page.locator('#abyss-act').click();
+    await page.locator('#abyss-roll-go').click();
+  }
   await page.locator('#abyss-map[data-layer="8"]').waitFor();
   assert.match(await page.locator('.abyss-head h1').innerText(), /True Core · Floor 95 \/ 100/i);
   assert.equal(await page.locator('.abyss-point').count(), 6, 'Hidden Final Layer shows all 6 floors (95-100)');
@@ -250,8 +254,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.ok(boonScroll <= 1, `Floor 99 Boon screen scrolled by ${boonScroll}px`);
   await page.locator('#abyss-boon-claim').click();
   await page.locator('.abyss-mid.current').waitFor();
-  await page.locator('#abyss-act').click();
-  await page.locator('#abyss-roll-go').click();
+  for (let stop = 0; stop < 3; stop++) {
+    await page.locator('#abyss-act').click();
+    await page.locator('#abyss-roll-go').click();
+  }
   await page.locator('#abyss-map[data-layer="8"]').waitFor();
   assert.match(await page.locator('#abyss-act').innerText(), /True Boss/i, 'right flank prompts Floor 100 True Final Boss');
   await page.locator('#abyss-act').click();
@@ -300,9 +306,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.evaluate(() => { window.AVIntro = null; });
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
-  assert.equal(await page.locator('[data-mid]').count(), 12, 'Layer 1 shows a crossing after each floor except the descent end');
-  await page.locator('.abyss-mid.current').click();
-  await page.locator('#abyss-roll-go').click();
+  assert.equal(await page.locator('[data-mid]').count(), 36, 'Layer 1 shows a crossing after each floor except the descent end');
+  for (let stop = 0; stop < 3; stop++) {
+    await page.locator('.abyss-mid.current').click();
+    await page.locator('#abyss-roll-go').click();
+  }
   assert.match(await page.locator('#abyss-act').innerText(), /Roll Stop/i, 'right flank prompts Roll Stop for mystery floor');
   await page.locator('#abyss-act').click();
   await page.locator('.abyss-roll').waitFor();
@@ -311,8 +319,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-summon-take').waitFor();
   await page.locator('#abyss-summon-take').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
-  await page.locator('.abyss-mid.current').click();
-  await page.locator('#abyss-roll-go').click();
+  for (let stop = 0; stop < 3; stop++) {
+    await page.locator('.abyss-mid.current').click();
+    await page.locator('#abyss-roll-go').click();
+  }
   // Next stop on the path is predetermined Floor 3 Trial Mini-Game
   await page.locator('#abyss-act').click();
   await page.locator('#abyss-mg-arena').waitFor();

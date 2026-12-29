@@ -7051,18 +7051,27 @@
     // Before a boss, a party that is hurt is told so: nobody rests between the rounds of one fight.
     const health = Math.round(100 * partyChars().reduce((t, c) => t + hpOf(c) / maxHpOf(c), 0) / Math.max(1, partyChars().length));
     const hurt = (enc.boss || mech?.length) && health < 70 ? `<p class="small mission-tip hurt-tip">Your party is at ${health}% health. Rest first for a better chance.</p>` : '';
+    const abyssPreview = spec.type === 'abyssRoom';
+    const abyssFoe = e => `<article class="abyss-event-spotlight is-foe" style="${elc(e.element)}">
+      <div class="abyss-event-art">${pxIcon(spriteForUnit(e), 64)}</div>
+      <div class="abyss-event-copy"><strong>${esc(e.name)}</strong>
+        <span>Lv ${e.level} · ${esc(e.cls)} · ${elTag(e.element)}</span>
+        <div class="abyss-event-stats"><span>HP <b>${fmt(e.maxHp)}</b></span><span>ATK <b>${fmt(e.atk)}</b></span>
+          <span>DEF <b>${fmt(e.def)}</b></span><span>SPD <b>${fmt(e.spd)}</b></span></div>
+      </div></article>`;
     modal(`<div class="prebattle-body"><div><h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
       <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p></div>
-      <div>${hurt}<div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
+      <div>${hurt}<div class="movelist">${enc.enemies.map(e => abyssPreview ? abyssFoe(e) : `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
       <footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`, m => {
       m.classList.add('prebattle');
+      if (abyssPreview) m.classList.add('abyss-fight-preview');
       $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);

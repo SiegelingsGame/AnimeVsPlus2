@@ -53,13 +53,19 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await p.click('#pact-zoom');
       await p.click('#pact-zoom');
       await p.click('#roots-done');
+      const baseMul = await p.evaluate(() => AVAbyssView.current().fighters[0].statMul || {});
       await p.click('#abyss-go');
       await p.waitForSelector('#abyss-map');
-      await p.evaluate(() => {
+      await p.evaluate(base => {
         const r = AVAbyssView.current();
-        if (r.fighters[0].bonus.hp !== 60) throw Error('missing bonus');
+        const starter = r.fighters.find(c => c.id === r.heroId);
+        if (r.pacts.hp !== 12 || r.pacts.def !== 12 ||
+            Math.abs(starter.statMul.hp - (base.hp || 1) * 1.12) > 1e-9 ||
+            Math.abs(starter.statMul.def - (base.def || 1) * 1.12) > 1e-9) {
+          throw Error(JSON.stringify({ pacts:r.pacts, base, actual:starter.statMul }));
+        }
         AVAbyssView.checkpointBattle(true, []);
-      });
+      }, baseMul);
       await enter();
       await p.click('#abyss-skip');
       await p.waitForSelector('.abyss-mid.current');
@@ -84,7 +90,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
         assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
         assert.equal(await p.locator('.abyss-point .abyss-pawn').count(), 0);
         await p.waitForTimeout(450);
-        assert.equal(await p.locator('[data-mid]').count(), 12);
+        assert.equal(await p.locator('[data-mid]').count(), 36);
         assert.equal(await p.locator('[data-floor]').count(), 12);
         await shot(view);
         await p.click('#abyss-zoom');
@@ -98,6 +104,10 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
       assert.equal(await p.innerText('.abyss-roll-name'), '♦ ' + JSON.parse(saved).room.crossing.name);
       await p.click('#abyss-roll-go');
+      for (let stop = 1; stop < 3; stop++) {
+        await p.click('#abyss-act');
+        await p.click('#abyss-roll-go');
+      }
       await p.waitForSelector('[data-floor="1"] .abyss-pawn');
       assert.equal(await p.locator('.abyss-mid.current').count(), 0);
       await p.click('#abyss-menu-btn');
