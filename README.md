@@ -1,4 +1,6 @@
 # AnimeVs Adventure
+The lightning countdown above a Digimon shows how many rounds remain for Focus to trigger Resolve. Each supported new form starts its own window. Focus on its second round can skip a form.
+
 In the Abyss, select a move in Choose Hero or the party inspector to see its element or enhancer artwork behind the description. Return brings back the loadout.
 In Moves and shops, gold AP shows power and navy ST shows the stamina cost. Gear → Arms shows the name, effect and training progress above the artwork.
 In Party and shops, gold AP shows power and navy ST shows the stamina cost. Gear → Arms shows the name, effect and training progress above the artwork.
@@ -827,3 +829,6 @@ Open **♦ Pacts** on Choose Hero. Tap a seal to inspect it, then choose **Bind 
 | Void | 4 → (6 + 6) → 10 → 16 | Rewrite Fate rerolls one gear choice screen per descent. |
 
 Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through floors 12, 94 and 100. These are route simulations assuming victories. All 25 seals cost 229 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF. The full tree adds 85 HP, 7 ATK and 6 DEF before encounter bonuses. No encounter requires a purchase.
+
+### Roster sprites
+Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.

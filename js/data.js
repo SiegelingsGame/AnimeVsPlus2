@@ -21,6 +21,18 @@
   // plus (Speed + ST spent + tier) / 2). Resolve heals healMin–healMax of max HP + ½ × RESOLVE_STAMINA × tier.
   const FOCUS_RULES = { fortitudeShare: 0.1, fortitudeMin: 50, tierDiv: 20, statShare: 0.05 };
   // Resolve ATK gain = ATK × (atkBase + atkMissing × share of max HP missing before the heal): the more hurt, the harder it hits back.
+  const DIGIVOLUTION = {
+    freeFocusRound: 3, doubleFocusRound: 2, skipFocusRound: 2,
+    // Next available card in each line represented in the roster.
+    next: {
+      Agumon: 'Metal Greymon', Gabumon: 'Weregarurumon', Biyomon: 'Garudamon',
+      Gatomon: 'Magnadramon', Gomamon: 'Zudomon', Palmon: 'Lillymon',
+      Patamon: 'Magnaangemon', Tentomon: 'Megakabuterimon', Wendigomon: 'Cherubimon',
+      Kuramon: 'Tsumemon', Tsumemon: 'Keramon', Keramon: 'Chrysalimon',
+      Chrysalimon: 'Infermon', Infermon: 'Diaboromon', Diaboromon: 'Armageddemon',
+      Omnimon: 'Omnimon Merciful Mode',
+    },
+  };
   const RESOLVE_RULES = { healMin: 0.25, healMax: 0.34, atkBase: 0.1, atkMissing: 0.5, defLoss: 0.3 };
 
   // Engagement is the core of damage: base damage = move AP × engagement multiplier.
@@ -1882,7 +1894,7 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,

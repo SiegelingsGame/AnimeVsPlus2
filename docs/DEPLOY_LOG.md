@@ -5,7 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #209 · First roster bodies
+
+- Add 15 animated designs and keep the fallback battle stage clear of the HUD. Preserve the Digivolution renderer changes from #210.
+- Keep save v24, collision and balance unchanged. Refresh both renderer tags. Chromium frame checks and portrait and landscape encounters covered the first batch.
+- Watch large silhouettes in crowded fights. Review the remaining fallback art by universe.
+
 <!-- New entries go below this line. -->
+
+## 2026-12-29 · Digivolution countdown
+- Digimon show a countdown above the fighter. Early Focus triggers Resolve, and the second round can skip an available form. Each supported successor gets its own Focus window.
+- Compatibility — battle state only. Watch the countdown placement on smaller phones.
+- Checks — Digivolution timing regression, element rules and battle simulator passed locally.
+
 
 ## 2026-12-29 · PR #208 · Pistol and Twin pistols shoot like guns
 - The Pistol attack draws, holds the arm straight out, then fires with a muzzle flash and recoil. Twin pistols hold both arms out, a pistol in each hand, and fire four shots alternating between the hands. Gun moves by a pistol holder play this attack. Before, both played the slingshot's bow draw.
