@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
 // Named characters' card art (js/lpc_named_data.js, built by tools/build_named_sprites.js): every sheet's picture loads
-// at the size its record expects, every cd_* key resolves to its own sheet, the sprite builder offers none of them, and
-// battles against God of War and League cards draw their own sprites without page errors.
+// at the size its record expects, every card of those universes resolves to its own sheet, the sprite builder offers none
+// of them, and battles against God of War, League, Death Note and Hitman Reborn cards draw their sprites without page errors.
 // Screenshots go to output/named-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,6 +15,7 @@ const BATTLES = [
   ['god-of-war-2', ['Kratos And Atreus', 'Queen Valkyrie', 'Thor']],
   ['league', ['Garen', 'Jinx', 'Baron Nashor']],
   ['league-2', ['Hecarim', 'Ahri', 'Aurelion Sol']],
+  ['death-note', ['Ryuk', 'L', 'Tsunayoshi Sawada']],
 ];
 
 (async () => {
@@ -61,7 +62,7 @@ const BATTLES = [
         img.src = s.img;
       })));
     });
-    assert.ok(sheets.length >= 89, `only ${sheets.length} named sheets`);
+    assert.ok(sheets.length >= 116, `only ${sheets.length} named sheets`);
     for (const s of sheets) {
       assert.ok(!s.failed, `${s.id}: picture did not load`);
       assert.equal(s.w, s.wide, `${s.id}: picture ${s.w}px wide, rows ${s.wide}px`);
@@ -69,15 +70,15 @@ const BATTLES = [
     }
     console.log(`${sheets.length} named sheets load at their own size.`);
 
-    // 2. Every God of War and League card resolves to its own named sheet; none is offered in the sprite builder.
+    // 2. Every card of a universe with named sprites resolves to its own named sheet; none is offered in the sprite builder.
     const cards = await page.evaluate(() => {
-      const out = [];
-      for (const c of AVVS.cards.filter(c => c.u === 'God Of War' || c.u === 'League Of Legends')) out.push([c.n, AVLpc.resolve('cd_' + c.n)]);
+      const out = [], worlds = new Set(Object.entries(AVLpcData.sheets).filter(([id]) => id.startsWith('NAMED_')).map(([, s]) => s.universe));
+      for (const c of AVVS.cards.filter(c => worlds.has(c.u))) out.push([c.n, AVLpc.resolve('cd_' + c.n)]);
       return { out, builder: AVLpc.allKeys().filter(k => k.startsWith('lpc:NAMED_')) };
     });
     for (const [name, id] of cards.out) assert.ok(id && id.startsWith('NAMED_'), `${name} has its own card art (${id})`);
     assert.deepEqual(cards.builder, [], 'named sheets stay out of the sprite builder');
-    console.log(`${cards.out.length} God of War and League cards show their own sprites.`);
+    console.log(`${cards.out.length} cards show their own sprites.`);
 
     // 3. Battles against them draw without page errors.
     for (const [name, list] of BATTLES) {

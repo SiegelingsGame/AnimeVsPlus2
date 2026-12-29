@@ -1107,8 +1107,8 @@
 
   // ── Death Note campaign: Kira Task Force HQ → Kanto at Night → The Shinigami Realm (Ryuk) ──
   // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaign
-  // blocks in any order. Death Note has no cd_ fighter art yet, so card fights borrow a class sprite (cls_*) or a
-  // monster sprite (en_*) through `sprite`. Godot: one more campaign Resource with three TileMaps.
+  // blocks in any order. Every card fight and both guides show their own card art (`cd_<card>`, built from the sprite
+  // builder's parts by tools/build_named_sprites.js). Godot: one more campaign Resource with three TileMaps.
   campaigns.push({ start: 'taskforcehq', name: 'Death Note', universe: 'Death Note', icon: 'lm_haunted', detail: 'Task Force HQ · Kanto at Night · The Shinigami Realm' });
   grouped.push(['taskforcehq', 'kantonight', 'shinigamirealm']);
   Object.assign(areas, {
@@ -1118,7 +1118,7 @@
         ['PLAZA', 23, 19, 33, 25], ['ROAD', 19, 23, 23, 24]],
       houses: [[11, 3, 15, 4, 'Kira Investigation Headquarters', 'concrete', 44], [4, 9, 5, 4, 'National Police Agency', 'concrete', 30],
         [28, 9, 5, 4, 'To-Oh University', 'marble', 28], [5, 19, 4, 3, 'Yagami Residence', 'timber', 22], [28, 19, 5, 2, 'Yotsuba Car Park Office', 'concrete', 20]],
-      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'npc_detective',
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'cd_L',
         'The Yotsuba executive Higuchi is our third Kira, and he is making a run for his car in the east lot. Stop him and the police car can take you into the city.'],
       scenery: [
         ...[[3, 4], [7, 4], [29, 4], [33, 5], [3, 13], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27], [25, 27]]
@@ -1128,8 +1128,8 @@
         ['o_car', 25, 22], ['o_car', 32, 24], ['o_police', 26, 25], ['t_bench', 5, 24], ['t_signpost', 22, 18]],
       links: [[33, 16, 'Ride the police car into the city', 'kantonight', 'o_police', 'lm_gate', 'higuchi']],
       fights: [
-        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cls_RANGER' },
-        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'en_Director Null',
+        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cd_Matsuda Touta' },
+        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'cd_Higuchi Kyosuke',
           victory: 'Higuchi is in handcuffs and his notebook is in an evidence bag. The police car is ready to take you into the city.' },
       ],
       labels: [[18, 2, 'Kira Investigation HQ'], [6, 8, 'National Police Agency'], [30, 8, 'To-Oh University'], [8, 18, 'Yagami Street'],
@@ -1142,7 +1142,7 @@
       houses: [[10, 10, 6, 3, 'Sakura TV', 'concrete', 32], [28, 3, 6, 3, 'Yellow Box Warehouse', 'gothic', 28],
         [23, 16, 5, 3, 'Yotsuba Group Tower', 'concrete', 40], [4, 10, 4, 3, 'Teru Mikami’s Apartment', 'concrete', 26],
         [28, 24, 5, 2, 'Aoyama Club', 'neon', 22]],
-      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'npc_police',
+      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'cd_Soichiro Yagami',
         'Kira’s spokeswoman is broadcasting from Sakura TV, and the man who does his killing is on the avenue. Get past them both and meet Kira at the Yellow Box Warehouse.'],
       scenery: [['hueco_moon', 35, 16], ['anime_neon', 12, 17], ['anime_neon', 22, 19], ['anime_neon', 31, 20], ['anime_neon', 9, 8],
         ['t_lamp', 10, 20], ['t_lamp', 16, 20], ['t_lamp', 24, 20], ['t_lamp', 30, 20], ['t_lamp', 17, 10], ['t_lamp', 21, 12],
@@ -1151,9 +1151,9 @@
       links: [[3, 23, 'Drive back to Task Force HQ', 'taskforcehq', 'o_police', 'lm_gate', null, [31, 16]],
         [34, 9, 'Follow Ryuk into the Shinigami Realm', 'shinigamirealm', 'lm_portal', 'lm_portal', 'light']],
       fights: [
-        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'en_Psi Agent' },
-        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cls_ASSASSIN' },
-        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cls_TACTICIAN',
+        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'cd_Kiyomi Takada' },
+        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cd_Teru Mikami' },
+        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cd_Light Yagami',
           victory: 'Light’s plan falls apart in the warehouse. Ryuk laughs, and a crack into the Shinigami Realm opens behind the crates.' },
       ],
       labels: [[13, 8, 'Sakura TV'], [25, 14, 'Yotsuba Group'], [31, 1, 'Yellow Box Warehouse'], [6, 16, 'Police Lot'], [30, 27, 'Aoyama'],
@@ -1178,10 +1178,10 @@
         universe: 'Death Note', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
         elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'ICE', 'ELECTRIC', 'SWORD', 'GUN', 'RANGED', 'GRAVITY'] },
       fights: [
-        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'en_Harpy' },
-        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'en_Bone Colossus',
+        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'cd_Sidoh' },
+        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'cd_Rem',
           victory: 'Rem lowers her notebook and steps aside. Ryuk is waiting by the throne.' },
-        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'en_Chrono Wraith',
+        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'cd_Ryuk',
           victory: 'Ryuk tosses you an apple and laughs. “Humans really are interesting.” The notebook stays in the Shinigami Realm.' },
       ],
       labels: [[16, 19, 'Bone Path'], [16, 11, 'Gamblers’ Ring'], [16, 1, 'Dream World']],

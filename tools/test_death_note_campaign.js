@@ -7,12 +7,13 @@
  * Usage: node tools/test_death_note_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'lpc_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'lpc_data', 'lpc_named_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const lpcClasses = AVLpcData.byClass;
 const cards = new Map(AVVS.cards.map(c => [c.n, c]));
-const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length);
+// an atlas sprite, a class sprite, or a named character's own card art (js/lpc_named_data.js)
+const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length) || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[key]];
 
 const AREAS = ['taskforcehq', 'kantonight', 'shinigamirealm'];
 const dn = AJ.campaigns.find(c => c.universe === 'Death Note');
@@ -74,6 +75,7 @@ for (const key of AREAS) {
     const card = cards.get(f.card);
     assert(card && card.u === 'Death Note', `${key}: fight ${f.key} uses a real Death Note card (${f.card})`);
     assert(f.sprite && drawable(f.sprite), `${key}: fight ${f.key} names a drawable sprite (${f.sprite})`);
+    assert.strictEqual(f.sprite, 'cd_' + f.card, `${key}: fight ${f.key} shows its own card art`);
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${key}: ${f.key} requires a fight here (${f.requires})`);
     fightKeys.push(f.key);
     checks++;
@@ -97,14 +99,14 @@ assert(drawable(realm.armory.sprite), `armory sprite ${realm.armory.sprite} can 
 assert.strictEqual(AJ.scenes.get(AJ.id('taskforcehq')).links[0][6], 'higuchi', 'the city at night opens after Higuchi');
 assert.strictEqual(AJ.scenes.get(AJ.id('kantonight')).links[1][6], 'light', 'the Shinigami Realm opens after Light');
 
-// every foe builds as a battle unit with its card and borrowed sprite
+// every foe builds as a battle unit with its card and its own sprite
 require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 for (const key of AREAS) for (const f of AJ.scenes.get(AJ.id(key)).fights) {
   const u = AVEngine.makeEnemy(f, f.level, { isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null } });
   assert(u.hp > 0 && u.moves.basic, `${f.key} builds a battle unit`);
   assert.strictEqual(u.name, f.card, `${f.key} battles with its card`);
-  assert.strictEqual(u.sprite, f.sprite, `${f.key} battles with its borrowed sprite`);
+  assert.strictEqual(u.sprite, f.sprite, `${f.key} battles with its own sprite`);
 }
 
 console.log(`Death Note campaign OK: ${AREAS.length} areas, ${fightKeys.length} fights, ${checks} reach/link/fight checks`);

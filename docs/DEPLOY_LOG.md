@@ -15,6 +15,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
 
+## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
+
+**Shipped:** all 26 Death Note cards and Tsunayoshi Sawada (Hitman Reborn's one card) have their own sprites from the sprite builder's parts; Death Notes are the floating book and the Shinigami have drawn wings. The Death Note portal's 8 fights and its guides (L, Soichiro Yagami) use them.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named2`, `anime_journeys.js?v=named2`; `tools/fixtures/portal_tiles.json` changed for the three Death Note maps (sprite keys only). The 89 sheets from #216 rebuilt byte-identical.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, Death Note campaign, God of War campaign, premade card and LPC browser tests passed. No physical phone test.
+**Reflect:**
+- Adding a universe is now a data block in `tools/named_looks.js` plus the campaign's sprite keys.
+- Risks: dark Shinigami (Ryuk) read as one silhouette on dark maps.
+**Next time:** the Select A Universe faces could switch to card art (Hitman Reborn still shows a stand-in); more universes.
+
 ## 2026-12-29 · PR #216 · God of War and League characters get their own sprites
 
 **Shipped:** every God of War (22) and League (65) card, plus Athena and Hephaestus, has its own animated sprite on premade cards, in battles, on the God of War portal and in icons. 83 are built from the sprite builder's parts, 3 pair cards stand two fighters together, both Valkyries have wings, and Garm, Hecarim, Baron Nashor and Aurelion Sol are drawn beasts.

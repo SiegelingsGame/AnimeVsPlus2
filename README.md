@@ -204,10 +204,10 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 
 ## Named character sprites
 
-God of War and League of Legends fighters have their own animated sprites: every card in both worlds (87) plus Athena and Hephaestus on the God of War map. They show on premade cards, in battles, on portal maps and in icons.
+God of War, League of Legends, Death Note and Hitman Reborn fighters have their own animated sprites: every card in those worlds (114) plus Athena and Hephaestus on the God of War map. They show on premade cards, in battles, on portal maps and in icons. The Death Note campaign's fights and its guides (L and Soichiro Yagami) use them too; a Death Note is the floating book, and the Shinigami get drawn wings.
 
 - **Built from the sprite builder's parts:** each look is plain data in `tools/named_looks.js` (the same parts and colours as the builder), baked by `node tools/build_named_sprites.js` into `assets/lpc/named/` and `js/lpc_named_data.js` under the card's art key `cd_<card>`. The builder has no axe, so Kratos carries the mace and round shield (axe and Guardian Shield).
-- **Two-fighter cards** (Kratos And Atreus, Kratos and Loki, Xayah And Rakan) stand both looks in one frame. The two Valkyries get drawn wings.
+- **Two-fighter cards** (Kratos And Atreus, Kratos and Loki, Xayah And Rakan) stand both looks in one frame. The two Valkyries and the Shinigami (Ryuk, Rem, Sidoh, the Shinigami King) get drawn wings.
 - **Beasts no builder body fits** are drawn in code by `tools/named_beasts.js`: Garm, Hecarim, Baron Nashor and Aurelion Sol.
 - These are card art only: the sprite builder never offers them as outfits. Pictures without a browser: `node tools/named_preview.js out.png 'God Of War'`.
 
