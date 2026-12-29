@@ -1631,14 +1631,15 @@
     cutTrees(target, offset, first) {
       if (!this.treeData) return;
       const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
+      const town = this.ex.map.kind === 'town'; // the town camera stands far back: the town's tree ring would fill the bottom of the picture
       let dirty = false;
       for (const td of this.treeData) {
         const gap = td.z - target.z, along = gap / (offset.z || 1);
-        const across = Math.abs(td.x - target.x - offset.x * along);
+        const across = Math.abs(td.x - target.x - offset.x * along), cone = town ? 1 + 2.4 * along : 1; // the view widens toward the camera
         // In portrait, a nearby canopy can cover the leader's whole sprite even
         // when the exact camera-to-leader ray passes above the leaves.
-        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05))
-          * (1 - smooth(across, 0.7 * td.size, 2.3 * td.size));
+        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, town ? 1.1 : 0.9, town ? 1.3 : 1.05))
+          * (1 - smooth(across, 0.7 * td.size * cone, 2.3 * td.size * cone));
         const want = first ? 1 : 1 - 0.92 * cut;
         if (Math.abs(td.scale - want) < 0.002) continue;
         td.scale += (want - td.scale) * 0.24;
