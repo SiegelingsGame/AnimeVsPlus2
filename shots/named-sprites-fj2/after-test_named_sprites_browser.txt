@@ -1,0 +1,12 @@
+269 named sheets load at their own size.
+267 cards show their own sprites.
+god-of-war: God Of War, Freya, Garm battle drawn.
+god-of-war-2: Kratos And Atreus, Queen Valkyrie, Thor battle drawn.
+league: Garen, Jinx, Baron Nashor battle drawn.
+league-2: Hecarim, Ahri, Aurelion Sol battle drawn.
+death-note: Ryuk, L, Tsunayoshi Sawada battle drawn.
+fullmetal-alchemist: Edward Elric, Alex Louis Armstrong, Truth battle drawn.
+fairy-tail: Natsu Dragneel, Erza Scarlet, Acnologia battle drawn.
+jujutsu-kaisen: Satoru Gojo, Maki Zenin, Ryomen Sukuna (Heian) battle drawn.
+Named sprites check passed.
+exit 0

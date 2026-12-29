@@ -1,0 +1,2 @@
+sprite builder checks passed
+exit 0
