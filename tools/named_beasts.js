@@ -197,9 +197,51 @@ function aurelion(P, clip, i, n) {
   if (forge > 0.3) { const r = 3 + forge * 5; P.ellipse(hx + 4, hy - 34, r + 1, r + 1, SOL.gold[1]); P.ellipse(hx + 4, hy - 34, r, r, SOL.star); }
 }
 
-const DRAW = { garm, hecarim, baron, aurelion };
-const RISE = { garm: 14, hecarim: 22, baron: 30, aurelion: 26 };
-const CLS = { garm: 'MONSTROSITY', hecarim: 'MONSTROSITY', baron: 'TANK', aurelion: 'MAGE' };
+// ── Acnologia: the Dragon King, black scales lined with blue ───────────────────
+const ACNO = { scale: ['#121219', '#26262f', '#41414f'], wing: ['#0c0c12', '#1c1c26', '#2e2e3c'], line: '#4ab8ff', horn: ['#3a3a44', '#8a8a96', '#d0d0da'], eye: '#ffe14a', breath: '#9fe4ff' };
+function acnologia(P, clip, i, n) {
+  const step = clip === 'move' ? i / n * Math.PI * 2 : 0, breathe = clip === 'idle' ? i : 0;
+  const bite = clip === 'attack' ? swing(i, n) : 0, roar = clip === 'cast' || clip === 'gun' ? swing(i, n, 0.4) : 0, down = clip === 'ko' ? ease(i / (n - 1)) : 0;
+  const bx = 50 + bite * 8, by = 70 + breathe + down * 14, f = ACNO.scale, flap = clip === 'move' ? Math.sin(step) * 6 : clip === 'idle' ? i * 2 : -roar * 6;
+  // the far wing, raised behind the back
+  const wing = (ox, oy, k, col) => {
+    const up = (1 - down) * k;
+    P.poly([[ox, oy], [ox - 6, oy - 30 * up - flap], [ox - 26, oy - 40 * up - flap], [ox - 34, oy - 16 * up], [ox - 22, oy - 10 * up], [ox - 18, oy - 2], [ox - 8, oy + 4]], col);
+    for (let q = 0; q < 3; q++) P.limb(ox - 2, oy - 2, ox - 10 - q * 8, oy - (34 - q * 10) * up - flap * (1 - q / 3), 1, ACNO.wing[0]);
+  };
+  wing(bx + 4, by - 10, 0.85, ACNO.wing[1]);
+  const leg = (x, phase, back) => {
+    const sw = Math.sin(step + phase) * 6, lift = Math.max(0, -Math.cos(step + phase)) * 4;
+    if (down) { P.limb(x, by + 6, x + (back ? -14 : 14) * down, GROUND - 3, 8, f[0], 6); return; }
+    P.limb(x, by + 4, x + sw * 0.4, by + 16 - lift, 10, back ? f[0] : f[1], 7);
+    P.limb(x + sw * 0.4, by + 16 - lift, x + sw + bite * (back ? -3 : 5), GROUND - 2 - lift, 7, back ? f[0] : f[1], 6);
+    for (let c = 0; c < 3; c++) P.px(x + sw + bite * (back ? -3 : 5) + 2 + c * 2, GROUND - 1 - lift, ACNO.horn[1]);
+  };
+  leg(bx - 16, Math.PI, true); leg(bx + 14, 0, true);
+  // tail, then the body with its blue lines
+  P.limb(bx - 24, by - 2, bx - 40, by + 6 + Math.sin(step + i) * 3, 10, f[1], 5); P.limb(bx - 40, by + 6, bx - 52, by + 14, 5, f[2], 2);
+  P.blob(bx - 4, by - 2, 26, 14 - down * 2, f);
+  for (let k = 0; k < 4; k++) P.limb(bx - 18 + k * 9, by - 10, bx - 14 + k * 9, by + 4, 1, ACNO.line);
+  leg(bx - 12, 0, false); leg(bx + 18, Math.PI, false);
+  // neck and head
+  const hx = bx + 30 + bite * 8, hy = by - 26 - roar * 8 + down * 26, tilt = -roar * 0.6 + bite * 0.2;
+  P.limb(bx + 14, by - 6, hx - 4, hy + 4, 12, f[1], 9);
+  P.blob(hx, hy, 11, 8, f, tilt);
+  const sx = hx + Math.cos(tilt) * 12, sy = hy + Math.sin(tilt) * 12, jaw = Math.max(bite * 1.4, roar);
+  P.limb(hx + 3, hy, sx + 3, sy, 8, f[1], 5);
+  P.limb(hx + 3, hy + 5, sx + 1, sy + 4 + jaw * 6, 6, f[0], 4);
+  if (jaw > 0.25) for (let k = 0; k < 3; k++) P.px(sx - 2 - k * 3, sy + 2 + jaw * 3, '#f2ecdc');
+  P.poly([[hx - 6, hy - 4], [hx - 18, hy - 16], [hx - 2, hy - 7]], ACNO.horn[1]); P.poly([[hx - 2, hy - 6], [hx - 8, hy - 20], [hx + 3, hy - 7]], ACNO.horn[2]);
+  P.limb(hx - 4, hy + 2, sx, sy - 1, 1, ACNO.line);
+  if (!down || i < n - 1) { P.ellipse(hx + 4, hy - 2, 2, 1.3, ACNO.eye, tilt); }
+  // the near wing over the body
+  wing(bx + 8, by - 8, 1, ACNO.wing[2]);
+  if (roar > 0.5 || bite > 0.7) for (let k = 0; k < 5; k++) P.sparkle(sx + 6 + k * 4, sy + 2 - k * (roar > 0.5 ? 3 : 0), ACNO.breath);
+}
+
+const DRAW = { garm, hecarim, baron, aurelion, acnologia };
+const RISE = { garm: 14, hecarim: 22, baron: 30, aurelion: 26, acnologia: 30 };
+const CLS = { garm: 'MONSTROSITY', hecarim: 'MONSTROSITY', baron: 'TANK', aurelion: 'MAGE', acnologia: 'MONSTROSITY' };
 
 /** Draw a beast's whole sheet: { canvas, record } in the AVLpcData format. */
 function draw(id, label) {
