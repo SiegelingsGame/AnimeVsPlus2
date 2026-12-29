@@ -1400,7 +1400,7 @@
     names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
     peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
-    quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
       all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],

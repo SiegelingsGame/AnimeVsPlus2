@@ -1,3 +1,10 @@
+Party, Map and quick controls
+- Keep the map inside pause. Open Gear from the fighter card and edit Style inside Sprite. Godot should retain the fighter ID across subviews and reuse map rendering while paused.
+- Open learned moves from a fighter’s equipped rows. The old Moves tab gives way to Map beside World. Quick Options writes the same AutoBattle setting as combat.
+- Render the merchant wallet from current values and refresh mounted currency counters on save. Keep prices and save format unchanged.
+- Chromium checks cover Party navigation, move progression, merchants, Map, AutoBattle and the arcade style.
+- Godot impact — use the existing map and party scenes and update balance labels on a currency change signal.
+
 Settings → Clear data (2026-12-28)
 - A 🗑️ Clear data pill beside the mute chip on Settings asks first (Keep my data has the focus), then removes every `animevs…` key on this device and reloads to a fresh title. Other keys on the origin stay. Account reset has a slot in `AVDeviceData.scopes`.
 - Checked `tools/test_device_data.js`, `tools/test_clear_data_browser.cjs` (eight sizes plus the clear itself), menu navigation, arcade style and title tests on GitHub's Chromium. No physical phone.

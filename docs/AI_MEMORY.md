@@ -1,5 +1,6 @@
 # Shared AI memory
 Abyss move details reuse host.elFlairBg with the resolved move, including Arm swaps. Keep artwork out of layout. Test tools/test_abyss_move_art_browser.cjs.
+Party owns move and Gear views for the selected fighter. Sprite stages appearance and style together until Save. Map mounts Explorer in paused mapOnly mode inside the menu without triggering arrivals. Check tools/test_party_menu_browser.cjs for purchase, navigation and options regressions.
 The Arm grid uses display: contents on .arm-main. Stack its children above .el-flair-bg. Check tools/test_move_arms_browser.cjs on short screens where arms paginate individually.
 The portrait Boombox keeps populated lists mounted. Keep both pickers out of grid sizing and run tools/test_portrait_boombox_browser.cjs after layout changes.
 
