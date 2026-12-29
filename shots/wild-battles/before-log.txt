@@ -1,4 +1,9 @@
 tall grass run at { x: 288, y: 322, d: 33 }
-before {"steps":1000,"fights":33,"guard":15204} encounters {"grace":6,"tall":0.05625,"ground":0.028125,"road":0.010125,"caveGrace":12,"caveChance":0.04}
+walk 1 {"steps":1000,"fights":33,"guard":14190}
+walk 2 {"steps":1000,"fights":31,"guard":15148}
+walk 3 {"steps":1000,"fights":39,"guard":14302}
+walk 4 {"steps":1000,"fights":27,"guard":14760}
+walk 5 {"steps":1000,"fights":34,"guard":14358}
+before {"steps":5000,"fights":164,"walks":[33,31,39,27,34]} encounters {"grace":6,"tall":0.05625,"ground":0.028125,"road":0.010125,"caveGrace":12,"caveChance":0.04}
 page errors: 0 
 exit 0
