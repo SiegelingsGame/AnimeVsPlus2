@@ -3501,7 +3501,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) and (max-height: 560px) { .xgoal { max-width: 230px; } }
 /* A phone on its side in a browser tab: the bars leave about 300px of height. The party plates go in a row of small
    plates, the thumb buttons shrink and the map gets smaller, so nothing covers the stick, the view button or the A button. */
-@media (orientation: landscape) and (max-height: 400px) {
+@media (orientation: landscape) and (max-height: 370px) {
   .xw .xparty { flex-direction: row; flex-wrap: nowrap; gap: 4px; max-width: calc(100vw - 220px); }
   .xw .xpm { min-width: 0; padding: 2px 7px 2px 2px; font-size: 11px; }
   .xw .xpm .xpbar { width: 52px; }
