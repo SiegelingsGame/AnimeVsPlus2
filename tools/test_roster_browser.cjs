@@ -32,7 +32,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       const rows={}, C=AVCustom, cards=new Map();
       function add(id,key,role,fallback=false) {
         if (rows[id]) { if (!rows[id].roles.includes(role)) rows[id].roles.push(role); return; }
-        const b=key==='rec_tessa'?{family:'humanoid',bulk:1,palette:['#a14b31','#287259','#f6bc54','#39354a'],feature:'Ponytail, gold scarf, green tunic, bow'}:AVRosterBodies[key], lpc=AVLpc.resolve(key), alias=C.aliasOf(key);
+        const b=key==='rec_tessa'?{family:'humanoid',bulk:1.2,palette:['#a14b31','#287259','#f6bc54','#39354a'],feature:'Ponytail, gold scarf, green tunic, bow'}:AVRosterBodies[key], lpc=AVLpc.resolve(key), alias=C.aliasOf(key);
         const status=AVAreaPeopleData[key]?'resident-sheet':b?'original-family':fallback || key.startsWith('cls_')?'fallback':
           lpc?'lpc':alias?'shared':C.has(key)?'species':AVSprites.frames[key]?'atlas':'missing';
         rows[id]={roles:[role],key,status,source:AVAreaPeopleData[key]?.sheet||lpc||alias||key,...b};
@@ -68,7 +68,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       for(const k of Object.keys(AVAreaPeopleData)) add('area|'+k,k,'resident');
       const keys=[...Object.keys(AVRosterBodies),'cd_Cat','cd_Dog','cd_Chick','rec_tessa'];
       const canvas=document.createElement('canvas');
-      canvas.width=768;canvas.height=Math.ceil(keys.length/4)*174;
+      canvas.width=1024;canvas.height=Math.ceil(keys.length/4)*240;
       const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
       g.fillStyle='#251e42';g.fillRect(0,0,canvas.width,canvas.height);
       keys.forEach((k,j)=>{
@@ -76,13 +76,19 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         for(const [st,count] of Object.entries(spec.frames)) {
           for(let i=0;i<count;i++) for(const dir of ['l','r']) {
             const f=C.source(sp+'|'+st+'|'+dir+'|'+i);
-            if(f.width!==(spec.size||16)||!f.getContext('2d').getImageData(0,0,32,32).data.some(x=>x)) throw Error(k);
+            const n=AVRosterBodies[k]?64:32;
+            const pixels=f.getContext('2d').getImageData(0,0,n,n).data;
+            if(f.width!==n || f.height!==n || !pixels.some(x=>x) || C.bulkOf(k)<=1) throw Error(k);
+            for(let j=0;j<n;j++) {
+              if([j,n*(n-1)+j,j*n,j*n+n-1].some(p=>pixels[4*p+3]))
+                throw Error('Frame touches boundary '+[k,st,i,dir,j]);
+            }
           }
         }
-        const x=j%4*192,y=Math.floor(j/4)*174;
-        g.fillStyle='#554774';g.fillRect(x+4,y+4,184,166);
-        g.drawImage(C.source(k),x+32,y+6,128,128);
-        g.font='bold 14px sans-serif';g.fillStyle='#fff2c8';g.textAlign='center';g.fillText(k==='rec_tessa'?'Scout Tessa':k.slice(3),x+96,y+155,178);
+        const x=j%4*256,y=Math.floor(j/4)*240;
+        g.fillStyle='#554774';g.fillRect(x+4,y+4,248,232);
+        g.drawImage(C.source(k),x+32,y+6,192,192);
+        g.font='bold 17px sans-serif';g.fillStyle='#fff2c8';g.textAlign='center';g.fillText(k==='rec_tessa'?'Scout Tessa':k.slice(3),x+128,y+218,238);
       });
       return {rows,png:canvas.toDataURL()};
     });

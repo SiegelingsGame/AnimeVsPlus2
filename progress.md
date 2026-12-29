@@ -1,5 +1,6 @@
 Sprite families · first pass
-- Add original creature frames, Scout Tessa and three animal aliases. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
+- Increase battle scale and detail. Check all 420 frames for clipping in both directions.
+- Add original creature frames, Scout Tessa and three dedicated animal summons. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
 - Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
 
 Latest request (2026-12-29, pistol attacks that read as shooting)

@@ -1411,7 +1411,7 @@
 {"id":"Solo Leveling|Beast Monarch","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Solo Leveling|Bellion","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"Solo Leveling|Beru Shadow","roles":["card","scenario","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Solo Leveling|Cerberus","roles":["card","scenario","abyss"],"key":"cd_Cerberus","status":"original-family","source":"cd_Cerberus","family":"pack","bulk":1.13,"palette":["#382338","#824254","#e09063","#ffd24c"],"feature":"Three staggered muzzles and brass collar"}
+{"id":"Solo Leveling|Cerberus","roles":["card","scenario","abyss"],"key":"cd_Cerberus","status":"original-family","source":"cd_Cerberus","family":"pack","bulk":1.34,"palette":["#382338","#824254","#e09063","#ffd24c"],"feature":"Three staggered muzzles and brass collar"}
 {"id":"Solo Leveling|Cha Hae In","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Solo Leveling|Choi Jong In","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Solo Leveling|Christopher Reed","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
@@ -1439,7 +1439,7 @@
 {"id":"Solo Leveling|Querehsha","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Solo Leveling|Shadow Monarch Jin Woo","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
 {"id":"Solo Leveling|Song Chi-Yul","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Solo Leveling|Statue Of God","roles":["card","raid","scenario","abyss"],"key":"cd_Statue Of God","status":"original-family","source":"cd_Statue Of God","family":"guardian","bulk":1.23,"palette":["#313951","#657992","#c4d4cc","#52ffec"],"feature":"Sun disk, visor and segmented basalt gauntlets"}
+{"id":"Solo Leveling|Statue Of God","roles":["card","raid","scenario","abyss"],"key":"cd_Statue Of God","status":"original-family","source":"cd_Statue Of God","family":"guardian","bulk":1.48,"palette":["#313951","#657992","#c4d4cc","#52ffec"],"feature":"Sun disk, visor and segmented basalt gauntlets"}
 {"id":"Solo Leveling|Sung Hwan","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Solo Leveling|Tank Shadow","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"Solo Leveling|Thomas Andre","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
@@ -1479,7 +1479,7 @@
 {"id":"Soul Eater|Weapon Maka","roles":["card"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Souls|Abyss Watchers","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Aldrich Devourer Of Gods","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Souls|Ancient Wyvern","roles":["card","scenario"],"key":"cd_Ancient Wyvern","status":"original-family","source":"cd_Ancient Wyvern","family":"wing","bulk":1.14,"palette":["#393348","#827360","#e5c894","#ff693d"],"feature":"Ochre ribbed sails"}
+{"id":"Souls|Ancient Wyvern","roles":["card","scenario"],"key":"cd_Ancient Wyvern","status":"original-family","source":"cd_Ancient Wyvern","family":"wing","bulk":1.37,"palette":["#393348","#827360","#e5c894","#ff693d"],"feature":"Ochre ribbed sails"}
 {"id":"Souls|Ariandel and Friede","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
 {"id":"Souls|Astel, Naturalborn of the Void","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Souls|Base Serpent Messmer","roles":["card"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
@@ -1495,11 +1495,11 @@
 {"id":"Souls|Crystal Sage","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Souls|Curse Rotted Greatwood","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"Souls|Dancer Of The Boreal Valley","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Souls|Dark Eater Midir","roles":["card","scenario"],"key":"cd_Dark Eater Midir","status":"original-family","source":"cd_Dark Eater Midir","family":"wing","bulk":1.12,"palette":["#241738","#594078","#b294d6","#ff77d0"],"feature":"Amethyst spine"}
+{"id":"Souls|Dark Eater Midir","roles":["card","scenario"],"key":"cd_Dark Eater Midir","status":"original-family","source":"cd_Dark Eater Midir","family":"wing","bulk":1.35,"palette":["#241738","#594078","#b294d6","#ff77d0"],"feature":"Amethyst spine"}
 {"id":"Souls|Darkwraith","roles":["card","scenario","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
 {"id":"Souls|Deacons Of The Deep","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Souls|Demon Prince","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Souls|Dragon Lord Placidusax","roles":["card","scenario"],"key":"cd_Dragon Lord Placidusax","status":"original-family","source":"cd_Dragon Lord Placidusax","family":"wing","bulk":1.14,"palette":["#45362f","#99704a","#f5d385","#fff497"],"feature":"Twin horned heads"}
+{"id":"Souls|Dragon Lord Placidusax","roles":["card","scenario"],"key":"cd_Dragon Lord Placidusax","status":"original-family","source":"cd_Dragon Lord Placidusax","family":"wing","bulk":1.37,"palette":["#45362f","#99704a","#f5d385","#fff497"],"feature":"Twin horned heads"}
 {"id":"Souls|Dragonslayer Armour","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
 {"id":"Souls|Ebrietas","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Souls|Elden Lord","roles":["card"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
@@ -1532,7 +1532,7 @@
 {"id":"Souls|Lady Maria","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Land of Reeds Tarnished","roles":["card"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Laurence The First Vicar","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Souls|Lichdragon Fortissax","roles":["card","scenario"],"key":"cd_Lichdragon Fortissax","status":"original-family","source":"cd_Lichdragon Fortissax","family":"wing","bulk":1.1,"palette":["#442337","#8b3844","#e3a05f","#ff4242"],"feature":"Copper lance crest"}
+{"id":"Souls|Lichdragon Fortissax","roles":["card","scenario"],"key":"cd_Lichdragon Fortissax","status":"original-family","source":"cd_Lichdragon Fortissax","family":"wing","bulk":1.33,"palette":["#442337","#8b3844","#e3a05f","#ff4242"],"feature":"Copper lance crest"}
 {"id":"Souls|Lord Gwyn","roles":["card","raid","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Souls|Lothric Knight","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Lothric Twin Princes","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
@@ -2045,7 +2045,7 @@
 {"id":"pet|League Of Legends|Blitzcrank","roles":["summon"],"key":"en_Star Eater","status":"fallback","source":"foe_star_eater"}
 {"id":"pet|League Of Legends|Blue Buff","roles":["summon"],"key":"en_Star Eater","status":"fallback","source":"foe_star_eater"}
 {"id":"pet|League Of Legends|Earth Drake","roles":["summon"],"key":"en_Wyrmling","status":"fallback","source":"foe_wyrmling"}
-{"id":"pet|League Of Legends|Elder Dragon","roles":["summon"],"key":"cd_Elder Dragon","status":"original-family","source":"cd_Elder Dragon","family":"wing","bulk":1.1,"palette":["#183349","#296683","#8beaca","#e5ff90"],"feature":"Jade spine"}
+{"id":"pet|League Of Legends|Elder Dragon","roles":["summon"],"key":"cd_Elder Dragon","status":"original-family","source":"cd_Elder Dragon","family":"wing","bulk":1.33,"palette":["#183349","#296683","#8beaca","#e5ff90"],"feature":"Jade spine"}
 {"id":"pet|League Of Legends|Fire Drake","roles":["summon"],"key":"en_Wyrmling","status":"fallback","source":"foe_wyrmling"}
 {"id":"pet|League Of Legends|Ocean Drake","roles":["summon"],"key":"en_Wyrmling","status":"fallback","source":"foe_wyrmling"}
 {"id":"pet|League Of Legends|Red Buff","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
@@ -2241,15 +2241,15 @@
 {"id":"pet|That Time I Got Reincarnated as a Slime|Marl","roles":["summon"],"key":"en_Harpy","status":"fallback","source":"FOE_harpy"}
 {"id":"pet|That Time I Got Reincarnated as a Slime|Panther Lily","roles":["summon"],"key":"en_Thornback Boar","status":"fallback","source":"FOE_thornback_boar"}
 {"id":"pet|That Time I Got Reincarnated as a Slime|Salamander","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
-{"id":"pet|That Time I Got Reincarnated as a Slime|Scorch Dragon","roles":["summon"],"key":"cd_Scorch Dragon","status":"original-family","source":"cd_Scorch Dragon","family":"wing","bulk":1.08,"palette":["#672441","#c34a30","#ffb853","#fff67b"],"feature":"Ember sails"}
+{"id":"pet|That Time I Got Reincarnated as a Slime|Scorch Dragon","roles":["summon"],"key":"cd_Scorch Dragon","status":"original-family","source":"cd_Scorch Dragon","family":"wing","bulk":1.31,"palette":["#672441","#c34a30","#ffb853","#fff67b"],"feature":"Ember sails"}
 {"id":"pet|That Time I Got Reincarnated as a Slime|Spiegel Maiden","roles":["summon"],"key":"en_Thornback Boar","status":"fallback","source":"FOE_thornback_boar"}
-{"id":"pet|That Time I Got Reincarnated as a Slime|Star King Dragon","roles":["summon"],"key":"cd_Star King Dragon","status":"original-family","source":"cd_Star King Dragon","family":"wing","bulk":1.08,"palette":["#32245d","#7558b6","#d5abff","#fff788"],"feature":"Star crest"}
-{"id":"pet|That Time I Got Reincarnated as a Slime|Storm Dragon","roles":["summon"],"key":"cd_Storm Dragon","status":"original-family","source":"cd_Storm Dragon","family":"wing","bulk":1.08,"palette":["#242758","#516ab1","#92cbff","#ffea76"],"feature":"Thunder crest"}
+{"id":"pet|That Time I Got Reincarnated as a Slime|Star King Dragon","roles":["summon"],"key":"cd_Star King Dragon","status":"original-family","source":"cd_Star King Dragon","family":"wing","bulk":1.31,"palette":["#32245d","#7558b6","#d5abff","#fff788"],"feature":"Star crest"}
+{"id":"pet|That Time I Got Reincarnated as a Slime|Storm Dragon","roles":["summon"],"key":"cd_Storm Dragon","status":"original-family","source":"cd_Storm Dragon","family":"wing","bulk":1.31,"palette":["#242758","#516ab1","#92cbff","#ffea76"],"feature":"Thunder crest"}
 {"id":"pet|That Time I Got Reincarnated as a Slime|Sylphide","roles":["summon"],"key":"en_Harpy","status":"fallback","source":"FOE_harpy"}
-{"id":"pet|That Time I Got Reincarnated as a Slime|White Ice Dragon","roles":["summon"],"key":"cd_White Ice Dragon","status":"original-family","source":"cd_White Ice Dragon","family":"wing","bulk":1.08,"palette":["#424274","#7eb7d2","#eafaff","#6afff3"],"feature":"Frost spine"}
-{"id":"pet|Unbound|Cat","roles":["summon"],"key":"cd_Cat","status":"shared","source":"beast_cat"}
-{"id":"pet|Unbound|Chick","roles":["summon"],"key":"cd_Chick","status":"shared","source":"beast_chicken"}
-{"id":"pet|Unbound|Dog","roles":["summon"],"key":"cd_Dog","status":"shared","source":"beast_dog"}
+{"id":"pet|That Time I Got Reincarnated as a Slime|White Ice Dragon","roles":["summon"],"key":"cd_White Ice Dragon","status":"original-family","source":"cd_White Ice Dragon","family":"wing","bulk":1.31,"palette":["#424274","#7eb7d2","#eafaff","#6afff3"],"feature":"Frost spine"}
+{"id":"pet|Unbound|Cat","roles":["summon"],"key":"cd_Cat","status":"species","source":"cd_Cat"}
+{"id":"pet|Unbound|Chick","roles":["summon"],"key":"cd_Chick","status":"species","source":"cd_Chick"}
+{"id":"pet|Unbound|Dog","roles":["summon"],"key":"cd_Dog","status":"species","source":"cd_Dog"}
 {"id":"pet|YuYu Hakusho|Demon World insects","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
 {"id":"pet|YuYu Hakusho|Elder Toguro","roles":["summon"],"key":"en_Psi Agent","status":"fallback","source":"FOE_psi_agent"}
 {"id":"pet|YuYu Hakusho|Koenma","roles":["summon"],"key":"en_Seraph Sentinel","status":"fallback","source":"FOE_seraph_sentinel"}
@@ -2263,5 +2263,5 @@
 {"id":"recruit|onimaru","roles":["companion"],"key":"rec_onimaru","status":"lpc","source":"HERO_onimaru"}
 {"id":"recruit|riko","roles":["companion"],"key":"rec_riko","status":"lpc","source":"HERO_riko"}
 {"id":"recruit|seren","roles":["companion"],"key":"rec_seren","status":"lpc","source":"HERO_seren"}
-{"id":"recruit|tessa","roles":["companion"],"key":"rec_tessa","status":"original-family","source":"hero_tessa","family":"humanoid","bulk":1,"palette":["#a14b31","#287259","#f6bc54","#39354a"],"feature":"Ponytail, gold scarf, green tunic, bow"}
+{"id":"recruit|tessa","roles":["companion"],"key":"rec_tessa","status":"original-family","source":"rec_tessa","family":"humanoid","bulk":1.2,"palette":["#a14b31","#287259","#f6bc54","#39354a"],"feature":"Ponytail, gold scarf, green tunic, bow"}
 {"id":"recruit|vex","roles":["companion"],"key":"rec_vex","status":"lpc","source":"HERO_vex"}

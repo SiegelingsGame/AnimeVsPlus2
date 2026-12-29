@@ -829,4 +829,4 @@ Open **♦ Pacts** on Choose Hero. Tap a seal to inspect it, then choose **Bind 
 Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through floors 12, 94 and 100. These are route simulations assuming victories. All 25 seals cost 229 gems together. The 300 initial champion options averaged 2,700 HP, 225 ATK and 198 DEF. The full tree adds 85 HP, 7 ATK and 6 DEF before encounter bonuses. No encounter requires a purchase.
 
 ### Roster sprites
-Adventure battles and portraits share new creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
+Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
