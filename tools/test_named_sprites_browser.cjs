@@ -22,7 +22,8 @@ const BATTLES = [
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
   const errors = [];
   try {
-    const page = await browser.newPage({ ...devices['iPhone 13'] });
+    // sideways, so all three foes and the hero fit in the picture
+    const page = await browser.newPage({ ...devices['iPhone 13 landscape'] });
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
@@ -31,7 +32,7 @@ const BATTLES = [
         battle(cards) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Rift Walker', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'God Of War' }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.wins = 1; // no first-fight tip over the foes
           const mapId = AJ.id('olympus'), spec = { type: 'animeJourney', mapId, fight: 'zeus', ri: 0, biome: 'frost' }, enc = buildEncounter(spec);
           enc.enemies = cards.map(card => E.makeEnemy({ card }, 6, { gear: { title: null, arm: null, pet: null } }));
           enc.boss = false;
@@ -82,7 +83,7 @@ const BATTLES = [
     for (const [name, list] of BATTLES) {
       const keys = await page.evaluate(l => named.battle(l), list);
       assert.deepEqual(keys, list.map(n => 'cd_' + n), `${name}: foes use their card art`);
-      await page.waitForTimeout(3000);
+      await page.waitForTimeout(2200);
       await page.screenshot({ path: path.join(OUT, `named-${name}-battle.png`) });
       assert.deepEqual(errors, [], `${name} battle drew without page errors`);
       console.log(`${name}: ${list.join(', ')} battle drawn.`);
