@@ -1,3 +1,7 @@
+Sprite families · first pass
+- Increase battle scale and detail. Check all 420 frames for clipping in both directions.
+- Add original creature frames, Scout Tessa and three dedicated animal summons. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
+- Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
 

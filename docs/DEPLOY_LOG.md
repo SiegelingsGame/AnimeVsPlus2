@@ -5,6 +5,12 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #209 · First roster bodies
+
+- Add 15 animated designs and keep the fallback battle stage clear of the HUD. Preserve the Digivolution renderer changes from #210.
+- Keep save v24, collision and balance unchanged. Refresh both renderer tags. Chromium frame checks and portrait and landscape encounters covered the first batch.
+- Watch large silhouettes in crowded fights. Review the remaining fallback art by universe.
+
 <!-- New entries go below this line. -->
 
 ## 2026-12-29 · Digivolution countdown

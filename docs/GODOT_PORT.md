@@ -1,4 +1,6 @@
 # Godot port plan
+Use 64px cells for the new guardian, hound and dragon clips and 32px cells for the scout and animal summons. Apply their bulk once to the rendered sprite, including summons.
+Import roster bodies as nearest-filtered SpriteFrames with foot anchors, mirrored side clips and per-key visual bulk. Preserve collision and stats. Fit the 2D camera to the free stage after action rail layout and rotation.
 Show the Digivolution countdown above the fighter in both battle views. Track the Focus window per form and begin the next window on the round after a transformation.
 
 Reuse the move chip texture in the Abyss detail panel. Fit it proportionally at the right with a soft mask, ignore pointer input and keep the description and Return control above it.

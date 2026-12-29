@@ -1672,7 +1672,7 @@
         const centre = foes.reduce((acc, o) => acc.add(o.home), V3(0, 0, 0)).multiplyScalar(1 / Math.max(1, foes.length));
         const d = centre.clone().sub(x.home).setY(0).normalize(), side = V3(-d.z, 0, d.x);
         const out = x.home.z > 0.1 ? 1 : x.home.z < -0.1 ? -1 : 1;
-        const size = x.size * ((L && L.scale) || 0.62);
+        const size = x.size * ((L && L.scale) || 0.62) * (root.AVRosterPetScale?.(key) || 1);
         const at = x.home.clone().add(side.multiplyScalar(out * x.size * 0.5)).add(d.clone().multiplyScalar(-x.size * 0.45));
         x.pet = { spr, sh, key, size, at, face: centre, t0, act: 0 };
       }
