@@ -1,1 +1,1 @@
-bf050fc Town test: conversations end with Goodbye
+a640950 Browser tests: close a conversation with Goodbye

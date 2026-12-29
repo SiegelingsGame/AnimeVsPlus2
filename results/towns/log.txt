@@ -21,14 +21,14 @@ ok town 3 tab
 ok town 4 tab
 ok town 5 tab
 errors tab []
+ok title 390
+ok title 1280
 FAIL film 844x390 page.waitForFunction: Timeout 60000ms exceeded.
 FAIL film 740x320 page.waitForFunction: Timeout 60000ms exceeded.
 FAIL film 390x844 page.waitForFunction: Timeout 60000ms exceeded.
-nudge android 740 none
-ok guide android 740
+FAIL guide android 740 page.screenshot: Timeout 30000ms exceeded.
 nudge android 390 none
 ok guide android 390
-nudge iphone 740 none
-ok guide iphone 740
+FAIL guide iphone 740 page.goto: Timeout 30000ms exceeded.
 nudge iphone 390 none
 ok guide iphone 390
