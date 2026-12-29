@@ -75,6 +75,7 @@ Each region has its own main town, with its own street plan, buildings, paving a
 
 - **Goal chip:** the button under your party shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest, read why the current region matters, or show the goal on the map (★). When several clues are open, the star follows the same clue as the chip. For a clue inside a town, look for the star at that town on the World map.
 - **Waystones:** every main town has one. Touch it to travel, free, to any town you have already walked into.
+- **Room to walk:** the camera stands further back in towns, so you see the street around you. Willowmere has no loose trees in its lanes, and nothing small stands right beside a street or a door. Walk into a townsperson and they step aside; with nowhere to go, they let you squeeze past, so nobody can shut you in. People never stop in a one-tile lane or in front of a door. Benches are real 3D benches.
 - **People notice:** townsfolk change what they say once you beat a region's boss or finish their quests. Signs, stalls and landmarks can be read.
 - **Story scenes:** a short scene plays the first time you walk into a town and when you come back after beating its boss, with one more once all six bosses are down. **Skip** ends a scene.
 - **Town quests:** each of the five towns past Willowmere has two linked quests. Someone marked **…** has a question for you; a wrong answer gets a hint, and you can try again.
