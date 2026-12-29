@@ -1,0 +1,4 @@
+strip pistol shoot_pistol fps 16 frames 11
+strip twin shoot_twin fps 16 frames 12
+strip twin-b shoot_twin fps 16 frames 12
+strip pistol-b shoot_pistol fps 16 frames 11
