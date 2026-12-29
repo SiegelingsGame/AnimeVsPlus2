@@ -9,7 +9,7 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (width, height, o = {}) => {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: o.ua });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: o.ua, ...(o.screen && { screen: o.screen }) });
     const page = await context.newPage(); page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     if (!o.guide) await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -53,10 +53,17 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
     });
     if (tag === 'tall') await run('npc talk', async () => {
       await start(page, 'town:0', {});
-      await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name && !n.animal && !n.quest && !n.shop); const p = __AVX.p; p.x = p.px = n.x; p.y = p.py = n.y + 1; p.mv = null; __AVX.interact({ x: n.x, y: n.y }); });
+      await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name && !n.animal && n.quest == null && !n.shop && !/Gate|Guard/.test(n.name)) || __AVX.npcs.find(n => n.name && !n.animal); const p = __AVX.p; p.x = p.px = n.x; p.y = p.py = n.y + 1; p.mv = null; __AVX.interact({ x: n.x, y: n.y }); });
       await page.waitForTimeout(1500); await shot(page, 'talk-1');
       for (let i = 0; i < 12; i++) { await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.advanceDialog(); } }); await page.waitForTimeout(200); }
       await page.waitForTimeout(800); await shot(page, 'talk-2');
+      const where = await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => /Where/.test(b.textContent)));
+      if (await page.evaluate(() => !![...document.querySelectorAll('.xreplies button')].find(b => /Where/.test(b.textContent)))) {
+        await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => /Where/.test(b.textContent)).click());
+        await page.waitForTimeout(600); await page.evaluate(() => { const d = __AVX.dialog; d.shown = 999; __AVX.tickDialog(0); }); await page.waitForTimeout(400); await shot(page, 'talk-3-where');
+        await page.evaluate(() => document.querySelector('.xreplies button').click());
+        await page.waitForTimeout(600); await page.evaluate(() => { const d = __AVX.dialog; d.shown = 999; __AVX.tickDialog(0); }); await page.waitForTimeout(400); await shot(page, 'talk-4-answer');
+      }
       log('talk dialog open after reading:', await page.evaluate(() => !!__AVX.dialog), await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].map(b => b.textContent).join(' | ')));
     });
     log('errors', tag, JSON.stringify(page.errors.slice(0, 5)));
@@ -80,10 +87,11 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
   const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
   for (const [ua, tag] of [[android, 'android'], [iphone, 'iphone']]) for (const [w, h] of [[740, 320], [390, 760]]) await run(`guide ${tag} ${w}`, async () => {
-    const page = await open(w, h, { guide: true, ua });
+    const page = await open(w, h, { guide: true, ua, screen: w > h ? { width: 800, height: 412 } : { width: 412, height: 915 } });
     await page.waitForTimeout(2500); await shot(page, `guide-${tag}-${w}x${h}-title`);
     await page.evaluate(() => window.AVInstallGuide?.close?.());
     await start(page, 'town:0', {}); await page.waitForTimeout(3000); await shot(page, `guide-${tag}-${w}x${h}-world`);
+    log('nudge', tag, w, await page.evaluate(() => { const c = document.querySelector('#installNudge'); return c ? c.className + ' | ' + c.textContent : 'none'; }));
     await page.context().close();
   });
   await browser.close();

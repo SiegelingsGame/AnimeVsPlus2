@@ -1,1 +1,2 @@
-before=main
+towns=claude/npc-conversations
+tab=claude/landscape-tab-cutscene
