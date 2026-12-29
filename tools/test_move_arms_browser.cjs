@@ -114,8 +114,9 @@ const hook = `
     assert.equal(saved.moveArms.some(m => m.id === legacy.id), false);
     assert.equal(saved.roster[0].moves.find(m => m.id === legacy.id).armXp, 8);
     assert.equal(saved.roster[0].equipped.basic, legacy.id);
-    await page.locator('[data-tab="moves"]').click();
-    await page.locator('[data-sub="moves|learned"]').click();
+    await page.locator('[data-tab="party"]').click();
+    await page.locator('[data-open-char]').first().click();
+    await page.locator('[data-manage-move="basic"]').click();
     if (process.env.ARM_SCREENSHOTS) {
       await page.locator(`[data-rearm="${legacy.id}"]`).scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, 'learned.png') });
@@ -143,8 +144,9 @@ const hook = `
       localStorage.setItem(key, JSON.stringify(state));
     }, { key, id: legacy.id });
     await openGear();
-    await page.locator('[data-tab="moves"]').click();
-    await page.locator('[data-sub="moves|learned"]').click();
+    await page.locator('[data-tab="party"]').click();
+    await page.locator('[data-open-char]').first().click();
+    await page.locator('[data-manage-move="basic"]').click();
     await page.locator('[data-sub="moves-slot|ultimate"]').click();
     const mastered = page.locator(`[data-equip="${legacy.id}"]`);
     assert.equal(await mastered.count(), 3); // already equipped as its Ultimate on learning; the other three slots are offered

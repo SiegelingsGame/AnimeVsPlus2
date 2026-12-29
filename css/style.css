@@ -1394,7 +1394,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 6px 11px; border-radius: 999px;
   background: rgba(20, 8, 40, .82); border: 2px solid #ffe066; color: #ffe066; font-weight: 900; font-size: 14px; box-shadow: 0 3px 0 #2a0f4a;
 }
-.xhud-top .xgold span { margin-left: 6px !important; }
+.xhud-top .xgold > span:not([data-wallet]) { margin-left: 6px !important; }
 .xw .xmap { top: calc(max(10px, env(safe-area-inset-top)) + 52px); right: max(10px, env(safe-area-inset-right)); }
 .xw .xparty { top: calc(max(10px, env(safe-area-inset-top)) + 58px); bottom: auto; left: max(10px, env(safe-area-inset-left)); flex-direction: column; gap: 4px; max-width: 46vw; }
 .xw .xpm { border: 2px solid #2a0f4a; background: rgba(255,255,255,.93); color: #2a1840; box-shadow: 0 2px 0 #2a0f4a; }
@@ -1468,6 +1468,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* One line per setting: all its choices show and the one in use is lit. */
 .xs-pick { display: grid; grid-template-columns: 66px 1fr; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
 .xs-pick > b { padding-left: 4px; }
+.xs-pick[data-pick="auto"] > b { font-size: 12px; padding-left: 0; }
 .xs-choices { display: flex; overflow: hidden; border: 2px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); }
 .xs-choices button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 5px; border: 0; background: none; color: var(--arc-text); font: 800 12.5px/1.05 Inter, sans-serif; }
 .xs-choices button + button { border-left: 2px solid var(--ink); }
@@ -1480,11 +1481,15 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xs-quit { background: #ffe3ea; border-color: #7a0f3a; box-shadow: 0 3px 0 #7a0f3a; color: #7a0f3a; }
 .xs-quit small { color: #a2486c; }
 
-/* Short upright phones: the links stand two by two, without their second lines, so Options never needs scrolling. */
-@media (orientation: portrait) and (max-height: 660px) {
-  .xsettings { grid-template-columns: 1fr 1fr; }
+@media (orientation: portrait) {
+  .xsettings { max-height: calc(100% - 218px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+}
+@media (orientation: portrait) and (max-height: 760px), (orientation: landscape) and (max-height: 560px) {
+  .xsettings { grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px 8px 9px; }
+  .xs-title { font-size: 20px; line-height: 1; }
   .xs-title, .xs-pick { grid-column: 1 / -1; }
-  .xs-row { gap: 5px; padding: 6px; font-size: 13px; } .xs-row small { display: none; }
+  .xs-row { min-height: 44px; gap: 5px; padding: 4px; font-size: 13px; }
+  .xs-row small { display: none; }
 }
 
 /* Keep prompts and dialogue clear of the cluster. */
@@ -1495,9 +1500,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px), (max-width: 980px) and (orientation: landscape) and (max-height: 560px) {
   .xcluster { transform: scale(.82); transform-origin: bottom right; }
   .xw .xdialog { bottom: 14px; }
-  .xsettings { bottom: 14px; right: 178px; width: min(520px, calc(100vw - 200px)); grid-template-columns: 1fr 1fr; gap: 5px 8px; padding: 6px 10px 9px; max-height: calc(100% - 28px); overflow-y: auto; }
-  .xs-title { font-size: 20px; line-height: 1; }
-  .xs-title, .xs-pick { grid-column: 1 / -1; }
+  .xsettings { bottom: max(10px, env(safe-area-inset-bottom)); right: calc(178px + env(safe-area-inset-right)); width: min(520px, calc(100vw - 200px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-height: calc(100% - 20px - env(safe-area-inset-bottom)); overflow-y: auto; }
 }
 @media (pointer: fine) and (min-width: 761px) {
   .xw .xhint { left: 50%; right: auto; transform: translateX(-50%); max-width: 50vw; text-align: center; }
@@ -5916,3 +5919,18 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .mv.move-line .cost { color: white; background: #25305a; white-space: nowrap; }
 .mv.move-line .tag, .mv.arm-row .arm-essence { background: #fff8df; color: #211531; border-radius: 6px; }
+
+[data-manage-move] { cursor: pointer; }
+[data-manage-move]:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: -3px; }
+
+/* Give all four equipped moves a reachable position on short, wide screens. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .hub-shell .ccard:has([data-manage-move]) {
+    display: grid; grid-template-columns: 32% minmax(0,1fr); column-gap: 10px;
+    align-content: start;
+  }
+  .hub-shell .ccard > .movelist {
+    grid-area: 1 / 2 / 8 / 3; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0;
+  }
+  .hub-shell .ccard > .head { min-width: 0; }
+}
