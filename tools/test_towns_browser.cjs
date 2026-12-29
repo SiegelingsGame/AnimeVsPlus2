@@ -227,6 +227,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
           const readLines = () => {
             while (__AVX.dialog) {
               const d = __AVX.dialog;
+              if (d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye && d.i === d.lines.length - 1) { __AVX.finishDialog(); break; } // the conversation's own menu
               check(!d.choices, 'Unexpected question from ' + d.name);
               d.shown = d.lines[d.i].length;
               __AVX.advanceDialog();
