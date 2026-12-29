@@ -8,8 +8,8 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 ## 2026-12-29 · PR #221 · Fewer wild battles in the open world
 
 **Shipped:** wild battles in the open world come at most half as often. Safe steps after a fight 6 → 27; the chance each step is halved (tall grass 5.63% → 2.81%, open ground 2.81% → 1.41%, roads 1.01% → 0.51%). Caves: 12 → 24 safe steps, 4% → 2%. Story fights, bosses, placed fights and ambushes unchanged.
-**Compatibility:** save v24 unchanged; tag `data.js?v=wild1`. Only `AVData.ENCOUNTERS` changed; battles themselves are untouched, so no sim shift.
-**Checks:** a 1000-step tall-grass walk in the real game on GitHub's headless Chromium (scratch branch): 30 wild battles on main, 13 on the branch, no page errors. Node roll simulation per terrain; `test_world_geography.js`; the preflight's Node tests.
+**Compatibility:** save v25 (from main's #222) unchanged by this PR; tag `data.js?v=wild1`. Only `AVData.ENCOUNTERS` changed; battles themselves are untouched, so no sim shift.
+**Checks:** a 1000-step tall-grass walk in the real game on GitHub's headless Chromium (scratch branch): 30 wild battles on main, 13 on the branch, no page errors. Node roll simulation per terrain; `test_world_geography.js`; preflight Node tests 64 of 65 (`test_universe_select.js` fails on main too); arcade style test run on GitHub's browser. No GODOT_PORT change: data only.
 **Reflect:**
 - Doubling the safe steps alone gave only about 0.6x the fights: nothing rolls during the 1.8 s red warning, and the tiles walked then count between fights. The grace is 2 × 6 + 15 to cover a run through the warning.
 - Risks: with fewer fights, players may reach regions under-levelled; watch XP pace.
