@@ -1066,6 +1066,9 @@
     }
     const before = effectSnapshot(u), logStart = B.log.length;
     u.focusCount++;
+    const firstDigiFocus = u.universe === 'Digimon' && !u.tr.digiResolved && !u.tr.digiFocusRound &&
+      B.round >= (u.tr.digiStartRound || 1);
+    if (firstDigiFocus) u.tr.digiFocusRound = digiRound(B, u);
     u.waveDecay = Math.max(0, (u.waveDecay || 0) - 1);
     u.stamina = D.FOCUS_RECOVERY;
     refreshSummon(u);
@@ -1095,7 +1098,7 @@
       u.atk += atkG; u.def += defG;
       u.usedBlitz = false; u.blitzBuff = 0;
       log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] — ready to act next turn.`, 'focus');
-      recordEffectGains(u, 'focusGains', before, B, logStart);
+      finishFocus(B, u, before, logStart, firstDigiFocus);
       return false;
     }
     const healed = heal(B, u, healAmt);
@@ -1105,8 +1108,15 @@
       u.blockFocus = false;
       craftStrategy(B, u);
     }
-    recordEffectGains(u, 'focusGains', before, B, logStart);
+    finishFocus(B, u, before, logStart, firstDigiFocus);
     return true;
+  }
+
+  function finishFocus(B, u, before, logStart, firstDigiFocus) {
+    recordEffectGains(u, 'focusGains', before, B, logStart);
+    if (firstDigiFocus && u.tr.digiFocusRound <= D.DIGIVOLUTION.freeFocusRound && canResolve(u)) {
+      resolve(B, u);
+    }
   }
 
   function focusHooks(B, u, skipOwn) {
@@ -1199,8 +1209,18 @@
 
   /** Resolve and Blitz share a level lock (D.RESOLVE_UNLOCK). */
   const focusMovesUnlocked = u => (u.level || 1) >= D.RESOLVE_UNLOCK;
+  const digiRound = (B, u) => Math.max(1, B.round - (u.tr.digiStartRound || 1) + 1);
+  function digivolutionCountdown(B, u) {
+    if (B.over || u.dead || u.universe !== 'Digimon' || !focusMovesUnlocked(u) ||
+        u.tr.digiResolved || u.tr.digiFocusRound || (u.resolved && !u.tr.digivolvedForm)) return 0;
+    return Math.max(0, D.DIGIVOLUTION.freeFocusRound - digiRound(B, u) + 1);
+  }
   function canResolve(u) {
     if (!focusMovesUnlocked(u)) return false;
+    if (u.universe === 'Digimon') {
+      if (u.tr.digiResolved || (u.resolved && !u.tr.digivolvedForm)) return false;
+      return u.tr.digivolvedForm ? !!u.tr.digiFocusRound : u.focusCount >= 1;
+    }
     const T = trait(u);
     if (T && T.resolves > 1) return u.focusCount >= 1 && (u.tr.res || 0) < T.resolves && (!u.resolved || u.tr.res === 1);
     return u.focusCount >= 1 && !u.resolved;
@@ -2325,6 +2345,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonLevelUnlocked, summonUnlocked,
+    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
