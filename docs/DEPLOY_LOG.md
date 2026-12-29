@@ -5,6 +5,16 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #216 · God of War and League characters get their own sprites
+
+**Shipped:** every God of War (22) and League (65) card, plus Athena and Hephaestus, has its own animated sprite on premade cards, in battles, on the God of War portal and in icons. 83 are built from the sprite builder's parts, 3 pair cards stand two fighters together, both Valkyries have wings, and Garm, Hecarim, Baron Nashor and Aurelion Sol are drawn beasts.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named1` (new), `lpc_sprites.js?v=named1`, `anime_journeys.js?v=named1`; `tools/fixtures/portal_tiles.json` changed for the three God of War maps (sprite keys only). 4.4 MB of new PNGs, one per character, loaded only when shown. No data or balance tables touched.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). Seven browser tests passed on GitHub's headless Chromium, including the new `test_named_sprites_browser.cjs`, before the catch-up with #215; the 11 spear, trident and scythe sprites were rebuilt after it and the Node checks passed again. No physical phone test.
+**Reflect:**
+- Running the real `js/lpc_custom.js` in Node (`tools/node_canvas.js`) kept the sheets identical to the builder's; a kit change on main means a rebuild (`node tools/build_named_sprites.js`).
+- Risks: crowded battles with big beasts (Baron, Aurelion Sol), and data use on a slow phone the first time each sprite loads.
+**Next time:** an axe in the builder kit (Kratos, Darius, Draven); sprites for the next universes.
+
 ## 2026-12-29 · PR #209 · First roster bodies
 
 - Add 15 animated designs and keep the fallback battle stage clear of the HUD. Preserve the Digivolution renderer changes from #210.

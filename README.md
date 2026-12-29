@@ -202,6 +202,15 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
   - LPC has no openly licensed straw hat, ninja plate, cap, goggles, haori, scythe or second weapon hand, so the build script makes them from other LPC parts. `node tools/test_lpc_kit.js` and `node tools/test_sprite_builder_browser.cjs` check the kit and the builder.
   - The look is saved as plain data on the fighter (`look`, `spriteMode`).
 
+## Named character sprites
+
+God of War and League of Legends fighters have their own animated sprites: every card in both worlds (87) plus Athena and Hephaestus on the God of War map. They show on premade cards, in battles, on portal maps and in icons.
+
+- **Built from the sprite builder's parts:** each look is plain data in `tools/named_looks.js` (the same parts and colours as the builder), baked by `node tools/build_named_sprites.js` into `assets/lpc/named/` and `js/lpc_named_data.js` under the card's art key `cd_<card>`. The builder has no axe, so Kratos carries the mace and round shield (axe and Guardian Shield).
+- **Two-fighter cards** (Kratos And Atreus, Kratos and Loki, Xayah And Rakan) stand both looks in one frame. The two Valkyries get drawn wings.
+- **Beasts no builder body fits** are drawn in code by `tools/named_beasts.js`: Garm, Hecarim, Baron Nashor and Aurelion Sol.
+- These are card art only: the sprite builder never offers them as outfits. Pictures without a browser: `node tools/named_preview.js out.png 'God Of War'`.
+
 ## Subclass sprites and signature attacks
 
 All 30 Lv 3 subclasses have their own animated fighter and a signature attack effect:
@@ -603,7 +612,7 @@ Choose **Teleport to Death City** at Willowmere’s Universe Rift. Start in the 
 
 ### God of War
 
-Choose **Teleport to The Aegean Shore** at Willowmere’s Universe Rift. Start on the harbor square below the Temple of Athena, where the rift home, the recovery attendant and Athena wait, and spar with Kratos on the harbor road as often as you like. Break Medusa’s gaze on the Gorgon’s Rocks to open the mountain gate. The Mountain Path climbs in switchbacks from a trailhead camp with its own recovery attendant; beat Hades on the last bend to open the stair to Mount Olympus. Ares at his altar and Cronos in the Titan’s Hollow are optional side fights, and both shrug off plain physical blows, so bring magic or fire for them. On Olympus, defeat Poseidon in the Court of the Gods before challenging Zeus at the Pantheon. Each of the three maps also has a regional Arms shop and a steward commission (break Medusa’s gaze, drive Hades below, topple Zeus). God of War fighters have no card art yet, so they use stand-in sub-class and monster sprites.
+Choose **Teleport to The Aegean Shore** at Willowmere’s Universe Rift. Start on the harbor square below the Temple of Athena, where the rift home, the recovery attendant and Athena wait, and spar with Kratos on the harbor road as often as you like. Break Medusa’s gaze on the Gorgon’s Rocks to open the mountain gate. The Mountain Path climbs in switchbacks from a trailhead camp with its own recovery attendant; beat Hades on the last bend to open the stair to Mount Olympus. Ares at his altar and Cronos in the Titan’s Hollow are optional side fights, and both shrug off plain physical blows, so bring magic or fire for them. On Olympus, defeat Poseidon in the Court of the Gods before challenging Zeus at the Pantheon. Each of the three maps also has a regional Arms shop and a steward commission (break Medusa’s gaze, drive Hades below, topple Zeus). Every God of War foe, Athena and Hephaestus have their own sprites (see Named character sprites).
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Rift. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
