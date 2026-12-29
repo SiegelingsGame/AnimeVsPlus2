@@ -45,6 +45,21 @@ for (const { id: body } of K.bodies) for (const [weapon, motion] of [['mace', 't
     }), `${body} ${weapon}: shield visible facing ${dir} in ${motion} frame ${frame}`);
   }
 }
+// A held polearm extends through the front and rear grips of the standing body.
+for (const { id: body } of K.bodies) for (const weapon of ['spear', 'trident', 'scythe']) {
+  const walk = 'walk_' + K.walks[weapon], { f } = K.layout[walk].idle.right;
+  const layers = K.layers[body].weapon[weapon];
+  const sheets = layers.filter(layer => layer.sheets[walk]);
+  ok(sheets.length === 1, `${body} ${weapon}: one held shaft`);
+  const img = decodePNG(fs.readFileSync(path.join(ROOT, sheets[0].sheets[walk])));
+  const pad = (f - 64) / 2;
+  for (const dir of ['left', 'right']) {
+    const right = dir === 'right';
+    const alpha = (x, y) => img.data[((y + pad + (right ? f : 0)) * img.w + (right ? x : 63 - x) + pad) * 4 + 3];
+    ok(alpha(21, 48) && alpha(32, 47), `${body} ${weapon} ${dir}: shaft behind and between the hands`);
+    ok(!alpha(25, 48) && !alpha(39, 46), `${body} ${weapon} ${dir}: both fists in front of the shaft`);
+  }
+}
 const duals = K.options.weapon.filter(o => o.dual);
 ok(duals.length >= 5, 'dual weapons are offered');
 for (const body of K.bodies.map(b => b.id)) for (const o of duals) {

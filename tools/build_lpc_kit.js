@@ -209,6 +209,35 @@ function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
     if (c) buf.set([(c - 1) >> 16, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i);
   }
 }
+// Body anchors in the existing LPC side poses. The first point is the front hand.
+const POLEARMS = ['spear', 'trident', 'scythe'];
+const THRUST_GRIPS = [
+  [[39, 46], [25, 48]], [[40, 46], [27, 48]], [[42, 46], [26, 47]], [[41, 45], [24, 45]],
+  [[46, 45], [32, 46]], [[51, 45], [36, 46]], [[49, 45], [34, 46]], [[41, 45], [24, 45]],
+];
+function polearmHands(motion, cell, frame) {
+  if (motion === 'walk' || motion === 'walk_128') return [DUAL.walk.far[frame], DUAL.walk.near[frame]];
+  if (motion === 'twirl') return [DUAL.attack[frame].far, DUAL.attack[frame].near];
+  if (cell.anim === 'thrust') return THRUST_GRIPS[cell.index];
+  const pose = DUAL.attack.find(step => step.cell === `slash,${cell.index}`);
+  return [pose.far, pose.near];
+}
+
+/** Draw a single shaft through the two existing fists. Leave both grips above the shaft in the sprite stack. */
+function drawHeldPolearm(buf, F, layer, [far, near]) {
+  const [fx, fy] = far, [nx, ny] = near, dx = fx - nx, dy = fy - ny;
+  const span = Math.hypot(dx, dy), ux = dx / span, uy = dy / span;
+  const pad = (F - 64) / 2;
+  drawBlade(buf, F, layer, [fx, fy, Math.atan2(dy, dx) * 180 / Math.PI, layer.art === 'scythe' ? 1 : 1.65]);
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const rx = x + 0.5 - pad - fx, ry = y + 0.5 - pad - fy;
+    const along = rx * ux + ry * uy, across = Math.abs(ry * ux - rx * uy), i = (y * F + x) * 4;
+    if (along <= 3 && along >= -span - 6 && across < 1.6) {
+      buf.set(across > 0.9 ? [43, 26, 18, 255] : [123, 77, 43, 255], i);
+    }
+    if (Math.hypot(rx, ry) < 2.4 || Math.hypot(rx + dx, ry + dy) < 2.4) buf[i + 3] = 0;
+  }
+}
 /**
  * One frame of the cyclone, facing right. Both weapons and their trails lie on a flat circle round the body, seen from
  * slightly above; what is on the viewer's side goes on the near layer (over the body), the rest on the far layer (behind it).
@@ -810,7 +839,7 @@ for (const w of KIT.parts.weapon) {
   const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
-  weaponWalk[w.id] = anims.includes('walk_128') ? 'walk_128' : 'walk';
+  weaponWalk[w.id] = POLEARMS.includes(w.id) || anims.includes('walk_128') ? 'walk_128' : 'walk';
 }
 /** How a two-weapon set can be held: the grips it names, or every grip not kept for one weapon. */
 function gripsOf(w) { return w.grips ? w.grips.map(id => KIT.grips.find(g => g.id === id)) : KIT.grips.filter(g => !g.only); }
@@ -942,6 +971,14 @@ function compose(layer, motion, dir, only, grip) {
         : FIGHT[motion] ? fightFrame(layer, motion, at[i]) : motion === 'kick' ? kickFrame(layer, at[i]) : GUNPLAY[motion] ? gunFrame(layer, motion, at[i]) : null;
     if (built) { any = any || built.any; return dir === 'right' ? built.buf : mirrored(built.buf, F); }
     const buf = new Uint8ClampedArray(F * F * 4);
+    const polearmHold = POLEARMS.includes(layer.art) &&
+      (motion === 'walk' || motion === 'walk_128' || motion === weaponMotion[layer.option] || motion === 'twirl');
+    if (polearmHold) {
+      if (!layer.carry) return buf;
+      drawHeldPolearm(buf, F, layer, polearmHands(motion, cell, at[i]));
+      any = true;
+      return dir === 'right' ? buf : mirrored(buf, F);
+    }
     // a single weapon held another way: the front layer draws the whole weapon in the far hand, its other layers stay empty
     if (layer.own && (HOLD[motion] || grip)) {
       if (layer.carry !== (HOLD[motion] ? motion : grip)) return buf;
