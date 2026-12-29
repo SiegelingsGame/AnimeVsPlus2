@@ -41,15 +41,34 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
     if (body === source) throw Error('hook not installed');
     await route.fulfill({ contentType: 'text/javascript', body });
   });
-  const cases = [['pistol-idle', { weapon: 'pistol' }, null, 'NONE'], ['pistol-ranged', { weapon: 'pistol' }, null, 'RANGED'], ['pistol-gun', { weapon: 'pistol' }, null, 'GUN'], ['twin-idle', { weapon: 'dualpistol' }, null, 'NONE'], ['twin-gun', { weapon: 'dualpistol' }, null, 'GUN']];
-  for (const [name, look, sprite, element] of cases) {
-    for (const k of element === 'NONE' ? [0] : [0.5, 0.8]) {
+  // frame strips of the attack clips, in the look's own colours, 4x (facing right, then left)
+  await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.AVLpcCustom && window.AVLpcKit);
+  const looks = { pistol: { weapon: 'pistol' }, twin: { weapon: 'dualpistol' },
+    'twin-b': { body: 'female', hair: 'ponytail', torso: 'tee', legs: 'shorts', feet: 'shoes', weapon: 'dualpistol' },
+    'pistol-b': { body: 'female', hair: 'longdreads', torso: 'jacket', hands: 'gloves', weapon: 'pistol' } };
+  for (const [name, look] of Object.entries(looks)) {
+    const url = await page.evaluate(async look => {
+      const { canvas, record } = await AVLpcCustom.compose({ ...AVLpcKit.defaults, ...look }), A = record.clips.attack, S = 4, f = A.right.f;
+      const out = document.createElement('canvas'); out.width = A.right.n * f * S; out.height = 2 * f * S + 24;
+      const g = out.getContext('2d'); g.imageSmoothingEnabled = false;
+      for (let i = 0; i < A.right.n; i++) { g.fillStyle = i % 2 ? '#e4e4ee' : '#d4d4ea'; g.fillRect(i * f * S, 24, f * S, 2 * f * S); g.fillStyle = '#222'; g.font = '16px sans-serif'; g.fillText(String(i), i * f * S + 6, 18); }
+      ['right', 'left'].forEach((d, r) => g.drawImage(canvas, 0, A[d].y, A[d].n * f, f, 0, 24 + r * f * S, A[d].n * f * S, f * S));
+      return out.toDataURL('image/png') + '|' + A.anim + '|' + A.fps + '|' + A.right.n;
+    }, look);
+    const [data, anim, fps, n] = url.split('|');
+    fs.appendFileSync(path.join(OUT, 'gunshots-props.txt'), `strip ${name} ${anim} fps ${fps} frames ${n}\n`);
+    fs.writeFileSync(path.join(OUT, `strip-${name}.png`), Buffer.from(data.split(',')[1], 'base64'));
+  }
+  // battle stills: at the shot (release) and just after
+  const cases = [['pistol-ranged', { weapon: 'pistol' }, 'RANGED'], ['pistol-gun', { weapon: 'pistol' }, 'GUN'], ['twin-gun', { weapon: 'dualpistol' }, 'GUN']];
+  for (const [name, look, element] of cases) {
+    for (const k of [0.3, 0.7, 0.8]) {
       await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
-      await page.evaluate(([look, sprite]) => window.__gun(look, sprite), [look, sprite]);
-      if (element !== 'NONE') await page.evaluate(([k, element]) => window.__fire('special', k, element), [k, element]);
+      await page.evaluate(([look]) => window.__gun(look, null), [look]);
+      await page.evaluate(([k, element]) => window.__fire('special', k, element), [k, element]);
       await page.waitForTimeout(2500);
       const w = await page.evaluate(() => window.__where());
-      fs.appendFileSync(path.join(OUT, 'gunshots-props.txt'), name + ' ' + k + ' ' + JSON.stringify(await page.evaluate(() => window.__props())) + '\n');
       const clip = { x: Math.max(0, w.x - 150), y: Math.max(0, w.y - 150), width: 300, height: 260 };
       await page.screenshot({ path: path.join(OUT, `gun-${name}-${Math.round(k * 100)}.png`), clip });
     }
