@@ -2,6 +2,8 @@ Sprite families · first pass
 - Increase battle scale and detail. Check all 420 frames for clipping in both directions.
 - Add original creature frames, Scout Tessa and three dedicated animal summons. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
 - Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
+Digivolution countdown and chains
+- Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
 
 Latest request (2026-12-29, pistol attacks that read as shooting)
 - **Implementation** — The owner said the Pistol and Twin pistols attacks did not look like shooting (they played the slingshot's bow draw). `GUNPLAY` in `tools/build_lpc_kit.js` builds two new kit attack motions from poses every outfit has: `shoot_pistol` (holstered, draw, arm held straight out, a shot with a muzzle flash and the arm and pistol kicking back, then lowered) and `shoot_twin` (both arms out, a pistol in each hand, four shots alternating far and near). `js/attack_styles.js` fires the bullet on the shot frame (`GUN_FIRE`), and a GUN move by a pistol holder plays this attack instead of drawing a prop. Sprite builder names: Aim and fire, Alternating fire.

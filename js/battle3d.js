@@ -1972,9 +1972,19 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible || u.uid === this.quietUid) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
+        const count = root.AVEngine.digivolutionCountdown(this.B, u);
+        if (count) {
+          const y = Math.max(12 * d, sy - (u.uid === this.quietUid ? 9 : 25) * d);
+          g.fillStyle = '#2a0f4a';
+          g.fillRect(sx - 17 * d, y - 10 * d, 34 * d, 15 * d);
+          g.font = `800 ${Math.round(11 * d)}px system-ui, sans-serif`;
+          g.fillStyle = '#ffe066';
+          g.fillText(`⚡ ${count}`, sx, y + d);
+        }
+        if (u.uid === this.quietUid) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
         g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
         g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);

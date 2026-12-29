@@ -869,6 +869,8 @@
         const o = this.unitOffset(u, now), sc = this.scaleOf(u);
         const top = o.y - 16 * sc - 9;
         const bw = u.isBoss ? 44 : 30;
+        const count = root.AVEngine.digivolutionCountdown(this.B, u);
+        if (count) this.S.text(`⚡ ${count}`, o.x, Math.max(5, top - 9), { size: 6, color: '#ffe066' });
         this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, o.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
         this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, hp / maxHp, hp / maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
         this.S.bar(o.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');

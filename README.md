@@ -1,4 +1,6 @@
 # AnimeVs Adventure
+The lightning countdown above a Digimon shows how many rounds remain for Focus to trigger Resolve. Each supported new form starts its own window. Focus on its second round can skip a form.
+
 In the Abyss, select a move in Choose Hero or the party inspector to see its element or enhancer artwork behind the description. Return brings back the loadout.
 In Moves and shops, gold AP shows power and navy ST shows the stamina cost. Gear → Arms shows the name, effect and training progress above the artwork.
 In Party and shops, gold AP shows power and navy ST shows the stamina cost. Gear → Arms shows the name, effect and training progress above the artwork.
