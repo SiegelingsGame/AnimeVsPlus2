@@ -42,8 +42,176 @@
     '....aabbbbbaaa',
     '......aaaaa'
   ];
-  function register(name, family, bulk, colors, feature, variant = 0) {
-    const key = 'cd_' + name;
+  // Shared 64px rig primitives. Only the feet advance during a walk. Contact
+  // shadows, navigation and battle slots remain under the existing renderers.
+  function giant({family, variant:v, dark, mid, light, glow, hit, strike, step,
+    bob, lean, box, gem, shape, g, i}) {
+    const eye=hit?dark:glow;
+    function oval(x,y,w,h,color) {
+      for(let row=-h;row<=h;row++) {
+        const n=Math.round(w*Math.sqrt(1-row*row/(h+.35)**2));
+        box(x-n,y+row,n*2+1,1,color);
+      }
+    }
+    function rod(x,y,X,Y,r,c) {
+      const n=Math.max(1,Math.abs(X-x),Math.abs(Y-y));
+      for(let j=0;j<=n;j++) box(Math.round(x+(X-x)*j/n)-r,Math.round(y+(Y-y)*j/n)-r,2*r+1,2*r+1,c);
+    }
+    function horn(x,y,dir) {
+      shape(light,x-4,y,x+dir*8,y-12,x+dir*4,y-3,x+3,y+1);
+      shape(ivory,x-2,y-2,x+dir*8,y-12,x+1,y-2);
+    }
+    if(family==='spider') {
+      // Far pairs flex in opposition to the two foreground pairs on each side.
+      function legs(pair) {
+        for(const d of [-1,1]) for(let j=pair;j<pair+2;j++) {
+          const x=31+d*(21-4*j), y=16+j*6+(j===0?bob*2:0);
+          const foot=31+d*(26-6*j), toe=57-(j%2)*4-(step*d===(j%2?1:-1)?6:0);
+          const hip=31+d*6+lean;
+          rod(hip,39+bob,x,y,2,ink);rod(x,y,foot,toe,2,ink);
+          rod(hip,38+bob,x,y,1,mid);rod(x,y,foot,toe-4,1,mid);
+          rod(x,y,x+d,y+7,0,light);box(x-2,y-1,4,3,glow);
+          box(foot-1,toe-6,3,2,light);
+        }
+      }
+      legs(0);
+      g.save();g.translate(lean,bob);
+      oval(31,24,15,17,dark);oval(30,21,13,14,mid);
+      if(v===1) {
+        for(const d of [-1,1]) horn(31+d*10,18,d);
+        gem(31,20,9,dark);gem(31,20,6,glow);
+      } else if(v===2) {
+        for(let j=0;j<3;j++) {
+          oval(25+j*6,14+j%2*4,4,5,light);gem(25+j*6,14+j%2*4,3,glow);
+        }
+      } else {
+        shape(light,22,11,40,11,32,19,40,27,22,27,30,19);
+        gem(31,19,4,glow);
+        if(v===3) for(let j=0;j<5;j++) gem(19+j*6,12+Math.abs(2-j)*3,3,ivory);
+      }
+      g.restore();
+      legs(2);
+      g.translate(lean,bob+(strike?4:0));
+      oval(31,39,12,10,ink);oval(31,37,10,8,dark);
+      for(const d of [-1,1]) {
+        oval(31+d*5,38,3,3,eye);box(30+d*5,36,2,2,ivory);
+        for(let j=0;j<3;j++) box(30+d*(2+j*3),31+j,2,2,eye);
+        shape(light,31+d*4,45,31+d*9,44,31+d*8,51,31+d*3,55);
+        box(30+d*6,46,2,4,ivory);
+      }
+      return;
+    }
+    if(family==='bear' || family==='hound') {
+      const bear=family==='bear';
+      for(const [j,x] of [12,21,35,44].entries()) {
+        const toe=x+(j%2?step:-step)*2+(strike&&j===3?5:0);
+        const y=strike&&j===3?46:57;
+        rod(x,39,toe,y-2,bear?4:3,j%2?mid:dark);
+        oval(toe+1,y,5,3,dark);
+        for(let k=0;k<3;k++) box(toe+k*2,y,1,2,ivory);
+      }
+      g.translate(lean,bob);
+      if(!bear) {
+        shape(mid,16,42,6,33,4,15,11,24,11,20,16,32,22,35);
+        shape(light,5,17,10,26,9,30);
+      }
+      oval(27,35,20,13,dark);oval(26,32,18,11,mid);
+      oval(34,30,bear?15:12,bear?17:13,mid);
+      for(let j=0;j<5;j++) {
+        const x=15+j*5, y=23-Math.min(j,3)*2;
+        shape(light,x,y,x+6,y-3,x+2,y+5);
+        if(!bear || v===2) shape(glow,x,y,x-4,y-10+j%2*4,x+6,y-3);
+      }
+      for(let j=0;j<3;j++) {
+          shape(dark,28+j*5,35,32+j*5,34,33+j*5,42);
+          shape(dark,11+j*4,33-j,16+j*4,31-j,17+j*4,37-j);
+          box(13+j*4,30-j,3,1,light);
+        }
+      if(bear) {
+        for(const x of [33,49]) {oval(x,15,5,5,dark);oval(x,15,3,3,light);}
+        oval(42,25,13,13,mid);oval(46,30,10,7,light);
+        oval(51,28,5,3,ink);box(49,26,4,1,ivory);
+        for(const x of [36,47]) {box(x,21,6,4,ink);box(x+2,22,3,2,eye);}
+        box(43,33,11, strike?5:2,ink);
+        for(const x of [44,51]) box(x,33,2,3,ivory);
+        if(v===1) for(let j=0;j<3;j++) rod(26+j*4,29,22+j*4,36,0,glow);
+        if(v===3) for(let j=0;j<3;j++) gem(22+j*5,31+j*3,3,glow);
+      } else {
+        shape(mid,31,30,30,8,40,16,49,9,52,25,57,28,51,37,33,34);
+        shape(dark,32,12,39,18,34,21);shape(light,38,18,44,13,42,22);
+        shape(ink,36,21,50,23,45,28,40,27);
+        box(42,24,6,2,eye);box(46,24,1,2,ivory);
+        box(42,29,15,6,light);box(53,28,6,4,ink);
+        box(41,34,15,strike?7:4,ink);
+        for(let j=0;j<4;j++) shape(ivory,42+3*j,34,45+3*j,34,43+3*j,39-j%2*2);
+        box(40,strike?41:38,14,3,mid);
+        for(let j=0;j<4;j++) box(29+j*2,32+j*3,4,3,glow);
+        if(v===2) horn(40,18,1);
+      }
+      return;
+    }
+    // Skeleton and hovering skull share an articulated jaw and inset eye sockets.
+    const flying=family==='skull';
+    if(flying) {
+      g.translate(lean, bob*2+(i===3?2:0));
+      for(let j=0;j<7;j++) {
+        const x=12+j*6;
+        shape(mid,x-5,32,x,52+(j+i)%3*3,x+4,32);
+        shape(glow,x-2,34,x,45+(j+i)%3*4,x+2,34);
+      }
+      if(v===1) {
+        for(let j=0;j<12;j++) {
+          const a=j*Math.PI/6;
+          gem(30+Math.round(24*Math.cos(a)),26+Math.round(19*Math.sin(a)),2,glow);
+        }
+      } else {
+        horn(18,18,-1);horn(43,18,1);
+        for(const d of [-1,1]) shape(mid,31+d*11,22,31+d*27,12,31+d*23,27,31+d*28,30,31+d*14,36);
+      }
+    } else {
+      for(const d of [-1,1]) {
+        const foot=30+d*(9+step*2);
+        rod(30+d*5,41,foot,56,2,dark);rod(30+d*5,42,foot,56,1,light);
+        box(foot-2,56,8,4,light);oval(foot,49,3,2,mid);
+      }
+      g.translate(lean,bob);
+      rod(30,23,30,44,2,mid);
+      for(let j=0;j<4;j++) for(const d of [-1,1]) {
+        const y=26+j*4;
+        rod(30,y,30+d*(10-j),y-2,1,light);box(29+d*(10-j),y-1,3,2,mid);
+      }
+      box(21,40,19,4,dark);gem(31,42,4,glow);
+      for(const d of [-1,1]) {
+        rod(30+d*12,24,30+d*15,37,2,mid);
+        oval(30+d*12,25,6,4,v?dark:light);
+        box(26+d*12,24,8,2,glow);
+      }
+      if(v) {
+        horn(23,16,-1);horn(39,16,1);
+        for(const x of [9,41]) {box(x,34,12,12,dark);gem(x+6,40,5,glow);}
+      } else {
+        oval(14,37,10,12,dark);oval(14,37,8,10,mid);gem(14,37,7,dark);gem(14,37,4,glow);
+        const x=strike?54:49;
+        rod(45,42,x,17,1,mid);shape(ivory,x-3,30,x,6,x+3,30);box(x-6,30,12,3,glow);
+      }
+    }
+    const y=flying?24:14, r=flying?17:10;
+    oval(31,y,r,r-2,mid);oval(31,y-2,r-1,r-4,light);
+    for(const d of [-1,1]) {
+      const x=31+d*Math.floor(r/2);
+      oval(x,y+1,flying?6:4,flying?5:3,ink);
+      box(x-2,y+1,4,2,eye);
+    }
+    gem(31,y-4,3,glow);
+    const jaw=y+r-4;
+    box(31-r+3,jaw,2*r-6,strike?8:6,ink);
+    for(let j=0;j<5;j++) {
+      const x=31+(j-2)*(flying?5:3);
+      box(x-1,jaw,2,3,ivory);box(x-1,jaw+(strike?7:4),2,2,mid);
+    }
+  }
+
+  function register(name, family, bulk, colors, feature, variant = 0, key = 'cd_' + name) {
     const palette = colors.split(' ').map(c => '#' + c);
     bodies[key] = { family, bulk, palette, feature };
     C.registerSpecies(key, {
@@ -78,6 +246,9 @@
         }
         const lean = strike ? 2 : hit ? -1 : 0;
         const gold='#e9af52';
+        if (family !== 'guardian' && family !== 'pack' && family !== 'wing') {
+          return giant({family,variant,dark,mid,light,glow,hit,strike,step,bob,lean,box,gem,shape,g,i});
+        }
         if (family === 'guardian') {
           for (const x of [16,34]) {
             box(x,40,13,18,dark);
@@ -206,6 +377,21 @@
   register('White Ice Dragon','wing',1.31,'424274 7eb7d2 eafaff 6afff3','Frost spine',2);
   register('Scorch Dragon','wing',1.31,'672441 c34a30 ffb853 fff67b','Ember sails');
   register('Star King Dragon','wing',1.31,'32245d 7558b6 d5abff fff788','Star crest',3);
+  register('Cinder Hound','hound',1.52,'4b2030 a23a2b ff9152 ffd452','Ember spine, split ears and chain collar');
+  register('Frost Wolf','hound',1.49,'2c3857 698eae c7f1ff 52eaff','Ice mane and forehead spear',2);
+  register('Brown Bear','bear',1.44,'392134 935034 e49652 ffd881','Chestnut hump and honey muzzle',0,'w_bear');
+  register('Polar Bear','bear',1.46,'3e536d a1c3d5 f5fcff 56e8ff','Frost coat and shoulder scratches',1,'w_polarbear');
+  register('Volibear','bear',1.51,'233655 6684aa e1f6ff 73fff7','Thunder quills and black claws',2);
+  register('Tank Shadow','bear',1.5,'18142f 423061 9987df 3cdfff','Violet pelt with three glowing seals',3);
+  register('Spider Demon Father','spider',1.54,'321834 8e3151 fbbc74 ff4e3a','Horned crimson carapace',1);
+  register('Spider Demon Mom','spider',1.43,'252545 6b4589 d6abff 64ffc5','Three opalescent sacs',2);
+  register('Spider Demon Son','spider',1.38,'151b38 39518a b789ff f9d74d','Gold-eyed hourglass spider');
+  register('Rom The Vaccous Spider','spider',1.52,'223051 438497 94eee9 e2ff78','Pearl ridge and turquoise hourglass',3);
+  register('Skeletons','skeleton',1.3,'48253f b38b68 ffe8bd ff9132','Bone guard with kite shield and sword');
+  register('Bone Colossus','skeleton',1.58,'482239 ad7870 ffe4c0 ff595c','Horned skull with ruby gauntlets',1);
+  register('Chrono Wraith','skull',1.36,'281531 8251ad e6c7ff ffd75c','Floating skull with twelve clock sparks',1);
+  register('Star Eater','skull',1.51,'261b45 3b417d b6c1ff 68ffff','Winged void skull with spectral fire');
+
   // Summon-only silhouettes. Keep the original map species and their movement untouched.
   const pets = {
     Cat:['#e7963c','#995139','#176869',[
@@ -320,6 +506,8 @@
       if(shot)rect(28,16,2,3,ivory);
     }
   });
+  // World bears use the same foot anchor and tile as before. Scale only their art.
+  root.AVWildBulk = key => key==='w_bear' || key==='w_polarbear' ? C.bulkOf(key) : 1;
   root.AVRosterBodies = bodies;
   const summons = new Set([...Object.keys(bodies), ...Object.keys(pets).map(name => 'cd_'+name)]);
   root.AVRosterPetScale = key => summons.has(key) ? C.bulkOf(key) : 1;

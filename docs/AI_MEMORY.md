@@ -1,4 +1,5 @@
 # Shared AI memory
+Run GIANTS=1 node tools/test_roster_browser.cjs for the second batch. AVWildBulk only enlarges the two wildlife bear drawings. World geography passed alone after a parallel timeout or failure during the #209 release.
 The large roster sprites are 64px. Scout Tessa and the three animal summons are 32px. Keep visual scale in the species definition and test both facings before updating the inventory.
 Sprite inventory and pending art reviews live in docs/SPRITE_ROSTER.md. New cd_ bodies use AVCustom and the existing battle bulk multiplier. Run tools/test_roster_browser.cjs.
 Digivolution tracks its window on the battle unit and uses the existing roster links in DIGIVOLUTION.next. Run tools/test_digivolution.js for skipping, chaining and late Resolve.

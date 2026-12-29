@@ -832,3 +832,5 @@ Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through flo
 
 ### Roster sprites
 Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
+
+Giant hounds, bears, spiders, skeletons and floating skulls appear in existing encounters. Look for brown bears in groves and highlands and polar bears in frost regions.

@@ -1,14 +1,18 @@
-# Sprite coverage · first body pass
+# Sprite coverage · creatures and guardians
 
 The browser report in [sprite-roster.jsonl](sprite-roster.jsonl) is an inventory of routes to art. It does not certify a likeness. Cards use AVData.cardKey (universe|name), summons use pet|universe|name, recruits use recruit|id. References from other modes attach roles to an existing ID only on a unique match. The atlas and world rows can refer to the same assets. Never sum the rows as a count of unique people.
 
 | Runtime group | Coverage |
 | --- | --- |
-| 1,673 cards including 17 Siegelings added at boot | 534 atlas routes, 17 species, 6 new creature designs, 1,116 class fallbacks |
-| 338 summons | 8 atlas, 5 new wing variants, 3 dedicated animal sprites, 322 indirect or generic routes |
+| 1,673 cards including 17 Siegelings added at boot | 534 atlas routes, 17 species, 13 new creature designs, 1,109 class fallbacks |
+| 338 summons | 8 atlas, 5 wing variants, 1 shadow bear, 3 dedicated animal sprites, 321 indirect or generic routes |
 | 9 recruits | 8 LPC routes and one new scout |
 | Adventure | 43 region foes, 6 stage bosses, 46 named world and town placements, 6 resident sheets and atlas keys |
 | Other references | 1,169 scenario identities, 27 raid records and 486 distinct Abyss names. Resolve 2 raid and 36 Abyss names before assigning art. These are database references, not proof of missing in-game encounters. |
+
+## Giant beasts and undead
+
+The second batch adds 14 original bodies across seven card keys, five regional encounters and two wildlife keys. Tank Shadow also uses its card art when summoned. Brown and polar bears use the same wildlife tiles and destination reservations. Clock sparks distinguish the Chrono Wraith from the winged Star Eater. GIANTS=1 selects this contact sheet and five representative fights. SHEET_ONLY=1 runs frame and footprint checks without starting fights.
 
 ## Art review queue
 

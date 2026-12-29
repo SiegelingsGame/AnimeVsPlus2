@@ -398,9 +398,9 @@
 {"id":"Demon Slayer|Sakonji Urokodaki","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Demon Slayer|Sanemi Shinazugawa","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Demon Slayer|Shinobu Kocho","roles":["card","scenario","abyss"],"key":"cd_Shinobu Kocho","status":"atlas","source":"cd_Shinobu Kocho"}
-{"id":"Demon Slayer|Spider Demon Father","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Demon Slayer|Spider Demon Mom","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Demon Slayer|Spider Demon Son","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
+{"id":"Demon Slayer|Spider Demon Father","roles":["card","scenario"],"key":"cd_Spider Demon Father","status":"original-family","source":"cd_Spider Demon Father","family":"spider","bulk":1.54,"palette":["#321834","#8e3151","#fbbc74","#ff4e3a"],"feature":"Horned crimson carapace"}
+{"id":"Demon Slayer|Spider Demon Mom","roles":["card","scenario","abyss"],"key":"cd_Spider Demon Mom","status":"original-family","source":"cd_Spider Demon Mom","family":"spider","bulk":1.43,"palette":["#252545","#6b4589","#d6abff","#64ffc5"],"feature":"Three opalescent sacs"}
+{"id":"Demon Slayer|Spider Demon Son","roles":["card","scenario","abyss"],"key":"cd_Spider Demon Son","status":"original-family","source":"cd_Spider Demon Son","family":"spider","bulk":1.38,"palette":["#151b38","#39518a","#b789ff","#f9d74d"],"feature":"Gold-eyed hourglass spider"}
 {"id":"Demon Slayer|Susamaru","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Demon Slayer|Swamp Demon","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Demon Slayer|Tanjiro Kamado","roles":["card","scenario","abyss"],"key":"cd_Tanjiro Kamado","status":"atlas","source":"cd_Tanjiro Kamado"}
@@ -784,7 +784,7 @@
 {"id":"League Of Legends|Veigar","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"League Of Legends|Vi","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"League Of Legends|Viego","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Volibear","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
+{"id":"League Of Legends|Volibear","roles":["card","scenario"],"key":"cd_Volibear","status":"original-family","source":"cd_Volibear","family":"bear","bulk":1.51,"palette":["#233655","#6684aa","#e1f6ff","#73fff7"],"feature":"Thunder quills and black claws"}
 {"id":"League Of Legends|Warwick","roles":["card"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
 {"id":"League Of Legends|Xayah And Rakan","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
 {"id":"League Of Legends|Xerath","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
@@ -1441,7 +1441,7 @@
 {"id":"Solo Leveling|Song Chi-Yul","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Solo Leveling|Statue Of God","roles":["card","raid","scenario","abyss"],"key":"cd_Statue Of God","status":"original-family","source":"cd_Statue Of God","family":"guardian","bulk":1.48,"palette":["#313951","#657992","#c4d4cc","#52ffec"],"feature":"Sun disk, visor and segmented basalt gauntlets"}
 {"id":"Solo Leveling|Sung Hwan","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Solo Leveling|Tank Shadow","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
+{"id":"Solo Leveling|Tank Shadow","roles":["card","scenario"],"key":"cd_Tank Shadow","status":"original-family","source":"cd_Tank Shadow","family":"bear","bulk":1.5,"palette":["#18142f","#423061","#9987df","#3cdfff"],"feature":"Violet pelt with three glowing seals"}
 {"id":"Solo Leveling|Thomas Andre","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Solo Leveling|Tusk Shadow","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Solo Leveling|Vulcan","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
@@ -1570,13 +1570,13 @@
 {"id":"Souls|Rellana, Twin Moon Knight","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
 {"id":"Souls|Rennala, Queen of the Full Moon","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
 {"id":"Souls|Ringed Knight","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Souls|Rom The Vaccous Spider","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
+{"id":"Souls|Rom The Vaccous Spider","roles":["card","scenario"],"key":"cd_Rom The Vaccous Spider","status":"original-family","source":"cd_Rom The Vaccous Spider","family":"spider","bulk":1.52,"palette":["#223051","#438497","#94eee9","#e2ff78"],"feature":"Pearl ridge and turquoise hourglass"}
 {"id":"Souls|Romina, Saint of the Bud","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Souls|Seath, The Scaleless","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
 {"id":"Souls|Shadow of Yharnam","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
 {"id":"Souls|Silver Knight","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
 {"id":"Souls|Sister Friede","roles":["card","scenario","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Souls|Skeletons","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
+{"id":"Souls|Skeletons","roles":["card","scenario","abyss"],"key":"cd_Skeletons","status":"original-family","source":"cd_Skeletons","family":"skeleton","bulk":1.3,"palette":["#48253f","#b38b68","#ffe8bd","#ff9132"],"feature":"Bone guard with kite shield and sword"}
 {"id":"Souls|Slave Knight Gael","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Souls|Soul Of Cinder","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Souls|Spirit Ash Tarnished","roles":["card"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
@@ -1784,7 +1784,7 @@
 {"id":"atlas|w_armadillo","roles":["world"],"key":"w_armadillo","status":"atlas","source":"w_armadillo"}
 {"id":"atlas|w_badger","roles":["world"],"key":"w_badger","status":"atlas","source":"w_badger"}
 {"id":"atlas|w_bat","roles":["world"],"key":"w_bat","status":"shared","source":"beast_bat"}
-{"id":"atlas|w_bear","roles":["world"],"key":"w_bear","status":"atlas","source":"w_bear"}
+{"id":"atlas|w_bear","roles":["world"],"key":"w_bear","status":"original-family","source":"w_bear","family":"bear","bulk":1.44,"palette":["#392134","#935034","#e49652","#ffd881"],"feature":"Chestnut hump and honey muzzle"}
 {"id":"atlas|w_beaver","roles":["world"],"key":"w_beaver","status":"atlas","source":"w_beaver"}
 {"id":"atlas|w_bison","roles":["world"],"key":"w_bison","status":"atlas","source":"w_bison"}
 {"id":"atlas|w_boar","roles":["world"],"key":"w_boar","status":"atlas","source":"w_boar"}
@@ -1808,7 +1808,7 @@
 {"id":"atlas|w_owl","roles":["world"],"key":"w_owl","status":"atlas","source":"w_owl"}
 {"id":"atlas|w_peacock","roles":["world"],"key":"w_peacock","status":"atlas","source":"w_peacock"}
 {"id":"atlas|w_penguin","roles":["world"],"key":"w_penguin","status":"atlas","source":"w_penguin"}
-{"id":"atlas|w_polarbear","roles":["world"],"key":"w_polarbear","status":"atlas","source":"w_polarbear"}
+{"id":"atlas|w_polarbear","roles":["world"],"key":"w_polarbear","status":"original-family","source":"w_polarbear","family":"bear","bulk":1.46,"palette":["#3e536d","#a1c3d5","#f5fcff","#56e8ff"],"feature":"Frost coat and shoulder scratches"}
 {"id":"atlas|w_rabbit","roles":["world"],"key":"w_rabbit","status":"shared","source":"beast_rabbit"}
 {"id":"atlas|w_raccoon","roles":["world"],"key":"w_raccoon","status":"atlas","source":"w_raccoon"}
 {"id":"atlas|w_reindeer","roles":["world"],"key":"w_reindeer","status":"atlas","source":"w_reindeer"}
@@ -1826,16 +1826,16 @@
 {"id":"enemy|Bandit Archer","roles":["enemy"],"key":"en_Bandit Archer","status":"lpc","source":"FOE_bandit_archer"}
 {"id":"enemy|Bandit King Gorran","roles":["stage-boss"],"key":"en_Bandit King Gorran","status":"lpc","source":"BOSS_gorran"}
 {"id":"enemy|Blood Bat","roles":["enemy"],"key":"mon_bat_red","status":"species","source":"mon_bat_red"}
-{"id":"enemy|Bone Colossus","roles":["enemy"],"key":"en_Bone Colossus","status":"lpc","source":"FOE_bone_colossus"}
-{"id":"enemy|Chrono Wraith","roles":["enemy"],"key":"en_Chrono Wraith","status":"shared","source":"foe_chrono_wraith"}
-{"id":"enemy|Cinder Hound","roles":["enemy"],"key":"en_Cinder Hound","status":"lpc","source":"FOE_cinder_hound"}
+{"id":"enemy|Bone Colossus","roles":["enemy"],"key":"cd_Bone Colossus","status":"original-family","source":"cd_Bone Colossus","family":"skeleton","bulk":1.58,"palette":["#482239","#ad7870","#ffe4c0","#ff595c"],"feature":"Horned skull with ruby gauntlets"}
+{"id":"enemy|Chrono Wraith","roles":["enemy"],"key":"cd_Chrono Wraith","status":"original-family","source":"cd_Chrono Wraith","family":"skull","bulk":1.36,"palette":["#281531","#8251ad","#e6c7ff","#ffd75c"],"feature":"Floating skull with twelve clock sparks"}
+{"id":"enemy|Cinder Hound","roles":["enemy"],"key":"cd_Cinder Hound","status":"original-family","source":"cd_Cinder Hound","family":"hound","bulk":1.52,"palette":["#4b2030","#a23a2b","#ff9152","#ffd452"],"feature":"Ember spine, split ears and chain collar"}
 {"id":"enemy|Crypt Bat","roles":["enemy"],"key":"mon_bat_dark","status":"species","source":"mon_bat_dark"}
 {"id":"enemy|Director Null","roles":["stage-boss"],"key":"en_Director Null","status":"lpc","source":"BOSS_director_null"}
 {"id":"enemy|Dune Beetle","roles":["enemy"],"key":"mon_beetle_gold","status":"species","source":"mon_beetle_gold"}
 {"id":"enemy|Ember Wisp","roles":["enemy"],"key":"mon_wisp_red","status":"species","source":"mon_wisp_red"}
 {"id":"enemy|Flame Cultist","roles":["enemy"],"key":"en_Flame Cultist","status":"lpc","source":"FOE_flame_cultist"}
 {"id":"enemy|Frost Slime","roles":["enemy"],"key":"mon_slime_blue","status":"species","source":"mon_slime_blue"}
-{"id":"enemy|Frost Wolf","roles":["enemy"],"key":"en_Frost Wolf","status":"lpc","source":"FOE_frost_wolf"}
+{"id":"enemy|Frost Wolf","roles":["enemy"],"key":"cd_Frost Wolf","status":"original-family","source":"cd_Frost Wolf","family":"hound","bulk":1.49,"palette":["#2c3857","#698eae","#c7f1ff","#52eaff"],"feature":"Ice mane and forehead spear"}
 {"id":"enemy|Glacier Witch","roles":["enemy"],"key":"en_Glacier Witch","status":"lpc","source":"FOE_glacier_witch"}
 {"id":"enemy|Glaciera, the White Queen","roles":["stage-boss"],"key":"en_Glaciera, the White Queen","status":"lpc","source":"BOSS_glaciera"}
 {"id":"enemy|Grave Knight","roles":["enemy"],"key":"en_Grave Knight","status":"lpc","source":"FOE_grave_knight"}
@@ -1858,7 +1858,7 @@
 {"id":"enemy|Shade Stalker","roles":["enemy"],"key":"en_Shade Stalker","status":"lpc","source":"FOE_shade_stalker"}
 {"id":"enemy|Snow Wisp","roles":["enemy"],"key":"mon_wisp_blue","status":"species","source":"mon_wisp_blue"}
 {"id":"enemy|Spore Shroomling","roles":["enemy"],"key":"mon_shroom_red","status":"species","source":"mon_shroom_red"}
-{"id":"enemy|Star Eater","roles":["enemy"],"key":"en_Star Eater","status":"shared","source":"foe_star_eater"}
+{"id":"enemy|Star Eater","roles":["enemy"],"key":"cd_Star Eater","status":"original-family","source":"cd_Star Eater","family":"skull","bulk":1.51,"palette":["#261b45","#3b417d","#b6c1ff","#68ffff"],"feature":"Winged void skull with spectral fire"}
 {"id":"enemy|Star Wisp","roles":["enemy"],"key":"mon_wisp_purple","status":"species","source":"mon_wisp_purple"}
 {"id":"enemy|Syndicate Gunner","roles":["enemy"],"key":"en_Syndicate Gunner","status":"lpc","source":"FOE_syndicate_gunner"}
 {"id":"enemy|Thornback Boar","roles":["enemy"],"key":"en_Thornback Boar","status":"lpc","source":"FOE_thornback_boar"}
@@ -2203,7 +2203,7 @@
 {"id":"pet|Solo Leveling|Kaisel","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
 {"id":"pet|Solo Leveling|Servants Of God","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
 {"id":"pet|Solo Leveling|Shadow Infantry","roles":["summon"],"key":"en_Seraph Sentinel","status":"fallback","source":"FOE_seraph_sentinel"}
-{"id":"pet|Solo Leveling|Tank Shadow","roles":["summon"],"key":"en_Yeti Brute","status":"fallback","source":"FOE_yeti_brute"}
+{"id":"pet|Solo Leveling|Tank Shadow","roles":["summon"],"key":"cd_Tank Shadow","status":"original-family","source":"cd_Tank Shadow","family":"bear","bulk":1.5,"palette":["#18142f","#423061","#9987df","#3cdfff"],"feature":"Violet pelt with three glowing seals"}
 {"id":"pet|Solo Leveling|Tusk Shadow","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
 {"id":"pet|Soul Eater|Baba Yaga","roles":["summon"],"key":"en_Psi Agent","status":"fallback","source":"FOE_psi_agent"}
 {"id":"pet|Soul Eater|Death City","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
