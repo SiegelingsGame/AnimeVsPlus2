@@ -1,0 +1,1 @@
+45aaeb7 Take the named sprite battle pictures sideways, without the first-fight tip
