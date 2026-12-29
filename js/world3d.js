@@ -1852,6 +1852,9 @@
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 8.4, portrait ? 7.3 : 7.8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
+      // In a town the camera stands further back and a little higher, so the street ahead and the space around the party
+      // show (players found towns cramped). Godot: a longer SpringArm3D on the town follow camera.
+      if (mode === 'centered' && this.ex.map.kind === 'town' && !this.ex.o.demo) { const C = root.AVData.WORLD_HUD.townCamera; off.multiplyScalar(C.back).y *= C.rise; }
       const back = mode === 'centered' && !this.ex.o.demo && !this.ex.dialog ? this.landmarkView(this.ex.map, this.ex.p) : 0;
       const rise = mode === 'centered' && this.land && !this.ex.o.demo ? this.rockView(this.ex.map, this.ex.p) : 0;
       if (rise) off.lerp(portrait ? V3(0, 9.6, 9) : V3(0, 7.6, 8.6), rise * (1 - 0.75 * back));
