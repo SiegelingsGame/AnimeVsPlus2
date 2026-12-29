@@ -113,7 +113,7 @@
   /** Falling over: the figure's height goes as the fighter folds up, and lying down it has no waist to widen. */
   const UPRIGHT = [1, 1, 0.6, 0.3, 0, 0];
   /** Bend every frame of one group. `layers` = [{ part, data }], `rows` = [y, frame size, clip, facing]; returns the wider frames. */
-  function bend(layers, fig, w, rows, spins) {
+  function bend(layers, fig, w, rows, spins, twoHanded) {
     const out = layers.map(() => ({})), H = rows.reduce((a, r) => a + r[1] + 2 * PAD, 0), cols = Math.max(...rows.map(r => Math.floor(w / r[1]))), W = Math.max(...rows.map(r => Math.floor(w / r[1]) * (r[1] + 2 * PAD)));
     const px = layers.map(() => new ImageData(W, H)), base = layers.findIndex(l => l.part === 'base');
     let oy = 0;
@@ -138,7 +138,9 @@
         const hand = hn ? { x: hx / hn, y: Math.round(hy / hn) } : { x: cx, y: off + 44 };
         const wx = Math.abs(hand.x - cx) < 3 ? 0 : hand.x > cx ? side(hand.y, true) : -side(hand.y, false), wy = -lift(hand.y);
         layers.forEach((l, k) => {
-          if (HEAD.includes(l.part) || l.part === 'weapon') {
+          // Both grip openings follow the same pixel transform as the hands on a resized figure.
+          const rigidWeapon = l.part === 'weapon' && (!twoHanded || !['idle', 'move', 'attack'].includes(clip));
+          if (HEAD.includes(l.part) || rigidWeapon) {
             const mx = PAD + (l.part === 'weapon' ? wx : 0), my = PAD + (l.part === 'weapon' ? wy : -total);
             for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) copy(k, x, y, x + mx, y + my);
             return;
@@ -188,7 +190,7 @@
       if (fig) bent.push({ part: L.part, data: tg.getImageData(0, 0, w, h).data }); else g.drawImage(tmp, 0, 0);
     });
     if (fig) {
-      const { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins));
+      const { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins), ['spear', 'trident', 'scythe'].includes(look.weapon));
       c.width = tmp.width = W; c.height = tmp.height = H;
       for (const p of px) { tg.putImageData(p, 0, 0); g.drawImage(tmp, 0, 0); }
     }

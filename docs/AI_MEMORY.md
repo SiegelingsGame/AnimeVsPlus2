@@ -1,4 +1,5 @@
 # Shared AI memory
+Alternate weapon exports repaint the complete held prop before rotation. Mace and knight alternate poses carry the shield at the near hand when borrowed LPC poses lack shield art. Run tools/test_lpc_kit.js.
 Use the Abyss Arm option in combat and its loadout previews. Keep catalog names in saves and keep Adventure training separate. Minor crossings draw independently and store the paid receipt.
 Abyss crossings use v5 with three seeded receipts per edge. Use acknowledgeCrossing before tryExit. Pact rules 2 apply to new runs only. See tools/test_abyss_roots.js.
 The large roster sprites are 64px. Scout Tessa and the three animal summons are 32px. Keep visual scale in the species definition and test both facings before updating the inventory.
