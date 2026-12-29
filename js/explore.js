@@ -169,7 +169,7 @@
   };
 
   const HUD = root.AVData.WORLD_HUD;
-  const hudChoices = k => k === 'view' ? HUD.views.filter(([v]) => v !== '2d' || HUD.flatView) : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
+  const hudChoices = k => k === 'auto' ? [['false', 'Off'], ['true', 'On']] : k === 'view' ? HUD.views.filter(([v]) => v !== '2d' || HUD.flatView) : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
   // Drawn icons, so the buttons look the same on every phone (emoji don't). Godot: four SVG textures.
   const hudIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HUD_ICON = {
@@ -217,7 +217,7 @@
           </div>
           <div class="xsettings" role="dialog" aria-label="Options" hidden>
             <div class="xs-title">Options</div>
-            ${['sound', 'view', 'graphics'].map(k => `<div class="xs-pick" data-pick="${k}"><b id="xs-${k}">${HUD.quick[k]}</b><div class="xs-choices" role="group" aria-labelledby="xs-${k}">${hudChoices(k).map(([v, short, long]) => `<button type="button" class="${k === 'sound' ? 'xsound' : ''}" data-value="${v}" aria-label="${long || short}">${short}</button>`).join('')}</div></div>`).join('')}
+            ${['sound', 'view', 'graphics', 'auto'].map(k => `<div class="xs-pick" data-pick="${k}"><b id="xs-${k}">${HUD.quick[k]}</b><div class="xs-choices" role="group" aria-labelledby="xs-${k}">${hudChoices(k).map(([v, short, long]) => `<button type="button" class="${k === 'sound' ? 'xsound' : ''}" data-value="${v}" aria-label="${long || short}">${short}</button>`).join('')}</div></div>`).join('')}
             ${[['music', '📻'], ['help', '📖'], ['all', '⚙️'], ['quit', '⏏️']].map(([k, icon]) => `<button class="xs-row xs-${k}" type="button"${k === 'music' ? ' hidden' : ''}><i aria-hidden="true">${icon}</i><span>${HUD.rows[k][0]}<small>${HUD.rows[k][1]}</small></span></button>`).join('')}
           </div>
           <div class="xfade"></div>
@@ -237,6 +237,13 @@
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
+      // The pause tab needs map data and input, but no world camera, arrival or frame loop.
+      if (opts.mapOnly) {
+        this.pause(true, 'map');
+        this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir, true);
+        this.toggleMap(true);
+        return;
+      }
       this.resize();
       this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
       this.last = performance.now();
@@ -353,7 +360,7 @@
       };
       setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
       this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
-      const set = { sound: v => root.AVAudio?.setMode(v), view: v => this.changeView(v), graphics: v => this.setGraphics(v) };
+      const set = { auto: v => this.o.setAutoBattle(v === 'true'), sound: v => root.AVAudio?.setMode(v), view: v => this.changeView(v), graphics: v => this.setGraphics(v) };
       pop.addEventListener('click', e => {
         const choice = e.target.closest('.xs-choices button'); if (!choice) return;
         const kind = choice.closest('.xs-pick').dataset.pick;
@@ -369,7 +376,7 @@
       this.refreshOptions = () => {
         this.$('.xs-music').hidden = !this.o.hasMusic?.();
         const can = !this.$('.xview').hidden;
-        const now = { sound: root.AVAudio?.mode, view: can && (this.viewTarget || (this.viewMode === 'offset' ? 'centered' : this.viewMode)), graphics: can && this.o.setGraphics && this.graphicsKey() };
+        const now = { auto: this.o.setAutoBattle && String(this.o.autoBattle()), sound: root.AVAudio?.mode, view: can && (this.viewTarget || (this.viewMode === 'offset' ? 'centered' : this.viewMode)), graphics: can && this.o.setGraphics && this.graphicsKey() };
         for (const row of pop.querySelectorAll('.xs-pick')) {
           const value = now[row.dataset.pick]; row.hidden = !value;
           for (const c of row.querySelectorAll('button')) { const on = c.dataset.value === value; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); }
@@ -424,7 +431,7 @@
       this.host.addEventListener('pointerdown', e => { beside = this.mapExpanded && !e.target.closest('.xmap'); if (beside) swallow(e); }, true);
       this.host.addEventListener('pointerup', e => { if (beside && this.mapExpanded) { swallow(e); this.toggleMap(false); } }, true);
       this.host.addEventListener('click', e => { if (beside) { beside = false; swallow(e); } }, true);
-      this.$('.xmap-areas').addEventListener('click', () => { this.toggleMap(false); this.o.onAreaList(); });
+      this.$('.xmap-areas').addEventListener('click', () => { if (!this.o.mapOnly) this.toggleMap(false); this.o.onAreaList(); });
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
       // Tap the map's location badges to read their names.
       this.$('.xmap-pois').addEventListener('click', e => {
@@ -533,6 +540,7 @@
     }
 
     toggleMap(open = !this.mapExpanded) {
+      if (!open && this.o.mapOnly) return this.o.onMapBack();
       this.freeMap();
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
@@ -630,6 +638,10 @@
       if (/^town:\d+$/.test(id)) this.lastWorldPosition = null; // use this region's town pin
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
+      if (this.o.mapOnly) {
+        this.areaName = m.areaAt?.(sp.x, sp.y) || '';
+        return;
+      }
       this.nearbyTown = null; this.showPlace(null);
       this.trail = [];
       this.path = []; this.pendingInteract = null; this.keys.clear();

@@ -1,4 +1,5 @@
 # Godot port plan
+Use one Party scene with roster, fighter and move-list and loadout views keyed by fighter ID and slot. Preview sprite and style together before committing. Embed the map in the pause scene without starting world simulation. Bind the wallet labels to committed currency changes and AutoBattle to the battle settings resource.
 Fit move textures to the right with aspect preserved. Layer wrapping Arm labels and separate AP and ST badges above a palette extension. Keep the full action row reachable when the list paginates.
 Place a transparent focusable button inside the main CRT projection. Reuse Continue or the fighter chooser and keep the other TVs independent.
 In portrait, let the player set the Boombox height. Overlay Pick a Look and Load Disc with a ScrollContainer below each fixed header.
