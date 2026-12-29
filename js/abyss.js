@@ -478,8 +478,8 @@
   const pending = run => run.phase === 'room' && run.room.resolved &&
     run.depth < run.rooms.length - 1 && crossingCount(run) < A().crossingStops;
 
-  function crossing(seed, depth, index = 0, excluded = []) {
-    const pool = A().crossings.filter(event => !excluded.includes(event.name));
+  function crossing(seed, depth, index = 0) {
+    const pool = A().crossings;
     const rng = rngFrom(roomSeed(seed, depth, 9203 + index * 7919));
     const total = pool.reduce((sum, event) => sum + event.weight, 0);
     let roll = rng.random() * total;
@@ -493,9 +493,7 @@
   }
   function rollCrossing(run) {
     if (!pending(run) || run.room.crossing?.awaitingContinue) return null;
-    const seen = run.room.crossingSeen ||= run.room.crossing?.name ? [run.room.crossing.name] : [];
-    const event = crossing(run.seed, run.depth, crossingCount(run), seen);
-    seen.push(event.name);
+    const event = crossing(run.seed, run.depth, crossingCount(run));
     const hero = living(run)[0];
     const gold = event.toll && run.gold ? -Math.min(run.gold, event.toll) : (event.gold || 0);
     let hp = 0;

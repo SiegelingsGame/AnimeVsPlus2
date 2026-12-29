@@ -1,5 +1,5 @@
 Abyss Arms and crossings
-- Miasma replaces the Special in party and combat. Crossings use themed weighted events with a per-link no-repeat list and preserve receipts.
+- Miasma replaces the Special in party and combat. Crossings use themed weighted events with independent draws and preserve receipts.
 
 Abyss descent
 - Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.

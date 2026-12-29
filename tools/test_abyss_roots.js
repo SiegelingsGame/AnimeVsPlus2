@@ -7,6 +7,7 @@ const X = AVAbyss, A = AVData.ABYSS, E = AVEngine;
 const copy = r => X.restore(JSON.parse(JSON.stringify(r)));
 const sprites = require('../assets/sprites.json').frames;
 for (const event of A.crossings) assert(sprites[event.sprite], event.sprite);
+let repeated = false, diverse = false;
 const seen = new Set(), totals = [0, 0, 0];
 const profile = X.profile('one'), other = X.profile('two');
 assert(!X.purchase(profile, 'purse'));
@@ -64,12 +65,14 @@ for (let seed = 1; seed <= 100; seed++) {
     }
     assert.equal(X.tryExit(r).event, 'crossing');
     assert.ok(X.revealedDepth(r) >= d);
+    const outcomes = new Set();
     for (let stop = 0; stop < A.crossingStops; stop++) {
       r.fighters[0].hp = 50;
       const clone = copy(r), gold = r.gold;
       const result = X.rollCrossing(r);
       assert.deepEqual(result, X.rollCrossing(clone));
-      assert.equal(new Set(r.room.crossingSeen).size, stop + 1);
+      outcomes.add(result.name);
+      assert.equal(result.name, X.crossing(r.seed, d, stop).name);
       if (result.clue) assert(r.revealed[r.depth + 1]);
       seen.add(result.name);
       assert.equal(r.gold, gold + result.gold);
@@ -84,12 +87,16 @@ for (let seed = 1; seed <= 100; seed++) {
       assert(X.acknowledgeCrossing(r));
       assert(!X.acknowledgeCrossing(r));
     }
+    repeated ||= outcomes.size < A.crossingStops;
+    diverse ||= outcomes.size === A.crossingStops;
     assert.equal(X.tryExit(r).event, 'next');
   }
   assert(r.won);
   X.bank(profile, r);
 }
 assert.equal(seen.size, A.crossings.length);
+assert(repeated, "a link can repeat events");
+assert(diverse, "a link can draw three different events");
 assert(!X.purchase(profile, 'shell'));
 const capped = X.profile();
 capped.earned = capped.gems = A.branches.flat().reduce((sum,n) => sum + n.cost, 0);

@@ -28,8 +28,7 @@ const assert = require('node:assert/strict');
           // Select a deterministic link with recovery, scouting and a hazard.
           let fixtureSeed;
           for(let n=1;n<=1000;n++){
-            const names=[];
-            const tones=[0,1,2].map(i=>{const e=X.crossing(n,0,i,names);names.push(e.name);return e.tone;});
+            const tones=[0,1,2].map(i=>X.crossing(n,0,i).tone);
             if(['rest','scout','hazard'].every(t=>tones.includes(t))){fixtureSeed=n;break;}
           }
           if (!fixtureSeed) throw Error('Crossing fixture not found');

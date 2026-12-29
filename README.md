@@ -1,5 +1,5 @@
 # AnimeVs Adventure
-Abyss catalog attack Arms replace their unlocked battle slot using the existing level-scaled AP curve. Minor crossings use distinct weighted events and never repeat within a newly rolled link.
+Abyss catalog attack Arms replace their unlocked battle slot using the existing level-scaled AP curve. Each minor crossing draws independently from the weighted event pool, so events can repeat.
 Abyss links have three minor stops between numbered floors, including the path to the next layer. Each receipt survives reload and Continue advances to the next stop. See [Abyss Pact tuning](docs/ABYSS_PACTS.md) for the new-run bonuses.
 The lightning countdown above a Digimon shows how many rounds remain for Focus to trigger Resolve. Each supported new form starts its own window. Focus on its second round can skip a form.
 
