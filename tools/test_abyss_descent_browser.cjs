@@ -50,14 +50,19 @@ const assert = require('node:assert/strict');
       if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/trail-' + width + '.png'});
       for (const [kind, selector, button] of [
         ['find', '.abyss-event-spotlight.is-find', '#abyss-find-claim'],
-        ['recruit', '.abyss-event-spotlight.is-recruit', '#abyss-join'],
+        ['recruit', '.abyss-recruit-build .abyss-stage-view', '#abyss-join'],
         ['fight', '.abyss-event-spotlight.is-foe', '#x'],
       ]) {
         await open(kind);
         await page.click('#abyss-act');
         const card = page.locator(selector).first();
         await card.waitFor();
-        assert.notEqual(await card.evaluate(el => getComputedStyle(el).backgroundImage), 'none');
+        if (kind === 'recruit') {
+          assert.equal(await card.locator('canvas').count(), 1);
+          await page.locator('.abyss-recruit-build [data-cast]').first().click();
+          await page.waitForSelector('.abyss-recruit-build .draft-detail-desc');
+          await page.click('.abyss-recruit-build [data-detail-back]');
+        } else assert.notEqual(await card.evaluate(el => getComputedStyle(el).backgroundImage), 'none');
         await page.waitForTimeout(500);
         const box = await page.locator(button).boundingBox();
         assert(box && box.y >= 0 && box.y + box.height <= height + 1);

@@ -1353,105 +1353,132 @@
       <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
     </div>`;
 
+  const statBar = (label, val, max, tone) => {
+    const pct = Math.max(12, Math.min(100, Math.round((val / max) * 100)));
+    return `<div class="abyss-stat is-${tone}">
+      <span class="abyss-stat-top"><em>${label}</em><strong>${val}</strong></span>
+      <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
+    </div>`;
+  };
+
+  const bindInspect = (scope, getHeroAndDetails, stopProp) => {
+    const closeKit = kit => {
+      if (!kit) return;
+      const main = kit.querySelector('.draft-kit-main');
+      const detail = kit.querySelector('.draft-detail');
+      kit.classList.remove('is-detail');
+      delete kit.dataset.openInspect;
+      if (detail) { detail.hidden = true; detail.innerHTML = ''; }
+      if (main) { main.inert = false; main.removeAttribute('aria-hidden'); }
+    };
+    scope.querySelectorAll('[data-inspect]').forEach(btn => {
+      btn.onclick = e => {
+        if (stopProp) e.stopPropagation();
+        const holder = btn.closest('.abyss-trio-card, .abyss-build');
+        const kit = holder?.querySelector('.draft-kit');
+        if (!kit) return;
+        const [ch, d] = getHeroAndDetails(btn);
+        previewCast(btn, ch, d);
+        const key = btn.dataset.inspect;
+        if (kit.classList.contains('is-detail') && kit.dataset.openInspect === key) {
+          closeKit(kit);
+          return;
+        }
+        const item = inspectItem(key, ch, d);
+        if (!item) return;
+        const main = kit.querySelector('.draft-kit-main');
+        const detail = kit.querySelector('.draft-detail');
+        if (!main || !detail) return;
+        detail.innerHTML = detailPageHtml(item);
+        detail.hidden = false;
+        kit.classList.add('is-detail');
+        kit.dataset.openInspect = key;
+        main.inert = true;
+        main.setAttribute('aria-hidden', 'true');
+        const back = detail.querySelector('[data-detail-back]');
+        if (back) {
+          back.onclick = ev => {
+            if (stopProp) ev.stopPropagation();
+            closeKit(kit);
+            btn.focus?.();
+          };
+        }
+        if (stopProp) detail.onclick = ev => ev.stopPropagation();
+      };
+    });
+  };
+
+  const stageHero = (ch,d,size) => `<div class="abyss-stage-hero">
+    <span class="draft-avatar${d.effect?.guard ? ' guarded' : ''}">${host.icon(spriteOf(ch),size)}</span>
+    ${d.effect ? `<button type="button" class="abyss-gear-row is-arm draft-effect" data-inspect="arm">${d.effect.guard ? '⬟' : '✦'} ${esc(d.effect.label)}</button>` : ''}
+  </div>`;
+
+  const gearAndMovesHtml = (ch, d, compact) => {
+    const sp = A().sprites || {};
+    return `
+    <section class="abyss-panel draft-kit" aria-label="Starting build">
+      <div class="draft-kit-main${d.uTrait ? '' : ' no-trait'}">
+        <button type="button" class="abyss-gear-row is-title" data-inspect="title">
+          <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
+          <span class="abyss-gear-meta"><small>Title · ${esc(d.titleElement ? draftType(d.titleElement) : d.tSum.short)}</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
+          <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
+        </button>
+        <div class="abyss-moves-grid">
+          ${d.moves.map(([slot, m, armed]) => {
+            const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
+            const dot = mEl?.color || '#7be0a8';
+            const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
+            return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
+              ${host.elFlairBg(m.type || m.element, m)}
+              <small>${esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? '&nbsp;Arm' : ''}</small>
+              <strong>${esc(m.name)}</strong>
+              <em>${esc(badge)}</em>
+            </button>`;
+          }).join('')}
+        </div>
+        <button type="button" class="abyss-gear-row is-pet" data-inspect="pet">
+          <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
+          <span class="abyss-gear-meta"><small>Summon · ${esc(draftType(d.petType) || 'Assist')}</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
+          <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
+        </button>
+        ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-inspect="trait">
+          <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
+        </button>` : ''}
+      </div>
+      <div class="draft-detail" hidden aria-live="polite"></div>
+    </section>`;
+  };
+
+  const fighterStageHtml = (hero, d) => `<section class="abyss-stage-card abyss-fighter" style="--elc:${esc(d.elCol)}">
+          <div class="abyss-stage-view">
+            <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
+            <div class="abyss-stage-badges">
+              <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
+              <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${hero.level}</span>
+            </div>
+            ${stageHero(hero,d,84)}
+            <div class="abyss-stage-id">
+              <b>${esc(hero.name)}</b>
+              <div class="abyss-stage-tags">
+                <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
+                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="abyss-stats" aria-label="Fighter stats">
+            ${statBar('HP', d.st.maxHp, 3600, 'hp')}
+            ${statBar('ATK', d.st.atk, 280, 'atk')}
+            ${statBar('DEF', d.st.def, 280, 'def')}
+            ${statBar('SPD', d.st.spd, 110, 'spd')}
+          </div>
+        </section>`;
+
   function buildScreen() {
     const rootsButton = `<button class="abyss-lock-pill" id="abyss-roots">♦ ${wallet().gems} · Pacts</button>`;
     const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
     let pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
     const pcTrio = choices.length > 1 && window.innerWidth >= 960 && window.innerHeight >= 600;
     const sp = A().sprites || {};
-
-    const statBar = (label, val, max, tone) => {
-      const pct = Math.max(12, Math.min(100, Math.round((val / max) * 100)));
-      return `<div class="abyss-stat is-${tone}">
-        <span class="abyss-stat-top"><em>${label}</em><strong>${val}</strong></span>
-        <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
-      </div>`;
-    };
-
-    const bindInspect = (scope, getHeroAndDetails, stopProp) => {
-      const closeKit = kit => {
-        if (!kit) return;
-        const main = kit.querySelector('.draft-kit-main');
-        const detail = kit.querySelector('.draft-detail');
-        kit.classList.remove('is-detail');
-        delete kit.dataset.openInspect;
-        if (detail) { detail.hidden = true; detail.innerHTML = ''; }
-        if (main) { main.inert = false; main.removeAttribute('aria-hidden'); }
-      };
-      scope.querySelectorAll('[data-inspect]').forEach(btn => {
-        btn.onclick = e => {
-          if (stopProp) e.stopPropagation();
-          const holder = btn.closest('.abyss-trio-card, .abyss-build');
-          const kit = holder?.querySelector('.draft-kit');
-          if (!kit) return;
-          const [ch, d] = getHeroAndDetails(btn);
-          previewCast(btn, ch, d);
-          const key = btn.dataset.inspect;
-          if (kit.classList.contains('is-detail') && kit.dataset.openInspect === key) {
-            closeKit(kit);
-            return;
-          }
-          const item = inspectItem(key, ch, d);
-          if (!item) return;
-          const main = kit.querySelector('.draft-kit-main');
-          const detail = kit.querySelector('.draft-detail');
-          if (!main || !detail) return;
-          detail.innerHTML = detailPageHtml(item);
-          detail.hidden = false;
-          kit.classList.add('is-detail');
-          kit.dataset.openInspect = key;
-          main.inert = true;
-          main.setAttribute('aria-hidden', 'true');
-          const back = detail.querySelector('[data-detail-back]');
-          if (back) {
-            back.onclick = ev => {
-              if (stopProp) ev.stopPropagation();
-              closeKit(kit);
-              btn.focus?.();
-            };
-          }
-          if (stopProp) detail.onclick = ev => ev.stopPropagation();
-        };
-      });
-    };
-
-    const stageHero = (ch,d,size) => `<div class="abyss-stage-hero">
-      <span class="draft-avatar${d.effect?.guard ? ' guarded' : ''}">${host.icon(spriteOf(ch),size)}</span>
-      ${d.effect ? `<button type="button" class="abyss-gear-row is-arm draft-effect" data-inspect="arm">${d.effect.guard ? '⬟' : '✦'} ${esc(d.effect.label)}</button>` : ''}
-    </div>`;
-
-    const gearAndMovesHtml = (ch, d, compact) => `
-      <section class="abyss-panel draft-kit" aria-label="Starting build">
-        <div class="draft-kit-main${d.uTrait ? '' : ' no-trait'}">
-          <button type="button" class="abyss-gear-row is-title" data-inspect="title">
-            <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>Title · ${esc(d.titleElement ? draftType(d.titleElement) : d.tSum.short)}</small><strong>${esc(ch.gear?.title || 'None')}</strong></span>
-            <em class="abyss-gear-fx">${esc(d.tSum.short)}</em>
-          </button>
-          <div class="abyss-moves-grid">
-            ${d.moves.map(([slot, m, armed]) => {
-              const mEl = !m.type && m.element ? D().ELEMENTS?.[m.element] : null;
-              const dot = mEl?.color || '#7be0a8';
-              const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
-              return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
-                ${host.elFlairBg(m.type || m.element, m)}
-                <small>${esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? '&nbsp;Arm' : ''}</small>
-                <strong>${esc(m.name)}</strong>
-                <em>${esc(badge)}</em>
-              </button>`;
-            }).join('')}
-          </div>
-          <button type="button" class="abyss-gear-row is-pet" data-inspect="pet">
-            <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', compact ? 18 : 20)}</span>
-            <span class="abyss-gear-meta"><small>Summon · ${esc(draftType(d.petType) || 'Assist')}</small><strong>${esc(ch.gear?.pet || 'None')}</strong></span>
-            <em class="abyss-gear-fx">${esc(d.pSum.short)}</em>
-          </button>
-          ${d.uTrait ? `<button type="button" class="abyss-trait-bar" data-inspect="trait">
-            <span>TRAIT</span><strong>${esc(d.uTrait.name)}</strong>
-          </button>` : ''}
-        </div>
-        <div class="draft-detail" hidden aria-live="polite"></div>
-      </section>`;
 
     if (pcTrio) {
       const details = choices.map(championDetails);
@@ -1563,30 +1590,7 @@
 
     shell(A().words.pickTitle || 'Choose hero', `
       <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}${choices.length > 1 ? ' has-draft' : ''}">
-        <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(d.elCol)}">
-          <div class="abyss-stage-view">
-            <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
-            <div class="abyss-stage-badges">
-              <span class="abyss-tier-badge">${d.card?.t ? `TIER ${d.card.t}` : 'ROLLED'}</span>
-              <span class="abyss-uni-badge">${esc(d.uName)} · Lv ${hero.level}</span>
-            </div>
-            ${stageHero(hero,d,84)}
-            <div class="abyss-stage-id">
-              <b>${esc(hero.name)}</b>
-              <div class="abyss-stage-tags">
-                <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
-                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
-              </div>
-            </div>
-          </div>
-          <div class="abyss-stats" aria-label="Fighter stats">
-            ${statBar('HP', d.st.maxHp, 3600, 'hp')}
-            ${statBar('ATK', d.st.atk, 280, 'atk')}
-            ${statBar('DEF', d.st.def, 280, 'def')}
-            ${statBar('SPD', d.st.spd, 110, 'spd')}
-          </div>
-        </section>
-
+        ${fighterStageHtml(hero, d)}
         <div class="abyss-build-panels">
           ${gearAndMovesHtml(hero, d, false)}
         </div>
@@ -4183,33 +4187,29 @@
     if (rest) rest.onclick = () => { X().useRest(run); saveRun(); show(); };
   }
 
-  function recruitSpotlight(c) {
-    const stats = E().charStats(c), element = D().ELEMENTS[c.element];
-    return `<section class="abyss-event-spotlight is-recruit" style="--event-tint:${esc(element?.color || '#ad81ff')}">
-      <div class="abyss-event-art">${host.icon(spriteOf(c), 88)}</div>
-      <div class="abyss-event-copy">
-        <small>${esc(D().universeName(c.universe))} · Lv ${c.level}</small>
-        <strong>${esc(c.name)}</strong>
-        <span>${esc(c.cls)} · ${esc(element?.emoji || '')} ${esc(c.element)}</span>
-        <div class="abyss-event-stats"><span>HP <b>${stats.maxHp}</b></span><span>ATK <b>${stats.atk}</b></span>
-          <span>DEF <b>${stats.def}</b></span><span>SPD <b>${stats.spd}</b></span></div>
-      </div>
-    </section>`;
-  }
-
   function recruitScreen() {
     const offer = X().offerRecruit(run);
     saveRun();
     const full = run.party.length >= A().partyMax;
     // Locked starter champion (heroId) stays in the party; only recruited allies can step aside.
     const swappable = X().partyOf(run).filter(c => c.id !== run.heroId);
-    shell('Recruit', `<div class="abyss-event-sheet">${recruitSpotlight(offer.fighter)}
-      ${full ? '<p class="abyss-event-note">Choose which ally steps aside. Your starter stays.</p>' : ''}
-      ${full ? `<div class="abyss-list">${swappable.map(c => fighterCard(c, true)).join('')}</div>` : ''}</div>`,
+    const hero = offer.fighter, d = championDetails(hero);
+    shell('Recruit', `<div class="abyss-build abyss-recruit-build">
+      ${fighterStageHtml(hero, d)}
+      <div class="abyss-build-panels">${gearAndMovesHtml(hero, d, false)}</div>
+      ${full ? `<div class="abyss-draft-row abyss-recruit-swap" aria-label="Replace an ally">
+        ${swappable.map(c => `<button type="button" class="abyss-draft-btn" data-pick="${esc(c.id)}" aria-label="Replace ${esc(c.name)}">
+          <span class="abyss-draft-ico">${host.icon(spriteOf(c), 24)}</span><span><b>${esc(c.name)}</b><small>Replace ally</small></span>
+        </button>`).join('')}
+      </div>` : ''}
+    </div>`,
       full
         ? { id: 'abyss-skip-ally', label: 'Pass ▸', sub: 'Keep current party' }
-        : { id: 'abyss-join', label: 'Recruit ▸', sub: offer.fighter.name },
+        : { id: 'abyss-join', label: 'Recruit ▸', sub: hero.name },
       full ? '' : '<button type="button" class="abyss-head-pill" id="abyss-skip-ally">Leave them</button>');
+    const canvas = app().querySelector('.abyss-stage-canvas');
+    startBuildCanvases([{ canvas, cfg: { seed: run.seed + run.depth * 37, uCols: d.uCols, elCol: d.elCol } }]);
+    bindInspect(app(), () => [hero, d], false);
     const skip = app().querySelector('#abyss-skip-ally');
     if (skip) skip.onclick = () => { X().skipRecruit(run); saveRun(); show(); };
     const join = app().querySelector('#abyss-join');
