@@ -80,3 +80,21 @@
 @media (max-width: 430px) and (max-height: 700px) { .ig-copy { display: none; } }
 /* Settings › Play as an app */
 .install-setting .seg .btn[disabled] { opacity: .55; }
+/* The reminder chip in the world (AVInstallGuide.nudge): top middle, clear of the stick and the A button. */
+.ig-nudge {
+  position: fixed; z-index: 9000; left: 50%; top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px;
+  max-width: min(440px, calc(100vw - 24px)); padding: 6px 6px 6px 12px; transform: translate(-50%, -140%); opacity: 0; pointer-events: none;
+  background: var(--paper, #fff); color: var(--arc-text, #2a1840); border: 3px solid var(--ink, #2a0f4a); border-radius: 999px; box-shadow: 0 4px 0 var(--ink, #2a0f4a);
+  font: 600 13px/1.25 'Inter', system-ui, sans-serif; transition: transform .25s cubic-bezier(.2, .9, .3, 1.2), opacity .2s;
+}
+.ig-nudge.ig-nudge-on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.ig-nudge b { color: var(--ink, #2a0f4a); font-weight: 900; }
+.ig-nudge-text { min-width: 0; }
+.ig-nudge-go, .ig-nudge-x {
+  flex: none; min-height: 36px; padding: 0 14px; font-family: 'Bebas Neue', 'Inter', sans-serif; font-size: 19px; letter-spacing: .05em;
+  color: var(--ink, #2a0f4a); background: var(--arc-yellow, #ffe066); border: 3px solid var(--ink, #2a0f4a); border-radius: 999px; box-shadow: 0 3px 0 var(--ink, #2a0f4a);
+}
+.ig-nudge-x { width: 36px; padding: 0; font: 900 20px/1 'Inter', system-ui, sans-serif; background: var(--paper, #fff); }
+.ig-nudge-go:active, .ig-nudge-x:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink, #2a0f4a); }
+@media (max-width: 400px) { .ig-nudge { font-size: 12px; } .ig-nudge-text b { display: block; } }
+@media (prefers-reduced-motion: reduce) { .ig-nudge { transition: none; } }

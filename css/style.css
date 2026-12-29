@@ -4037,7 +4037,9 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .cine .cine-cap { z-index: 1; } /* words can stand on the black */
 .cine-cap.tell { font-weight: 600; font-style: italic; }
 .xw.arriving > :not(.xcanvas, .x3d) { visibility: hidden; } /* the prologue walks the hero in: the HUD waits */
-@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go in the bar, clear of the faces */
+@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go at the bottom, clear of the faces */
+/* A phone on its side has little height to spare: the films fill it edge to edge, with no black bars (players said they looked odd). */
+@media (orientation: landscape) and (max-height: 600px) { .cine .cine-bar { display: none; } }
 .cine-cap.on { opacity: 1; }
 .cine-cap b { display: block; color: var(--arc-yellow); font-size: .8em; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }
