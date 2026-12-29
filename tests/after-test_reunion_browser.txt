@@ -1,0 +1,7 @@
+page.waitForFunction: Timeout 45000ms exceeded.
+    at page.film (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:55:42)
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:76:126 {
+  log: [],
+  name: 'TimeoutError'
+}
+a7eae77 Town test: conversations end with Goodbye

@@ -1,0 +1,6 @@
+  map 390x844 closes
+  map 375x667 closes
+  map 844x390 closes
+Area places browser: 37 places in 2 views, 69 bout posts, map, way in and carried things passed
+exit 0
+ac36da0 Merge pull request #218 from SiegelingsGame/claude/axe-weapons

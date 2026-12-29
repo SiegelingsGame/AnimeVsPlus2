@@ -1,0 +1,6 @@
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 42 played
+site scenes in the browser OK: 43 played, plus defeat, cancel, prompts, skip and leaving
+exit 0
+ac36da0 Merge pull request #218 from SiegelingsGame/claude/axe-weapons

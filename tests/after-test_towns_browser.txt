@@ -1,0 +1,10 @@
+page.evaluate: Error: Unexpected question from Trader Qasim
+    at check (eval at evaluate (:311:30), <anonymous>:3:57)
+    at readLines (eval at evaluate (:311:30), <anonymous>:21:15)
+    at eval (eval at evaluate (:311:30), <anonymous>:32:53)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_towns_browser.cjs:210:37 {
+  log: []
+}
+bf050fc Town test: conversations end with Goodbye

@@ -1,0 +1,11 @@
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.xdialog .xname').filter({ hasText: /^Hollow Ambush · Hollow Wanderer$/ }) to be visible
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_souls_journey_browser.cjs:95:99 {
+  log: [
+    "  - waiting for locator('.xdialog .xname').filter({ hasText: /^Hollow Ambush · Hollow Wanderer$/ }) to be visible"
+  ],
+  name: 'TimeoutError'
+}
+a7eae77 Town test: conversations end with Goodbye

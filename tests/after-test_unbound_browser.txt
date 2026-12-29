@@ -1,0 +1,7 @@
+page.waitForFunction: Timeout 60000ms exceeded.
+    at skipFilm (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_unbound_browser.cjs:35:16)
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_unbound_browser.cjs:40:68 {
+  log: [],
+  name: 'TimeoutError'
+}
+a7eae77 Town test: conversations end with Goodbye
