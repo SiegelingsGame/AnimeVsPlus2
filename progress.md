@@ -1,6 +1,8 @@
 Giant beasts and undead
 - Draw 14 new 64px sprite variants. Scale wildlife bears visually in both map renderers. Keep encounter data and collision intact.
 - Godot impact — preserve foot anchors, mirrored side animations and independent visual scale.
+Abyss descent
+- Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.
 
 Sprite families · first pass
 - Increase battle scale and detail. Check all 420 frames for clipping in both directions.

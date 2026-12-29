@@ -418,7 +418,7 @@
     const hero = choices[0];
     const rooms = planRooms(seed);
     return {
-      v: 4, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
+      v: 5, pactRules: 2, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
       depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
       layer1Revealed: false, finaleRevealed: false, clearedLayers: [], trueVictory: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
@@ -474,17 +474,24 @@
     return true;
   }
 
+  const crossingCount = run => run.room.crossingCount || 0;
   const pending = run => run.phase === 'room' && run.room.resolved &&
-    run.depth < run.rooms.length - 1 && !run.room.crossing;
+    run.depth < run.rooms.length - 1 && crossingCount(run) < A().crossingStops;
 
-  function crossing(seed, depth) {
-    return rngFrom(roomSeed(seed, depth, 9203)).pick(A().crossings);
+  function crossing(seed, depth, index = 0) {
+    return rngFrom(roomSeed(seed, depth, 9203 + index * 7919)).pick(A().crossings);
+  }
+  function acknowledgeCrossing(run) {
+    if (!run.room.crossing?.awaitingContinue) return false;
+    delete run.room.crossing.awaitingContinue;
+    run.room.crossingCount = crossingCount(run) + 1;
+    return true;
   }
   function rollCrossing(run) {
-    if (!pending(run)) return null;
-    const event = crossing(run.seed, run.depth);
+    if (!pending(run) || run.room.crossing?.awaitingContinue) return null;
+    const event = crossing(run.seed, run.depth, crossingCount(run));
     const hero = living(run)[0];
-    const gold = event.gold || -Math.min(run.gold, event.toll || 0);
+    const gold = event.toll && run.gold ? -Math.min(run.gold, event.toll) : (event.gold || 0);
     let hp = 0;
     if (hero && (event.heal || event.damage)) {
       const max = E.charStats(hero).maxHp;
@@ -494,7 +501,7 @@
     }
     run.gold += gold;
     run.earned += event.gems || 0;
-    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0 };
+    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0, awaitingContinue: true };
     return run.room.crossing;
   }
 
@@ -502,12 +509,16 @@
     if (run.phase !== 'build') return run;
     if (index != null) selectChoice(run, index);
     run.earned = meta.earned;
+    run.pactRules = 2;
     for (const node of A().branches.flat()) {
       if (!meta.owned.includes(node.id)) continue;
       if (node.stat === 'gold') run.gold += node.amount;
-      else if (['hp', 'atk', 'def'].includes(node.stat)) {
-        wear(run, run.heroId, { kind: 'upgrade', stat: node.stat, amount: node.amount });
-      } else run.pacts[node.stat] = (run.pacts[node.stat] || 0) + node.amount;
+      else run.pacts[node.stat] = (run.pacts[node.stat] || 0) + node.amount;
+    }
+    const starter = run.fighters.find(c => c.id === run.heroId);
+    starter.statMul = { ...starter.statMul };
+    for (const stat of ['hp', 'atk', 'def']) {
+      if (run.pacts[stat]) starter.statMul[stat] = (starter.statMul[stat] || 1) * (1 + run.pacts[stat] / 100);
     }
     let reveals = run.pacts.reveal || 0;
     for (let i = 0; i < run.rooms.length && reveals; i++) {
@@ -682,15 +693,20 @@
 
   function healStarter(run, amount) {
     const c = living(run).find(f => f.id === run.heroId);
-    if (amount && c && c.hp != null) c.hp = Math.min(E.charStats(c).maxHp, c.hp + amount);
+    if (!amount || !c || c.hp == null) return;
+    const maxHp = E.charStats(c).maxHp;
+    c.hp = Math.min(maxHp, c.hp + (run.pactRules === 2 ? Math.round(maxHp * amount / 100) : amount));
   }
 
   function preparePacts(run, units) {
     const hero = units.find(u => u.charId === run.heroId);
     if (!hero) return;
     const p = run.pacts, kind = currentKind(run);
-    hero.atk += p[kind + 'Atk'] || 0;
-    hero.def += p[kind + 'Def'] || 0;
+    if (hero.abyssPactsPrepared) return;
+    hero.abyssPactsPrepared = true;
+    const atk = p[kind + 'Atk'] || 0, def = p[kind + 'Def'] || 0;
+    hero.atk += run.pactRules === 2 ? Math.round(hero.atk * atk / 100) : atk;
+    hero.def += run.pactRules === 2 ? Math.round(hero.def * def / 100) : def;
     if (kind === 'boss') hero.critStrikes += p.crit || 0;
     if (p.revive) hero.abyssRevive = p.revive;
   }
@@ -735,6 +751,7 @@
   }
 
   function takeRecruit(run, replaceId) {
+    if (isCurrentResolved(run)) return run;
     const offer = offerRecruit(run);
     const ally = offer.fighter;
     if (run.party.length < A().partyMax) run.party.push(ally.id);
@@ -751,6 +768,7 @@
   }
 
   function skipRecruit(run) {
+    if (isCurrentResolved(run)) return run;
     run.recruit = null;
     resolveCurrent(run);
     return run;
@@ -817,6 +835,7 @@
     return run.find;
   }
   function claimFind(run, fighterId, salvage) {
+    if (isCurrentResolved(run)) return run;
     const f = rollFind(run);
     if (f.type === 'gold') run.gold += f.gold;
     else if (f.type === 'elixir') { restParty(run, f.heal); run.gold += f.gold; }
@@ -1156,10 +1175,16 @@
     }
     // Old crossings were already acknowledged. Never replay their rewards.
     if (saved.v === 3) saved.v = 4;
+    if (saved.v === 4) {
+      const receipt = saved.room.crossing;
+      saved.room.crossingCount = receipt?.skipped ? A().crossingStops
+        : receipt && !receipt.awaitingContinue ? 1 : 0;
+      saved.v = 5;
+    }
     return saved;
   }
   function restore(saved) {
-    if (!saved?.room || ![1, 2, 3, 4].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    if (!saved?.room || ![1, 2, 3, 4, 5].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     migrate(saved);
     // An 18-floor descent from the previous Abyss cannot resume on the 100-floor map.
     if (saved.rooms.length !== (A().rooms || 100)) return null;
@@ -1177,7 +1202,7 @@
   }
 
   root.AVAbyss = {
-    prerequisites, preparePacts, rerollLoot, profile, bank, purchase, pending, crossing, rollCrossing,
+    prerequisites, preparePacts, rerollLoot, profile, bank, purchase, pending, crossing, crossingCount, rollCrossing, acknowledgeCrossing,
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
     nearFeature, tryExit, currentKind, isCurrentResolved, isMystery, revealFloor,
     offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,

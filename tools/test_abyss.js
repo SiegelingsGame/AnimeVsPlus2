@@ -133,11 +133,11 @@ assert.equal(l1Run.layer1Revealed, true, 'Layer 1 reveal flag is set');
 assert.equal(X.visibleTotal(l1Run), 94, 'after Floor 12 reveal, visibleTotal becomes 94');
 assert.equal(l1Run.depth, 11, 'awards stay on Floor 12 until the crossing rolls');
 assert.equal(X.pending(l1Run), true);
-X.rollCrossing(l1Run);
+assert.equal(h1.hp, null, 'Layer Completion Awards full-heal before crossings');
+while (X.pending(l1Run)) { assert(X.rollCrossing(l1Run)); assert(X.acknowledgeCrossing(l1Run)); }
 assert.equal(X.tryExit(l1Run).event, 'next');
 assert.equal(l1Run.depth, 12, 'advances onto Floor 13 (Layer 2) after the crossing');
 assert.equal(X.layerOf(l1Run.depth).num, 2);
-assert.equal(h1.hp, null, 'Layer Completion Awards full-heal the party');
 assert.ok(E.charStats(h1).atk >= atkPre12 + A.layers[0].award.atk, 'Layer Completion Awards permanently buff party ATK');
 assert.ok(l1Run.gold > goldPre12 + A.layers[0].award.gold, 'Layer Completion Awards pay gold bounty');
 
@@ -153,7 +153,8 @@ assert.equal(l1Run.finaleRevealed, true);
 assert.equal(X.visibleTotal(l1Run), 100, 'after Floor 94 reveal, visibleTotal becomes 100');
 assert.equal(l1Run.depth, 93, 'awards stay on Floor 94 until the crossing rolls');
 assert.equal(X.pending(l1Run), true);
-X.rollCrossing(l1Run);
+assert.equal(h1.hp, null, 'Layer Completion Awards full-heal before crossings');
+while (X.pending(l1Run)) { assert(X.rollCrossing(l1Run)); assert(X.acknowledgeCrossing(l1Run)); }
 assert.equal(X.tryExit(l1Run).event, 'next');
 assert.equal(l1Run.depth, 94, 'advances onto Floor 95 (first boss of the 6-floor Final Layer)');
 assert.equal(X.currentKind(l1Run), 'boss');
@@ -176,7 +177,7 @@ assert.equal(h1.hp, null, 'Floor 99 Sanctuary full-heals and revives the party')
 assert.ok(E.charStats(h1).atk > atkPreBoon99, 'Floor 99 Boon boosts party stats');
 assert.equal(l1Run.room.resolved, true);
 assert.equal(X.tryExit(l1Run).event, 'crossing');
-X.rollCrossing(l1Run);
+while (X.pending(l1Run)) { assert(X.rollCrossing(l1Run)); assert(X.acknowledgeCrossing(l1Run)); }
 const to100 = X.tryExit(l1Run);
 assert.equal(to100.event, 'next');
 assert.equal(l1Run.depth, 99, 'steps onto Floor 100 True Final Floor');
@@ -218,12 +219,20 @@ assert.equal(rest.room.resolved, true);
 
 const rec = X.newRun(8);
 X.begin(rec);
+const nextRecruit = () => {
+  while (X.pending(rec)) { X.rollCrossing(rec); X.acknowledgeCrossing(rec); }
+  assert.equal(X.tryExit(rec).event, 'next');
+  rec.rooms[rec.depth] = 'recruit';
+};
+rec.rooms[0] = 'recruit';
 const ally = X.offerRecruit(rec).fighter;
 X.takeRecruit(rec);
 assert.equal(rec.party.length, 2);
 assert.ok(rec.fighters.some(c => c.id === ally.id));
+nextRecruit();
 X.takeRecruit(rec);
 assert.equal(rec.party.length, 3);
+nextRecruit();
 const ally3 = X.offerRecruit(rec).fighter;
 X.takeRecruit(rec, rec.heroId);
 assert.ok(rec.party.includes(rec.heroId), 'locked starter champion cannot be replaced by a recruit');
