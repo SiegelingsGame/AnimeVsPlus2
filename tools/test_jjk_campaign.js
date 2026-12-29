@@ -2,17 +2,17 @@
 /* Jujutsu Kaisen portal campaign (js/anime_journeys.js): Jujutsu High -> Shibuya at Night -> Malevolent Shrine.
  * Every area builds; every link, fight, guide, medic and portal can be reached on foot from the spawn;
  * link arrivals are walkable; guards and `requires` name real fights; every fight uses a real JJK card and a
- * sprite the renderers can draw (an atlas key, or a cls_* key the LPC class sprites resolve); Sukuna is the boss.
+ * sprite the renderers can draw (an atlas key, a cls_* key the LPC class sprites resolve, or a named card sprite); Sukuna is the boss.
  * Also checks that every campaign is still paired with its own areas (the block is pushed onto shared tables).
  * Usage: node tools/test_jjk_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'lpc_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'lpc_data', 'lpc_named_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const lpcClasses = AVLpcData.byClass;
 const cards = new Map(AVVS.cards.map(c => [c.n, c]));
-const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length);
+const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length) || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[key]];
 
 const AREAS = ['jujutsuhigh', 'shibuyanight', 'shrine'];
 const jjk = AJ.campaigns.find(c => c.universe === 'Jujutsu Kaisen');
@@ -84,11 +84,11 @@ assert(boss && boss.card === 'Ryomen Sukuna (Heian)', 'the Malevolent Shrine end
 assert.strictEqual(AJ.scenes.get(AJ.id('jujutsuhigh')).links[0][6], 'finger', 'the train to Shibuya opens after the Finger Bearer');
 assert.strictEqual(AJ.scenes.get(AJ.id('shibuyanight')).links[1][6], 'mahito', 'the shrine opens after Mahito');
 
-// the engine keeps a card fight's borrowed sprite on the battle unit
+// the engine keeps a card fight's own sprite on the battle unit
 require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 const u = AVEngine.makeEnemy(boss, 7, { isBoss: true, gear: { title: null, arm: null, pet: null } });
-assert.strictEqual(u.sprite, 'cls_MONSTROSITY', 'Sukuna battles with his borrowed sprite');
+assert.strictEqual(u.sprite, 'cd_Ryomen Sukuna (Heian)', 'Sukuna battles with his own sprite');
 assert.strictEqual(u.name, 'Ryomen Sukuna (Heian)', 'Sukuna battles with his card');
 
 console.log(`JJK campaign OK: ${AREAS.length} areas, ${fightKeys.length} fights, ${checks} reach/link/fight checks`);
