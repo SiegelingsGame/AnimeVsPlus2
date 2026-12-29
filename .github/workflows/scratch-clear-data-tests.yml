@@ -16,10 +16,6 @@ jobs:
         with:
           path: after
           ref: claude/settings-clear-data
-      - uses: actions/checkout@v4
-        with:
-          path: before
-          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
