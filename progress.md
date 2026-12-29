@@ -8,6 +8,12 @@ Sprite families · first pass
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
 
+Latest request (2026-12-29, weapon styles, boxing and kicks, polearms, spell book, sword & pistol)
+- **Implementation** — The owner asked for a gun-and-sword weapon, an alternate wielding style for every weapon, a boxing first attack with a kung fu kicking alternate, spears and tridents with animations, and a floating book. Weapons carry `alt` (tools/lpc_kit.js `styles`), built into `AVLpcKit.styles[weapon]` and picked by `look.grip` in a Style row. `tools/build_lpc_kit.js` adds `FIGHT.box`, `KICK`, `HOLD.reverse`/`HOLD.twirl` (single weapon drawn on the `dual` body frames), `GUNSWORD`, `polearm()` and `tomeArt()`. `js/attack_styles.js` has the spear/trident/gunsword/tome families, javelin missiles and `record.fire` for firing styles.
+- **Verification** — `test_lpc_kit.js` (10675 checks), `test_gun_attacks.js`, older kit PNGs byte-identical, five browser tests on GitHub's Chromium, frame pictures via `tools/kit_frames.js`. No physical phone test.
+- **Godot impact** — baked attack rows plus style data (`docs/GODOT_PORT.md`).
+- **Notes for next change** — a style with `body` borrows that motion's sheets (lpc_custom `stack`); `walk: true` hides the weapon's `own` layers in walk. Kicks start from walk 5-7 (walk 1-3 leave the hips bare).
+
 Latest request (2026-12-29, pistol attacks that read as shooting)
 - **Implementation** — The owner said the Pistol and Twin pistols attacks did not look like shooting (they played the slingshot's bow draw). `GUNPLAY` in `tools/build_lpc_kit.js` builds two new kit attack motions from poses every outfit has: `shoot_pistol` (holstered, draw, arm held straight out, a shot with a muzzle flash and the arm and pistol kicking back, then lowered) and `shoot_twin` (both arms out, a pistol in each hand, four shots alternating far and near). `js/attack_styles.js` fires the bullet on the shot frame (`GUN_FIRE`), and a GUN move by a pistol holder plays this attack instead of drawing a prop. Sprite builder names: Aim and fire, Alternating fire.
 - **Verification** — `test_lpc_kit.js` (9074 checks), `test_gun_attacks.js`, every older kit PNG byte-identical; frame sheets checked for all 17 tops on both bodies; browser tests on GitHub's headless Chromium. No physical phone test.

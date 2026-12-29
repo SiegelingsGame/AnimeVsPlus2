@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The sprite builder on a phone: the fighter keeps the screen, Next walks through every part, pictures and arrows pick, the headwear, hair, robes and two-weapon sets can be picked and drawn,
- * a hat trims the hair above it, and a two-weapon fighter strikes once more than the same fighter with one.
+ * a hat trims the hair above it, and a two-weapon fighter strikes once more than the same fighter with one. Every weapon offers a
+ * second way to fight (the Style row), and the new weapons (spear, trident, spell book, sword & pistol) can be picked and drawn.
  *
  *   python3 -m http.server 8765 &   node tools/test_sprite_builder_browser.cjs
  */
@@ -80,7 +81,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       }
       await drawn(`pieces-${part}`);
     }
-    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'pistol'], ['weapon', 'weapon', 'dualpistol'], ['weapon', 'weapon', 'dualkatana']]) {
+    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'pistol'], ['weapon', 'weapon', 'dualpistol'], ['weapon', 'weapon', 'spear'], ['weapon', 'weapon', 'trident'], ['weapon', 'weapon', 'tome', 'purple'], ['weapon', 'weapon', 'gunsword'], ['weapon', 'weapon', 'dualkatana']]) {
       await page.locator(`[data-tab="${tab}"]`).click();
       await page.locator(`[data-part="${part}"][data-val="${val}"]`).click();
       await drawn(`${part}-${val}`);
@@ -94,8 +95,15 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('[data-anim="attack"]').click();
     await drawn('grip-forward');
     if (!await selected('[data-part="grip"][data-val="forward"]')) problems.push('the forward grip is not marked as picked');
-    await page.locator('[data-part="weapon"][data-val="katana"]').click();
-    if (await page.locator('[data-part="grip"]').count()) problems.push('a single weapon offers a grip');
+    // a single weapon fights its own way first, and offers a second (owner: an alternate wielding style for all weapons)
+    for (const [w, alt] of [['katana', 'reverse'], ['staff', 'twirl'], ['bow', 'rapid'], ['none', 'kick'], ['tome', 'command'], ['gunsword', 'shootcut']]) {
+      await page.locator(`[data-part="weapon"][data-val="${w}"]`).click();
+      const first = w === 'gunsword' ? 'cutshoot' : 'main';
+      if (!await selected(`[data-part="grip"][data-val="${first}"]`)) problems.push(`${w} does not start its own way`);
+      await page.locator(`[data-part="grip"][data-val="${alt}"]`).click();
+      await drawn(`style-${w}-${alt}`);
+      if (!await selected(`[data-part="grip"][data-val="${alt}"]`)) problems.push(`${w}: ${alt} is not marked as picked`);
+    }
     await page.locator('[data-part="weapon"][data-val="dualkatana"]').click();
 
     const r = await page.evaluate(async () => {
@@ -119,7 +127,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     });
     if (r.bald !== r.afro) problems.push(`hair pokes through the straw hat (top ${r.afro}, hat ${r.bald})`);
     if (r.two !== r.one + 1 || r.swings !== r.one || r.held !== 'katana') problems.push(`twin katanas: ${r.held}, ${r.two} strikes (one katana: ${r.one})`);
-    if (r.grip !== 'whirl,true,1,false,false,open') problems.push(`grips: ${r.grip}`);
+    if (r.grip !== 'whirl,true,1,false,false,main') problems.push(`grips: ${r.grip}`);
     if (r.fists !== 'hands') problems.push(`bare fists fight with ${r.fists}`);
     if (r.shield !== 'heater') problems.push(`the knight's shield is ${r.shield}`);
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');
@@ -146,6 +154,18 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     if (gun.n !== '13,13,13,13') problems.push(`gun rows: ${gun.n}`);
     if (gun.pistols !== 'pistol,bullet,attack,,false,attack,,7,9,shoot_pistol,shoot_twin,true,Pistol/Twin pistols') problems.push(`pistols: ${gun.pistols}`);
     if (!gun.same) problems.push('a weapon shows in the empty-handed gun row');
+    // the new weapons fight as their family does: a spear and trident thrust and are thrown, the book casts, the sword & pistol
+    // shoots its own pistol at the end of its combo; boxing and kicks are their own attacks
+    const fresh = await page.evaluate(async () => {
+      const CU = AVLpcCustom, D = AVLpcKit.defaults, reg = (id, look, cls) => CU.register(id, { ...D, ...look }, { cls });
+      const sheetOf = k => AVLpcData.sheets[AVLpc.resolve(k)];
+      const sp = await reg('t_spear', { weapon: 'spear' }, 'FIGHTER'), tm = await reg('t_tome', { weapon: 'tome' }, 'MAGE'), gs = await reg('t_gs', { weapon: 'gunsword' }, 'FIGHTER');
+      const box = await reg('t_box', { weapon: 'none' }, 'FIGHTER'), kick = await reg('t_kick', { weapon: 'none', grip: 'kick' }, 'FIGHTER'), rapid = await reg('t_rapid', { weapon: 'pistol', grip: 'rapid' }, 'RANGER');
+      const thrown = AVAttackStyle.of(sp, 'RANGED', 'basic', 'FIGHTER'), cast = AVAttackStyle.of(tm, 'FIRE', 'basic', 'MAGE'), shot = AVAttackStyle.of(gs, 'GUN', 'basic', 'FIGHTER'), fast = AVAttackStyle.of(rapid, 'RANGED', 'basic', 'RANGER');
+      return [thrown.projectile && thrown.projectile.kind, cast.clip, shot.clip, shot.prop, shot.projectile && shot.projectile.kind, Math.floor(shot.release * sheetOf(gs).clips.attack.right.n),
+        sheetOf(box).clips.attack.anim, sheetOf(kick).clips.attack.anim, sheetOf(rapid).clips.attack.right.n, Math.floor(fast.release * sheetOf(rapid).clips.attack.right.n)].join();
+    });
+    if (fresh !== 'spear,cast,attack,,bullet,8,box,kick,14,10') problems.push(`new weapons and styles: ${fresh}`);
     if (gun.solo !== '1,2,true' || gun.duo !== '2,4,true' || gun.pose !== 'gun') problems.push(`gun attacks: one weapon ${gun.solo}, two ${gun.duo}, pose ${gun.pose}`);
     // builds and heights reshape the fighter with everything on, and an average one is drawn exactly as before
     const fig = await page.evaluate(async () => {

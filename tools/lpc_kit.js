@@ -194,30 +194,39 @@ module.exports = {
       { id: 'boots', label: 'Boots', items: ['feet_boots_basic'] },
       { id: 'plate', label: 'Plate boots', items: ['feet_armour'] },
     ],
-    // Weapons decide the attack animation (the first motion each weapon supports, oversize swings first).
+    // Weapons decide the attack animation (the first motion each weapon supports, oversize swings first). `main` names that
+    // way of fighting in the builder, `alt` the second one it offers (a key of `styles`, with its own frame `order` when it
+    // replays the weapon's own attack).
     weapon: [
-      { id: 'none', label: 'Bare fists', items: [], motion: 'thrust', style: 'hands' },
-      { id: 'longsword', label: 'Longsword', items: ['weapon_sword_longsword'] },
-      { id: 'katana', label: 'Katana', items: ['weapon_sword_katana'] },
-      { id: 'rapier', label: 'Rapier', items: ['weapon_sword_rapier'] },
-      { id: 'dagger', label: 'Dagger', items: ['weapon_sword_dagger'] },
-      { id: 'mace', label: 'Mace & round shield', items: ['weapon_blunt_mace', 'shield_round'], shield: 'round' },
-      { id: 'club', label: 'Club', items: ['weapon_blunt_club'] },
-      { id: 'staff', label: 'Gnarled staff', items: ['weapon_magic_gnarled'] },
-      { id: 'crystal', label: 'Crystal staff', assetId: 'crystal-staff', items: ['weapon_magic_loop', 'weapon_magic_crystal'] },
-      { id: 'wand', label: 'Wand', items: ['weapon_magic_wand'] },
-      { id: 'bow', label: 'Bow', items: ['weapon_ranged_bow_normal', 'weapon_ranged_bow_arrow'] },
-      { id: 'crossbow', label: 'Crossbow', items: ['weapon_ranged_crossbow'] },
-      { id: 'slingshot', label: 'Slingshot', items: ['weapon_ranged_slingshot'] },
-      { id: 'boomerang', label: 'Boomerang', items: ['weapon_ranged_boomerang'] },
+      { id: 'none', label: 'Bare fists', items: [], motion: 'box', style: 'hands', main: 'Boxing', alt: 'kick' },
+      { id: 'longsword', label: 'Longsword', items: ['weapon_sword_longsword'], alt: 'reverse' },
+      { id: 'katana', label: 'Katana', items: ['weapon_sword_katana'], alt: 'reverse' },
+      { id: 'rapier', label: 'Rapier', items: ['weapon_sword_rapier'], alt: 'reverse' },
+      { id: 'dagger', label: 'Dagger', items: ['weapon_sword_dagger'], alt: 'reverse' },
+      { id: 'mace', label: 'Mace & round shield', items: ['weapon_blunt_mace', 'shield_round'], shield: 'round', alt: 'twirl' },
+      { id: 'club', label: 'Club', items: ['weapon_blunt_club'], alt: 'twirl' },
+      { id: 'staff', label: 'Gnarled staff', items: ['weapon_magic_gnarled'], alt: 'twirl' },
+      { id: 'crystal', label: 'Crystal staff', assetId: 'crystal-staff', items: ['weapon_magic_loop', 'weapon_magic_crystal'], alt: 'twirl' },
+      { id: 'wand', label: 'Wand', items: ['weapon_magic_wand'], alt: 'twirl' },
+      // ranged weapons: the second way fires their own shot three times in quick succession
+      { id: 'bow', label: 'Bow', items: ['weapon_ranged_bow_normal', 'weapon_ranged_bow_arrow'], alt: { style: 'rapid', order: [0, 1, 2, 3, 6, 7, 8, 9, 6, 7, 8, 9, 6, 7, 8, 9, 10, 11, 12] } },
+      { id: 'crossbow', label: 'Crossbow', items: ['weapon_ranged_crossbow'], alt: { style: 'rapid', order: [0, 1, 2, 3, 4, 5, 3, 4, 5, 3, 4, 5, 6, 7] } },
+      { id: 'slingshot', label: 'Slingshot', items: ['weapon_ranged_slingshot'], alt: { style: 'rapid', order: [0, 1, 2, 3, 6, 7, 8, 9, 6, 7, 8, 9, 6, 7, 8, 9, 10, 11, 12] } },
+      { id: 'boomerang', label: 'Boomerang', items: ['weapon_ranged_boomerang'], alt: { style: 'double', order: [0, 1, 2, 3, 4, 2, 3, 4, 5] } },
       // LPC has no gun: the slingshot's frames say where the hand is, and the build draws a pistol there instead (in the
       // fist when shooting, holstered on the hip otherwise). Twin pistols tuck the second one in the belt.
-      { id: 'pistol', label: 'Pistol', items: ['weapon_ranged_slingshot'], style: 'pistol', motion: 'shoot_pistol', art: { weapon_ranged_slingshot: 'pistol' } },
-      { id: 'dualpistol', label: 'Twin pistols', items: ['weapon_ranged_slingshot'], style: 'pistol', guns: 2, motion: 'shoot_twin', art: { weapon_ranged_slingshot: 'twinpistol' } },
-      { id: 'scimitar', label: 'Scimitar', items: ['weapon_sword_scimitar'] },
-      { id: 'scythe', label: 'Scythe', items: ['weapon_sword_longsword_alt'], style: 'longsword_alt', art: { weapon_sword_longsword_alt: 'scythe' } },
-      { id: 'energysword', label: 'Energy sword', items: ['weapon_sword_glowsword:blue'], style: 'glowsword' },
-      { id: 'knight', label: 'Sword & heater shield', items: ['weapon_sword_arming:steel', 'shield_heater_revised_wood', 'shield_heater_revised_trim', 'shield_heater_revised_paint'], style: 'arming', shield: 'heater', tint: 'blue' },
+      { id: 'pistol', label: 'Pistol', items: ['weapon_ranged_slingshot'], style: 'pistol', motion: 'shoot_pistol', art: { weapon_ranged_slingshot: 'pistol' }, alt: { style: 'rapid', order: [0, 1, 2, 3, 7, 8, 9, 7, 8, 9, 7, 8, 9, 10], fire: 10 } },
+      { id: 'dualpistol', label: 'Twin pistols', items: ['weapon_ranged_slingshot'], style: 'pistol', guns: 2, motion: 'shoot_twin', art: { weapon_ranged_slingshot: 'twinpistol' }, alt: { style: 'rapid', order: [0, 1, 2, 3, 4, 5, 6, 3, 4, 5, 6, 3, 4, 5, 6, 7, 8, 9, 10, 11], fire: 17 } },
+      { id: 'scimitar', label: 'Scimitar', items: ['weapon_sword_scimitar'], alt: 'reverse' },
+      { id: 'scythe', label: 'Scythe', items: ['weapon_sword_longsword_alt'], style: 'longsword_alt', art: { weapon_sword_longsword_alt: 'scythe' }, alt: 'twirl' },
+      { id: 'energysword', label: 'Energy sword', items: ['weapon_sword_glowsword:blue'], style: 'glowsword', alt: 'reverse' },
+      { id: 'knight', label: 'Sword & heater shield', items: ['weapon_sword_arming:steel', 'shield_heater_revised_wood', 'shield_heater_revised_trim', 'shield_heater_revised_paint'], style: 'arming', shield: 'heater', tint: 'blue', alt: 'reverse' },
+      // Polearms. LPC's spears and tridents are share-alike only, so the gnarled staff is repainted: a straight shaft with a
+      // steel head drawn at its far end. They thrust like a staff, and twirl as their second way.
+      { id: 'spear', label: 'Spear', items: ['weapon_magic_gnarled'], style: 'spear', art: { weapon_magic_gnarled: 'spear' }, main: 'Spear thrust', alt: 'twirl' },
+      { id: 'trident', label: 'Trident', items: ['weapon_magic_gnarled'], style: 'trident', art: { weapon_magic_gnarled: 'trident' }, main: 'Trident thrust', alt: 'twirl' },
+      // A spell book that floats beside the fighter (no LPC art: drawn by the build); its cover takes the weapon colour.
+      { id: 'tome', label: 'Floating spell book', items: [], drawn: 'tome', style: 'tome', motion: 'thrust', tint: 'purple', main: 'Push and cast', alt: 'command' },
       { id: 'dualkatana', label: 'Twin katanas', items: ['weapon_sword_katana'], offhand: ['weapon_sword_katana'], style: 'katana' },
       { id: 'dualscimitar', label: 'Twin scimitars', items: ['weapon_sword_scimitar'], offhand: ['weapon_sword_scimitar'], style: 'scimitar' },
       { id: 'duallongsword', label: 'Twin longswords', items: ['weapon_sword_longsword'], offhand: ['weapon_sword_longsword'], style: 'longsword' },
@@ -225,6 +234,8 @@ module.exports = {
       { id: 'rapierdagger', label: 'Rapier & dagger', items: ['weapon_sword_rapier'], offhand: ['weapon_sword_dagger'], style: 'rapier' },
       { id: 'dualenergy', label: 'Twin energy swords', items: ['weapon_sword_glowsword:blue'], offhand: ['weapon_sword_glowsword:red'], style: 'glowsword' },
       { id: 'dualmace', label: 'Twin maces', items: ['weapon_blunt_mace'], offhand: ['weapon_blunt_mace'], style: 'mace' },
+      // a sword in one hand and a pistol in the other: two cuts, then the shot (or the shot first); the pistol is drawn by the build
+      { id: 'gunsword', label: 'Sword & pistol', items: ['weapon_sword_longsword'], offhand: ['weapon_ranged_slingshot'], offhandArt: 'pistol', style: 'gunsword', grips: ['cutshoot', 'shootcut'] },
     ],
   },
   // Colour swatches offered per material (palette ramp names in the LPC palette_definitions).
@@ -239,8 +250,21 @@ module.exports = {
    * and the clip with its repeated turn); poses are in tools/build_lpc_kit.js. */
   grips: [
     { id: 'open', label: 'Front and back', motion: 'dual', fps: 16 },
+    // Sword & pistol only (its `grips`): the sword cuts twice and the pistol fires; or the pistol fires first
+    { id: 'cutshoot', label: 'Cut then shoot', motion: 'gunsword', body: 'dual', fps: 16, fire: 8, only: true },
+    { id: 'shootcut', label: 'Shoot then cut', motion: 'gunsword', body: 'dual', fps: 16, fire: 1, only: true, order: [7, 8, 9, 0, 1, 2, 3, 4, 10] },
     { id: 'forward', label: 'Both forward', motion: 'whirl', fps: 24, spins: true, idle: [0], order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0] },
   ],
+  /* The second way to fight with a single weapon (`alt` on the weapon). `motion` = an attack the build draws for it, with the
+   * body moving as `body`'s does (its sheets are shared); without one it replays the weapon's own attack in `order`. */
+  styles: {
+    reverse: { label: 'Reverse grip', motion: 'reverse', body: 'dual', fps: 16 },
+    twirl: { label: 'Twirl', motion: 'twirl', body: 'dual', fps: 16 },
+    rapid: { label: 'Rapid fire', fps: 18, note: 'Three quick shots' },
+    double: { label: 'Double throw', fps: 14, note: 'Two throws' },
+    kick: { label: 'Kung fu kicks', motion: 'kick', fps: 12 },
+    command: { label: 'Command the book', motion: 'shoot_pistol', fps: 14, fire: 7, note: 'Point and blast' },
+  },
   /* Single pieces in a colour of their own, listed right after the plain part. One tap picks the part and its colour (which
    * stays editable). Several belong together, which players find out themselves: labels never name a character or a show. */
   pieces: {
