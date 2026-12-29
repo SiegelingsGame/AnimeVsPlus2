@@ -1,1 +1,1 @@
-a775438 Merge pull request #216 from SiegelingsGame/claude/named-sprites
+4fcee76 Merge pull request #217 from SiegelingsGame/claude/named-sprites-death-note
