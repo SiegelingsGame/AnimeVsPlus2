@@ -5920,6 +5920,27 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .mv.move-line .cost { color: white; background: #25305a; white-space: nowrap; }
 .mv.move-line .tag, .mv.arm-row .arm-essence { background: #fff8df; color: #211531; border-radius: 6px; }
 
+/* Keep the chip's 200×56 illustration intact as the inspection panel changes shape. */
+.draft-detail-card:has(> .el-flair-bg) {
+  position:relative; isolation:isolate;
+  background:linear-gradient(115deg,#fff 5%,color-mix(in srgb,var(--dc) 24%,white));
+}
+.draft-detail-card > .el-flair-bg {
+  position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
+  color:var(--dc); fill:currentColor; container-type:size;
+}
+.draft-detail-card > .el-flair-bg > .el-sil {
+  position:absolute; inset:0; width:100%; height:100%; opacity:.32;
+}
+.draft-detail-card > .el-flair-bg > .element-scene {
+  opacity:1; background:linear-gradient(105deg,#ffffffed 8%,#ffffff9c),var(--scene-base);
+}
+.draft-detail-card .element-scene::before {
+  width:min(100%,357.14cqh); height:auto; top:0; bottom:0;
+  mask-image:radial-gradient(ellipse 74% 51% at 82% 50%,#000a 12%,#0006 59%,transparent 100%);
+}
+.draft-detail-card:has(> .el-flair-bg) :is(.draft-detail-desc,.draft-detail-title h3) {
+  text-shadow:0 0 3px white,0 0 5px white;
 [data-manage-move] { cursor: pointer; }
 [data-manage-move]:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: -3px; }
 

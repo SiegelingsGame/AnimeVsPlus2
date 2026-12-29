@@ -7,6 +7,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-29 · PR #207 · Elemental move details
+
+**Shipped** — Abyss move details reuse the move artwork and scale it to fit behind the description.
+
+**Compatibility** — Style and view changes only. Watch text against the darker artwork on small displays.
+
+
 ## 2026-12-29 · PR #202 · Settings: Clear data beside the mute chip
 **Shipped:**
 - A 🗑️ Clear data pill beside the mute button on Settings, upright and sideways, phone to desktop.
