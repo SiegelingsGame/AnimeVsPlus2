@@ -22,6 +22,11 @@ Sprite families · first pass
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
 
+Latest request (2026-12-29, Kratos carries the axe)
+- **Implementation** — The owner said yes to switching Kratos to the new Axe. `tools/named_looks.js` KRATOS (the God Of War card and the Kratos And Atreus / Kratos and Loki pairs) now uses `weapon=axe` in place of the mace & round shield stand-in; the Guardian Shield is left out because the builder has no axe-and-shield set. War Kratos keeps the Blades of Chaos. Three sheets rebuilt with `node tools/build_named_sprites.js --only=<card>`.
+- **Verification** — `build_named_sprites.js --check`, every `tools/test_*.js` (only `test_universe_select.js` fails, on main too), contact sheet and frame pictures in `shots/kratos-axe/`.
+- **Godot impact** — none: baked sheets only.
+
 Latest request (2026-12-29, Axe and Twin axes)
 - **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.
 - **Verification** — `test_lpc_kit.js` (new axe checks: no mace head left, edges drawn), `test_gun_attacks.js`, older kit PNGs byte-identical, frame pictures via `tools/kit_frames.js`.
