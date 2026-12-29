@@ -37,6 +37,7 @@ jobs:
             (cd $side && exec python3 -m http.server 8765 >/dev/null 2>&1) & sleep 2
             cd $side; git log --oneline -1 > "$R/$side-head.txt"
             (SHOTS="$R" SIDE=$side timeout 1200 node ../scratch/.github/scratch/wild_battle_shots.cjs 2>&1; echo "exit $?") | tail -40 > "$R/$side-log.txt"
+            if [ "$side" = after ]; then (timeout 900 node tools/test_arcade_style_browser.cjs 2>&1; echo "exit $?") | tail -15 > "$R/after-arcade-style.txt"; fi
             cd ..; pkill -f "http.server 8765" || true; sleep 2
           done
       - name: Keep the results on this scratch branch
