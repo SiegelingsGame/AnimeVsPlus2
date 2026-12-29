@@ -110,7 +110,8 @@ async function composePair(a, b, label) {
 }
 
 /** Wings behind a look: a feathered wing from each shoulder blade, swept up and back, beating slowly; none when knocked out. */
-const WING = { gold: ['#8a5a12', '#c08a26', '#e8bc4a', '#fbe08a'], silver: ['#5d6778', '#929db0', '#c8d0dc', '#f2f5f9'] };
+const WING = { gold: ['#8a5a12', '#c08a26', '#e8bc4a', '#fbe08a'], silver: ['#5d6778', '#929db0', '#c8d0dc', '#f2f5f9'],
+  black: ['#0e0c12', '#1f1b26', '#33303e', '#4c4858'], white: ['#9a9aa6', '#c6c6d0', '#e4e4ea', '#fbfbfd'] };
 function addWings(canvas, record, colour) {
   const ramp = WING[colour] || WING.silver, frames = framesOf(canvas, record);
   for (const clip of CLIPS) {
