@@ -1,0 +1,34 @@
+ok town 0 tall
+ok town 1 tall
+ok town 2 tall
+ok town 3 tall
+ok town 4 tall
+ok town 5 tall
+talk dialog open after reading: true I’ll help45 gold | Maybe later
+ok npc talk
+errors tall []
+ok town 0 wide
+ok town 1 wide
+ok town 2 wide
+ok town 3 wide
+ok town 4 wide
+ok town 5 wide
+errors wide []
+ok town 0 tab
+ok town 1 tab
+ok town 2 tab
+ok town 3 tab
+ok town 4 tab
+ok town 5 tab
+errors tab []
+FAIL film 844x390 page.waitForFunction: Timeout 60000ms exceeded.
+FAIL film 740x320 page.waitForFunction: Timeout 60000ms exceeded.
+FAIL film 390x844 page.waitForFunction: Timeout 60000ms exceeded.
+nudge android 740 none
+ok guide android 740
+nudge android 390 none
+ok guide android 390
+nudge iphone 740 none
+ok guide iphone 740
+nudge iphone 390 none
+ok guide iphone 390
