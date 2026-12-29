@@ -479,7 +479,11 @@
     run.depth < run.rooms.length - 1 && crossingCount(run) < A().crossingStops;
 
   function crossing(seed, depth, index = 0) {
-    return rngFrom(roomSeed(seed, depth, 9203 + index * 7919)).pick(A().crossings);
+    const pool = A().crossings;
+    const rng = rngFrom(roomSeed(seed, depth, 9203 + index * 7919));
+    const total = pool.reduce((sum, event) => sum + event.weight, 0);
+    let roll = rng.random() * total;
+    return pool.find(event => (roll -= event.weight) < 0) || pool[pool.length - 1];
   }
   function acknowledgeCrossing(run) {
     if (!run.room.crossing?.awaitingContinue) return false;
@@ -501,7 +505,10 @@
     }
     run.gold += gold;
     run.earned += event.gems || 0;
-    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0, awaitingContinue: true };
+    const next = run.depth + 1;
+    const scout = event.scouts && next <= revealedDepth(run);
+    const clue = scout ? A().kinds[revealFloor(run, next).kind]?.name : null;
+    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0, clue, awaitingContinue: true };
     return run.room.crossing;
   }
 

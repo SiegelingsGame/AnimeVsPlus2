@@ -4,6 +4,9 @@ Latest request (2026-12-29, named character sprites: God of War and League of Le
 - **Godot impact** — baked LPC sheets like the others (`docs/GODOT_PORT.md`).
 - **Notes for next change** — no axe in the kit, so Kratos uses the mace & round shield.
 
+Abyss Arms and crossings
+- Miasma replaces the Special in party and combat. Crossings use themed weighted events with independent draws and preserve receipts.
+
 Abyss descent
 - Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.
 

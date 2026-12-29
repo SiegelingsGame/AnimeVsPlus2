@@ -7222,7 +7222,7 @@
         if (owner) u.arm = ownedArm(gearOf(owner).arm) || u.arm;
       }
     } else {
-      const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+      const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), abyssArms: spec.type === 'abyssRoom', gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
       if (practice) units[0].sprite = spriteForChar(enc.hero);
       for (const e of enc.enemies) e.sprite = spriteForUnit(e);
       const found = practice ? [] : discoverFighters(enc.enemies);
@@ -7471,7 +7471,7 @@
       const m = a.move;
       const { ap, wind, atCap } = E.movePower(B, u, m);
       const armed = u.arm?.move?.id === m.id && m.armLevel;
-      const armLabel = armed ? ` · Arm Lv ${m.armLevel}` : '';
+      const armLabel = armed ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : '';
       if (m.type) {
         const en = ENHANCERS[m.type];
         // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
