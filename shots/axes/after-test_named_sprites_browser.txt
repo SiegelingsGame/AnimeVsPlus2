@@ -1,8 +1,9 @@
-89 named sheets load at their own size.
-87 God of War and League cards show their own sprites.
+116 named sheets load at their own size.
+114 cards show their own sprites.
 god-of-war: God Of War, Freya, Garm battle drawn.
 god-of-war-2: Kratos And Atreus, Queen Valkyrie, Thor battle drawn.
 league: Garen, Jinx, Baron Nashor battle drawn.
 league-2: Hecarim, Ahri, Aurelion Sol battle drawn.
+death-note: Ryuk, L, Tsunayoshi Sawada battle drawn.
 Named sprites check passed.
 exit 0

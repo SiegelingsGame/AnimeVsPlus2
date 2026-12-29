@@ -1,1 +1,1 @@
-de8cefb Write the deploy notes for the Axe and Twin axes
+f79581c Give Kratos the Leviathan Axe in his named sprites
