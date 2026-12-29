@@ -12,8 +12,9 @@
   // Height of an LPC character in sheet pixels: renderers scale so this matches a 16px atlas sprite.
   const BODY_PX = 48;
 
-  // The cast (js/lpc_cast_data.js) and universe faces (js/lpc_universe_data.js): alias keys map to LPC sheets here.
-  const CAST = /^(NPC_|FOE_|BOSS_|HERO_|UNI_)/;
+  // The cast (js/lpc_cast_data.js), universe faces (js/lpc_universe_data.js) and named characters' card art
+  // (js/lpc_named_data.js): alias keys map to LPC sheets here, and none of them are offered as builder sprites.
+  const CAST = /^(NPC_|FOE_|BOSS_|HERO_|UNI_|NAMED_)/;
   function resolve(key) {
     if (!key) return null;
     const alias = root.AVLpcAlias && root.AVLpcAlias[key];

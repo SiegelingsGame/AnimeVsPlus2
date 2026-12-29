@@ -1,3 +1,9 @@
+Latest request (2026-12-29, named character sprites: God of War and League of Legends)
+- **Implementation** — The owner asked for sprites for every named character in each universe, built from the create-a-character parts where possible and drawn from lore where not, starting with God of War and League. `tools/named_looks.js` holds 89 looks (87 cards plus Athena and Hephaestus); `tools/build_named_sprites.js` bakes them with `js/lpc_custom.js` on `tools/node_canvas.js` into `assets/lpc/named/` + `js/lpc_named_data.js` (`cd_<card>`). Pair cards share a frame, the Valkyries get drawn wings, and `tools/named_beasts.js` draws Garm, Hecarim, Baron Nashor and Aurelion Sol. God of War portal fights and guides now use them.
+- **Verification** — `node tools/build_named_sprites.js --check`, `test_god_of_war_campaign.js`, `test_anime_journeys.js`, `test_gun_attacks.js` (263 fighter sheets), `test_world_quests.js` (fixture regenerated for the three God of War maps only), all other `tools/test_*.js` and `simulate.js 1 20`; `test_universe_select.js` fails here and on main. New `tools/test_named_sprites_browser.cjs` plus browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — baked LPC sheets like the others (`docs/GODOT_PORT.md`).
+- **Notes for next change** — no axe in the kit, so Kratos uses the mace & round shield.
+
 Abyss Arms and crossings
 - Miasma replaces the Special in party and combat. Crossings use themed weighted events with independent draws and preserve receipts.
 

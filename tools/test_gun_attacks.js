@@ -4,7 +4,7 @@
 'use strict';
 const assert = require('node:assert');
 global.window = global;
-require('../js/lpc_data.js'); require('../js/lpc_cast_data.js'); require('../js/lpc_held.js'); require('../js/lpc_sprites.js'); require('../js/attack_styles.js');
+require('../js/lpc_data.js'); require('../js/lpc_cast_data.js'); require('../js/lpc_named_data.js'); require('../js/lpc_held.js'); require('../js/lpc_sprites.js'); require('../js/attack_styles.js');
 const A = global.AVAttackStyle, S = global.AVLpcData.sheets;
 
 // every LPC fighter sheet (classes, subclasses, the cast's fighters): one pistol, its own weapon put away, 1 / 2 / 3 shots,
@@ -14,12 +14,16 @@ for (const id of Object.keys(S)) {
   const rec = S[id];
   if (!rec.clips.attack) continue; // townspeople only walk
   fighters++;
+  // a fighter already holding pistols (Pistol, Twin pistols, Sword & pistol) fires them in its own attack instead
+  if (['pistol', 'gunsword'].includes(rec.weapon)) { const st = A.of('lpc:' + id, 'GUN', 'basic', rec.cls); assert.ok(!st.prop && !st.holster && st.clip === 'attack', `${id}: holds a pistol but draws one`); continue; }
+  // a two-weapon fighter (named characters built from builder parts, like Blades of Chaos) draws a pistol in each hand
+  const guns = rec.dual ? 2 : 1;
   for (const [type, shots] of [['basic', 1], ['special', 2], ['ultimate', 3]]) {
     const st = A.of('lpc:' + id, 'GUN', type, rec.cls);
     assert.strictEqual(st.prop, 'gun', `${id} ${type}: no pistol`);
     assert.ok(st.holster, `${id} ${type}: weapon not put away`);
-    assert.strictEqual(st.guns, 1, `${id}: ${st.guns} pistols`);
-    assert.strictEqual(st.shots, shots, `${id} ${type}: ${st.shots} shots`);
+    assert.strictEqual(st.guns, guns, `${id}: ${st.guns} pistols`);
+    assert.strictEqual(st.shots, shots * guns, `${id} ${type}: ${st.shots} shots`);
     assert.strictEqual(st.projectile && st.projectile.kind, 'bullet', `${id}: fires ${st.projectile && st.projectile.kind}`);
     assert.ok(!st.melee, `${id}: a gun attack went in`);
   }
