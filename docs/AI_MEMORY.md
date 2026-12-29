@@ -74,7 +74,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-29 (PR #216, named sprites for God of War and League characters).
+Last updated: 2026-12-29 (PR #217, named sprites for Death Note and Hitman Reborn).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -264,6 +264,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-29 · [PR #217](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/217) (via /gamedeploy): named sprites for Death Note (26) and Hitman Reborn (1); Death Note portal fights and guides use `cd_<card>`. Wing colours: gold, silver, black, white.
 - 2026-12-29 · [PR #216](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/216) (via /gamedeploy): named sprites for every God of War and League card (`tools/named_looks.js` → `node tools/build_named_sprites.js` → `assets/lpc/named/`, `js/lpc_named_data.js`, `cd_<card>`). Rebuild after any kit change.
 - 2026-12-29 · [PR #212](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/212) (via /gamedeploy): every weapon has a second way (`AVLpcKit.styles`, `look.grip`, Style row); bare fists `box`/`kick`; Spear, Trident, Floating spell book, Sword & pistol. Rebuild with `node tools/build_lpc_kit.js <lpc>`; pictures with `tools/kit_frames.js`.
 - 2026-12-29 · [PR #208](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/208) (via /gamedeploy): Pistol and Twin pistols attacks built by `GUNPLAY` in `tools/build_lpc_kit.js` (motions `shoot_pistol`, `shoot_twin`); keep `GUN_FIRE` in `js/attack_styles.js` on the shot frames. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
@@ -273,7 +274,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-28 · PR #192 · Merged Abyssal Pacts into the 100-floor descent. Layer awards stay on the boss until the crossing rolls. 18-floor runs are discarded; the gem wallet stays.
 - 2026-12-28 · [PR #191](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/191) (via /gamedeploy): Phone rotation on Adventure now remounts the matching arcade room even when iOS fires orientation events before the viewport size flips, with a short crossfade and instant CRT wake (`?v=arcaderot2`). Save v24 unchanged.
 - 2026-12-27 · PR #190 · Abyssal Pacts and crossings. Run tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
-- 2026-12-28 · [PR #189](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/189) (via /gamedeploy): Updated `DRAIN` and all 22 `ENHANCERS` so every enhancer targets enemies or allies (`'all'` for buff/heal/trade/stance enhancers including self with `RAGE`/`BRACE`/`BZRK`/`CRYSTAL`/`GROWTH`/`STANCE` acting on `t`; `'any'` for steal/offensive/pair enhancers including `DRAIN`, plus urgent foe-Ultimate denial AI; `?v=enhany1`). Save v24 unchanged.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
