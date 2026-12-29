@@ -53,13 +53,19 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await p.click('#pact-zoom');
       await p.click('#pact-zoom');
       await p.click('#roots-done');
+      const baseMul = await p.evaluate(() => AVAbyssView.current().fighters[0].statMul || {});
       await p.click('#abyss-go');
       await p.waitForSelector('#abyss-map');
-      await p.evaluate(() => {
+      await p.evaluate(base => {
         const r = AVAbyssView.current();
-        if (r.fighters[0].statMul?.hp !== 1.12 || r.fighters[0].statMul?.def !== 1.12) throw Error('missing bonus');
+        const starter = r.fighters.find(c => c.id === r.heroId);
+        if (r.pacts.hp !== 12 || r.pacts.def !== 12 ||
+            Math.abs(starter.statMul.hp - (base.hp || 1) * 1.12) > 1e-9 ||
+            Math.abs(starter.statMul.def - (base.def || 1) * 1.12) > 1e-9) {
+          throw Error(JSON.stringify({ pacts:r.pacts, base, actual:starter.statMul }));
+        }
         AVAbyssView.checkpointBattle(true, []);
-      });
+      }, baseMul);
       await enter();
       await p.click('#abyss-skip');
       await p.waitForSelector('.abyss-mid.current');
