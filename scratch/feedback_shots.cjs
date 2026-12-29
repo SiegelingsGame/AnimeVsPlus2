@@ -42,7 +42,7 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   };
   const run = async (label, fn) => { try { await fn(); log('ok', label); } catch (e) { log('FAIL', label, e.message.split('\n')[0]); } };
   // ---- towns in 3D: spawn and middle, phone upright, sideways, and sideways in a browser tab
-  for (const [w, h, tag] of [[390, 844, 'tall'], [844, 390, 'wide'], [740, 320, 'tab']]) {
+  for (const [w, h, tag] of (process.env.SIZES || 'tall,wide,tab').split(',').map(t => ({ tall: [390, 844, 'tall'], wide: [844, 390, 'wide'], tab: [740, 320, 'tab'] })[t])) {
     const page = await open(w, h);
     for (let ri = 0; ri < 6; ri++) await run(`town ${ri} ${tag}`, async () => {
       await start(page, `town:${ri}`, {});
@@ -69,6 +69,14 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
     log('errors', tag, JSON.stringify(page.errors.slice(0, 5)));
     await page.context().close();
   }
+  // ---- the title's live town (Willowmere for a new player) against its still
+  for (const [w, h] of [[390, 844], [1280, 720]]) await run(`title ${w}`, async () => {
+    const page = await open(w, h);
+    await page.waitForTimeout(500); await shot(page, `title-${w}-still`);
+    await page.waitForFunction(() => document.querySelector('.live'), null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(400); await shot(page, `title-${w}-live`);
+    await page.context().close();
+  });
   // ---- the prologue film sideways
   for (const [w, h] of [[844, 390], [740, 320], [390, 844]]) await run(`film ${w}x${h}`, async () => {
     const page = await open(w, h);
