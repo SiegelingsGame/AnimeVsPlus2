@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async()=>{
- const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
  try {
   const p=await browser.newPage({viewport:{width:1366,height:768}});
   const errors=[];
@@ -18,8 +18,10 @@ const fs = require('node:fs');
   assert.equal(await p.locator('.fixture svg').count(),1);
   await shot('stereo');
   for (const el of await p.locator('.back-screen').all()) {
+    // Capture the effect before its 980 ms lifetime expires on slow browser workers.
+    await el.evaluate(e=>e.addEventListener("click",()=>e.dataset.popped=String(!!document.querySelector(".pixel-pop")),{once:true}));
     await el.click();
-    assert(await p.locator('.pixel-pop').count());
+    assert.equal(await el.getAttribute('data-popped'),'true');
   }
   await p.evaluate(()=>{
     const screen=document.querySelector('.back-screen');
@@ -50,6 +52,7 @@ const fs = require('node:fs');
       motion.play();
     }
   });
+  await p.click('.bb-expand');
   await p.click('.bb-skin-key');
   await p.waitForSelector('.bb-skins [data-back]');
   await p.click('.bb-skins [data-back]');
@@ -57,6 +60,7 @@ const fs = require('node:fs');
   await p.click('.bb-pick [data-back]');
   await p.click('[data-play="B"]');
   await p.click('.bb-stop');
+  await p.click('.bb-return');
   await p.click('.open-sign');
   await p.click('.tiny-game');
   await p.waitForTimeout(1700);
