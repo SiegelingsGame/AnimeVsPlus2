@@ -609,7 +609,10 @@
   };
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
-  const ENCOUNTERS = { grace: 6, tall: 0.05625, ground: 0.028125, road: 0.010125, caveGrace: 12, caveChance: 0.04 };
+  // Halved Dec 2026 (playtest: far too many fights): grace doubled and every chance halved, so a fight
+  // comes about half as often on each terrain. Before: grace 6, tall 0.05625, ground 0.028125, road 0.010125,
+  // caveGrace 12, caveChance 0.04.
+  const ENCOUNTERS = { grace: 12, tall: 0.028125, ground: 0.0140625, road: 0.0050625, caveGrace: 24, caveChance: 0.02 };
 
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
