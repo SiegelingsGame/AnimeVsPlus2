@@ -8,7 +8,7 @@ Anchor the bottom of each Abyss tray and full battle scan to the top of the side
 Reuse the Choose Hero detail scene inside Party. Bind the marker to the diamond until the banked crossing is acknowledged, then tween to the next floor. Run v4 adds optional room.crossing.awaitingContinue. Older crossings count as acknowledged. Call the existing summon refresh from the Seven Deadly Sins enemy Focus hook.
 
 
-Use one cabinet Control. Reproject its SubViewport and change the backdrop on size_changed. Keep timers, music, party selection and the dropped marquee alive during rotation.
+Switch between the original landscape aisle and portrait cabinet on size_changed. Keep the game save and music independent of either scene.
 
 Reuse the Abyss three-button dock for Pacts. The center seal toggles prerequisite details and shows the gem balance. Back and Bind flank it. No save or engine changes.
 
@@ -23,7 +23,7 @@ Use a ceiling plate behind four hanging scenes. Rotate each cable, housing and e
 
 Keep fixed input areas around the swinging lights and cabinet controls. Use transient pixel sprites for rapid taps and stagger the neon glow. Place the interactive stereo face on a solid cart-mounted case.
 
-Tween the original marquee to the floor above the foreground. Either sign or a five-second Timer restores the cabinet. Keep Settings enabled. Entering the portal cancels repair and hands off once to the descent.
+In portrait, tween the marquee down onto a foreshortened quad on the carpet. Both signs repair it. Cancel the five-second Timer on portal entry and scene exit. Keep the existing landscape floor animation.
 
 Godot impact — preview the current descent on a read-only map texture. Reconcile rewards only on entry. Reuse two portrait or three landscape VideoStreamPlayers and stop hidden streams.
 
@@ -249,7 +249,7 @@ Export the resolved Naruto area records and tile rows after loading areas_naruto
 
 Use a read-only SubViewport for the desktop Continue cabinet and alternate it with a party and location overlay. Restore v24 battleCheckpoint units and turn state without advancing a waiting actor. Exclude transient animation queues. Older saves resume from world coordinates.
 
-Use the portrait, landscape and wide WebPs with the matching js/arcade.js coordinates. Scale the illustration and inputs together. Keep Simple as a separate card view.
+Use the portrait WebP with the portraitLayout coordinates. Retain the existing landscape aisle with its two cabinets, three TVs and camera transitions.
 
 After battle on phones, paint the loading card before building the map. Start with the four sections nearest the party and stream the rest.
 

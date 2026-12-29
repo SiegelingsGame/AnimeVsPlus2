@@ -7,7 +7,7 @@ The full scan and #ah-dock share .ah-dock-wrap. The dock replaces its own HTML e
 Abyss v4 stores room.crossing.awaitingContinue only during the result overlay. Restore the saved result directly without rolling again. Party and Choose Hero share championDetails, inspectItem and detailPageHtml.
 
 
-Adventure uses one persistent cabinet with three layout records in js/arcade.js and scoped styles in css/cabinet.css. ResizeObserver reprojects the glass and preserves the five-second sign timer. loadRun({preview:true}) skips gem reconciliation until actual entry. Use tools/test_cabinet_browser.cjs, tools/test_cabinet_resume_browser.cjs and tools/test_continue_arcade_browser.cjs. Older two-cabinet and camera-transition checks reference retired markup.
+Keep the original landscape AVArcade.mount, enter, leave and VS Turbo II path. The portrait cabinet uses mountPortrait and css/cabinet.css. The existing rotation watcher remounts the correct room after decode. Only the portrait sign uses loadRun({preview:true}) and its five-second repair timer.
 
 Pacts uses dockShell inside the modal. Scope lookups to the dialog because the Choose Hero dock stays mounted underneath.
 
@@ -264,7 +264,7 @@ Final clean --quick preflight on 9575eed passed 45/45 on the first run and all t
 
 Save v24 adds optional battleCheckpoint for adventure combat at turn boundaries and player prompts. Older saves resume on the map. Retreat and results clear it. Practice and Abyss keep their own flows. The desktop Continue room previews a separately parsed save. Run tools/test_continue_arcade_browser.cjs with GAME_URL set to the local server.
 
-Simple mode and New Game use the card chooser. Continue restores the saved adventure, including a battle checkpoint. The integrated cabinet shows two companion TVs in portrait and three across.
+Simple mode and portrait New Game use the card chooser. Landscape New Game keeps the original arcade cards. Continue restores the saved adventure including battle checkpoints.
 
 Serve the same checkout as the reward recovery test. It injects game.js but loads world3d.js from the server to check first-frame terrain after Summary.
 

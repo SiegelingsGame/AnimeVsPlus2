@@ -119,9 +119,9 @@ When you launch from an iPhone Home Screen icon, **Full screen** opens the iOS p
 
 **Theatre** (on the title, and in Settings) lets you replay any of the six openings. Pick a fight, then **Landscape** or **Portrait**, and use the player controls to pause or seek. The format you pick stays put when you turn the phone. **Close** or **Esc** returns to the format choice, and **Back** to the list. Replays leave the New Game order and your save alone.
 
-Adventure opens the Anime VS+ cabinet. Tap the screen or Continue to return to a saved adventure. New Game opens the fighter choices and leaves the save intact until you confirm a replacement. Without a save, tap the screen to see both choices or use Create Fighter and Select Premade directly. Settings is always third. The pink and blue sticks switch between your saved location and party, or tour towns and show combat when starting fresh. Tap a TV to change channels, or open the Boombox to load songs.
+In portrait, Adventure opens the Anime VS+ cabinet. Tap the screen or Continue to resume a save. New Game opens the fighter choices without replacing your save until you confirm. Without a save, choose Create Fighter or Select Premade directly. The pink and blue sticks switch between the saved scene and party, or tour towns and show combat. Tap a TV to change channels or use the Boombox to load songs.
 
-Tap the Anime VS+ marquee to drop it and reveal The Abyss. Tap the main screen within five seconds to start or resume the descent. Either sign repairs the cabinet. Settings still works while the other switches are dark. Watch the window for walkers, planes and shooting stars. Try the OPEN sign, distant machines, lights and cat.
+In portrait, tap the Anime VS+ marquee to drop it onto the carpet. Tap the CRT within five seconds to enter The Abyss. Tap either sign to repair the cabinet. Settings stays available. In landscape, use the separate VS Turbo II cabinet. Press once to preview and again to enter.
 
 Hero cards show the title, equipped moves, summon and trait. An Arm shares its element label, such as Sword Arm. Tap the move to preview it and see whether the Arm replaces or boosts it. Summons, traits and titles also have previews. Tap any move, title, summon, trait or protection badge to open a dedicated detail page in the full move area with a generous Return button (or press Escape to return).
 
@@ -799,7 +799,7 @@ Ask a local for the bell clue. Cross the flags and choose a count, walk past the
 
 ### Continue arcade
 
-The arcade uses one live cabinet in both orientations. The party and saved scene alternate automatically unless motion is reduced. Use Settings → Menu style → Simple for the card menu. The Abyss also opens from the title.
+Portrait uses one integrated cabinet. Landscape keeps the original two machines, TV rack, music deck and camera transitions. Both show the saved scene and party. Switch to Simple in Settings for the card menu.
 
 On phones, Continue after a battle briefly shows the map loading card. Nearby terrain appears first as distant scenery loads.
 

@@ -88,11 +88,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await m.click('[data-m=new]');
     await m.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
     await m.waitForSelector('#settings-path');
-    assert.equal(await m.locator('#app .arcade-lounge').count(),1,(sideways?'sideways':'upright')+' phones show the arcade room');
+    assert.equal(await m.locator('#app #arcade-lounge').count(),1,(sideways?'sideways':'upright')+' phones show the arcade room');
     await m.click('#settings-path'); await m.waitForSelector('.settings-shell');
     await m.waitForSelector('.departing',{state:'detached',timeout:8000});
     await m.click('#done'); await m.waitForSelector('#settings-path');
-    assert.equal(await m.locator('#app .arcade-lounge').count(),1);
+    assert.equal(await m.locator('#app #arcade-lounge').count(),1);
     await m.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
     assert.equal(await m.locator('.returning,.on-camera').count(),0);
     // Opt out via Settings > Menu style = Simple: no arcade room and instant Back.
@@ -100,7 +100,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await m.waitForSelector('.departing',{state:'detached',timeout:8000});
     await m.click('[data-setting="mobileMenu"]');
     await m.click('#done'); await m.waitForSelector('#settings-path');
-    assert.equal(await m.locator('.tube-exit,.arcade-lounge').count(),0,'Simple mode skips the arcade room');
+    assert.equal(await m.locator('.tube-exit,#arcade-lounge').count(),0,'Simple mode skips the arcade room');
     await m.close();
   }
   console.log('phones passed');

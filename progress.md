@@ -1,7 +1,7 @@
 Arcade home remaster
-- One playable cabinet, numbered hardware keys, two CD decks, the animated street and a falling title that reveals The Abyss for five seconds.
+- Portrait uses illustrated switches and a fallen marquee projected onto the carpet. Landscape retains the shipped two cabinets, TV rack, music deck, camera and Abyss path.
 - Checked Adventure entry, orientation, repair, portal, saved battle, settings, Simple and reduced motion in Chromium. Physical phone testing remains open.
-- Godot impact — retain one SubViewport across three backdrop layouts. Keep the marquee timer local to the scene. No save format changes.
+- Godot impact — switch room scenes on rotation. Keep the portrait timer local to the cabinet. No save format changes.
 
 Enhancer artwork
 - Show enhancer mechanics with gauges, transfers and swaps on dark instrument panels. Brace trades attack for move power and Rage trades defense for move power.
