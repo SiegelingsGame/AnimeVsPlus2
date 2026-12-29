@@ -21,7 +21,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     page.keys = () => page.evaluate(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).ws.keys);
     page.says = () => page.evaluate(() => { const d = __AVX.dialog; return d && { name: d.name, lines: d.lines }; });
     page.speech = () => page.waitForFunction(() => window.__AVX?.dialog);
-    page.read = () => page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 40 && __AVX.dialog === d; i++) { __AVX.dialog.shown = 1e4; __AVX.advanceDialog(); } });
+    page.read = () => page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 40 && __AVX.dialog === d; i++) { __AVX.dialog.shown = 1e4; if (d.i === d.lines.length - 1 && d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye) { __AVX.finishDialog(); break; } __AVX.advanceDialog(); } }); // a conversation ends with Goodbye
     page.goal = () => page.evaluate(() => { __AVX.updateGoal(); return document.querySelector('.xgoal')?.innerText.replace(/\s+/g, ' '); });
     page.fits = sel => page.evaluate(sel => { const a = document.querySelector(sel).getBoundingClientRect(); return a.left >= 0 && a.right <= innerWidth + 1 && a.top >= 0 && a.bottom <= innerHeight + 1; }, sel);
     return page;

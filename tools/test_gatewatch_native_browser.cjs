@@ -44,6 +44,7 @@ async function check(browser, width, height, view) {
     const e = __AVX;
     for (let i = 0; i < 40 && e.dialog; i++) {
       const d = e.dialog;
+      if (d.choices && d.i === d.lines.length - 1 && d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye) { e.finishDialog(); break; } // a conversation's own menu
       if (d.choices && d.i === d.lines.length - 1) throw Error('Unexpected choice: ' + d.lines.join(' '));
       d.shown = d.lines[d.i].length; e.advanceDialog();
     }

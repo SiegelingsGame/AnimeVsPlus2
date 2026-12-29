@@ -29,7 +29,7 @@ const HOOK = `window.ruTest = { start(cutscenes) {
     page.has = part => page.evaluate(p => !!JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).ws.keys['beat:unbound:' + p], part);
     page.says = () => page.evaluate(() => { const d = __AVX.dialog; return d && { name: d.name, lines: d.lines }; });
     page.speech = () => page.waitForFunction(() => window.__AVX?.dialog);
-    page.read = () => page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 40 && __AVX.dialog === d; i++) { d.shown = 1e4; __AVX.advanceDialog(); } });
+    page.read = () => page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 40 && __AVX.dialog === d; i++) { d.shown = 1e4; if (d.i === d.lines.length - 1 && d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye) { __AVX.finishDialog(); break; } __AVX.advanceDialog(); } }); // a conversation ends with Goodbye
     page.orrery = async label => {
       await page.waitForFunction(() => window.__AVX?.map.id === 'town:5' && !__AVX.switchingView); await page.evaluate(() => { const o = __AVX.map.objs.find(o => o.examine === '5:landmark'); __AVX.interact({ x: o.x, y: o.y }); }); await page.speech();
       const said = await page.says(); await page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 20 && document.querySelector('.xreplies').hidden; i++) { d.shown = 1e4; __AVX.advanceDialog(); } });
