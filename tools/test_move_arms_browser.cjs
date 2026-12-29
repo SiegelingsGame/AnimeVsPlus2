@@ -68,7 +68,9 @@ const hook = `
       await page.locator('[data-m="cont"]').click();
       await page.locator('#create-path').click();
       await page.locator('.xmenu').click();
-      await page.locator('[data-tab="gear"]').click();
+      await page.locator('[data-tab="party"]').click();
+      await page.locator('[data-open-char]').first().click();
+      await page.locator('#party-gear').click();
       await page.locator('[data-sub="gear|arms"]').click();
     };
     await openGear();

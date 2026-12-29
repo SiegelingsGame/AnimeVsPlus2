@@ -5934,3 +5934,41 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   }
   .hub-shell .ccard > .head { min-width: 0; }
 }
+
+.pause-map { position: relative; }
+.pause-map .xw { background: transparent; }
+.pause-map .xw > :not(.xmap) { display: none; }
+.pause-map .xw .xmap.is-open {
+  inset: 6px max(8px,env(safe-area-inset-right)) 9px max(8px,env(safe-area-inset-left));
+  max-height: none; overflow: auto;
+}
+.pause-map .xmap.is-open .xmap-stage { flex: 1; }
+.sprite-stage {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at center, #524079, var(--ink)); color: white;
+  border-radius: 12px; font-weight: 800; padding: 6px;
+}
+.sprite-stage .pxi { filter: drop-shadow(0 0 7px var(--aura)); }
+.sprite-editor .sprite-modes button[aria-pressed=true] { background: var(--arc-yellow); }
+.sprite-editor .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.sprite-editor select { max-width: 60%; min-height: 40px; border: 2px solid var(--ink); border-radius: 9px; background: white; color: var(--ink); padding: 4px; font-weight: bold; }
+.sprite-actions { justify-content: flex-end; margin-top: 12px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .sprite-editor { display: grid; grid-template-columns: 2fr 3fr; gap: 5px 12px; }
+  .sprite-editor h2, .sprite-editor h3, .sprite-editor p { margin: 0; }
+  .sprite-editor h2 { grid-column: 1 / -1; }
+  .sprite-stage { grid-area: 2 / 1 / 4 / 2; }
+  .sprite-editor .sprite-modes { grid-area: 4 / 1 / 8 / 2; align-content: start; }
+}
+@media (max-width: 350px) {
+  .hub-title { font-size: 19px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .pause-map .xw .xmap.is-open { grid-template-columns: minmax(0,1fr) minmax(275px,40%); padding: 7px; gap: 5px 10px; }
+  .pause-map .xmap.is-open .xmap-controls { gap: 4px; padding-right: 46px; }
+  .pause-map .xmap.is-open .xmap-controls .xmap-close { top: 7px; right: 7px; }
+  .pause-map .xmap.is-open .xmap-key { padding: 3px; gap: 3px 6px; }
+  .hub-shell .gear-tiles { grid-template-columns: repeat(auto-fit,minmax(124px,1fr)); gap: 5px; }
+  .hub-shell .gtile { padding: 5px; grid-column: auto; }
+  .hub-shell .gt-top { gap: 2px; flex-wrap: wrap; }
+}

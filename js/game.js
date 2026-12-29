@@ -2985,7 +2985,7 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['map', '🗺️ Map'], ['party', '👥 Party'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
+  const TABS = [['map', '🗺️ Map'], ['party', '👥 Party'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
   // ---------------- Hub page helpers ----------------
   // Sub-tabs and pages keep every hub screen inside one phone screen instead of a long scroll.
   // UI holds the current sub-tab and page per screen; it is view state only and is not saved.
@@ -3049,7 +3049,9 @@
       VIEW = { world, party: S.party.join(','), destroy: () => world.destroy() };
     } else if (!VIEW?.world) setView(null);
     // Older saves and post-battle move rewards may still request the former tab.
-    if ((tab || S.tab) === 'moves') { UI.partyView = 'moves'; tab = 'party'; }
+    const requested = tab || S.tab;
+    if (requested === 'moves' || requested === 'gear') { UI.partyView = requested; tab = 'party'; }
+    if (requested === 'map' && S.tab !== 'map') UI.mapReturn = S.tab;
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
@@ -3070,23 +3072,17 @@
         <div class="wrap hub-page" id="tab"></div>
         <nav class="hub-tabs" style="--n:${tabs.length}" role="tablist" aria-label="Menu pages">
           <button class="hub-tab hub-dock-back" data-back title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}"><i aria-hidden="true">◀</i><span>${S.inDojo ? 'Leave' : 'World'}</span></button>
-          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'gear' && S.moveArms.length ? `<em>${S.moveArms.length}</em>` : ''}</button>`; }).join('')}
+          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'party' && S.moveArms.length ? `<em>${S.moveArms.length}</em>` : ''}</button>`; }).join('')}
         </nav>
       </div>`;
     on('[data-tab]', 'click', b => {
-      if (b.dataset.tab === 'map') {
-        S.inDojo = false;
-        enterWorld(true);
-        VIEW.toggleMap(true);
-        return;
-      }
       if (b.dataset.tab === 'party') UI.partyView = 'list';
       hub(b.dataset.tab);
     });
     on('#back, [data-back]', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', confirmQuit);
     const t = document.getElementById('tab');
-    ({ party: partyTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ map: pauseMap, party: partyTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
     on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
     on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
     on('[data-roster-pick]', 'click', () => rosterPicker(), t);
@@ -3473,6 +3469,7 @@
   }
 
   function partyTab(t) {
+    if (UI.partyView === 'gear') return gearTab(t);
     if (UI.partyView === 'moves') return movesTab(t);
     if (UI.partyView !== 'detail') return partyList(t);
     const c = char(S.editChar) || S.roster[0];
@@ -3485,7 +3482,7 @@
         <button class="btn party-back" data-sub="partyView|list" title="Back to the party list" aria-label="Back to the party list">◀</button>
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         ${c.pendingChoices?.length ? '<button class="btn" data-learn>Learn</button>' : ''}
-        <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
+        <button class="btn" id="party-gear">Gear${S.moveArms.length ? ` · ${S.moveArms.length}` : ''}</button>
         <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!story)}`;
     if (story) on('.companion-talk', 'click', button => companionCard(c, story, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
@@ -3515,22 +3512,13 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
       };
     });
-    on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
+    on('#party-gear', 'click', () => {
+      UI.gear = 'loadout'; UI.armPick = null; hub('gear');
+    }, t);
     t.insertAdjacentHTML('beforeend', `<div class="train-room" style="height:0"><span class="tr-tag">Training room</span></div>`);
     // Mount after hub() has moved the controls into the thumb bar and fitCharView has sized the card.
     requestAnimationFrame(() => requestAnimationFrame(() => mountTrainingRoom(t, c)));
-    // Sprite modes live in a small picker so the Party controls stay two rows tall.
-    on('#sprite-pick', 'click', () => modal(`<h2>🎨 Sprite · ${esc(c.name)}</h2><div class="sprite-modes">${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sp-close">Close</button></div>`, m => {
-      on('#sp-close', 'click', closeModal, m);
-      on('[data-smode]', 'click', b => { closeModal(); setMode(b); }, m);
-      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
-    }), t);
-    const setMode = b => {
-      c.spriteMode = b.dataset.smode === 'auto' ? undefined : b.dataset.smode; save();
-      const p = c.spriteMode === 'custom' && ensureCustomSprite(c, true);
-      if (p) p.then(() => S && S.tab === 'party' && hub('party')); else hub('party');
-    };
+    on('#sprite-pick', 'click', () => spriteMenu(c, designSprite), t);
     const designSprite = () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
       onBack: () => hub('party'),
       onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } });
@@ -3559,23 +3547,46 @@
     if ($modal.firstChild) room.pause(true);
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
-  function styleModal(c) {
+  function spriteMenu(c, designSprite) {
     if (!c) return;
     const fs = Object.assign({ fight: 'mixed', finisher: 'auto', aura: '' }, c.fightStyle || {});
     const opt = (list, v) => list.map(([k, l]) => `<option value="${k}" ${(v || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
     const imbue = window.AVAttackStyle?.CLASS_IMBUE[c.cls];
     const classNote = imbue ? `Combat style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Combat style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
-    modal(`<h2>⚔️ Fighting style · ${esc(c.name)}</h2>
-      <p class="muted small">${esc(classNote)} Imbuers close in with every element burning on the weapon; Elementalists cast every element and keep the weapon for physical blows.</p>
-      <div class="setting-row"><span>Elements</span><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
-      <div class="setting-row"><span>Ultimate finisher</span><select id="fs-finisher">${opt(STYLE_FINISHERS, fs.finisher)}</select></div>
-      <div class="setting-row"><span>Aura colour</span><select id="fs-aura">${opt(STYLE_AURAS, fs.aura)}</select></div>
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="fs-cancel">Cancel</button><button class="btn primary" id="fs-save">Save style</button></div>`);
-    on('#fs-cancel', 'click', closeModal);
-    on('#fs-save', 'click', () => {
-      const val = id => document.getElementById(id).value;
-      c.fightStyle = { fight: val('fs-fight'), finisher: val('fs-finisher'), aura: val('fs-aura') || null };
-      save(); closeModal(); toast(`${c.name}'s fighting style saved.`); hub('party');
+    let mode = c.spriteMode || 'auto';
+    modal(`<section class="sprite-editor">
+      <h2>Sprite &amp; style · ${esc(c.name)}</h2>
+      <div class="sprite-stage"></div>
+      <div class="sprite-modes">${spriteModes(c).map(([k,l]) => `<button class="btn chip" data-smode="${k}">${l}</button>`).join('')}
+        ${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
+      <h3>Fighting style</h3>
+      <p class="muted small">${esc(classNote)}</p>
+      <div class="setting-row"><label for="fs-fight">Elements</label><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
+      <div class="setting-row"><label for="fs-finisher">Ultimate finisher</label><select id="fs-finisher">${opt(STYLE_FINISHERS, fs.finisher)}</select></div>
+      <div class="setting-row"><label for="fs-aura">Aura colour</label><select id="fs-aura">${opt(STYLE_AURAS, fs.aura)}</select></div>
+      <div class="row sprite-actions"><button class="btn ghost" id="fs-cancel">Cancel</button><button class="btn primary" id="fs-save">Save</button></div>
+    </section>`, m => {
+      const field = key => m.querySelector('#fs-' + key);
+      const preview = () => {
+        const stage = m.querySelector('.sprite-stage');
+        stage.style.setProperty('--aura', field('aura').value || ELEMENTS[c.element].color);
+        stage.innerHTML = pxIcon(spriteForChar({ ...c, spriteMode: mode }), 76) +
+          `<span>${esc(field('fight').selectedOptions[0].text)}<br>${esc(field('finisher').selectedOptions[0].text)}</span>`;
+        for (const b of m.querySelectorAll('[data-smode]')) {
+          b.classList.toggle('sel', b.dataset.smode === mode);
+          b.setAttribute('aria-pressed', String(b.dataset.smode === mode));
+        }
+      };
+      on('[data-smode]', 'click', b => { mode = b.dataset.smode; preview(); }, m);
+      on('select', 'change', preview, m);
+      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
+      on('#fs-cancel', 'click', closeModal, m);
+      on('#fs-save', 'click', () => {
+        c.spriteMode = mode === 'auto' ? undefined : mode;
+        c.fightStyle = { fight: field('fight').value, finisher: field('finisher').value, aura: field('aura').value || null };
+        closeModal(); hub('party');
+      }, m);
+      preview();
     });
   }
 
@@ -3593,7 +3604,7 @@
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
     const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
     if (sub.cur !== 'loadout') sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="gear|loadout">◀ Loadout</button></div>`;
-    else sub.html = '';
+    else sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="partyView|detail">◀ ${esc(c.name)}</button></div>`;
     let body;
     if (sub.cur === 'loadout') {
       const st = E.charStats(c), arm = ownedArm(g.arm), pet = activePet(c), petLocked = c.cls !== 'SUMMONER' && c.level < D.RESOLVE_UNLOCK;
@@ -5096,6 +5107,17 @@
     // Town layouts can change between versions: never load inside a wall.
     Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
     lookAround(WD.getMap(S.world.map), S.world.x, S.world.y);
+    mountExplorer(host, { quiet, tutorial, stage, afterBattle });
+  }
+
+  function pauseMap(t) {
+    t.classList.add('pause-map');
+    const host = document.createElement('div');
+    t.append(host);
+    mountExplorer(host, { mapOnly: true, quiet: true });
+  }
+
+  function mountExplorer(host, { quiet, tutorial, stage, afterBattle, mapOnly }) {
     const lesson = tutorial ? (walking = { phase: 'intro', x: S.world.x, y: S.world.y }) : walking, W = D.TUTORIAL.world;
     const lessonPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
     const lessonGuide = `${lessonPlace} Guide`, hand = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
@@ -5121,7 +5143,8 @@
       }, 250);
     };
     const ex = new window.AVExplore.Explorer(host, {
-      state: S.world, quiet, afterBattle,
+      state: S.world, quiet, afterBattle, mapOnly,
+      onMapBack: () => hub(UI.mapReturn || 'party'),
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
       graphics: () => S.settings.graphics,
@@ -5286,6 +5309,7 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
+    if (mapOnly) return;
     if (!stage) waitForStory(ex);
     const begin = met => {
       if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
@@ -6508,7 +6532,7 @@
   }
 
   // Codex (world side): hand-written cards from D.GUIDE_CODEX plus cards built from the game's own tables.
-  const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['gear', '🎖️ Gear'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
+  const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
   function codexGuideBody(sub = 'world') {
     const fromData = list => (list || []).map(c => gCard(c.icon, esc(c.name), esc(c.tag || ''), (c.pills || []).map(([t, tone]) => gPill(esc(t), tone || '')), scanRich(c.desc || ''))).join('');
     const intro = {
@@ -8750,6 +8774,6 @@
       latestLog: BT.B.log.at(-1)?.text || null,
     } : null,
   });
-  window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };
+  window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW.o.mapOnly && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };
   titleScreen();
 })();

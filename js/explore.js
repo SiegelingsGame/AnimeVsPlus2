@@ -237,6 +237,13 @@
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
+      // The pause tab needs map data and input, but no world camera, arrival or frame loop.
+      if (opts.mapOnly) {
+        this.pause(true, 'map');
+        this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir, true);
+        this.toggleMap(true);
+        return;
+      }
       this.resize();
       this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
       this.last = performance.now();
@@ -424,7 +431,7 @@
       this.host.addEventListener('pointerdown', e => { beside = this.mapExpanded && !e.target.closest('.xmap'); if (beside) swallow(e); }, true);
       this.host.addEventListener('pointerup', e => { if (beside && this.mapExpanded) { swallow(e); this.toggleMap(false); } }, true);
       this.host.addEventListener('click', e => { if (beside) { beside = false; swallow(e); } }, true);
-      this.$('.xmap-areas').addEventListener('click', () => { this.toggleMap(false); this.o.onAreaList(); });
+      this.$('.xmap-areas').addEventListener('click', () => { if (!this.o.mapOnly) this.toggleMap(false); this.o.onAreaList(); });
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
       // Tap the map's location badges to read their names.
       this.$('.xmap-pois').addEventListener('click', e => {
@@ -533,6 +540,7 @@
     }
 
     toggleMap(open = !this.mapExpanded) {
+      if (!open && this.o.mapOnly) return this.o.onMapBack();
       this.freeMap();
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
@@ -630,6 +638,10 @@
       if (/^town:\d+$/.test(id)) this.lastWorldPosition = null; // use this region's town pin
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
+      if (this.o.mapOnly) {
+        this.areaName = m.areaAt?.(sp.x, sp.y) || '';
+        return;
+      }
       this.nearbyTown = null; this.showPlace(null);
       this.trail = [];
       this.path = []; this.pendingInteract = null; this.keys.clear();
