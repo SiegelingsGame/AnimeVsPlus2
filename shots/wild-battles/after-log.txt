@@ -1,4 +1,4 @@
 tall grass run at { x: 288, y: 322, d: 33 }
-after {"steps":600,"fights":11,"guard":9009} encounters {"grace":12,"tall":0.028125,"ground":0.0140625,"road":0.0050625,"caveGrace":24,"caveChance":0.02}
+after {"steps":1000,"fights":13,"guard":14844} encounters {"grace":27,"tall":0.028125,"ground":0.0140625,"road":0.0050625,"caveGrace":24,"caveChance":0.02}
 page errors: 0 
 exit 0

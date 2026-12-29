@@ -1,7 +1,7 @@
 {
- "steps": 600,
- "fights": 17,
- "guard": 8508,
+ "steps": 1000,
+ "fights": 30,
+ "guard": 14050,
  "spot": {
   "x": 288,
   "y": 322,
