@@ -1,0 +1,60 @@
+/* The capture sits between the battle report and XP. Keep the outcome visible after its animation. */
+.capture-resume-room { position:absolute; inset:0; background:radial-gradient(ellipse, #67468e, #1b102d); }
+.result-page[data-result-page="Capture"] { gap:clamp(8px, 1.5dvh, 16px); padding-block:12px; overflow-y:auto; }
+.capture-showcase {
+  --capture-accent:#af91ff;
+  display:grid; grid-template-columns:minmax(90px, .6fr) minmax(0, 1fr); align-items:center; gap:clamp(10px, 3vw, 30px);
+  min-height:112px; padding:clamp(10px, 2vw, 24px);
+  border:3px solid var(--ink); border-radius:16px; box-shadow:0 5px 0 var(--ink);
+  background:linear-gradient(135deg, color-mix(in srgb, var(--capture-accent) 26%, white), var(--paper) 64%);
+  color:var(--arc-text); overflow:hidden;
+}
+.capture-showcase[data-outcome="fighter"] { --capture-accent:var(--arc-yellow); }
+.capture-showcase[data-outcome="summon"] { --capture-accent:var(--arc-sky); }
+.capture-showcase[data-outcome="none"] { --capture-accent:#d8c6ee; }
+.capture-art { position:relative; display:grid; justify-items:center; align-items:center; min-height:82px; isolation:isolate; }
+.capture-art .pxi { position:relative; image-rendering:pixelated; }
+.capture-art::before { content:""; position:absolute; inset:2% 0; z-index:-1; background:radial-gradient(ellipse, var(--capture-accent), transparent 68%); }
+.capture-emblem { position:absolute; right:8%; bottom:3%; display:grid; place-items:center; width:38px; height:38px; border:2px solid var(--ink); border-radius:50%; background:var(--capture-accent); box-shadow:0 3px 0 var(--ink); font-size:19px; }
+.capture-copy b { font:clamp(24px, 4.5vw, 40px)/1 'Bebas Neue', sans-serif; }
+.capture-copy p { margin:4px 0 0; font-size:clamp(13px, 2vw, 16px); line-height:1.35; }
+.capture-controls { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:10px; }
+.capture-controls .ws-reel { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px; padding:4px; border:2px solid var(--ink); border-radius:10px; background:var(--paper-2); }
+.capture-controls .ws-slot { padding:5px 2px; border-radius:6px; text-align:center; color:var(--ink); font-size:11px; font-weight:800; }
+.capture-controls .ws-slot.on { background:var(--arc-yellow); }
+.capture-controls .btn { min-height:44px; }
+.capture-controls[hidden], .results-actions #capture-skip[hidden] { display:none; }
+.results-actions:has(#capture-skip:not([hidden])) { justify-content:space-between; }
+@media (max-width:430px) {
+  .capture-controls { grid-template-columns:1fr; }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  .result-page[data-result-page="Capture"] { gap:6px; padding-block:7px; }
+  .result-page[data-result-page="Capture"] .result-page-heading h2 { font-size:28px; }
+  .result-page[data-result-page="Capture"] .result-page-heading p { font-size:13px; margin-top:2px; }
+  .capture-showcase { padding-block:8px; min-height:104px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .capture-showcase[data-outcome="none"][data-reveal] .pxi { animation:capture-escape .78s ease-out both; }
+  .capture-showcase[data-outcome="fighter"][data-reveal] .capture-art { animation:capture-team .58s cubic-bezier(.2,1.4,.38,1) both; }
+  .capture-showcase[data-outcome="summon"][data-reveal] .capture-emblem { animation:capture-summon .9s ease-out both; }
+  .capture-showcase[data-outcome="summon"][data-reveal] .capture-art::before { animation:capture-summon-glow .9s ease-out both; }
+}
+@keyframes capture-escape {
+  0%, 18% { transform:translateX(0); opacity:1; }
+  100% { transform:translateX(36px) scale(.8); opacity:.26; }
+}
+@keyframes capture-team {
+  0% { transform:translateY(15px) scale(.62); opacity:.3; }
+  100% { transform:none; opacity:1; }
+}
+@keyframes capture-summon {
+  0% { transform:translate(-25px, -24px) rotate(-140deg) scale(.2); opacity:0; }
+  55% { transform:translate(-14px, -16px) rotate(15deg) scale(1.65); opacity:1; }
+  100% { transform:none; opacity:1; }
+}
+@keyframes capture-summon-glow {
+  0% { opacity:0; transform:scale(.5); }
+  55% { opacity:1; transform:scale(1.22); }
+  100% { transform:none; }
+}

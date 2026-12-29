@@ -178,23 +178,25 @@
     rapier: hurl('rapier', 1.1, 16, 0.45), glowsword: hurl('glowsword', 1.1, 18, 0.55), longsword: hurl('longsword', 1.3, 14, 0.7),
     longsword_alt: hurl('scythe', 1.3, 14, 0.7), mace: hurl('mace', 1.1, 12, 1.1), club: hurl('club', 1.15, 11, 1.2),
     // polearms fly point first, like a javelin, and come back to the hand
-    spear: hurl('spear', 1.35, 0, 0.3), trident: hurl('trident', 1.35, 0, 0.3)
+    spear: hurl('spear', 1.35, 0, 0.3), trident: hurl('trident', 1.35, 0, 0.3),
+    // the axe spins end over end and is called back to the hand
+    axe: hurl('axe', 1.15, 14, 0.9)
   };
 
   const FAMILY = {
     bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger', pistol: 'gun',
     arming: 'blade', katana: 'blade', rapier: 'blade', scimitar: 'blade', glowsword: 'blade', longsword: 'blade', longsword_alt: 'blade',
     spear: 'blade', trident: 'blade', gunsword: 'blade', tome: 'staff',
-    mace: 'blunt', club: 'blunt',
+    mace: 'blunt', club: 'blunt', axe: 'blunt',
     staff: 'staff', crystal: 'staff', diamond: 'staff', gnarled: 'staff', loop: 'staff', s: 'staff', simple: 'staff', wand: 'staff'
   };
   const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang', 'gun'];
-  const HEAVY = ['mace', 'club', 'longsword', 'longsword_alt'];
+  const HEAVY = ['mace', 'club', 'axe', 'longsword', 'longsword_alt'];
 
   // Melee approach per weapon: quick blades charge or blink, heavy weapons rush or leap.
   const MELEE = {
     katana: ['charge', 0.9], rapier: ['charge', 0.85], arming: ['lunge', 0.95], scimitar: ['lunge', 0.95], glowsword: ['blink', 0.9],
-    longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2],
+    longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2], axe: ['leap', 1.15],
     dagger: ['blink', 0.8], boomerang: ['lunge', 1], bow: ['lunge', 1], crossbow: ['charge', 1], slingshot: ['lunge', 1],
     spear: ['charge', 0.95], trident: ['lunge', 1], gunsword: ['lunge', 0.95],
     wand: ['lunge', 0.9], hands: ['charge', 0.9]
@@ -479,6 +481,11 @@
         px(g, 2, C - 1, 17, 3, '#6a4a2a'); px(g, 1, C - 2, 2, 5, '#c9a227');
         px(g, 18, C - 5, 9, 10, '#8b939e'); px(g, 19, C - 4, 7, 4, '#c5ccd6');
         px(g, 22, C - 8, 2, 3, '#aab2bd'); px(g, 22, C + 5, 2, 3, '#aab2bd'); px(g, 27, C - 1, 3, 2, '#aab2bd'); break;
+      case 'axe':
+        px(g, 2, C - 1, 20, 3, '#5a3820'); px(g, 2, C - 1, 20, 1, '#8a5a34');                  // haft
+        px(g, 17, C - 3, 5, 6, '#4f5868'); px(g, 18, C - 2, 3, 4, '#8d98aa');                   // eye
+        for (let i = 0; i < 6; i++) px(g, 16 - i * 0.4 | 0, C + 3 + i, 6 + i, 1, i > 3 ? '#c9d3df' : '#8d98aa'); // the blade, flaring down
+        px(g, 13, C + 9, 12, 1, '#f4f8fc'); px(g, 22, C - 1, 2, 3, '#5a3820'); break;
       case 'spear':
         px(g, 1, C - 1, 22, 2, '#6a4426'); px(g, 1, C - 1, 22, 1, '#8a5a34');            // shaft
         for (let i = 0; i < 9; i++) { const h = i < 3 ? 1 + i : Math.max(1, Math.round((9 - i) * 0.7)); px(g, 22 + i, C - h, 1, 2 * h, i > 5 ? '#f4f8fc' : '#aab2bd'); }

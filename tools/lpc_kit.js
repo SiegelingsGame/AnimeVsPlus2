@@ -204,6 +204,8 @@ module.exports = {
       { id: 'rapier', label: 'Rapier', items: ['weapon_sword_rapier'], alt: 'reverse' },
       { id: 'dagger', label: 'Dagger', items: ['weapon_sword_dagger'], alt: 'reverse' },
       { id: 'mace', label: 'Mace & round shield', items: ['weapon_blunt_mace', 'shield_round'], shield: 'round', alt: 'twirl' },
+      // LPC's war axe is share-alike only, so the mace is repainted: a wooden handle and a drawn axe head (tools/build_lpc_kit.js axe())
+      { id: 'axe', label: 'Axe', items: ['weapon_blunt_mace'], style: 'axe', art: { weapon_blunt_mace: 'axe' }, main: 'Heavy swing', alt: 'twirl' },
       { id: 'club', label: 'Club', items: ['weapon_blunt_club'], alt: 'twirl' },
       { id: 'staff', label: 'Gnarled staff', items: ['weapon_magic_gnarled'], alt: 'twirl' },
       { id: 'crystal', label: 'Crystal staff', assetId: 'crystal-staff', items: ['weapon_magic_loop', 'weapon_magic_crystal'], alt: 'twirl' },
@@ -234,6 +236,7 @@ module.exports = {
       { id: 'rapierdagger', label: 'Rapier & dagger', items: ['weapon_sword_rapier'], offhand: ['weapon_sword_dagger'], style: 'rapier' },
       { id: 'dualenergy', label: 'Twin energy swords', items: ['weapon_sword_glowsword:blue'], offhand: ['weapon_sword_glowsword:red'], style: 'glowsword' },
       { id: 'dualmace', label: 'Twin maces', items: ['weapon_blunt_mace'], offhand: ['weapon_blunt_mace'], style: 'mace' },
+      { id: 'dualaxe', label: 'Twin axes', items: ['weapon_blunt_mace'], offhand: ['weapon_blunt_mace'], style: 'axe', art: { weapon_blunt_mace: 'axe' } },
       // a sword in one hand and a pistol in the other: two cuts, then the shot (or the shot first); the pistol is drawn by the build
       { id: 'gunsword', label: 'Sword & pistol', items: ['weapon_sword_longsword'], offhand: ['weapon_ranged_slingshot'], offhandArt: 'pistol', style: 'gunsword', grips: ['cutshoot', 'shootcut'] },
     ],

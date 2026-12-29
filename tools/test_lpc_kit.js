@@ -138,6 +138,23 @@ for (const s of SETS) for (const [part, v] of Object.entries(s.look)) {
 }
 for (const [m, sw] of Object.entries(K.swatches)) for (const [name, ramp] of Object.entries(sw)) ok(Array.isArray(ramp) && ramp.length >= 3 && ramp.every(h => /^#[0-9a-f]{6}$/i.test(h)), `${m}/${name} ramp`);
 for (const [p, v] of Object.entries(K.defaults)) if (!['colors', 'body', 'build', 'height'].includes(p)) ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);
+// Axe and twin axes are the mace repainted: no mace head greys left anywhere, and an axe edge in every clip that shows the weapon
+for (const { id: body } of K.bodies) for (const weapon of ['axe', 'dualaxe']) {
+  const sheets = [...new Set(K.layers[body].weapon[weapon].flatMap(r => Object.values(r.sheets)))];
+  ok(sheets.length, `${body} ${weapon}: sheets`);
+  let edge = 0;
+  for (const f of sheets) {
+    const img = decodePNG(fs.readFileSync(path.join(ROOT, f))); let mace = 0;
+    for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] > 200) {
+      const c = img.data[i] + ',' + img.data[i + 1] + ',' + img.data[i + 2];
+      if (c === '58,55,55' || c === '99,91,91') mace++;
+      if (c === '244,248,252') edge++;
+    }
+    ok(!mace, `${f}: no mace head left (${mace} px)`);
+  }
+  ok(edge > 100, `${body} ${weapon}: axe edges drawn`);
+}
+ok(K.styles.axe.some(s => s.id === 'twirl') && K.styles.dualaxe.length === 2 && K.options.weapon.find(o => o.id === 'dualaxe').dual, 'axe twirls; twin axes have both grips');
 ok(fs.existsSync(path.join(ROOT, 'assets/lpc/kit/CREDITS.csv')), 'kit credits');
 console.log(fails ? `${fails} of ${n} kit checks failed` : `all ${n} kit checks passed`);
 process.exit(fails ? 1 : 0);
