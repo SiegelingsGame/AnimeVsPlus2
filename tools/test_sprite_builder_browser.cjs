@@ -2,7 +2,7 @@
 /**
  * The sprite builder on a phone: the fighter keeps the screen, Next walks through every part, pictures and arrows pick, the headwear, hair, robes and two-weapon sets can be picked and drawn,
  * a hat trims the hair above it, and a two-weapon fighter strikes once more than the same fighter with one. Every weapon offers a
- * second way to fight (the Style row), and the new weapons (spear, trident, spell book, sword & pistol) can be picked and drawn.
+ * second way to fight (the Style row), and the new weapons (spear, trident, spell book, sword & pistol, axe, twin axes) can be picked and drawn.
  *
  *   python3 -m http.server 8765 &   node tools/test_sprite_builder_browser.cjs
  */
@@ -81,7 +81,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       }
       await drawn(`pieces-${part}`);
     }
-    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'pistol'], ['weapon', 'weapon', 'dualpistol'], ['weapon', 'weapon', 'spear'], ['weapon', 'weapon', 'trident'], ['weapon', 'weapon', 'tome', 'purple'], ['weapon', 'weapon', 'gunsword'], ['weapon', 'weapon', 'dualkatana']]) {
+    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'pistol'], ['weapon', 'weapon', 'dualpistol'], ['weapon', 'weapon', 'spear'], ['weapon', 'weapon', 'trident'], ['weapon', 'weapon', 'tome', 'purple'], ['weapon', 'weapon', 'gunsword'], ['weapon', 'weapon', 'axe'], ['weapon', 'weapon', 'dualaxe'], ['weapon', 'weapon', 'dualkatana']]) {
       await page.locator(`[data-tab="${tab}"]`).click();
       await page.locator(`[data-part="${part}"][data-val="${val}"]`).click();
       await drawn(`${part}-${val}`);

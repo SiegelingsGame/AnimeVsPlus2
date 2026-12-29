@@ -5,6 +5,16 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #218 · Axe and Twin axes in the sprite builder
+
+**Shipped:** two new weapons in the sprite builder. **Axe** swings heavy and twirls as its second way; **Twin axes** hold an axe in each hand with both grips (front-and-back combo, both-forward cyclone). In battle an axe leaps in hard and, when thrown, spins end over end and comes back to the hand.
+**Compatibility:** save v24 unchanged; tags `lpc_kit_data.js?v=axes1`, `attack_styles.js?v=axes1`. 30 new kit sheets; every older kit PNG byte-identical, so the named sprites need no rebuild (`build_named_sprites.js --check` passes). No data or balance tables touched.
+**Checks:** `test_lpc_kit.js` (new axe checks), `test_gun_attacks.js` and the preflight's Node tests; six browser tests (sprite builder with the axes picked and drawn, arcade style, LPC, LPC moves, attack effects, named sprites) passed on GitHub's headless Chromium on the branch and on main. No physical phone test.
+**Reflect:**
+- LPC's war axe is share-alike only, so the axe is the mace repainted (`axe()`); finding the mace head needed care where its swing streak shares its greys.
+- Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
+**Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
+
 ## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
 
 **Shipped:** all 26 Death Note cards and Tsunayoshi Sawada (Hitman Reborn's one card) have their own sprites from the sprite builder's parts; Death Notes are the floating book and the Shinigami have drawn wings. The Death Note portal's 8 fights and its guides (L, Soichiro Yagami) use them.
