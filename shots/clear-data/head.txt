@@ -1,1 +1,1 @@
-db5b967 Test: picture the Clear data question after it fades in
+b4c9ab0 Deploy notes for Settings → Clear data
