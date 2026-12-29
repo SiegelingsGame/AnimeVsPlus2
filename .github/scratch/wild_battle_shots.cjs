@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const URL = 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS, SIDE = process.env.SIDE || 'side', STEPS = +(process.env.STEPS || 600);
+const URL = 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS, SIDE = process.env.SIDE || 'side', STEPS = +(process.env.STEPS || 1000);
 const label = SIDE === 'before' ? 'Before the change' : 'After the change';
 
 (async () => {
