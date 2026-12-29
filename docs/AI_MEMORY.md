@@ -1,4 +1,7 @@
 # Shared AI memory
+The Arm grid uses display: contents on .arm-main. Stack its children above .el-flair-bg. Check tools/test_move_arms_browser.cjs on short screens where arms paginate individually.
+The portrait Boombox keeps populated lists mounted. Keep both pickers out of grid sizing and run tools/test_portrait_boombox_browser.cjs after layout changes.
+
 Match EL_ART to AVData.ELEMENTS and enhancerFace to AVData.ENHANCERS. Use the enhancer type alone for its artwork and cache key. Keep HP theft separate from the LIFE attack element.
 
 Full Scan measures the party row after accounting for raised portrait plates. Keep the turn tracker visible and the original cards mounted so closing restores the same selection.

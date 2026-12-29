@@ -252,8 +252,8 @@
       const [palette, ...paths] = type ? ['161d2b 283246'] : EL_ART[key];
       const [start, end, ...inks] = palette.split(' ');
       const layers = type ? enhancerPanel(face) : paths.map((d, i) => `<path fill="#${inks[i]}" fill-rule="evenodd" d="${d}"/>`).join('');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
-      elementScenes[id] = `--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="xMaxYMid meet"><defs><linearGradient id="g" x2="1" y2=".4"><stop stop-color="#${start}"/><stop offset="1" stop-color="#${end}"/></linearGradient></defs><path fill="url(#g)" d="M0 0H200V56H0Z"/>${layers}</svg>`;
+      elementScenes[id] = `--scene-base:#${start};--element-art:url('${encodeURI('data:image/svg+xml,' + svg).replaceAll('#', '%23')}')`;
     }
     return elementScenes[id];
   }
@@ -1322,7 +1322,7 @@
 
   function fighterStartScreen(from, returning = false, opts = {}) {
     const rotating = !!opts.rotating;
-    const roomMode = arcadeRoomMode();
+    const roomMode = opts.chooser ? null : arcadeRoomMode();
     const pcLounge = !!roomMode, portraitLounge = roomMode === 'portrait';
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
     const backFrom = !rotating && pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
@@ -1387,6 +1387,7 @@
     const cabLiveHtml = `<div class="arc-cab live" aria-label="Anime VS+">
       <div class="arc-cab-screen" data-crt-power="off">
         <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+        <button type="button" id="play-crt" aria-label="${snapshot ? 'Continue adventure' : 'New game: choose a fighter'}"></button>
         <div class="crt-fx" aria-hidden="true"></div>
         <span class="crt-power-beam" aria-hidden="true"></span>
         <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
@@ -1432,7 +1433,7 @@
     const bgReady = roomMode && arcadeBackdropReady[roomMode];
     $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}${portraitLounge ? ' portrait-lounge' : ''}${rotating ? ' rotate-in' : ''}"${pcLounge ? ` data-aisle-bg="${bgReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
-        ${arcHead('Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
+        ${arcHead(opts.chooser ? 'Back' : 'Title', snapshot ? 'Continue <em>adventure</em>' : pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${portraitLounge ? `<section class="arcade-lounge portrait-diorama" id="arcade-lounge" aria-label="Retro arcade room">
           <div class="portrait-diorama-stage">
             ${cabLiveHtml}
@@ -1455,12 +1456,15 @@
         </div>`}
       </div>
     </main>`;
-    on('#back', 'click', () => titleScreen('.lp-adventure'));
+    on('#back', 'click', () => opts.chooser ? fighterStartScreen('#play-crt') : titleScreen('.lp-adventure'));
     const choose = (id, open) => on(id, 'click', button => {
       if (pcLounge) window.AVArcade.enter($app, button, open);
       else open();
     });
-    choose('#create-path', () => snapshot ? resumeAdventure(load() || snapshot) : lookChoiceScreen());
+    const resume = () => resumeAdventure(load() || snapshot);
+    choose('#create-path', snapshot ? resume : () => lookChoiceScreen());
+    // The projected glass contains the target, so it follows both room transforms.
+    if (pcLounge) choose('#play-crt', snapshot ? resume : () => fighterStartScreen(null, false, {chooser:true}));
     if (snapshot) on('#premade-path', 'click', () => fighterStartScreen());
     else choose('#premade-path', () => createScreen('card'));
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path', !!snapshot)));
@@ -3209,11 +3213,15 @@
   function moveLine(m, who, extra = '', cls = '') {
     const ap = !who ? m.ap : typeof who === 'object' ? E.moveApFor(who, m) : E.moveApAt(m, who);
     const rank = m.armLevel ? ` · Lv ${m.armLevel}` : '';
-    if (m.slot === 'enhancer') {
-      const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type, m)}" title="${esc(en.desc)}">${elFlairBg(m.type, m)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
-    }
-    return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+    const en = m.slot === 'enhancer' && ENHANCERS[m.type];
+    const key = en ? m.type : m.element;
+    const info = en || ELEMENTS[key];
+    const power = !en && key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
+    return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(info.desc)}">${elFlairBg(key, m)}
+      <b>${info.emoji} ${esc(m.name)}</b>
+      <span class="move-info"><span class="muted small">${slotTag(m.slot)}${en ? ' ' + m.type : ''}${rank}</span>
+        <span class="move-values"><span class="move-ap">${power}</span><span class="cost">${COST[m.slot]} ST</span></span>
+      </span>${extra}</div>`;
   }
 
   // ---------------- Growth points ----------------

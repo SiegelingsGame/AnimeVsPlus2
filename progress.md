@@ -3,6 +3,16 @@ Settings → Clear data (2026-12-28)
 - Checked `tools/test_device_data.js`, `tools/test_clear_data_browser.cjs` (eight sizes plus the clear itself), menu navigation, arcade style and title tests on GitHub's Chromium. No physical phone.
 - Godot impact — deleting the user:// files after a ConfirmationDialog. No rules or save-shape changes.
 
+Move readability
+- Raise Arm grid labels above the art and wrap long names. Separate power and stamina in Moves and shops. Preserve vector proportions with responsive right-side artwork.
+- Checked Gear, Protections, Equipped and Learned in Chromium at 320×568, 375×667, 390×844 and 844×390. Checked Dojo, Arcana, Choose Hero and battle using test fixtures.
+- Godot impact — keep label controls above aspect-preserving textures and size pages from the wrapped rows.
+
+Original arcade controls
+- The main glass opens the existing fighter choices or resumes the saved adventure in either orientation.
+- Keep both picker lists inside the deck footprint. At 390×844 the stage stays 267 px tall after opening skins and returning.
+- Godot impact — overlay scrollable lists on the player without changing its minimum size.
+
 Enhancer artwork
 - Show enhancer mechanics with gauges, transfers and swaps on dark instrument panels. Brace trades attack for move power and Rage trades defense for move power.
 - Godot impact — cache one scene per enhancer type. No gameplay, card or save changes.

@@ -4999,6 +4999,11 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .has-lounge .fighter-cards :is(.path-step,small,.path-tag) { display:none; }
 .has-lounge .arc-cab-live-pill { position:absolute; top:9px; right:10px; max-width:92%; opacity:0; transition:opacity .2s; }
 .has-lounge .live:is(:hover,:focus-within) .arc-cab-live-pill,.has-lounge .duel .arc-cab-live-pill { opacity:1; }
+#play-crt {
+  position:absolute; inset:0; z-index:8; padding:0; border:0; border-radius:inherit;
+  background:transparent; box-shadow:none; cursor:pointer; pointer-events:auto;
+}
+#play-crt:focus-visible { outline:4px solid #ffeb85; outline-offset:-5px; }
 .has-lounge .arc-cab-screen { border-radius:17px; box-shadow:0 0 14px #ea52ac44; }
 .has-lounge .arc-p-btns { position:absolute; left:343px; top:477px; gap:10px; }
 .has-lounge .arc-p-btns b { font-size:13px; padding:3px 9px; }
@@ -5613,6 +5618,14 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   position:relative; grid-column:auto; grid-row:auto; justify-self:stretch; align-self:stretch;
   width:100%; max-width:none; height:auto; padding:0; margin:0; filter:none;
 }
+/* Only the player sizes the portrait bay. Populated pickers stay mounted on Back. */
+.portrait-lounge .in-room :is(.bb-pick, .bb-skins) {
+  position:absolute; inset:0; grid-area:auto;
+}
+.portrait-lounge .fighter-boombox.in-room :is(.jb-list, .bb-skin-list) {
+  grid-template-rows:none; grid-auto-rows:minmax(40px, auto);
+  overflow-y:auto; overscroll-behavior-y:contain;
+}
 .portrait-lounge .in-room .boombox::before,
 .portrait-lounge .in-room .boombox::after { display:none; }
 .portrait-lounge .fighter-boombox.in-room .bb-handle {
@@ -5826,11 +5839,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .abyss-tree .abyss-dock { margin-bottom:15px }
 }
 
-/* Fade only the label side. Keep the right edge saturated at every aspect ratio. */
-:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .element-scene {
-  inset: 0; width: auto; height: auto; opacity: 1;
-  background: linear-gradient(95deg,#ffffffce 0%,#ffffffad 34%,#ffffff12 64%,transparent), var(--element-art) center / 100% 100% no-repeat;
-}
 .abyss-move-chip:has(.element-scene) :is(small,strong) {
   color: var(--ink); text-shadow: 0 1px 1px white, 0 -1px 1px white, 1px 0 1px white, -1px 0 1px white;
 }
@@ -5843,20 +5851,68 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .abyss-p-moves [data-inspect="move:Enhancer"] em { grid-row: 1; padding-block: 0; }
 
 /* Instrument panels keep an ink label field and a bright AP readout. */
-.abyss-move-chip > .el-flair-bg > .element-scene.enh-face {
-  background: var(--element-art) center / 100% 100% no-repeat;
-}
 .abyss-move-chip:has(.enh-face) :is(small,strong) {
   color: #fff6df; text-shadow: -1px 0 #101525, 1px 0 #101525, 0 1px #101525, 0 -1px #101525, 0 0 4px #101525;
 }
 .abyss-move-chip:has(.enh-face) small { color: #ffda89; }
 .abyss-move-chip.is-arm:has(.enh-face) > .el-flair-bg { opacity: 1; }
-.mv.el-flair:not(.picked) > .el-flair-bg > .enh-face {
-  background: linear-gradient(90deg,#10152566 25%,#101525aa 47%,transparent 71%), var(--element-art) center / 100% 100% no-repeat;
-}
-.mv.el-flair:not(.picked):has(.enh-face) > :is(b,.small.muted) {
+.mv.move-line:has(.enh-face) :is(b,.small.muted) {
   color: #fff6df; text-shadow: 0 1px 2px #101525, 0 0 4px #101525;
 }
 .mv.el-flair:has(.enh-face) .slot-tag {
   text-shadow: none;
 }
+
+/* The artwork measures its own box, never the viewport. Fit the full 200x56
+   drawing against the right rail; extend the palette into the label field. */
+.el-flair-bg:has(.element-scene) { container-type: size; }
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .element-scene {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  --field: #fffef3ed;
+  background: linear-gradient(90deg,var(--field) 36%,transparent 88%),var(--scene-base);
+}
+:is(.mv.el-flair,.abyss-move-chip) > .el-flair-bg > .enh-face { --field: #161d2b; }
+.element-scene::before {
+  content: ''; position: absolute; inset: 0 0 0 auto;
+  width: min(100%, 357.14cqh); aspect-ratio: 200 / 56; margin-block: auto; height: auto;
+  background: var(--element-art) right center / contain no-repeat;
+  mask-image: linear-gradient(90deg,transparent,black 54%);
+}
+@container (aspect-ratio <= 5/1) {
+  .move-line .element-scene::before { width: min(78%, 357.14cqh); }
+}
+@container (aspect-ratio > 5/1) {
+  .element-scene::before { mask-image: linear-gradient(90deg,transparent,black 36%); }
+}
+@container (aspect-ratio < 3/1) {
+  .element-scene::before { width: 80%; }
+  .element-scene:not(.enh-face)::before { mask-image: radial-gradient(ellipse 75% 55% at 76% 50%,black 57%,transparent); }
+  .move-line .element-scene::before { width: 66%; }
+}
+
+/* display:contents gives arm-main no stacking box. Layer its grid items. */
+.mv.arm-row .arm-main > * { position: relative; z-index: 1; }
+.mv.arm-row .arm-name > b, .mv.arm-row .arm-sub, .mv.move-line > b {
+  white-space: normal; overflow: visible; overflow-wrap: anywhere;
+}
+.mv.arm-row .arm-name > b, .mv.arm-row .arm-sub, .mv.move-line > b, .mv.move-line .muted {
+  color: #211531; text-shadow: 0 0 2px white, 0 0 3px white, 0 0 5px white;
+}
+.mv.el-flair:has(.enh-face) :is(.arm-name > b,.arm-sub) {
+  color: #fff6df; text-shadow: 0 0 2px #101525, 0 0 4px #101525;
+}
+.mv.arm-row .arm-effect { max-width: 47%; box-sizing: border-box; background: #f4eefc; color: #211531; }
+.mv.el-flair.move-line {
+  min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center;
+}
+.mv.move-line > b { flex: 0 0 100%; min-width: 0; padding-right: 30%; box-sizing: border-box; }
+.move-info, .move-values { display: flex; align-items: center; gap: 3px 5px; }
+.move-info { max-width: 69%; flex-wrap: wrap; font-weight: 800; }
+.move-values { max-width: 100%; flex-wrap: wrap; }
+.mv.move-line .move-info .muted { overflow-wrap: anywhere; }
+.mv.move-line :is(.move-ap,.cost) {
+  margin: 0; border: 1px solid #211531; border-radius: 9px; padding: 1px 5px;
+  font: 800 12px/1.2 Inter,sans-serif; background: #ffe178; color: #211531;
+}
+.mv.move-line .cost { color: white; background: #25305a; white-space: nowrap; }
+.mv.move-line .tag, .mv.arm-row .arm-essence { background: #fff8df; color: #211531; border-radius: 6px; }
