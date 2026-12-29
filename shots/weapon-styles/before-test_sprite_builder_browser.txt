@@ -1,4 +1,2 @@
-FAIL
-568x320 weapon: the options run under the buttons
-a single weapon offers a grip
-grips: whirl,true,1,false,false,main
+sprite builder checks passed
+exit 0

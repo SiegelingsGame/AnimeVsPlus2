@@ -1,2 +1,2 @@
-FAIL
-568x320 weapon: the options run under the buttons
+sprite builder checks passed
+exit 0
