@@ -15,6 +15,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
 
+## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
+
+**Shipped:** all 153 cards (36 Fullmetal Alchemist, 57 Fairy Tail, 60 Jujutsu Kaisen) have their own sprites from the sprite builder's parts; Acnologia is a drawn black dragon. The three portal campaigns' fights use them (the Forest Vulcan stays an atlas monster).
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named3`, `anime_journeys.js?v=named3`; `tools/fixtures/portal_tiles.json` changed for the nine FMA, Fairy Tail and JJK maps (sprite keys only). All 269 named sheets rebuilt byte-identical after catching up with #218 (axes) and #222.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, FMA, Fairy Tail, JJK and Death Note campaign, premade card and LPC browser tests passed. No physical phone test.
+**Reflect:**
+- Campaign tests that asserted borrowed sprites needed a named-alias check; the next universes' tests will too.
+- Risks: about 6 MB more PNGs, loaded only when shown.
+**Next time:** switch named fighters that hold the mace (Kratos and others) to the new axe; more universes.
+
 ## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
 
 **Shipped:** all 26 Death Note cards and Tsunayoshi Sawada (Hitman Reborn's one card) have their own sprites from the sprite builder's parts; Death Notes are the floating book and the Shinigami have drawn wings. The Death Note portal's 8 fights and its guides (L, Soichiro Yagami) use them.
