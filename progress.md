@@ -1,3 +1,8 @@
+Original arcade controls
+- The main glass opens the existing fighter choices or resumes the saved adventure in either orientation.
+- Keep both picker lists inside the deck footprint. At 390×844 the stage stays 267 px tall after opening skins and returning.
+- Godot impact — overlay scrollable lists on the player without changing its minimum size.
+
 Enhancer artwork
 - Show enhancer mechanics with gauges, transfers and swaps on dark instrument panels. Brace trades attack for move power and Rage trades defense for move power.
 - Godot impact — cache one scene per enhancer type. No gameplay, card or save changes.

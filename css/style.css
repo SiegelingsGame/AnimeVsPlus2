@@ -4978,6 +4978,11 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .has-lounge .fighter-cards :is(.path-step,small,.path-tag) { display:none; }
 .has-lounge .arc-cab-live-pill { position:absolute; top:9px; right:10px; max-width:92%; opacity:0; transition:opacity .2s; }
 .has-lounge .live:is(:hover,:focus-within) .arc-cab-live-pill,.has-lounge .duel .arc-cab-live-pill { opacity:1; }
+#play-crt {
+  position:absolute; inset:0; z-index:8; padding:0; border:0; border-radius:inherit;
+  background:transparent; box-shadow:none; cursor:pointer; pointer-events:auto;
+}
+#play-crt:focus-visible { outline:4px solid #ffeb85; outline-offset:-5px; }
 .has-lounge .arc-cab-screen { border-radius:17px; box-shadow:0 0 14px #ea52ac44; }
 .has-lounge .arc-p-btns { position:absolute; left:343px; top:477px; gap:10px; }
 .has-lounge .arc-p-btns b { font-size:13px; padding:3px 9px; }
@@ -5591,6 +5596,14 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .fighter-start.portrait-lounge .fighter-boombox.in-room {
   position:relative; grid-column:auto; grid-row:auto; justify-self:stretch; align-self:stretch;
   width:100%; max-width:none; height:auto; padding:0; margin:0; filter:none;
+}
+/* Only the player sizes the portrait bay. Populated pickers stay mounted on Back. */
+.portrait-lounge .in-room :is(.bb-pick, .bb-skins) {
+  position:absolute; inset:0; grid-area:auto;
+}
+.portrait-lounge .fighter-boombox.in-room :is(.jb-list, .bb-skin-list) {
+  grid-template-rows:none; grid-auto-rows:minmax(40px, auto);
+  overflow-y:auto; overscroll-behavior-y:contain;
 }
 .portrait-lounge .in-room .boombox::before,
 .portrait-lounge .in-room .boombox::after { display:none; }
