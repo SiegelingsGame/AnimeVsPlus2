@@ -1,3 +1,8 @@
+Latest request (2026-12-29, pistol attacks that read as shooting)
+- **Implementation** — The owner said the Pistol and Twin pistols attacks did not look like shooting (they played the slingshot's bow draw). `GUNPLAY` in `tools/build_lpc_kit.js` builds two new kit attack motions from poses every outfit has: `shoot_pistol` (holstered, draw, arm held straight out, a shot with a muzzle flash and the arm and pistol kicking back, then lowered) and `shoot_twin` (both arms out, a pistol in each hand, four shots alternating far and near). `js/attack_styles.js` fires the bullet on the shot frame (`GUN_FIRE`), and a GUN move by a pistol holder plays this attack instead of drawing a prop. Sprite builder names: Aim and fire, Alternating fire.
+- **Verification** — `test_lpc_kit.js` (9074 checks), `test_gun_attacks.js`, every older kit PNG byte-identical; frame sheets checked for all 17 tops on both bodies; browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — Baked attack rows like the others; only `GUN_FIRE` timing is new (in `docs/GODOT_PORT.md`).
+
 Settings → Clear data (2026-12-28)
 - A 🗑️ Clear data pill beside the mute chip on Settings asks first (Keep my data has the focus), then removes every `animevs…` key on this device and reloads to a fresh title. Other keys on the origin stay. Account reset has a slot in `AVDeviceData.scopes`.
 - Checked `tools/test_device_data.js`, `tools/test_clear_data_browser.cjs` (eight sizes plus the clear itself), menu navigation, arcade style and title tests on GitHub's Chromium. No physical phone.

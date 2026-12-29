@@ -2266,7 +2266,7 @@
     setView(null);
     const L = CU.normalize(look || K.defaults);
     const ui = { skin: 'light', step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot', shoot_pistol: 'Aim and fire', shoot_twin: 'Alternating fire' };
     // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
     const STEPS = [['body', '🧍', 'Body', '#ffe066', [9, 10, 62]], ['height', '📏', 'Height', '#ffb3a7', [9, 10, 62]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
       ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];

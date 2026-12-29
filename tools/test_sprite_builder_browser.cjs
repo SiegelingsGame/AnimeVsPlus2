@@ -137,11 +137,14 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       // the drawn pistols among the weapons: a pistol fires its own bullet; twin pistols draw two for GUN moves, with no grip choice
       const pk = await CU.register('t_pistol', { ...D, weapon: 'pistol' }, { cls: 'RANGER' }), tk = await CU.register('t_twin', { ...D, weapon: 'dualpistol' }, { cls: 'RANGER' });
       const shot = AVAttackStyle.of(pk, 'RANGED', 'basic', 'RANGER'), twin = AVAttackStyle.of(tk, 'GUN', 'special', 'RANGER'), solo2 = AVAttackStyle.of(pk, 'GUN', 'special', 'RANGER');
-      const pistols = [shot.weapon, shot.projectile && shot.projectile.kind, solo2.guns, twin.guns, twin.shots, !!AVLpcData.sheets[AVLpc.resolve(tk)].dual, AVLpcKit.options.weapon.filter(o => o.style === 'pistol').map(o => o.label).join('/')].join();
+      // a GUN move by a fighter holding pistols plays its own attack (no pistol drawn, nothing put away), the bullet leaving
+      // on the shot frame: the Pistol's single shot, the last of Twin pistols' four
+      const sheetOf = k => AVLpcData.sheets[AVLpc.resolve(k)], shotAt = (st, k) => Math.floor(st.release * sheetOf(k).clips.attack.right.n);
+      const pistols = [shot.weapon, shot.projectile && shot.projectile.kind, solo2.clip, solo2.prop, solo2.holster, twin.clip, twin.prop, shotAt(solo2, pk), shotAt(twin, tk), sheetOf(pk).clips.attack.anim, sheetOf(tk).clips.attack.anim, !!sheetOf(tk).dual, AVLpcKit.options.weapon.filter(o => o.style === 'pistol').map(o => o.label).join('/')].join();
       return { pistols, n: Object.values(rows).map(r => r && r.n).join(), same: Object.values(rows).every(r => r && r.px === rows.none.px), solo: [solo.guns, solo.shots, solo.holster].join(), duo: [duo.guns, duo.shots, duo.holster].join(), pose: pose && pose.clip };
     });
     if (gun.n !== '13,13,13,13') problems.push(`gun rows: ${gun.n}`);
-    if (gun.pistols !== 'pistol,bullet,1,2,4,true,Pistol/Twin pistols') problems.push(`pistols: ${gun.pistols}`);
+    if (gun.pistols !== 'pistol,bullet,attack,,false,attack,,7,9,shoot_pistol,shoot_twin,true,Pistol/Twin pistols') problems.push(`pistols: ${gun.pistols}`);
     if (!gun.same) problems.push('a weapon shows in the empty-handed gun row');
     if (gun.solo !== '1,2,true' || gun.duo !== '2,4,true' || gun.pose !== 'gun') problems.push(`gun attacks: one weapon ${gun.solo}, two ${gun.duo}, pose ${gun.pose}`);
     // builds and heights reshape the fighter with everything on, and an average one is drawn exactly as before
