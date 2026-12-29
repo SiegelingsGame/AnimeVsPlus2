@@ -1,0 +1,50 @@
+{ mode: 'centered', frames: 0, extraListeners: 0 }
+centered [
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ],
+  [ 1, 7, 34, 13 ]
+]
+{ mode: 'first', frames: 0, extraListeners: 0 }
+first [
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ],
+  [ 1, 6, 15, 7 ]
+]
+victory [ 1, 1, true ]
+results frames 0
+victory [ 2, 2, false ]
+results frames 0
+victory [ 3, 3, true ]
+results frames 0
+TypeError: Cannot read properties of null (reading 'map')
+    at eval (eval at predicate (eval at evaluate (:311:30)), <anonymous>:1:18)
+    at predicate (eval at evaluate (:311:30), <anonymous>:7:27)
+    at next (eval at evaluate (:311:30), <anonymous>:29:33)
+    at eval (eval at evaluate (:311:30), <anonymous>:42:13)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+page.waitForFunction: TypeError: Cannot read properties of null (reading 'map')
+    at eval (eval at predicate (eval at evaluate (:311:30)), <anonymous>:1:18)
+    at predicate (eval at evaluate (:311:30), <anonymous>:7:27)
+    at next (eval at evaluate (:311:30), <anonymous>:29:33)
+    at eval (eval at evaluate (:311:30), <anonymous>:42:13)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_mobile_stability_browser.cjs:207:18 {
+  log: []
+}
+eb53b54 Compact HUD only below 370px, clear of a phone app held sideways

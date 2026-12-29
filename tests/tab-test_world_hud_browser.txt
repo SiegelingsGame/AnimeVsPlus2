@@ -1,0 +1,8 @@
+ok 390x844
+ok 375x667
+ok 844x390
+ok 667x375
+ok 320x568
+World HUD checks passed.
+exit 0
+eb53b54 Compact HUD only below 370px, clear of a phone app held sideways
