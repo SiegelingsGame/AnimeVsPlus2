@@ -1,9 +1,0 @@
-ok    film 390x844: every part draws, with its words
-ok    film 844x390: every part draws, with its words
-ok    new game: prologue, then the hero walks into Willowmere, and Continue goes straight in
-ok    both halves can be skipped from the keyboard
-ok    with the tutorial, the fight comes before the story
-ok    reduced motion
-Prologue passed.
-exit 0
-227bcbc Reunion test: no explorer while the fight opens
