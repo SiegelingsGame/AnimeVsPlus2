@@ -173,7 +173,7 @@
       const ph = p ? (p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) : 0;
       let cw, ch;
       if (opts.need && pw > 40 && ph > 40) {
-        cw = Math.floor(pw); ch = Math.floor(ph);
+        cw = Math.floor(pw - Math.min(pw * 0.55, S.rightInset || 0)); ch = Math.floor(ph);
         const [nw, nh] = opts.need, a = cw / ch;
         const vw = a > nw / nh ? Math.round(nh * a) : nw, vh = a > nw / nh ? nh : Math.round(nw / a);
         if (vw !== S.w || vh !== S.h) { S.w = low.width = vw; S.h = low.height = vh; lctx.imageSmoothingEnabled = false; }
@@ -447,14 +447,17 @@
       const W = this.S.w, H = this.S.h;
       const islandH = (BGRID - 1) * TH + TH + CLIFF;
       this.ox = Math.round(W / 2);
-      this.oy = Math.round(H / 2 - islandH / 2 + 22);
+      // Keep the island in the open strip above the portrait cards while retaining scenery beneath.
+      // A rotation can deliver the old rail insets for one resize. Keep the sky above the island.
+      const lift = Math.min(Math.max(0, (H - islandH) / 2), (this.cardInset || 0) / (2 * this.S.cssScale * this.baseZoom()));
+      this.oy = Math.round(H / 2 - islandH / 2 + 22 - lift);
       this.horizon = this.oy + 18;
       this.back = backdrop(this.biome, W, H, this.horizon);
       this.landback = this.makeLandscape();
       this.place();
       // Rest the camera on the fighters (not the box centre) so they stay in the middle of the view.
       const ys = [...this.pos.values()].map(p => p.y);
-      this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 : H / 2;
+      this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 + lift : H / 2;
       this.cam.x = this.cam.tx = W / 2; this.cam.y = this.cam.ty = this.homeY; this.cam.z = this.cam.tz = this.baseZoom();
     }
     /** Narrow (portrait) boxes zoom in a little so fighters stay big. */
@@ -607,7 +610,16 @@
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
-    setInsets(ins) { this.insets = ins; }
+    setInsets(ins) {
+      this.insets = ins;
+      // The full-screen 2D fallback otherwise places enemies behind the landscape action rail.
+      const right = Math.max(0, Math.round(ins.right || 0));
+      const cards = right ? 0 : Math.max(0, Math.round(ins.bottom - ins.top));
+      if (right === (this.S.rightInset || 0) && cards === (this.cardInset || 0)) return;
+      this.cardInset = cards;
+      this.S.rightInset = right;
+      this.S.resize();
+    }
     inspectUnit(uid) { this.inspectUid = uid && this.pos.has(uid) ? uid : null; this.inspectAt = performance.now(); }
     pause(covered, owner) { pauseArena(this, covered, owner); }
     loop() {

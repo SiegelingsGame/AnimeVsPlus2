@@ -413,6 +413,7 @@
 
   // ── named recruit heroes ─────────────────────────────────────────────────
   const N = (key, id, spec) => C.alias(key, human(id, spec));
+  N('rec_tessa', 'hero_tessa', { skin: SKIN[1], hair: '#a14b31', hairStyle: 'ponytail', top: '#287259', trim: '#f6bc54', scarf: '#f6bc54', bottom: '#39354a', prop: 'bow' });
   N('rec_kaede', 'hero_kaede', { skin: SKIN[0], hair: '#1a1418', hairStyle: 'ponytail', top: '#c0392b', trim: '#f0f0f0', bottom: '#2a2a30', robe: false, prop: 'katana' });
   N('rec_brakk', 'hero_brakk', { big: true, skin: SKIN[2], hair: '#5a3820', hairStyle: 'short', beard: '#5a3820', armor: '#8a94a6', top: '#5a6a7a', bottom: '#3a3a44', prop: 'hammer' });
   N('rec_lumi', 'hero_lumi', { skin: SKIN[0], hair: '#e8c860', hairStyle: 'bun', robe: true, top: '#f4f0e8', trim: '#e86a9a', bigEyes: true, prop: 'staff' });

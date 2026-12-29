@@ -1,4 +1,5 @@
 # Shared AI memory
+Sprite inventory and pending art reviews live in docs/SPRITE_ROSTER.md. New cd_ bodies use AVCustom and the existing battle bulk multiplier. Run tools/test_roster_browser.cjs.
 Abyss move details reuse host.elFlairBg with the resolved move, including Arm swaps. Keep artwork out of layout. Test tools/test_abyss_move_art_browser.cjs.
 Party owns move and Gear views for the selected fighter. Sprite stages appearance and style together until Save. Map mounts Explorer in paused mapOnly mode inside the menu without triggering arrivals. Check tools/test_party_menu_browser.cjs for purchase, navigation and options regressions.
 The Arm grid uses display: contents on .arm-main. Stack its children above .el-flair-bg. Check tools/test_move_arms_browser.cjs on short screens where arms paginate individually.

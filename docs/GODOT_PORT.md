@@ -1,4 +1,5 @@
 # Godot port plan
+Import roster bodies as nearest-filtered SpriteFrames with foot anchors, mirrored side clips and per-key visual bulk. Preserve collision and stats. Fit the 2D camera to the free stage after action rail layout and rotation.
 Reuse the move chip texture in the Abyss detail panel. Fit it proportionally at the right with a soft mask, ignore pointer input and keep the description and Return control above it.
 Use one Party scene with roster, fighter and move-list and loadout views keyed by fighter ID and slot. Preview sprite and style together before committing. Embed the map in the pause scene without starting world simulation. Bind the wallet labels to committed currency changes and AutoBattle to the battle settings resource.
 Fit move textures to the right with aspect preserved. Layer wrapping Arm labels and separate AP and ST badges above a palette extension. Keep the full action row reachable when the list paginates.
