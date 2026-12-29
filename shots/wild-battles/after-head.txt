@@ -1,1 +1,1 @@
-bfdbb70 Count the red warning's steps so wild battles stay at most half
+85554a8 Note save v25 from main in the shared memory and deploy log
