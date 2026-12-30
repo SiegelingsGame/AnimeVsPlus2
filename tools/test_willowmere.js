@@ -1,10 +1,10 @@
-/* Willowmere, and Sunscar, Rimehold, Neon Harbor and Gloamhaven built to the same rules, in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
+/* Willowmere, and Sunscar, Rimehold, Neon Harbor, Gloamhaven and Starfall Sanctum built to the same rules, in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
 const assert = require('assert');
-const W = require('./portal_tiles').load(['town_life', 'town_talk', 'journal', 'site_scenes', 'sister_scenes', 'unbound']);
+const W = require('./portal_tiles').load(['town_life', 'town_talk', 'village_talk', 'journal', 'site_scenes', 'sister_scenes', 'unbound']);
 const { AVTownTalk: T, AVTownLife: TL, AVJournal: J, AVData: D, AVWorldQuests: Q, AVUniverseProgression: P } = globalThis;
 
 // ---- the towns
-const key = W.key, BUILT = ['town:0', 'town:1', 'town:2', 'town:3', 'town:4']; let doors = 0;
+const key = W.key, BUILT = ['town:0', 'town:1', 'town:2', 'town:3', 'town:4', 'town:5', ...W.VILLAGES.map(v => `village:${v.id}`)]; let doors = 0;
 for (const id of BUILT) {
   const m = W.getMap(id), reach = (() => { const seen = new Set([key(m.spawn.x, m.spawn.y)]), q = [m.spawn], shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y)); for (const p of q) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const x = p.x + dx, y = p.y + dy, k = key(x, y); if (x < 0 || y < 0 || x >= m.w || y >= m.h || seen.has(k) || shut.has(k) || W.BLOCKING.has(W.get(m, x, y))) continue; seen.add(k); q.push({ x, y }); } return seen; })();
   for (const b of m.buildings) {
@@ -34,7 +34,7 @@ const state = (over = {}) => ({ progress: {}, quests: {}, ws: { keys: {} }, ...h
 const opened = () => state({ ...hero(30), ws: { keys: { [P.PORTAL_SCENE.key]: 1 } } });
 const away = () => { const s = opened(); s.ws.keys[Q.seenKey([...Q.byUniverse.keys()][0])] = 1; return s; };
 assert.deepEqual([state(), opened(), away()].map(T.rift), ['before', 'open', 'been']);
-const speakers = new Set([0, 1, 2, 3, 4].flatMap(ri => [`town:${ri}`, `int:${ri}:house0`, `int:${ri}:house1`]).flatMap(id => W.getMap(id).npcs.map(n => n.id)));
+const speakers = new Set([0, 1, 2, 3, 4, 5].flatMap(ri => [`town:${ri}`, `int:${ri}:house0`, `int:${ri}:house1`]).concat(W.VILLAGES.flatMap(v => [`village:${v.id}`, `int:${v.region}:house0:village:${v.id}`, `int:${v.region}:house1:village:${v.id}`])).flatMap(id => W.getMap(id).npcs.map(n => n.id)));
 let lines = 0;
 for (const [id, who] of Object.entries(T.people)) {
   assert(speakers.has(id), `${id} lives in a built town`);
@@ -66,10 +66,23 @@ assert.notDeepEqual(TL.examineFor('0:board', state()), TL.examineFor('0:board', 
 
 // ---- the towns on the world map
 const world = W.overworld();
-for (const [ri, model] of [[0, 'wm_town'], [1, 'ss_town'], [2, 'rh_town'], [3, 'nh_town'], [4, 'gl_town']]) {
+for (const [ri, model] of [[0, 'wm_town'], [1, 'ss_town'], [2, 'rh_town'], [3, 'nh_town'], [4, 'gl_town'], [5, 'sf_town']]) {
   const [tx, ty] = world.pois[ri].town, near = world.objs.filter(o => Math.abs(o.x - tx) < 8 && Math.abs(o.y - ty) < 6);
   assert(near.some(o => o.key === model) && !near.some(o => /^lm_(house|castle|pyramid|cave)$|^t_banner$/.test(o.key)), 'built, not icons');
   assert(world.triggers[key(tx, ty)] || world.warps[key(tx, ty)] || world.objs.some(o => o.key === 'town_marker' && o.town === ri));
+}
+
+{ // the villages stand by the road as themselves: a gate one can walk up to, and one comes out right before it
+  const open = W.reachable(world), taken = new Set();
+  for (const v of W.VILLAGES) {
+    const [vx, vy] = v.entry, [ax, ay] = v.arrival, m = W.getMap(`village:${v.id}`);
+    assert(world.objs.some(o => o.key === `vl_${v.id}` && o.x === vx && o.y === vy && o.title === v.name), v.id); assert(!world.objs.some(o => o.key === 'lm_house' && o.x === vx && o.y === vy), 'built, not an icon');
+    assert(world.objs.some(o => o.act === 'village' && o.village === v.id && o.x === vx && o.y === vy)); assert(ax === vx && ay === vy + 1 && open.has(key(ax, ay)), `${v.id}: the gate can be reached`);
+    for (const [x, y] of v.points) assert(open.has(key(x, y)), `${v.id}: quest spot ${x},${y}`);
+    assert(Object.values(m.warps).some(w => w.to === 'world' && w.x === ax && w.y === ay)); const at = J.route({ id: 'x', targets: [{ map: `village:${v.id}`, x: 11, y: 10 }] }, { map: 'world', x: ax, y: ay }); assert(at, `${v.id} can be routed to`);
+    for (const o of m.objs) if (o.act === 'examine') { assert(o.name, o.examine); assert(TL.examine[o.examine]?.length, o.examine); taken.add(o.examine); const near = W.reachable(m); assert([[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => near.has(key(o.x + dx, o.y + dy))) || m.objs.some(q => q !== o && q.examine === o.examine), `${o.examine} can be reached`); }
+  }
+  for (const id of Object.keys(TL.examine)) if (W.VILLAGES.some(v => id.startsWith(`${v.id}:`))) assert(taken.has(id), `${id} is placed`);
 }
 
 // ---- quick move

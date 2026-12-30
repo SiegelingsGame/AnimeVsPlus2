@@ -56,8 +56,22 @@
   /** The light for a map. The dark portal cities keep their mood, but bright enough to see a face by. */
   // Gloamhaven: evening, not midnight. The lamps matter, and the streets can still be read.
   const GLOAM = { sky: '#5a4b82', fog: '#6a5c92', hemiS: '#ddd4f4', hemiG: '#857798', hemiI: 0.98, sun: '#ffe6c8', sunI: 0.5, lampI: 0.75, night: 0.52, grade: [1.03, 1.01, 1.0], grass: ['#5c6a68', '#55625f', '#667472', '#4e5a5c'], dirt: ['#6c6078', '#62566e', '#766a82'] };
+  // Starfall Sanctum: the last light on white marble above the clouds. The sky is dark enough for stars, the streets are not.
+  const STARLIT = { sky: '#4a4f9e', fog: '#8f8fd0', hemiS: '#eceaff', hemiG: '#9a93c4', hemiI: 0.72, sun: '#ffe2c0', sunI: 0.5, lampI: 0.42, night: 0.5, grade: [1.02, 1, 1.02], grass: ['#5f8aa0', '#577f97', '#6996aa', '#4f7590'], dirt: ['#8a86b4', '#7f7aaa', '#9691be'], leaf: ['#7fb4d8', '#93c4e4', '#6fa2cc', '#b0a2e0'], trunk: '#b9b2d4' };
+  // Lantern End just after sunset, and Skyrest on its ridge on a bright, windy morning.
+  const DUSK = { sky: '#7a6aa8', fog: '#a084a8', hemiS: '#e6daf6', hemiG: '#8a7484', hemiI: 0.88, sun: '#ffd8b4', sunI: 0.5, lampI: 0.8, night: 0.54, grade: [1.04, 1, 0.98], grass: ['#5f8a55', '#55804d', '#6a9560', '#4d7547'], leaf: ['#5a8250', '#6a9358', '#4d7345', '#789f60'] };
+  const HEIGHTS = { sky: '#a8cbe4', fog: '#c3d6e2', hemiS: '#eaf3fb', hemiG: '#7f8a86', hemiI: 0.66, sun: '#fff0d4', sunI: 0.78, lampI: 0.35, night: 0.2, grass: ['#8aa878', '#7d9b6d', '#98b585', '#728f64'], leaf: ['#4f7f62', '#5d8d6c', '#447056', '#6d9a78'], trunk: '#5a4636' };
+  /** What lies round a town or village, by `surround`: the ground heaped up, and the rock. */
+  const BANKS = {
+    dunes: { sand: ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], stone: ['#b98552', '#a8754a', '#c4935d'] }, drifts: { sand: ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'], stone: ['#8a98aa', '#9aa8b8', '#e9f3fb'] }, gloom: { sand: ['#54635f', '#4b5a5a', '#5e6c68', '#5b5870'], stone: ['#8f88a6', '#a29bb8', '#7a7391'] },
+    hills: { sand: ['#6fa84c', '#639a43', '#7db458', '#588d3b'], stone: ['#a59c90', '#938a7e', '#b8afa2'] }, dusk: { sand: ['#557c4c', '#4c7245', '#608855', '#466a42'], stone: ['#9a8f98', '#877d88', '#aaa0a8'] }, heights: { sand: ['#8aa878', '#7c9a6c', '#98b585', '#a2b0ae'], stone: ['#8d9cab', '#7c8b9b', '#a3b0bc'] },
+  };
   const lookFor = (m, biome) => {
     if (m.surround === 'gloom') return { ...LOOK.abyss, ...GLOAM };
+    if (m.surround === 'clouds') return { ...LOOK.rift, ...STARLIT };
+    if (m.surround === 'hills') return { ...LOOK.meadow, hemiI: 0.62, sunI: 0.8, sun: '#ffe6c0', hemiS: '#eef0e4', grass: ['#83b45a', '#77a850', '#92c068', '#6c9c48'] };
+    if (m.surround === 'dusk') return { ...LOOK.outskirts, ...DUSK };
+    if (m.surround === 'heights') return { ...LOOK.highlands, ...HEIGHTS };
     const L = LOOK[biome] || LOOK.outskirts;
     if (m.hourAir?.sky) return { ...L, ...m.hourAir, fog: m.hourAir.sky };
     return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
@@ -415,11 +429,11 @@
   }
   /** A Willowmere wall: plaster, a timber frame and the glass of its windows. `wins`: [centre x, centre y, width, height] in tiles, y from the ground. */
   function cottageWall(theme, w, h, wins, seed, glow) {
-    const { adobe, log, neon, gothic } = theme.cottage;
+    const { adobe, log, neon, gothic, marble } = theme.cottage;
     const U = 24, W2 = Math.round(w * U), H = Math.round(h * U);
     const paint = lit => g => {
       const r = rng(seed), px = (c, x, y, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
-      px(lit ? (log ? '#6b5842' : neon ? '#3a2f42' : gothic ? '#3a3040' : '#3d3426') : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
+      px(lit ? (log ? '#6b5842' : neon ? '#3a2f42' : gothic ? '#3a3040' : marble ? '#38344e' : '#3d3426') : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
       if (!lit && adobe) { // hand-smoothed clay, bricks where it has worn off, and a painted band along the top
         for (let i = 0; i < w * h * 5; i++) px(r() < 0.6 ? theme.wall[1] : 'rgba(255,255,255,.22)', r() * W2, r() * H, 5 + r() * 12, 1 + r() * 2);
         for (let i = 0; i < w * 0.6; i++) { const x = r() * (W2 - 16), y = H * (0.3 + r() * 0.55); for (let j = 0; j < 3; j++) for (let k = 0; k < 2 + (j === 1); k++) px(theme.beam + '88', x + k * 6 + (j % 2) * 3, y + j * 3, 5, 2); }
@@ -441,6 +455,12 @@
           for (let i = 0; i < w * 3; i++) px('rgba(14,16,36,.16)', r() * W2, 4, 2, 8 + r() * H * 0.5); // rain
           px('rgba(12,14,32,.35)', 0, H - 6, W2, 6); px(theme.beam, 0, 0, W2, 4);
         } else for (let y = 0; y < H * 0.62; y += 2) { g.globalAlpha = 0.3 * (1 - y / (H * 0.62)); px(y < H * 0.3 ? neon.light : neon.second, 0, y, W2, 2); g.globalAlpha = 1; }
+      } else if (!lit && marble) { // big polished blocks with a grey vein here and there, and a gold band under the eave
+        for (let y = 0, row = 0; y < H; y += 14, row++) { px('rgba(110,100,170,.22)', 0, y + 13, W2, 1); px('rgba(255,255,255,.4)', 0, y, W2, 1);
+          for (let x = (row % 2) * -16; x < W2; x += 32) { px('rgba(110,100,170,.2)', x, y, 1, 14); if (r() < 0.35) px(theme.wall[1], x + 1, y + 1, 31, 12); if (r() < 0.4) for (let k = 0, X = x + 4 + r() * 14, Y = y + 3; k < 6; k++) px('rgba(120,110,175,.2)', X + k * 2, Y + k * (r() < 0.6 ? 1 : 0.5), 3, 1); } }
+        px(theme.beam, 0, 0, W2, 2); px('#e0b24a', 0, 2, W2, 4); px('#fff0c0', 0, 2, W2, 1); px('rgba(80,70,140,.3)', 0, 6, W2, 1);
+        if (marble.stars) for (let x = 12; x < W2; x += 24) { px('#e0b24a', x, 9, 1, 5); px('#e0b24a', x - 2, 11, 5, 1); }
+        px('rgba(90,80,150,.18)', 0, H - 6, W2, 6);
       } else if (!lit && gothic) { // dressed stone in courses, a few blocks darker than the rest, moss climbing from the foot
         for (let y = 0, row = 0; y < H; y += 8, row++) { px('rgba(40,32,62,.26)', 0, y + 7, W2, 1); px('rgba(255,255,255,.1)', 0, y, W2, 1);
           for (let x = (row % 2) * -9; x < W2; x += 18) { px('rgba(40,32,62,.24)', x, y, 1, 8); if (r() < 0.34) px(theme.wall[1], x + 1, y + 1, 17, 6); else if (r() < 0.12) px('rgba(255,250,240,.16)', x + 1, y + 1, 17, 6); if (r() < 0.12) px('rgba(40,32,62,.3)', x + 4 + r() * 8, y + 2 + r() * 3, 3, 1); } }
@@ -744,7 +764,8 @@
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })); // pushed back, or it shows through the streets as stripes
-      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); outer.receiveShadow = true; S.add(outer);
+      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); if (m.surround === 'clouds') { outer.material.color = col('#a9a8dc'); outer.position.y = -7; } // the bottom of the cloud sea
+      outer.receiveShadow = true; S.add(outer);
       // curb: a slight raised edge where plaza meets grass
       const curbG = new THREE.BoxGeometry(1, 0.06, 0.08), curbM = new THREE.MeshLambertMaterial({ color: col(L.mortar) });
       const curbs = [], built = (x, y) => m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d); // no curb against a wall or across a doorstep
@@ -763,13 +784,14 @@
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
           this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
         }
+        if (trees.includes(o.key) && m.surround === 'clouds' && (o.y > 1 || (o.x * 7 + o.y * 5) % 4)) continue; // the island's edge is open to the sky (addCloudSea)
         if (trees.includes(o.key) && m.surround === 'skyline') continue; // the city goes on instead (addSkyline)
         if (trees.includes(o.key) && m.surround === 'dunes' && (o.x * 7 + o.y * 5) % 6) continue; // the rest of the town's edge is sand (addDunes)
-        if (trees.includes(o.key) && m.surround === 'gloom' && (o.x * 7 + o.y * 5) % 5 > 1) continue; // hills and old stones between them (addOldStones)
+        if (trees.includes(o.key) && ['gloom', 'hills', 'dusk', 'heights'].includes(m.surround) && (o.x * 7 + o.y * 5) % 5 > 1) continue; // hills between them, and old stones in Gloamhaven (addOldStones)
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
-        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, m.surround === 'gloom' ? '#ffb765' : LIGHT_OF(o)); continue; }
+        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { const own = { clouds: 'sf_starlamp', dusk: 'vl_lamp' }[m.surround]; if (own) { small.push([Art.models[own], o.x + 0.5, 0, o.y + 0.5]); this.addLamp(o.x + 0.5, o.y + 0.5, '#ffe2a0', true); } else this.addLamp(o.x + 0.5, o.y + 0.5, m.surround === 'gloom' ? '#ffb765' : LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        if (/^(wm|ss|rh|nh|gl)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
+        if (/^(wm|ss|rh|nh|gl|sf|vl)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
         const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
         if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
@@ -780,16 +802,16 @@
         if (x >= m.w && this.seaEast) continue;
         if (y >= m.h && y < m.h + (m.openSouth || 0)) continue; // a meadow, so the forest never stands between the camera and the last street
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
-        if (m.surround === 'skyline') continue;
+        if (m.surround === 'skyline' || m.surround === 'clouds') continue;
         if (m.surround) { if (rnd() < (m.surround === 'dunes' ? 0.1 : m.surround === 'gloom' ? 0.13 : 0.2) && y < m.h) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 1.4]); continue; }
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of m.exitNorth || m.w === 32 ? [15, 16] : [m.w / 2 - 1, m.w / 2]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
-      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare' }[m.surround]);
-      if (m.surround === 'skyline') this.addSkyline(m, rnd); else if (m.surround) this.addDunes(m, rnd);
+      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare', heights: 'fir' }[m.surround]);
+      if (m.surround === 'skyline') this.addSkyline(m, rnd); else if (m.surround === 'clouds') this.addCloudSea(m, rnd); else if (m.surround) this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
       if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
       else if (!m.paving) this.addFences(m, L, rnd);
@@ -1634,13 +1656,13 @@
       }
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top: wallH + rise });
     }
-    /** A house of Willowmere, or of Sunscar with cottage.adobe, Rimehold with .log, Neon Harbor with .neon, Gloamhaven with .gothic (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
+    /** A house of Willowmere, or of Sunscar with cottage.adobe, Rimehold with .log, Neon Harbor with .neon, Gloamhaven with .gothic, Starfall Sanctum with .marble (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
      *  boxes, a porch, roof windows, a chimney that smokes. Everything belongs to `parts`, so the house still fades as one.
      *  Godot: one scene per house; the options are its exported properties. */
     addCottage(b, theme, L) {
       const S = this.scene, o = theme.cottage, h = b.wallH / 10, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2, zf = b.y + d;
       const seed = hash(b.theme), glow = L.night > 0.5 ? '#ffd27a' : '#ffcf7a', em = L.night > 0.5 ? 1 : 0.5, twoFloors = h > 2.5;
-      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [], { adobe, log, neon, gothic } = o, FRAME = neon ? '#7a86a8' : gothic ? gothic.arch : '#f0e4cb';
+      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [], { adobe, log, neon, gothic, marble } = o, FRAME = neon ? '#7a86a8' : marble ? '#dedaec' : gothic ? gothic.arch : '#f0e4cb';
       const put = (shape, dims, color, x, y, z, turn) => small.push([shape, dims, color, x, y, z, turn]), box = (bw, bh, bd, c, x, y, z, turn) => put('box', [bw, bh, bd], c, x, y, z, turn);
       const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
       const SNOW = '#f5fbff', cap = log ? [SNOW, '#dfecf8', '#ffffff'] : theme.roof;
@@ -1652,14 +1674,16 @@
       const plain = new THREE.MeshLambertMaterial({ color: col(theme.wall[1]), transparent: true }), side = () => wall(d, [[d * 0.5, low, ww, wh], ...(twoFloors ? [[d * 0.5, 2.12, ww, 0.54]] : [])], 1);
       add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side(), side(), plain, plain, wall(w, wins, 0), wall(w, wins, 2)]), cx, h / 2, cz);
       // stone footing, one course of blocks along the front that stops at the steps
-      const stones = adobe ? ['#c79b66', '#b58753', '#d3aa76', '#bd915d'] : log ? ['#8492a4', '#76859a', '#97a5b6', '#6c7a8d'] : neon ? ['#4d5674', '#454d69', '#576180', '#3e4660'] : gothic ? ['#857d9c', '#7a7291', '#928aa8', '#6f8078'] : ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
+      const stones = adobe ? ['#c79b66', '#b58753', '#d3aa76', '#bd915d'] : log ? ['#8492a4', '#76859a', '#97a5b6', '#6c7a8d'] : neon ? ['#4d5674', '#454d69', '#576180', '#3e4660'] : marble ? ['#bdb8da', '#aca6cd', '#cbc7e4', '#b4afd4'] : gothic ? ['#857d9c', '#7a7291', '#928aa8', '#6f8078'] : ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
       box(w + 0.1, FLOOR, d + 0.06, stones[1], cx, FLOOR / 2, cz - 0.02);
       for (let x = b.x - 0.05; x < b.x + w; x += 0.36) if (Math.abs(x + 0.18 - door) > 0.62) box(0.34, FLOOR + 0.05, 0.1, pick(r, stones), x + 0.18, FLOOR / 2 + 0.02, zf + 0.04);
       // the way in: two steps down to the path, a mat, the frame, the door itself
-      box(1.3, 0.1, 0.5, neon ? '#77809c' : '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, neon ? '#8b94b0' : '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, neon ? '#2b3150' : '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
+      box(1.3, 0.1, 0.5, neon ? '#77809c' : marble ? '#c3bfdd' : '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, neon ? '#8b94b0' : marble ? '#dedbf0' : '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, neon ? '#2b3150' : marble ? '#4a64bc' : '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
       /** A pointed arch: a triangle as wide as what it stands on. Its foot is at y. */
       const point = (width, x, y, z, deep, c, turn) => put('cyl', [width / Math.sqrt(3), width / Math.sqrt(3), deep, 3], c, x, y + width / Math.sqrt(12), z, { rx: -Math.PI / 2, ...turn });
-      const DH = gothic ? 1.24 : 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
+      /** A round arch: half of it stands above y, the other half hides behind the door or window below. */
+      const round = (r0, x, y, z, deep, c, turn) => put('cyl', [r0, r0, deep, 18], c, x, y, z, { rx: Math.PI / 2, ...turn }), GOLD = '#e0b24a';
+      const DH = gothic || marble ? 1.24 : 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
       if (adobe) { // a tiled surround with a round arch over the door
         box(DW + 0.42, DH + 0.06, 0.1, adobe.tiles, door, FLOOR + DH / 2, zf + 0.01); put('cyl', [DW / 2 + 0.21, DW / 2 + 0.21, 0.1, 20], adobe.tiles, door, FLOOR + DH, zf + 0.01, { rx: Math.PI / 2 });
         for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8; put('ball', 0.045, '#fbe8c4', door + Math.cos(a) * (DW / 2 + 0.11), FLOOR + DH + Math.sin(a) * (DW / 2 + 0.11), zf + 0.06); }
@@ -1667,7 +1691,8 @@
         put('cyl', [DW / 2, DW / 2, 0.06, 20], dark, door, FLOOR + DH, zf + 0.04, { rx: Math.PI / 2 }); for (const a of [0.6, 1.57, 2.54]) box(0.03, DW / 2 - 0.02, 0.02, light, door + Math.cos(a) * DW / 4, FLOOR + DH + Math.sin(a) * DW / 4, zf + 0.08, { rz: a - Math.PI / 2 });
       } else {
         for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, FRAME, door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
-        box(DW + 0.42, 0.14, 0.2, FRAME, door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, neon ? '#4d5674' : '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+        box(DW + 0.42, 0.14, 0.2, FRAME, door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, neon ? '#4d5674' : marble ? '#e0b24a' : '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+        if (marble && o.porch !== 'temple') { round(DW / 2 + 0.13, door, FLOOR + DH + 0.02, zf + 0.02, 0.12, FRAME); round(DW / 2 + 0.03, door, FLOOR + DH + 0.02, zf + 0.06, 0.08, GOLD); round(DW / 2 - 0.04, door, FLOOR + DH + 0.02, zf + 0.09, 0.05, '#ffe9b4', { glow: 0.7 }); for (const a of [0.6, 1.57, 2.54]) box(0.025, 0.34, 0.03, GOLD, door + Math.cos(a) * 0.18, FLOOR + DH + 0.02 + Math.sin(a) * 0.18, zf + 0.13, { rz: a - Math.PI / 2 }); } // a fanlight
         if (gothic) { point(DW + 0.5, door, FLOOR + DH, zf + 0.05, 0.16, FRAME); point(DW - 0.02, door, FLOOR + DH + 0.08, zf + 0.12, 0.05, '#ffdf9a', { glow: 0.8 }); box(0.035, 0.5, 0.03, dark, door, FLOOR + DH + 0.3, zf + 0.16); for (const s of [-1, 1]) box(0.2, 0.12, 0.2, '#b9b0cc', door + s * (DW / 2 + 0.07), FLOOR + DH + 0.02, zf + 0.07); } // a pointed arch with a lit pane in it
         if (neon) { for (const s of [-1, 1]) box(0.045, DH + 0.04, 0.045, neon.light, door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.04, zf + 0.15, { glow: 1 }); box(DW + 0.16, 0.045, 0.045, neon.light, door, FLOOR + DH + 0.07, zf + 0.18, { glow: 1 }); } // light bent round the way in
       }
@@ -1679,8 +1704,9 @@
       // window frames, sills, shutters, flower boxes
       for (const [x, y, fw, fh] of wins) {
         const X = b.x + x, bottom = y - fh / 2;
-        box(fw + 0.14, 0.07, 0.07, FRAME, X, y + fh / 2 + 0.02, zf + 0.03); box(fw + 0.2, 0.07, 0.14, neon ? '#59648a' : '#e3d4b4', X, bottom - 0.03, zf + 0.06);
+        box(fw + 0.14, 0.07, 0.07, FRAME, X, y + fh / 2 + 0.02, zf + 0.03); box(fw + 0.2, 0.07, 0.14, neon ? '#59648a' : marble ? '#d3cfe8' : '#e3d4b4', X, bottom - 0.03, zf + 0.06);
         if (neon) box(0.04, fh, 0.05, FRAME, X, y, zf + 0.03);
+        if (marble) { round(fw / 2 + 0.07, X, y + fh / 2, zf + 0.01, 0.07, FRAME); round(fw / 2 - 0.02, X, y + fh / 2, zf + 0.03, 0.05, '#ffedbe', { glow: 0.8 }); box(fw + 0.02, 0.05, 0.06, FRAME, X, y + fh / 2, zf + 0.05); box(0.035, fh + 0.24, 0.04, GOLD, X, y + 0.1, zf + 0.05); }
         if (gothic) { point(fw + 0.18, X, y + fh / 2, zf + 0.02, 0.08, FRAME); point(fw - 0.06, X, y + fh / 2 + 0.04, zf + 0.05, 0.05, '#ffe2a0', { glow: 0.9 }); }
         for (const s of [-1, 1]) { box(0.06, fh, 0.07, FRAME, X + s * (fw / 2 + 0.02), y, zf + 0.03); if (o.shutters) { box(0.2, fh, 0.05, o.shutters, X + s * (fw / 2 + 0.15), y, zf + 0.03); for (let i = 0; i < 3; i++) box(0.14, 0.03, 0.02, '#'+col(o.shutters).multiplyScalar(0.7).getHexString(), X + s * (fw / 2 + 0.15), y - fh * 0.28 + i * fh * 0.28, zf + 0.06); } }
         if (log) { box(fw + 0.2, 0.06, 0.15, SNOW, X, bottom + 0.02, zf + 0.07); if (o.flowers && y === low) for (let i = 0; i < 7; i++) { put('ball', 0.07, i % 2 ? '#3f7a5e' : '#2f6350', X - 0.3 + i * 0.1, bottom - 0.1, zf + 0.13); if (i % 2) put('ball', 0.035, '#d8402f', X - 0.3 + i * 0.1, bottom - 0.07, zf + 0.2); } } // fir and red berries on the sill
@@ -1698,6 +1724,14 @@
         const edge = o.thatch ? '#a8843c' : theme.beam;
         box(w + over * 2 + 0.06, 0.12, 0.1, edge, cx, h - 0.03, zf + over); if (o.thatch) put('cyl', [0.17, 0.17, w + over * 2 + 0.1, 8], '#a8843c', cx, h + rise, cz, { rz: Math.PI / 2 }); else if (log) this.lodgeRoof({ w, d, h, cx, cz, zf, rise, over, theme, log, put, box, r, lights: b.type === 'inn' });
         else box(w + over * 2 + 0.1, 0.14, 0.2, theme.roof[1], cx, h + rise + 0.02, cz);
+        if (marble) { // columns at the corners, gold along the ridge with a star at each end, and a dome on the great houses
+          for (const e of [-1, 1]) { const X = cx + e * (w / 2 - 0.02); put('cyl', [0.13, 0.15, h - 0.2, 12], '#dedaec', X, h / 2, zf + 0.08); for (const y of [0.16, h - 0.2]) box(0.38, 0.12, 0.38, '#d3cfe8', X, y, zf + 0.06); box(0.33, 0.05, 0.33, GOLD, X, h - 0.3, zf + 0.07); const E = cx + e * (w / 2 + over); put('cone', [0.13, 0.26, 4], '#ffe9a8', E, h + rise + 0.42, cz, { glow: 0.7 }); put('cone', [0.13, 0.26, 4], '#ffe9a8', E, h + rise + 0.18, cz, { rx: Math.PI, glow: 0.7 }); }
+          box(w + over * 2, 0.06, 0.26, GOLD, cx, h + rise + 0.1, cz); box(w + over * 2 + 0.04, 0.05, 0.05, GOLD, cx, h + 0.05, zf + over + 0.05);
+          if (marble.dome) { const R = marble.dome, y = h + rise * 0.62; put('cyl', [R, R, 1.1, 20], theme.wall[0], cx, y + 0.2, cz); put('cyl', [R * 1.07, R * 1.07, 0.12, 20], GOLD, cx, y + 0.76, cz); put('ball', R, theme.roof[0], cx, y + 0.8, cz); put('cyl', [0.05, 0.09, 0.5, 8], GOLD, cx, y + R + 1.0, cz); put('ball', 0.13, '#ffe9a8', cx, y + R + 1.3, cz, { glow: 0.8 });
+            for (let i = -2; i < 3; i++) { const a = i * 0.5; box(0.22, 0.36, 0.05, '#ffedbe', cx + Math.sin(a) * R, y + 0.42, cz + Math.cos(a) * R, { ry: a, glow: 0.7 }); }
+            for (const a of [-1.05, -0.5, 0.5, 1.05]) for (let k = 0; k < 6; k++) { const b = 0.12 + k * 0.24; put('ball', 0.055, GOLD, cx + Math.sin(a) * Math.cos(b) * R * 1.01, y + 0.8 + Math.sin(b) * R * 1.01, cz + Math.cos(a) * Math.cos(b) * R * 1.01); }
+            if (marble.telescope) { for (let k = 0; k < 5; k++) { const b = 0.16 + k * 0.24; box(0.46, 0.36, 0.06, '#252b58', cx, y + 0.8 + Math.sin(b) * R, cz + Math.cos(b) * R, { rx: -b }); } put('cyl', [0.2, 0.17, 1.5, 12], GOLD, cx, y + 0.8 + R * 0.86, cz + R * 0.8, { rx: 0.85 }); put('cyl', [0.24, 0.24, 0.14, 12], '#dedaec', cx, y + 0.8 + R * 0.86 + 0.5, cz + R * 0.8 + 0.57, { rx: 0.85 }); } } // the slit, and the telescope looking out of it
+        }
         if (gothic) { // buttresses, iron along the ridge, and pointed gables over the front
           const IRON = '#3a3350';
           for (const e of [-1, 1]) { const X = cx + e * (w / 2 - 0.04); box(0.28, h * 0.72, 0.3, stones[2], X, h * 0.36, zf + 0.08); box(0.24, 0.1, 0.42, FRAME, X, h * 0.73, zf + 0.09, { rx: 0.7 }); put('cone', [0.07, 0.62, 5], IRON, cx + e * (w / 2 + over), h + rise + 0.38, cz); put('ball', 0.07, '#e0b85a', cx + e * (w / 2 + over), h + rise + 0.14, cz); }
@@ -1724,6 +1758,9 @@
         box(1.7, 0.09, 0.62, '#59648a', door, 1.84, zf + 0.3); box(1.72, 0.05, 0.05, neon.second, door, 1.84, zf + 0.62, { glow: 1 }); for (const s of [-1, 1]) { box(0.05, 0.05, 0.6, neon.second, door + s * 0.85, 1.84, zf + 0.32, { glow: 1 }); box(0.03, 0.5, 0.03, FRAME, door + s * 0.7, 2.02, zf + 0.22, { rx: -0.85 }); }
         if (neon.lanterns) for (const s of [-1, 1]) { const x = door + s * 0.68; box(0.02, 0.14, 0.02, '#1b2036', x, 1.74, zf + 0.52); put('cyl', [0.13, 0.1, 0.11, 8], '#ff6a5a', x, 1.62, zf + 0.52, { glow: 0.9 }); put('cyl', [0.1, 0.13, 0.11, 8], '#ff6a5a', x, 1.51, zf + 0.52, { glow: 0.9 }); }
       }
+      if (o.porch === 'temple') { // two columns and a flat lintel with a star at each end; the name board stands above it
+        for (const s of [-1, 1]) { const X = door + s * 0.82; put('cyl', [0.11, 0.13, 1.6, 12], '#dedaec', X, 0.9, zf + 0.46); box(0.36, 0.12, 0.36, '#d3cfe8', X, 0.06, zf + 0.46); box(0.3, 0.09, 0.3, GOLD, X, 1.72, zf + 0.46); }
+        box(2.06, 0.13, 0.66, '#dedaec', door, 1.82, zf + 0.3); box(2.12, 0.05, 0.7, GOLD, door, 1.91, zf + 0.3); for (const s of [-1, 1]) { const X = door + s * 0.9; put('cone', [0.1, 0.18, 4], '#ffe9a8', X, 2.14, zf + 0.46, { glow: 0.8 }); put('cone', [0.1, 0.18, 4], '#ffe9a8', X, 1.98, zf + 0.46, { rx: Math.PI, glow: 0.8 }); } }
       if (o.porch === 'hood') { for (const s of [-1, 1]) { box(0.07, 0.07, 0.34, theme.beam, door + s * 0.56, 1.72, zf + 0.17); box(0.06, 0.34, 0.06, theme.beam, door + s * 0.56, 1.58, zf + 0.12, { rx: 0.7 }); box(0.74, log ? 0.13 : 0.07, 0.46, cap[s > 0 ? 0 : 2], door + s * 0.32, 1.92, zf + 0.2, { rz: -s * 0.45 }); } }
       if (o.lamps) for (const s of [-1, 1]) { const x = door + s * 0.62; box(0.05, 0.05, 0.16, '#2f2b2b', x, 1.36, zf + 0.12); lit(0.12, 0.17, 0.12, '#ffdf94', x, 1.22, zf + 0.2); box(0.16, 0.04, 0.16, '#2f2b2b', x, 1.33, zf + 0.2); }
       if (o.banner) for (const s of [-1, 1]) { const x = door + s * 1.22; box(0.42, 0.05, 0.05, '#3b2a20', x, 2.12, zf + 0.09); box(0.34, 0.86, 0.03, o.banner, x, 1.67, zf + 0.08); box(0.34, 0.07, 0.04, '#f2cf6e', x, 1.3, zf + 0.08); put('ball', 0.09, '#f2cf6e', x, 1.8, zf + 0.09); }
@@ -1936,13 +1973,16 @@
       if (!this.haloTex) { this.haloTex = canvasTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); this.haloTex.minFilter = this.haloTex.magFilter = THREE.LinearFilter; }
       return this.haloTex;
     }
-    addLamp(x, z, color) {
+    /** `lightOnly`: the post is one of the town's own props. */
+    addLamp(x, z, color, lightOnly = false) {
       const S = this.scene, L = this.L;
+      if (!lightOnly) {
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.9, 0.09), new THREE.MeshLambertMaterial({ color: col('#2c2622') }));
       pole.position.set(x, 0.95, z); pole.castShadow = true; S.add(pole);
       const lan = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), new THREE.MeshBasicMaterial({ color: col(color).lerp(col('#ffffff'), 0.35) }));
       lan.position.set(x, 2.05, z); S.add(lan);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), new THREE.MeshLambertMaterial({ color: col('#2c2622') })); cap.rotation.y = Math.PI / 4; cap.position.set(x, 2.28, z); S.add(cap);
+      }
       this.softTex();
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.haloTex, color: col(color), transparent: true, opacity: 0.35 + L.night * 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.position.set(x, 2.05, z); halo.scale.set(1.3, 1.3, 1); S.add(halo);
@@ -2021,7 +2061,7 @@
     /** Open desert round a town: a low bank of sand and rock on its closed edge, and dunes that rise toward the horizon behind it.
      *  Godot: a MultiMesh of one low dune mesh. */
     addDunes(m, rnd) {
-      const heaps = [], snow = m.surround === 'drifts', gloom = m.surround === 'gloom', SAND = gloom ? ['#54635f', '#4b5a5a', '#5e6c68', '#5b5870'] : snow ? ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'] : ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], STONE = gloom ? ['#8f88a6', '#a29bb8', '#7a7391'] : snow ? ['#8a98aa', '#9aa8b8', '#e9f3fb'] : ['#b98552', '#a8754a', '#c4935d'];
+      const heaps = [], gloom = m.surround === 'gloom', { sand: SAND, stone: STONE } = BANKS[m.surround];
       const heap = (x, z, wide, high, colors) => heaps.push([x, z, wide * (0.85 + rnd() * 0.4), high * (0.75 + rnd() * 0.5), wide * (0.6 + rnd() * 0.25), rnd() * 0.8 - 0.4, pick(rnd, colors)]);
       for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
         if (W.get(m, x, y) !== K.GROUND || (x > 0 && x < m.w - 1 && y > 1)) continue;
@@ -2034,6 +2074,32 @@
       heaps.forEach(([x, z, w, h, d, ry, c], i) => { turn.setFromEuler(new THREE.Euler(0, ry, 0)); at.compose(V3(x, -0.06, z), turn, V3(w, h, d)); mesh.setMatrixAt(i, at); mesh.setColorAt(i, col(c)); });
       mesh.castShadow = mesh.receiveShadow = true; this.scene.add(mesh);
       if (gloom) this.addOldStones(m, rnd);
+    }
+    /** Starfall's island: the rock it stands on, clouds all round and below, smaller islands with their own trees and crystals, stars and a moon.
+     *  Godot: a MultiMesh for the clouds, a sky shader for the stars. */
+    addCloudSea(m, rnd) {
+      const S = this.scene, Art = root.AVTownArt.models, at = new THREE.Matrix4(), turn = new THREE.Quaternion(), rocks = [], clouds = [], sets = [];
+      const crowd = (geo, list, glow) => { const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true, emissive: col(glow || '#000000') }), list.length); list.forEach(([x, y, z, w, h, d, ry, c], i) => { turn.setFromEuler(new THREE.Euler(0, ry, 0)); at.compose(V3(x, y, z), turn, V3(w, h, d)); mesh.setMatrixAt(i, at); mesh.setColorAt(i, col(c)); }); S.add(mesh); return mesh; };
+      const ROCK = ['#8d88b8', '#7d78a8', '#9c97c4', '#6f6a9a'], CLOUD = ['#aeacd4', '#a1a1cf', '#bcb4d4', '#9797c8'];
+      // the island: a slab under the town, broken rock along its edge
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(m.w, 2.4, m.h), new THREE.MeshLambertMaterial({ color: col('#7d78a8'), polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 })); slab.position.set(m.w / 2, -1.36, m.h / 2); S.add(slab);
+      const steps = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.6, 8), new THREE.MeshLambertMaterial({ color: col('#b4afd4'), polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 })); steps.position.set(16, -0.42, m.h + 4); S.add(steps);
+      const edge = (x, z) => rocks.push([x, -1.15 - rnd() * 0.5, z, 0.7 + rnd() * 0.4, 0.6 + rnd() * 0.3, 0.45 + rnd() * 0.25, rnd() * 3, pick(rnd, ROCK)]);
+      for (let x = 0; x <= m.w; x += 1.1) { edge(x, m.h - 0.1); edge(x, -0.2); } for (let y = 1; y < m.h; y += 1.1) { edge(-0.2, y); edge(m.w + 0.2, y); }
+      // smaller islands, drifting where they hide nothing
+      for (const [x, y, z, r] of [[-7, 0.2, 5, 2.4], [-9, -0.6, 17, 2], [m.w + 7, 0.4, 7, 2.6], [m.w + 8.5, -0.8, 19, 2.1], [6, 1.4, -9, 2.4], [25, 1.9, -11, 2.8], [15.5, 3.2, -17, 2.2], [5, -2.2, m.h + 5.5, 1.5], [26.5, -2, m.h + 5, 1.7]]) {
+        rocks.push([x, y - r * 0.36, z, r, r * 0.42, r * 0.8, rnd() * 3, '#7d78a8'], [x, y - r * 0.85, z, r * 0.62, r * 0.6, r * 0.5, rnd() * 3, '#6f6a9a'], [x, y - 0.02, z, r * 0.94, r * 0.12, r * 0.74, 0, '#6996aa']);
+        sets.push([Art.sf_tree, x - r * 0.3, y + 0.05, z], [Art[pick(rnd, ['sf_crystal', 'sf_column', 'sf_statue'])], x + r * 0.4, y + 0.05, z + 0.2]);
+      }
+      crowd(new THREE.IcosahedronGeometry(1, 1), rocks); S.add(bakeParts(sets));
+      // the clouds: a thick bank against the island, looser and larger farther out
+      const cloud = (x, y, z, k) => { for (let i = 0; i < 3; i++) clouds.push([x + (i - 1) * k * 0.8, y - (i === 1 ? 0 : k * 0.12), z + rnd() * k * 0.4, k * (0.8 + rnd() * 0.5), k * (0.3 + rnd() * 0.14), k * (0.6 + rnd() * 0.3), rnd() * 0.6, pick(rnd, CLOUD)]); };
+      for (let i = 0; i < 24; i++) cloud(-10 + i * (m.w + 20) / 23, -1.25 - rnd() * 0.5 - (i % 3) * 0.2, m.h + 1.5 + (i % 3) * 1.7, 1.3 + rnd() * 0.8);
+      for (let i = 0; i < 26; i++) cloud(-14 + i * (m.w + 28) / 25, -1.2 - rnd() * 1.4 + (i % 3) * 0.5, -3.6 - (i % 3) * 6, 2.4 + rnd() * 1.6 + (i % 3));
+      for (let y = 0; y < m.h; y += 3) for (const s of [-1, 1]) { cloud(s < 0 ? -3.4 - rnd() : m.w + 3.4 + rnd(), -1.7 - rnd() * 0.6, y, 1.8 + rnd()); cloud(s < 0 ? -9.5 - rnd() * 2 : m.w + 9.5 + rnd() * 2, -1.9, y + 1, 2.8 + rnd()); }
+      crowd(new THREE.SphereGeometry(1, 10, 7), clouds, '#1e1d3c');
+      const pos = []; for (let i = 0; i < 320; i++) pos.push(m.w / 2 + (rnd() - 0.5) * 130, 1 + rnd() * rnd() * 34, -30 - rnd() * 14);
+      const sky = new THREE.BufferGeometry(); sky.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); S.add(new THREE.Points(sky, new THREE.PointsMaterial({ color: col('#fff6dc'), size: 0.22, fog: false, transparent: true, opacity: 0.9 })));
     }
     /** The hills round Gloamhaven: older stones on them, a light here and there, and mist lying behind. Godot: a MultiMesh and a FogVolume. */
     addOldStones(m, rnd) {

@@ -244,7 +244,7 @@
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.markerNodes = new Map();
-      this.mapMode = 'world'; this.mapExpanded = false; this.mapBases = new Map(); this.lastWorldPosition = null;
+      this.mapMode = 'local'; this.mapExpanded = false; this.mapBases = new Map(); this.lastWorldPosition = null;
       this.stepsSince = 0;
       this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -513,7 +513,7 @@
       if (m.kind === 'town') {
         const shops = m.buildings.filter(b => b.type !== 'house'), homes = m.buildings.filter(b => b.type === 'house').length;
         return {
-          sub: `Town · safe · ${R.name}`, title: m.name,
+          sub: `${/^village:/.test(m.id) ? 'Village' : 'Town'} · safe · ${R.name}`, title: m.name,
           html: `<p class="xs-lead">No wild battles inside the walls. Enter a building through its door.</p>${extra}
             <h3>Places</h3>${shops.map(b => row(W.placeInfo(b).icon, b.name, W.placeInfo(b).blurb)).join('')}
             ${homes ? row('lm_house', `Houses ×${homes}`, W.PLACE_INFO.house.blurb) : ''}
@@ -555,8 +555,10 @@
       };
     }
 
-    toggleMap(open = !this.mapExpanded) {
+    /** Open or close the full map. It opens on Local, close in on where the player stands, unless asked for another scale. */
+    toggleMap(open = !this.mapExpanded, mode = 'local') {
       if (!open && this.o.mapOnly) return this.o.onMapBack();
+      if (open && !this.mapExpanded) this.mapMode = mode;
       this.freeMap();
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
@@ -599,12 +601,11 @@
     }
     /** Open the World map on the followed goal. */
     showGoalOnMap() {
-      this.mapMode = 'world';
-      this.toggleMap(true);
+      this.toggleMap(true, 'world');
     }
     setMapMode(mode) {
       this.freeMap(); this.mapMode = mode;
-      if (!this.mapExpanded) this.toggleMap(true);
+      if (!this.mapExpanded) this.toggleMap(true, mode);
       else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); this.pointHere(); }
     }
     updateMapControls() {
@@ -620,9 +621,6 @@
     // ------------------------------------------------------------ maps
     load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
-      if (m.areaLabels) this.mapMode = 'region';
-      else if (m.kind === 'town') this.mapMode = 'local'; // the way out of town is on the town's own map
-      else if (from?.startsWith('town:') && m.kind === 'world') this.mapMode = 'world';
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
@@ -635,7 +633,7 @@
       this.siteMarkers = null; this.services = m.objs.filter(o => SERVICE_ACTS.has(o.act)); // asked for on every frame, so not looked up among all things
       this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
       this.waystone = this.objs.find(o => o.act === 'waystone');
-      this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
+      this.placeMarkers = this.objs.filter(o => o.act === 'savePoint')
         .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));
       this.rivalSites = m.kind === 'world' ? this.objs.filter(ob => ob.rival) : [];
       for (const ob of this.objs) {
@@ -675,7 +673,7 @@
       this.sync3D();
       if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.music || (m.kind === 'world' ? this.worldMusic(sp.x, sp.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home'));
       this.updateBattleWarning();
-      if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
+      if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? /^village:/.test(m.id) ? 'Village' : 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
       this.o.onArrive?.(m, this, { initial: !!initial, from });
     }
@@ -742,7 +740,7 @@
       const R = root.AVData.REGIONS[this.region];
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
-      this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
+      this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? /^village:/.test(m.id) ? 'Village · safe' : 'Town · safe' : 'Indoors'}</span>`;
       if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.journeyTitle || m.name}</span>`;
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
@@ -1164,11 +1162,11 @@
           art.style.backgroundImage = `url("${META.url}")`;
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           const rift = root.AVRiftArt?.icon(sprite); if (rift) Object.assign(art.style, { backgroundImage: `url(${rift})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' });
-          const place = kind === 'town' && root.AVWorldMap?.townPicture(town); // the town itself, drawn on the map
+          const place = (kind === 'town' || kind === 'village') && root.AVWorldMap?.townPicture(town); // the town or village itself, drawn on the map
           if (place) { badge.classList.add('is-place'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode === 'region' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -1177,7 +1175,7 @@
           const own = W.placeInfo(b).icon, sprite = META.frames[own] ? own : kind === 'ruin' ? 'o_pillar' : kind === 'house' ? 'lm_house' : 'sign_item';
           addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
         };
-        if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
+        if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name, v.id);
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
         } else if (mode === 'world') {
@@ -1187,6 +1185,7 @@
           for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
+          if (m.kind === 'world') (m.pois || []).forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri)); // Local opens first, so it shows the town you are standing by
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
           for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
@@ -1279,7 +1278,8 @@
             this.$('.xmap-key').innerHTML = '<span>👑 You</span><span><i style="color:#ffcb68">●</i> Wild Pokémon</span><span><i style="color:#77ffaf">●</i> Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
             return;
           }
-          const locations = [...LEGEND[mode]], here = new Set(mapMarkers.filter(q => visible(q.x, q.y)).map(q => q.kind));   // only what this scale shows
+          const locations = [...LEGEND[mode]]; if (mode === 'local' && this.$('.xmap-poi-town')) locations.splice(1, 0, 'town');
+          const here = new Set(mapMarkers.filter(q => visible(q.x, q.y)).map(q => q.kind));   // only what this scale shows
           if (this.o.goal) locations.unshift('★ Your goal');
           const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']].filter(([kind]) => mode === 'world' ? WORLD_MARKS.has(kind) : here.has(kind));
           this.$('.xmap-key').innerHTML = locations.map(kind => LEGEND_WORDS[kind] ? legendEntry(kind) : `<span>${kind}</span>`).join('') +
@@ -1479,6 +1479,7 @@
       }
       const site = this.nearbySite(), place = site && m.places?.find(q => q.ri === site.site.ri && q.si === site.site.si);
       if (place && p.y > place.y) return place;
+      const village = this.nearbyVillage(); if (village) return { x: village.entry[0], y: village.entry[1], size: 1.15 };
       return town ? { x: town[0], y: town[1], size: 1.3 } : null;
     }
     /** The story battle whose ring is within two steps, once its road is open. */
@@ -1582,6 +1583,8 @@
       const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
       return [this.portal, this.waystone].find(beside) || (beside(this.portalSide) ? this.portal : null); // Willowmere's rift covers two tiles
     }
+    /** The village whose gate the player stands at, one step before it, or null. */
+    nearbyVillage() { return (this.map.villages || []).find(v => Math.abs(v.entry[0] - this.p.x) <= 1 && this.p.y === v.entry[1] + 1) || null; }
     serviceAt(x, y) { return this.services.find(o => o.x === x && o.y === y && this.objs.includes(o)); }
     /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
     nearbyService() {
@@ -1607,6 +1610,8 @@
       if (hidden) return { kind: 'peek', icon: '👁', name: HUD.peek.name, note: HUD.peek.note, verb: HUD.peek.verb, at: hidden };
       const odd = still && this.viewMode === 'first' && this.map.ladders.find(l => l.secret && !this.ladderKnown(l) && Math.hypot(l.x - this.p.px, l.y - this.p.py) <= HUD.peek.secret);
       if (odd) return { kind: 'search', icon: '?', name: 'Something is odd', note: clue(odd), verb: 'Inspect', at: odd, walk: true }; // seen from the side: go to it first
+      const village = still && this.nearbyVillage();
+      if (village) return { kind: 'village', icon: '⌂', name: village.name, note: 'Village · safe', verb: HUD.verbs.village, at: { x: village.entry[0], y: village.entry[1] } };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -2124,7 +2129,7 @@
         if (b === 'outskirts') Object.assign(P, { vx: 0.012, vy: 0.012, c: Math.random() < 0.5 ? '#9fdc6a' : '#ffd1e8', sway: 1 });
         if (b === 'ember') Object.assign(P, { y: this.VH + 2, vx: 0.004, vy: -0.02, c: Math.random() < 0.5 ? '#ffb347' : '#ff6a2a', glow: 1 });
         if (b === 'frost') Object.assign(P, { vx: 0.006, vy: 0.022, c: '#ffffff', size: Math.random() < 0.3 ? 2 : 1, sway: 1 });
-        if (b === 'storm') Object.assign(P, { vx: -0.03, vy: 0.22, c: 'rgba(170,200,255,.55)', rain: 1, life: 1200 });
+        if (b === 'storm' && !this.map.air) Object.assign(P, { vx: -0.03, vy: 0.22, c: 'rgba(170,200,255,.55)', rain: 1, life: 1200 });
         if (b === 'abyss' || b === 'crypt') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
         if (b === 'rift') Object.assign(P, { y: Math.random() * this.VH, vx: 0, vy: 0.003, c: Math.random() < 0.5 ? '#ffe9a8' : '#9fd0ff', glow: 1, twinkle: 1, life: 3000 });
         if (b === 'cave') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.004, c: 'rgba(255,220,170,.45)', life: 4000 });

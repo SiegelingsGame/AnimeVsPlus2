@@ -961,13 +961,13 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=3); }
 [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=3); }
 [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=3); }
-[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=2); }
+[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=3); }
 @media (max-aspect-ratio: 1/1) {
   [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=3); }
   [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=3); }
   [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=3); }
   [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=3); }
-  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=2); }
+  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=3); }
 }
 .title-town .xw { background: none; }
 .title-town canvas { opacity: 0; transition: opacity .35s linear; }
@@ -6109,6 +6109,8 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap .xmap-poi.is-place, .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { z-index: 0; width: 42px; height: 31px; border: 0; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .35)); }
 .xmap .xmap-poi.is-place i, .xmap.is-open .town-atlas .xmap-poi.is-place i { width: 100%; height: 100%; transform: none; }
 .xmap.is-open .xmap-poi.is-place { width: 46px; height: 34px; }
+.xmap .xmap-poi-village.is-place { width: 32px; height: 24px; }
+.xmap.is-open .xmap-poi-village.is-place { width: 38px; height: 28px; } /* a village is smaller than a town */
 .xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
 
 /* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
@@ -6136,8 +6138,8 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap-key .key-you { vertical-align: middle; margin-right: 3px; width: 18px; height: 18px; border: 2px solid var(--ink); background: var(--arc-yellow); }
 .xmap-key .key-art { width: 16px; height: 16px; border-radius: 0; background: none no-repeat; image-rendering: pixelated; vertical-align: middle; }
 /* the World map on an upright phone: with three drawn towns, a size smaller leaves every name room beside its town and the player on their true spot */
-@media (max-width: 480px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; } }
-@media (max-width: 380px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 28px; height: 21px; } } /* with four drawn towns, 30 px and up can push a land’s name out or off its land */
+@media (max-width: 480px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 30px; height: 22px; } }
+@media (max-width: 380px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 28px; height: 21px; } } /* with six drawn towns, 31 px and up on an upright phone and 30 px and up here can push a land’s name out or off its land */
 /* a phone on its side has a small map: a step smaller, so that the lands keep their names */
 @media (orientation: landscape) and (max-height: 560px) {
   .xmap.is-open .xmap-poi, .xmap.is-open .town-atlas .xmap-poi-town { width: 23px; height: 23px; border-radius: 7px; } .xmap.is-open .xmap-poi i, .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.1); }

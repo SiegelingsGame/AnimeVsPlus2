@@ -1,3 +1,15 @@
+Latest request (2026-12-30, the villages)
+- **Implementation** — Copperwell, Pinewatch, Switchback, Lantern End and Skyrest each got a drawn layout (`layouts.villages` in `js/town_layouts.js`), houses in their own colours, a landmark, a model by the road, a map picture, and conversations for the giver and both residents (`js/village_talk.js`). Three entrances moved: Pinewatch and Switchback stood on their road, Lantern End against Willowmere's houses. All five now let you out in front of the gate instead of behind it. The missing ground beyond every town's edge (a comment had swallowed the line in the Starfall change) is back.
+- **Map** — the owner asked for the full map to open zoomed in: `toggleMap` starts on Local everywhere, and Local now shows and names towns and villages. “Show goal on map” still opens World.
+- **Verification** — `tools/test_willowmere.js` holds villages to the towns' rules; `tools/test_villages_browser.cjs` walks into and out of all five. No physical phone test.
+- **Godot impact** — layouts, props and talk are data; new light and hill colours are in `js/world3d.js` (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — an interior's id (`int:<region>:house0:village:<id>`) is used by hidden rooms and saves: keep `kind` as it is.
+
+Latest request (2026-12-30, Starfall Sanctum)
+- **Implementation** — Starfall Sanctum got the same treatment as the other five towns: layout in `js/town_layouts.js` (32 by 28), props and map model in `js/star_props.js`, marble houses through `cottage.marble` and `porch: 'temple'`, an island above a sea of clouds (`surround: 'clouds'`, `addCloudSea`), its own light (`STARLIT`), a drawn place on the map and conversations for its eight people.
+- **Verification** — `tools/test_willowmere.js`, `tools/test_towns.js` and `tools/test_reunion.js` cover it. No physical phone test.
+- **Notes for next change** — the clocks’ quest tiles (9,9 and 22,9) and the Orrery (15,9) must stay where they are: two quests and the reunion use them. `bakeParts` brightens near-white cool colours, so marble is kept under that threshold.
+
 Latest request (2026-12-30, people hint at the hidden rooms)
 - **Implementation** — The owner wanted dialogue hints about places people have heard of. `js/rumors.js` holds 66 rumors from 45 people, at least one for each of the 34 rooms. “Heard any rumors?” joins scripted talks, everyday talks and job offers through `rumorReply` in `js/explore.js`. Directions are worked out from where the speaker stands. Save version unchanged.
 - **Verification** — `tools/test_rumors.js` (everybody is there to ask, every room covered, place and furniture named, prize never named) and `tools/test_rumors_browser.cjs` (phone and desktop sizes in headless Chromium). No physical phone test.

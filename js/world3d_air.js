@@ -78,6 +78,7 @@
   /** The weather over the party: by the land's look, none in a room, and only dust underground. */
   function weatherFor(map, look) {
     const all = root.AVData.WORLD_WEATHER;
+    if (map.air) return all[map.air] || null; // a village with weather of its own
     if (map.kind === 'interior') return null;
     if (map.kind === 'cave') return all[look === 'crypt' ? 'crypt' : 'cave'];
     if (look === 'storm' && map.cityTime && map.cityTime !== 'night') return null; // the city's rain comes at night

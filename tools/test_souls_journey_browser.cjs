@@ -136,6 +136,7 @@ const out = path.join(root,'output');
       await waitMap('lands');
       assert.match(await page.evaluate(()=>soulsTest.open('leyndell')),/two Great Runes/);
       await page.evaluate(()=>soulsExplorer.toggleMap(true));
+      await page.locator('[data-map-mode="region"]').click(); // the map opens on Local; the lands' names are on Region
       await page.locator('.xmap-caption').filter({hasText:/^Lands Between$/}).waitFor();
       assert.equal(await page.locator('.xmap-area-labels').getByText('Caelid',{exact:true}).count(),0,'a place nobody has walked to is not named yet');
       await page.evaluate(()=>{ const ex=soulsExplorer,m=ex.map; soulsTest.explore(m); ex.drawMinimap([]); });
