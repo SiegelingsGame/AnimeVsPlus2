@@ -19,8 +19,8 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
       await page.goto(URL, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => document.querySelector('#attract-host.live'), null, { timeout: 90000, polling: 16 });
       await page.addStyleTag({ content: 'body *:not(#attract-host):not(#attract-host *) { visibility: hidden !important; } #attract-host, #attract-host * { visibility: visible !important; }' });
-      await page.waitForTimeout(120);
-      await page.locator('#attract-host').screenshot({ path: path.join(OUT, `title-${tag}.png`) });
+      let last = 0;
+      for (const ms of [150, 700, 1500, 2500]) { await page.waitForTimeout(ms - last); last = ms; await page.locator('#attract-host').screenshot({ path: path.join(OUT, `title-${tag}-${ms}.png`) }); }
       log('ok', tag, JSON.stringify(await page.evaluate(() => { const r = document.querySelector('#attract-host').getBoundingClientRect(); return [r.width, r.height, !!window.AVWorld3D?.prototype?.placeActor?.hidden]; })));
       await context.close();
     } catch (e) { log('FAIL', tag, e.message.split('\n')[0]); }

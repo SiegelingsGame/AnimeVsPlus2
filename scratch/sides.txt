@@ -1,1 +1,2 @@
 after=claude/npc-conversations
+before=main
