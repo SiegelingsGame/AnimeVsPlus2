@@ -1705,7 +1705,7 @@
     }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk || place.kind === 'cave' && !place.at.locked) this.walkTo(place.at.x, place.at.y, true); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk) this.walkTo(place.at.x, place.at.y, true); else if (place.kind === 'cave' && !place.at.locked) this.walkTo(place.at.x, place.at.y); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;

@@ -996,7 +996,10 @@
     yield;
     const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
     for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
-    for (const [id, d] of Object.entries(shaped.caveDoors)) { const o = shaped.objs.find(o => o.key === 'cave_door' && o.x === d.x && o.y === d.y); if (o) Object.assign(o, { name: CAVES[id].name, look: CAVES[id].look }); } // the older caves
+    for (const [id, d] of Object.entries(shaped.caveDoors)) { const o = shaped.objs.find(o => o.key === 'cave_door' && o.x === d.x && o.y === d.y); if (o) Object.assign(o, { name: CAVES[id].name, look: CAVES[id].look });
+      // the older caves: their rock is solid too, or one walks into its face from beside the door
+      for (const [a, b] of root.AVWorldCaves?.FOOT || []) if (!BLOCKING.has(get(shaped, d.x + a, d.y + b))) { shaped.objs = shaped.objs.filter(o => o.x !== d.x + a || o.y !== d.y + b || o.act || o.uid || o.keep); shaped.objs.push({ x: d.x + a, y: d.y + b, key: 'none', scale: 1, block: true, keep: true }); }
+    }
     root.AVWorldCaves?.open(shaped, { key });
     showOre(shaped);
     if (shaped.tileLook) { standSites(shaped); standVillages(shaped); }
