@@ -4,6 +4,7 @@
  *   - Melee fighters run in, and stay in: they circle whoever they are fighting.
  *   - Ranged fighters open up range first, then shoot from the side of their cover.
  *   - A shot that lands catches its target leaning out of cover. A shot that misses finds them ducked behind it.
+ *   - Everyone runs at the pace of their own SPD, and a Blitz flashes its fighter round behind an enemy.
  *   - Between actions people peek, shuffle and change cover.
  * It moves each unit's `home` (where the scene thinks it stands), so all existing attacks, effects and cameras follow along.
  * The cover is the map's own set pieces (js/battle_dressing.js) where a scene has them, else built from its rock, trees, walls and colours.
@@ -22,7 +23,9 @@
     reach: 5.7, melee: 0.95, safe: 6, run: 10.5, jog: 3.8, longestRun: 1300, crouch: 0.4,
     // how much wider the battlefield is than the old line-up needed: cover, scenery and reach spread by `room` (areas with props of
     // their own close by take `areaRoom`), and the wide camera stands back as far as it needs to within `lens`
-    room: 1.45, areaRoom: 1.2, lens: [1.05, 1.75],
+    room: 1.45, areaRoom: 1.2, lens: [1.05, 1.75], classicLens: [0.6, 1.9],
+    // how SPD shows: 50 is an ordinary runner; `pace` is the slowest and the quickest, as a share of that
+    spd: 50, pace: [0.5, 1.8], blitz: 170, blitzStare: 750,
     leanBefore: 430, leanAfter: 330,
     // where cover stands, by terrain: x, z, and what it is (none: the map's own small pieces). Open country has next to none and is
     // fought in the open; woods have trunks and boulders; caves have rock walls and boulders. Never a ring: unevenly spread.
@@ -71,13 +74,16 @@
     const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; t._ownedCanvas = true; return t;
   }
 
+  /** The battle cameras (the `battleView` setting): 'classic' stands still with one side on the left and the other on the right, 'vs' circles
+   *  the line-up and cuts in on attacks, 'action' lets the fighters move. Every battle map has to work in all three. */
+  const VIEWS = ['classic', 'vs', 'action'];
   class MovingBattle extends Base {
-    initialize(canvas, B) { this.dynamic = !off && !this.o.preview; super.initialize(canvas, B); }
+    initialize(canvas, B) { this.view = off ? 'vs' : VIEWS.includes(this.o.view) ? this.o.view : 'vs'; this.dynamic = this.view === 'action' && !this.o.preview; super.initialize(canvas, B); }
 
     /** City maps fight in the street (js/battle_city.js) instead of a field. */
     buildLandscape(S, P, rnd) {
       if (!this.o.city || this.o.preview || !root.AVBattleCity) return super.buildLandscape(S, P, rnd);
-      this.city = root.AVBattleCity.build(THREE, S, { night: this.biome === 'storm' || !!P.dark, rnd }); this.landscape = { site: 'city', biome: this.biome };
+      this.city = root.AVBattleCity.build(THREE, S, { night: this.biome === 'storm' || !!P.dark, rnd, still: !this.dynamic }); this.landscape = { site: 'city', biome: this.biome };
     }
     // ------------------------------------------------------------ cover, from the map's own scenery
     /** What kind of ground this is: 'open' | 'built' | 'forest' | 'cave' (TUNE.cover). */
@@ -142,19 +148,23 @@
     }
     /** The wide shot leans toward where the fight is, and stands back just far enough to keep everyone clear of the menus. */
     orbitShot() {
-      const shot = super.orbitShot(); if (!this.dynamic) return shot;
-      const wide = shot.fn, mid = this.mid ||= V3(0, 0, 0); this.lens ||= TUNE.lens[0];
+      const shot = super.orbitShot(), classic = this.view === 'classic' && !this.o.preview;
+      if (classic) shot.fn = () => ({ pos: V3(0, 5.4, 15), look: V3(0, 0.9, 0), fov: 42 });
+      else if (!this.dynamic) return shot;
+      const range = classic ? TUNE.classicLens : TUNE.lens, wide = shot.fn, mid = this.mid ||= V3(0, 0, 0); this.lens ||= range[classic ? 1 : 0];
       shot.fn = (k, t) => {
-        const p = wide(k, t), all = this.units ? this.standing() : []; p.look.y -= 0.9; // the fight sits a little high, above the raised turn card
+        const p = wide(k, t), all = !this.units ? [] : classic ? [...this.units.values()] : this.standing(); if (!(this.insets && this.insets.right)) p.look.y -= 0.9; // the fight sits a little high, above the raised turn card
         if (all.length) {
           const lo = V3(99, 0, 99), hi = V3(-99, 0, -99); for (const x of all) { lo.min(x.home); hi.max(x.home); }
-          mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
-          this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), -0.004, 0.02), ...TUNE.lens);
+          if (!classic) mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
+          this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), classic ? -0.03 : -0.004, 0.02), ...range);
         }
         p.pos.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid); p.look.add(mid); return p;
       };
       return shot;
     }
+    /** The classic camera never cuts to an attack; it only leaves its place when somebody is scanned. */
+    play(shot, at) { if (this.view !== 'classic' || this.o.preview || ['orbit', 'inspect'].includes(shot.name)) super.play(shot, at); }
     /** How far the outermost fighter is over the edge of the open part of the screen (above 0) or inside it (below 0), seen from the wide shot. */
     crowding(p, mid, all) {
       const cam = this.scout ||= new THREE.PerspectiveCamera(), v = this.insets || {}, w = this.W || 1, h = this.H || 1;
@@ -162,7 +172,7 @@
       cam.fov = p.fov * (this.fovBoost || 1); cam.aspect = this.camera.aspect; cam.view = this.camera.view && { ...this.camera.view };
       cam.position.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid);
       const look = p.look.clone().add(mid); cam.position.lerp(look, 1 - this.portraitPullback); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-      const card = Math.min(96, height * 0.2); // how far the turn card stands up over the party cards
+      const card = v.right ? 0 : Math.min(96, height * 0.2); // how far the turn card stands up over the party cards
       let over = -1;
       for (const x of all) for (const y of [0, x.size * 1.15]) {
         const q = x.home.clone().setY(y).project(cam), px = (q.x + 1) / 2 * w, py = (1 - q.y) / 2 * h;
@@ -214,6 +224,8 @@
 
     // ------------------------------------------------------------ who, and where
     standing() { const now = performance.now(); return [...this.units.values()].filter(x => !R.shownVitals(this, x.u, now).dead); }
+    /** How quick this fighter is on their feet, from their current SPD. */
+    pace(x) { return clamp(Math.pow((x.u.spd || 0) / TUNE.spd, 1.3), ...TUNE.pace); }
     foesOf(x) { return this.standing().filter(o => o.u.side !== x.u.side); }
     nearest(x) { return this.foesOf(x).sort((a, b) => a.home.distanceTo(x.home) - b.home.distanceTo(x.home))[0] || null; }
     ranged(x) { return RANGED.includes(x.u.cls) && !x.u.isBoss; }
@@ -223,6 +235,7 @@
     /** Fighters look at whoever they are fighting, or where they are running. */
     teamCenter(side) {
       const x = this.looking; if (!x) return super.teamCenter(side);
+      if (x.move.stare) { if (performance.now() < x.move.stare.until) return x.move.stare.at.clone(); x.move.stare = null; } // has not noticed yet
       if (x.move.path && !x.move.path.face && x.move.vel.lengthSq() > 1) return x.home.clone().add(x.move.vel).setY(0.8);
       const f = x.move.foe && !x.move.foe.u.dead ? x.move.foe : this.nearest(x);
       return f ? f.home.clone().setY(0.8) : super.teamCenter(side);
@@ -279,7 +292,7 @@
     }
     length(pts) { return pts.reduce((n, p, i) => i ? n + p.distanceTo(pts[i - 1]) : 0, 0); }
     send(x, pts, dur, o = {}) { const len = this.length(pts); if (len < 0.05) { x.move.crouchTo = o.duck ? 1 : 0; return; } x.move.path = { pts, len, t0: o.t0 || performance.now(), dur: Math.max(120, dur), duck: !!o.duck, face: !!o.face, fast: len / Math.max(120, dur) * 1000 > 5.5 }; x.move.crouchTo = 0; }
-    walk(x, to, speed, o) { const pts = this.route(x.home, to), len = this.length(pts); this.send(x, pts, len / (speed * Math.sqrt(this.speed)) * 1000, o); }
+    walk(x, to, speed, o) { const pts = this.route(x.home, to), len = this.length(pts); this.send(x, pts, len / (speed * this.pace(x) * Math.sqrt(this.speed)) * 1000, o); }
     hide(x, c, speed) { if (!c) return; x.move.cover = c; this.walk(x, this.behind(x, c), speed || TUNE.run * 0.8, { duck: true }); }
     travel(x, now, dt) {
       const m = x.move, p = m.path;
@@ -321,7 +334,28 @@
     }
 
     // ------------------------------------------------------------ playing an action
+    /** A Blitz is speed: gone in a streak of afterimages, and standing behind an enemy, who takes a moment to turn round. */
+    blitzBehind(x) {
+      const T = x.move.foe && this.standing().includes(x.move.foe) ? x.move.foe : this.nearest(x); if (!T) return;
+      const now = performance.now(), from = x.home.clone(), back = T.home.clone().sub(from).setY(0).normalize(), g = this.gap(x, T) + 0.25;
+      const w = Math.random() < 0.5 ? 1 : -1; // a little to one side, so the target does not hide them from the camera
+      const spot = [0.55, -0.55, 0.9, -0.9, 0, 1.3, -1.3].map(a => T.home.clone().addScaledVector(back.clone().applyAxisAngle(UP, a * w), g))
+        .find(v => v.length() <= this.reach + 0.6 && this.cover.every(c => clearOf(c, v)) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.8)); if (!spot) return;
+      T.move.stare = { at: from.clone().setY(0.8), until: now + TUNE.blitzStare }; T.move.path = null; T.move.next = now + TUNE.blitzStare + 300;
+      x.move.cover = null; x.move.crouchTo = 0; x.move.plans = []; x.move.foe = T; x.move.next = now + 1400;
+      const side = V3(-back.z, 0, back.x).multiplyScalar(Math.random() < 0.5 ? 1.1 : -1.1), bend = T.home.clone().add(side); // round them, not through them
+      this.send(x, [from, bend, spot], TUNE.blitz / Math.sqrt(this.speed), { fast: true });
+      const n = root.AVEffectsMode === 'reduced' ? 3 : 8;
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1), at = k < 0.7 ? from.clone().lerp(bend, k / 0.7) : bend.clone().lerp(spot, (k - 0.7) / 0.3);
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: x.spr.material.map, color: '#ffb37a', transparent: true, opacity: 0, depthWrite: false }));
+        s.center.copy(x.spr.center); s.scale.copy(x.spr.scale); s.position.copy(at); this.scene.add(s);
+        (this.ghosts ||= []).push({ s, t0: now + k * TUNE.blitz, dur: 260 + k * 260 });
+      }
+      this.dust(x);
+    }
     consume() {
+      if (this.dynamic) for (const n of this.B.anims) if (n.type === 'blitz' && this.U(n.actor)) this.blitzBehind(this.U(n.actor));
       const B = this.B, a = this.dynamic && B.anims.find(n => ['basic', 'special', 'ultimate'].includes(n.type) && n.target && n.target !== n.actor);
       const A = a && this.U(a.actor), T = a && this.U(a.target);
       if (!A || !T) { for (const n of (this.dynamic ? B.anims : [])) { const x = this.U(n.actor); if (x && n.type !== 'trait') x.move.crouchTo = 0; } return super.consume(); }
@@ -339,7 +373,7 @@
         else { to = this.openGround(A, TUNE.safe); pts = this.route(A.home, to); } // nothing to hide behind: back off and shoot from the open
       }
       A.move.foe = T; if (melee && !this.ranged(T)) T.move.foe = A;
-      const len = this.length(pts), pace = Math.sqrt(this.speed), run = Math.min(TUNE.longestRun, len / (len > 1.8 ? TUNE.run : TUNE.jog * 1.3) * 1000) / pace;
+      const len = this.length(pts), pace = Math.sqrt(this.speed), quick = this.pace(A), run = Math.min(TUNE.longestRun / Math.sqrt(quick), len / ((len > 1.8 ? TUNE.run : TUNE.jog * 1.3) * quick) * 1000) / pace;
       if (len > 2) this.track(A, T, run);
       this.send(A, pts, run, { face: !melee && len < 1.8 });
       // the move's name is already on screen for a moment before it starts: run during that, and only wait for the rest
@@ -388,9 +422,14 @@
         // cover never stands in the lens, or across a close-up's view of its subject
         const cam = this.camera.position, to = this.pose ? this.pose.look.clone().sub(cam).setY(0) : V3(0, 0, 0), len = to.length() || 1, low = cam.y < 3.4 && len < 9; to.divideScalar(len);
         for (const c of this.cover) if (c.tall) {
-          const want = c.at.distanceTo(cam) < Math.max(...c.half) + 1.6 ? 0 : this.hidesSomeone(c) ? 0.5 : 1;
+          const d = c.at.clone().sub(cam).setY(0), along = d.dot(to), scan = this.inspectUid && along > 0 && along < len && d.addScaledVector(to, -along).length() < edge(c, d) + 0.35; // scanning somebody: see all of them
+          const want = scan || c.at.distanceTo(cam) < Math.max(...c.half) + 1.6 ? 0 : this.hidesSomeone(c) ? 0.5 : 1;
           if (c.a !== want) { c.a = want < c.a ? Math.max(want, c.a - dt * 4) : Math.min(want, c.a + dt * 2.5); c.g.visible = c.a > 0.02; for (const m of c.mats) { m.opacity = c.a; m.depthWrite = c.a > 0.3; } }
         } else { const d = c.at.clone().sub(cam).setY(0), along = d.dot(to), side = d.addScaledVector(to, -along).length(); c.g.visible = c.at.distanceTo(cam) > 3.4 && !(low && along > 0 && along < len - 0.3 && side < edge(c, d) + 0.35); }
+      }
+      for (const t of [...(this.ghosts || [])]) {
+        const k = (now - t.t0) / t.dur; t.s.material.opacity = k < 0 ? 0 : 0.6 * (1 - k);
+        if (k >= 1) { this.scene.remove(t.s); t.s.material.dispose(); this.ghosts.splice(this.ghosts.indexOf(t), 1); }
       }
       if (this.city && this.pose) this.city.look(this.camera, this.pose.look, dt);
       super.frame(now, dt);

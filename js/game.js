@@ -732,11 +732,11 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', battleView: 'vs', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
-    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', showFoeCards: false }; }
+    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', battleView: 'vs', showFoeCards: false }; }
   }
   function saveDefaults(value) { if (wiped) return; try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
   // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
@@ -1317,7 +1317,7 @@
       if (fight) {
         const canvas = document.createElement('canvas');
         host.append(canvas);
-        const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
+        const opts = { ...battlePlace(fight.spec,state), view:battleView(state)[0], spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
         try { scene = new R.Battle3D(canvas, fight.B, opts); }
         catch (_) {
           const fresh = canvas.cloneNode();
@@ -7433,11 +7433,11 @@
   }
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
-    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
+    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
     return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
-  /** Phone held sideways: party cards sit in the right-hand column, always shown (matches the CSS media query). */
-  const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+  /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
+  const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
   const sidewaysBattle = () => SIDEWAYS.matches;
   SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
   /** Show the existing queue, then the engine's next-round order at current Speed. */
@@ -7484,7 +7484,7 @@
         ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
-        ${u.side === 'party' ? unitStatChips(u, 'bp-stats') : ''}
+        ${unitStatChips(u, 'bp-stats')}
         ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}"${f.term ? ` data-term="${f.term}"` : ''} title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
@@ -7804,6 +7804,9 @@
     const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
+  const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
+  /** The battle camera in use, as [key, name, what it does]. Saves from before the setting get 'vs'. */
+  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.battleView) || VIEW_TILE.options.find(([k]) => k === 'vs');
   function battlePlace(spec,state) {
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
@@ -7851,6 +7854,7 @@
               <button type="button" class="ah-mbtn" id="auto" ${BT.practice ? 'hidden' : ''}></button>
               <button type="button" class="ah-mbtn" id="spd"></button>
               <button type="button" class="ah-mbtn" id="snd"></button>
+              <button type="button" class="ah-mbtn" id="viewbtn"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
               <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
@@ -7864,19 +7868,30 @@
       </div>
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
-    let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) {
-      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
-      catch (e) {
-        console.warn('3D battle unavailable', e);
-        // A canvas that acquired WebGL cannot be reused by the 2D fallback.
-        const failed = document.getElementById('arena');
-        failed.replaceWith(failed.cloneNode(false));
+    const makeScene = () => {
+      let scene = null;
+      if (R.Battle3D && R.Battle3D.supported()) {
+        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: battleView(S)[0], spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
+        catch (e) {
+          console.warn('3D battle unavailable', e);
+          // A canvas that acquired WebGL cannot be reused by the 2D fallback.
+          const failed = document.getElementById('arena');
+          failed.replaceWith(failed.cloneNode(false));
+        }
       }
-    }
-    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
-    BT.scene = scene;
-    setView(scene);
+      if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
+      BT.scene = scene;
+      setView(scene);
+    };
+    makeScene();
+    /** Another battle camera: the arena is built again around the same fight. */
+    const cycleView = () => {
+      const all = VIEW_TILE.options.map(([k]) => k); S.settings.battleView = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+      if (BT.inspectUid) inspectBattleUnit(null);
+      setView(null);
+      const old = document.getElementById('arena'); old.replaceWith(old.cloneNode(false)); // a released WebGL canvas cannot be used again
+      makeScene(); renderBattle();
+    };
     const toggleAuto = () => {
       if (BT.practice) return;
       S.settings.auto = !S.settings.auto; save();
@@ -7907,6 +7922,7 @@
     on('#spdchip', 'click', cycleSpeed);
     on('#bguide', 'click', () => { setBattleMenu(false); openGuide('battle'); });
     on('#foecards', 'click', () => { S.settings.showFoeCards = S.settings.showFoeCards !== true; save(); renderBattle(); renderBattleReadouts(); });
+    on('#viewbtn', 'click', cycleView);
     on('#menubtn', 'click', () => setBattleMenu(!BT.menu));
     on('#ah-menu', 'click', (_, e) => { if (e.target.closest('[data-menu-close]')) setBattleMenu(false); });
     on('#logbtn', 'click', b => {
@@ -8099,6 +8115,7 @@
     set('auto', `🤖<b>Auto</b><small>${auto ? 'On' : 'Off'}</small>`, auto);
     set('spd', `⏩<b>Speed</b><small>x${speed}</small>`, speed > 1);
     set('snd', `${AU.icon()}<b>Sound</b><small>${esc(AU.label())}</small>`);
+    set('viewbtn', `${VIEW_TILE.icon}<b>Camera</b><small>${esc(battleView(S)[1])}</small>`, true);
     const foeCards = S.settings.showFoeCards === true;
     set('foecards', `👹<b>Enemy cards</b><small>${foeCards ? 'Shown' : 'Hidden'}</small>`, foeCards);
     $app.querySelector('.battle')?.classList.toggle('foes-off', !foeCards);

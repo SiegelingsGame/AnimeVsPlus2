@@ -50,7 +50,7 @@
   }
 
   /** Put the street in the scene. Returns { look(camera, target, dt), cover } where cover is [{ g, at, half: [along, across], yaw }]. */
-  function build(THREE, S, { night, rnd }) {
+  function build(THREE, S, { night, rnd, still }) {
     const { mold } = root.AVBattlePlaces.tools, mode = night ? 'night' : 'day', things = [], lambert = o => new THREE.MeshLambertMaterial(o);
     const flat = (w, d, x, y, z, material, spin = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.set(-Math.PI / 2, 0, spin); m.position.set(x, y, z); S.add(m); return m; };
     // ---- ground
@@ -122,7 +122,8 @@
     stand(car('#7f8a96', '#3f454d'), 22, ROAD - 1.1, 0, 0); stand(car('#8f3f3a', '#4a2422'), -21, 1.1 - ROAD, Math.PI, 0); stand(van('#c8c4b8', '#5d6670'), ROAD - 1.2, -22, Math.PI / 2, 0); stand(car('#3d5f7a', '#26394a'), 1.1 - ROAD, 26, -Math.PI / 2, 0);
     // the cover: a taxi and a car that braked in the crossing, and a stretch of road works with a barrier at each end
     const shade = new THREE.MeshBasicMaterial({ map: shadowGlow(THREE), color: '#000000', transparent: true, depthWrite: false, opacity: 0.5 });
-    const cover = [[car('#e2ab32', '#7a5a1c', true), -5.3, -2.2, 1.95, [1.8, 0.8]], [car(night ? '#5f7fa8' : '#b4bcc4', '#3a4452'), 5.2, 2.7, 1.2, [1.8, 0.8]], [barrier, 1.2, -6.2, 0.12, [1.25, 0.4]], [barrier, -2.3, 6.1, -0.2, [1.25, 0.4]]].map(([parts, x, z, yaw, half]) => {
+    const out = still ? [-8.4, -6, 8.4, 6.2] : [-5.3, -2.2, 5.2, 2.7]; // fighters who keep to their line-up need the crossing clear
+    const cover = [[car('#e2ab32', '#7a5a1c', true), out[0], out[1], 1.95, [1.8, 0.8]], [car(night ? '#5f7fa8' : '#b4bcc4', '#3a4452'), out[2], out[3], 1.2, [1.8, 0.8]], [barrier, 1.2, -6.2, 0.12, [1.25, 0.4]], [barrier, -2.3, 6.1, -0.2, [1.25, 0.4]]].map(([parts, x, z, yaw, half]) => {
       const g = stand(parts, x, z, yaw, 0, true), m = new THREE.Mesh(new THREE.PlaneGeometry(half[0] * 2.9, half[1] * 3.4), shade); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; g.add(m); return { g, at: new THREE.Vector3(x, 0, z), half, yaw };
     });
     stand([...conePart(0, 0), ...conePart(0.7, -0.5)], 3.1, -6.8, 0, 0);
