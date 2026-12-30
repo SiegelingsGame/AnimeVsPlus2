@@ -1,21 +1,6 @@
-AssertionError [ERR_ASSERTION]: Lv 6, centered
-+ actual - expected
-
-  {
-+   drawn: false,
--   drawn: true,
-    marked: true,
-    open: true,
-    solid: true,
-    there: true
-  }
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_portal_lock_browser.cjs:43:14 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: [Object],
-  expected: [Object],
-  operator: 'deepStrictEqual',
-  diff: 'simple'
-}
-782cb71 Reunion test: no explorer while the fight opens
+ok    the portal appears at level 6, in 2D and 3D
+ok    trees, animals, dirt, crystals and walls name the tool they need
+ok    a tapped animal is reached after it moves
+Portal lock and tool hints passed.
+exit 0
+1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations

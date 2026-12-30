@@ -1,0 +1,12 @@
+ok    first paint: 75
+ok    slow sprite sheet: 75
+ok    one failed sheet: 70, asked 2 times
+ok    no sprite sheet: 75
+ok    graphics taken and given back: 75
+ok    graphics taken for good: 75
+ok    no 3D at all: 122
+ok    ten visits: 1 still held
+ok    guide over the title: rests and wakes
+The title is never empty.
+exit 0
+51702b2 Merge main into landscape-tab-cutscene

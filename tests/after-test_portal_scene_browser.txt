@@ -2,4 +2,4 @@ ok    world: the crowd gathers, the rift opens, the portal stands, and the hero 
 ok    town: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were
 Portal cinematic passed.
 exit 0
-782cb71 Reunion test: no explorer while the fight opens
+1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations
