@@ -5909,6 +5909,17 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .move-line .element-scene::before { width: 66%; }
 }
 
+/* Move rows keep a rail on the right for the price and controls: the art sits left of it and fades out. */
+.mv.move-line > .el-flair-bg > .element-scene::before {
+  right: 80px; width: min(70%, 357.14cqh);
+  mask-image: linear-gradient(90deg,transparent,black 45%,black 86%,transparent);
+}
+@container (aspect-ratio <= 4.8/1) {
+  .mv.move-line > .el-flair-bg > .element-scene:not(.enh-face)::before {
+    mask-image: linear-gradient(90deg,transparent,black 45%,black 86%,transparent), linear-gradient(transparent,black 22%,black 78%,transparent); mask-composite: intersect;
+  }
+}
+
 /* display:contents gives arm-main no stacking box. Layer its grid items. */
 .mv.arm-row .arm-main > * { position: relative; z-index: 1; }
 .mv.arm-row .arm-name > b, .mv.arm-row .arm-sub, .mv.move-line > b {
@@ -5922,12 +5933,13 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .mv.arm-row .arm-effect { max-width: 47%; box-sizing: border-box; background: #f4eefc; color: #211531; }
 .mv.el-flair.move-line {
-  min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center;
+  min-width: 0; display: grid; grid-template: "name side" auto "info side" 1fr / minmax(0,1fr) auto; gap: 6px 10px; align-items: start;
 }
-.mv.move-line > b { flex: 0 0 100%; min-width: 0; padding-right: 30%; box-sizing: border-box; }
-.move-info, .move-values { display: flex; align-items: center; gap: 3px 5px; }
-.move-info { max-width: 69%; flex-wrap: wrap; font-weight: 800; }
-.move-values { max-width: 100%; flex-wrap: wrap; }
+.mv.move-line > b { grid-area: name; min-width: 0; }
+.move-info { grid-area: info; display: flex; align-items: center; gap: 5px 7px; flex-wrap: wrap; font-weight: 800; }
+/* Price above the Equipped / Equip / Buy controls, so the art in the middle stays clear. */
+.move-side { grid-area: side; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; }
+.move-side .spacer { display: none; }
 .mv.move-line .move-info .muted { overflow-wrap: anywhere; }
 .mv.move-line :is(.move-ap,.cost) {
   margin: 0; border: 1px solid #211531; border-radius: 9px; padding: 1px 5px;

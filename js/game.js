@@ -3261,9 +3261,9 @@
     const power = key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
     return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(en ? D.enhancerWords(m.type, ap) : info.desc)}">${elFlairBg(key, m)}
       <b>${info.emoji} ${esc(m.name)}</b>
-      <span class="move-info"><span class="muted small">${slotTag(m.slot)}${en ? ` <span class="enh-tag">${esc(en.tag)}</span>` : ''}${rank}</span>
-        <span class="move-values"><span class="move-ap">${power}</span><span class="cost">${COST[m.slot]} ST</span></span>
-      </span>${extra}</div>`;
+      <span class="move-info"><span class="muted small">${en ? `<span class="enh-tag">${esc(en.tag)}</span>` : slotTag(m.slot)}${rank}</span>
+        <span class="move-ap">${power}</span>
+      </span><span class="move-side"><span class="cost">${COST[m.slot]} ST</span>${extra}</span></div>`;
   }
 
   // ---------------- Growth points ----------------
