@@ -14,7 +14,8 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 **Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 21 browser suites pass, `test_villages_browser.cjs` among them; the World map check passes with a 150 ms reopen limit instead of 50 (slow machine). No physical phone test.
 **Reflect:**
 - A comment on the same line had swallowed the code that draws the ground beyond every town. No test saw it; pictures of all the towns did.
-- Risks: a save made inside a village may stand on a tile that is now a house; map reopen speed on old phones.
+- Old saves in the villages and by the moved gates were checked tile by tile: `safeSpot` puts every one on open ground.
+- Risks: map reopen speed on old phones.
 **Next time:** cave doors are the last named places drawn as icons; people in the villages could react to each other's quests.
 
 ## 2026-12-30 · PR #236 · People hint at the hidden rooms
