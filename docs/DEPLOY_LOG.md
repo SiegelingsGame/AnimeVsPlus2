@@ -5,6 +5,20 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #237 · Gloamhaven rebuilt round its bell
+**Shipped:**
+- Gloamhaven has a crooked lane from the gate to the bell, two gardens of stones with lamps, a crypt, the Ribbon Tree and a mushroom garden, with wide streets and a clear path to every door.
+- Stone houses have steep roofs and pointed doors and windows that glow; dark hills, bare woods and mist lie round the town, in an evening light.
+- Eight people hold conversations that follow Morrigan, the bell quest and the Rift.
+- The town stands on the world road and is drawn on the map instead of an icon.
+**Compatibility:** save v25 unchanged, no migration. The town is 32×28; the bell quest's tile (16,6) is unchanged, and a save parked inside a new wall moves to the nearest open tile. Battle rules untouched. Tags `gloam1`.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Twelve browser suites pass. The World map check passes at three sizes with a 150 ms reopen limit; this machine misses the usual 50 ms. No physical phone test.
+**Reflect:**
+- Went well: layout, talks and map drawing followed the four towns before it; a fifth drawn town fits on small World maps without shrinking further.
+- Harder than expected: the first lamplight was pink and too bright, and the woods too dense to read as a graveyard.
+- Risks: frame rate on older phones with the bare trees and mist, and whether the evening light is bright enough outdoors on a phone.
+**Next time:** Starfall Sanctum, then villages and cave doors.
+
 ## 2026-12-30 · PR #235 · Neon Harbor rebuilt as a harbor city
 **Shipped:**
 - Neon Harbor has wide streets, a night market by the last of the old canal, a long quay under the blue crane, a lit skyline, and Imani's container home on a pontoon.
