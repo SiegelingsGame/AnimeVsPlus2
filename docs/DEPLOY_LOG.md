@@ -25,6 +25,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
 
+## 2026-12-30 · PR #226 · One Punch Man, Souls and the rest of Demon Slayer get their own sprites
+
+**Shipped:** 209 new sprites from the sprite builder's parts: all 62 One Punch Man cards, all 121 Souls cards and the 26 Demon Slayer cards that had no art (the 17 with atlas art keep it). 16 are the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use them; the Elden Beast keeps the Star Eater.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named4`, `anime_journeys.js?v=named4`, `souls_journey.js?v=named4`; `tools/fixtures/portal_tiles.json` changed for the two One Punch Man maps and the Souls scene maps (sprite keys only). The earlier 269 sheets rebuilt unchanged after catching up with #223 (Kratos axe) and #211.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, One Punch Man campaign, Souls journey, premade card, LPC, sprite builder and area places browser tests passed; `test_world_areas_browser` fails the same way on main. No physical phone test.
+**Reflect:**
+- Palette variants of a drawn beast are cheap; new universes with many monsters can lean on them.
+- Risks: about 9.5 MB more PNGs, loaded only when shown; the recoloured beasts share silhouettes.
+**Next time:** more beast bodies (a spider for Rom, a moon beast); more universes.
+
 ## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
 
 **Shipped:** all 153 cards (36 Fullmetal Alchemist, 57 Fairy Tail, 60 Jujutsu Kaisen) have their own sprites from the sprite builder's parts; Acnologia is a drawn black dragon. The three portal campaigns' fights use them (the Forest Vulcan stays an atlas monster).

@@ -71,8 +71,11 @@
   const minion = /^(Undead|Skeletons|Red Phantoms|White Phantoms|Darkwraith|Hollow [A-Za-z]+|(Lothric|Black|Silver|Winged|Pontiff|Ringed) Knight|Fire Witch|Sulyvahns Beast|(Insight |Ranged |Mad |Old )?Hunter|Priest|[A-Za-z ]*Tarnished)$/;
   const raidBoss = n => !minion.test(n);
   const cards = () => root.AVVS?.cards || [];
+  // Every Souls card has its own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js); the
+  // stand-ins below are only for a foe with no card. The Greater Will fights as the Elden Beast, a star dragon.
   const sprite = (n, boss) => {
     if (n === 'The Greater Will') return 'en_Star Eater';
+    if (cards().some(c => c.n === n && c.u === 'Souls')) return 'cd_' + n;
     if (/Wyvern|Midir|Placidusax/.test(n)) return 'en_Wyrmling';
     if (/Giant|Yhorm|Vordt|Wolnir/.test(n)) return 'en_Bone Colossus';
     if (/Beast|Gravetender/.test(n)) return 'en_Frost Wolf';

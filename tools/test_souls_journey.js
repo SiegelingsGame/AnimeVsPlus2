@@ -6,7 +6,7 @@
  * Usage: node tools/test_souls_journey.js */
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-for (const name of ['data','vs_data','traits','engine','world','scenario_data','scenario_quests','missions','souls_overworld','souls_journey','anime_journeys']) require('../js/'+name);
+for (const name of ['data','vs_data','traits','engine','lpc_data','lpc_named_data','world','scenario_data','scenario_quests','missions','souls_overworld','souls_journey','anime_journeys']) require('../js/'+name);
 const S = AVSoulsJourney, J = AVAnimeJourneys, W = AVWorld, E = AVEngine, M = AVMissions, SRC = AVScenarioData;
 const k = id => 'souls_' + id;
 const map = id => J.scenes.get(J.id(k(id)));
@@ -125,6 +125,8 @@ assert.deepEqual(S.migrate(kilnSave,(area,fight)=>J.uid(J.id(area),fight)).sort(
 
 // Every scene: rest, services, valid foes and sprites, and side ambushes that never block the way.
 const sprites = require('../assets/sprites.json').frames;
+// an atlas sprite, or a Souls card's own sprite (js/lpc_named_data.js)
+const drawable = k => !!sprites[k] || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[k]];
 let ambushes = 0, fights = 0;
 for (const id of S.keys) {
   const a = J.scenes.get(J.id(id)), m = W.getMap(J.id(id));
@@ -139,7 +141,7 @@ for (const id of S.keys) {
   }
   for (const f of [...a.fights,...a.ambushes||[]]) {
     const card = E.findCard(f.card);
-    assert(card?.u==='Souls' && sprites[f.sprite],a.name+' '+f.card+' uses a valid Souls card and sprite');
+    assert(card?.u==='Souls' && drawable(f.sprite) && (f.card==='The Greater Will' || f.sprite==='cd_'+f.card),a.name+' '+f.card+' uses a valid Souls card and sprite');
     const foe = E.makeEnemy(f,f.level,{isBoss:f.boss});
     assert(foe.hp>0 && foe.sprite===f.sprite);
   }

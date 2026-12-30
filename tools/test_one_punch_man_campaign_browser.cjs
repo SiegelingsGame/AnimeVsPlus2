@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
 // The One Punch Man campaign: the Universe Rift teleports to Hero Association HQ, every map draws in 2D
-// and 3D without errors, and each fight builds its foe (Lord Boros's battle starts with his class sprite,
-// since One Punch Man has no fighter sprites yet). Screenshots go to output/one-punch-man-*.png.
+// and 3D without errors, and each fight builds its foe (Lord Boros's battle starts with his own sprite,
+// baked from sprite builder parts in js/lpc_named_data.js). Screenshots go to output/one-punch-man-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -94,7 +94,7 @@ const AREAS = ['herohq', 'acity', 'mothership'];
       console.log(`fight ${f.key}: ${f.title} (${f.enemy}${f.boss ? ', boss' : ''}, sprite ${f.shown})`);
       assert.equal(f.shown, f.marker, `${f.key}: the battle shows the same sprite as the map marker`);
     }
-    assert.equal(foes.find(f => f.key === 'boros').shown, 'cls_FIGHTER', 'Lord Boros uses the Fighter class sprite');
+    assert.equal(foes.find(f => f.key === 'boros').shown, 'cd_Lord Boros', 'Lord Boros uses his own sprite');
     assert.ok(foes.find(f => f.key === 'boros').boss, 'Lord Boros is the boss');
     await page.evaluate(() => opm.battle('mothership', 'boros'));
     await page.waitForTimeout(2500);
