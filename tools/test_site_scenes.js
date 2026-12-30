@@ -7,12 +7,14 @@ require('./portal_tiles.js').load(['site_scenes', 'rift_scenes']); // every univ
 const S = AVSiteScenes, D = AVData, E = AVEngine, WQ = AVWillowmere;
 const atlas = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites.json'), 'utf8')), art = atlas.frames || atlas;
 const sounds = fs.readFileSync(path.join(__dirname, '../js/audio.js'), 'utf8'), items = AVWorld.ITEMS;
-const VERBS = { enter: 1, leave: 1, say: 2, note: 1, jolt: 1, clue: 0, ask: 4, act: 3, edge: 0, gift: 2, fight: 0 };
+const VERBS = { enter: 1, spring: 1, leave: 1, say: 2, note: 1, jolt: 1, clue: 0, ask: 4, act: 3, edge: 0, gift: 2, fight: 0 };
 
 // every stop has a scene, and every scene has a stop
 const points = new Map();
 AVWorld.overworld().sideQuests.forEach((q, i) => q.points.forEach((p, k) => points.set(`scout:${i}:${k}`, p)));
 for (const [id, q] of WQ.entries) q.objectives.forEach((o, k) => points.set(`${id}:${k}`, o));
+D.REGIONS.forEach((r, ri) => r.stages.forEach((st, si) => { const key = `stage:${ri}:${si}`; if (!S.scenes[key]) return; // an ambush at a story battle, whose foes are the battle's own
+  points.set(key, { kind: 'fight', label: st.name, level: st.level, enemies: st.foes.map(i => r.enemies[i]) }); assert(S.scenes[key].reach >= 2 && S.scenes[key].reach <= 5, `${key}: springs before the ring, in sight of its place`); }));
 for (const key of Object.keys(S.scenes)) assert(points.has(key), `${key} belongs to a quest stop`);
 const quiet = // conversations and shops are played with their owner
   [...points].filter(([key, o]) => !S.scenes[key] && !['talk', 'shop'].includes(o.kind)).map(([key]) => key);
@@ -41,7 +43,7 @@ for (const [key, scene] of Object.entries(S.scenes)) {
   for (const steps of lists) steps.forEach((s, i) => {
     const [kind, ...a] = s, at = `${key} ${kind}`;
     assert(kind in VERBS && a.length >= VERBS[kind], `${at}: known step with its parts`);
-    if (kind === 'enter' || kind === 'leave') a.forEach(id => assert(cast[id], `${at}: ${id} is in the cast`));
+    if (['enter', 'leave', 'spring'].includes(kind)) a.forEach(id => assert(cast[id], `${at}: ${id} is in the cast`));
     if (kind === 'say') assert(cast[a[0]], `${at}: ${a[0]} is in the cast`);
     if (['say', 'note', 'ask'].includes(kind)) { const text = kind === 'note' ? a[0] : a[1]; assert(text.length <= 190, `${at}: fits the dialog: ${text}`); assert(!/['"]/.test(text), `${at}: curly quotes: ${text}`); seen.add(text); }
     if (kind === 'ask') { assert(!a[0] || cast[a[0]]); assert(a.length >= 4); a.slice(2).forEach(([label, then]) => { assert(label.length <= 40, `${at}: ${label}`); assert(Array.isArray(then)); }); }

@@ -19,6 +19,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risks: 34 fixed prizes and more gems could speed up early progress, and frame rate at cave mouths on older phones.
 **Next time:** residents who hint at the secrets, and a page that shows which rooms are still unfound.
 
+## 2026-12-30 · PR #233 · Sunscar and Rimehold rebuilt, story battles at real places, an ambush that springs
+**Shipped:**
+- Sunscar is a clay desert market and Rimehold a snow town of log lodges, with wide streets and people who hold a conversation. Both are drawn as towns on the map.
+- All 30 story battles stand at a place you can recognise (cart, shed, camp, castle), in the world, on the map and in the goal's pin.
+- Road Ambush: a bandit jumps out from behind the wrecked cart, and a quick “Jump back!” earns the first blow.
+- The camera leans in when you stand in front of something you can enter.
+**Compatibility:** save v25 unchanged, no migration. A save parked where a new wall or place stands moves to the nearest open tile. New data: `placeCamera` in `js/data.js`, `PLACE_SIZE` and `TOWN_SITES` in `js/world.js`. Battle rules untouched; a good jump uses the existing 25% edge.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser suites for towns, Willowmere, map, HUD, scenes, prologue and quest places pass. `test_world_map_browser.cjs` misses its 50 ms reopen limit on the test machine, with or without this work, and passes otherwise. `test_place_chip_browser.cjs` failed before this work too. No physical phone test.
+**Reflect:**
+- Went well: one part-list model serves the 3D world, the 2D fallback and the map.
+- Harder than expected: a building that looked fine closed off a city door; the geography test caught it.
+- Risks: frame rate in the towns on older phones, and players who dislike the camera moving at doors (all its numbers are in `placeCamera`).
+**Next time:** Neon Harbor, then Gloamhaven, Starfall Sanctum, villages and cave doors. More ambushes only need a scene.
+
 ## 2026-12-30 · PR #227 · Willowmere rebuilt, a map that points, and quicker battle results
 
 **Shipped:**

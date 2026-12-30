@@ -65,6 +65,7 @@
       }
       else if (shape === 'ball') { const [x, y] = P(0, 0), r = d * unit; [[0, 0, 1, 2], [-0.12, -0.14, 0.8, 1], [-0.3, -0.34, 0.42, 0]].forEach(([a, b, k, s]) => { q.fillStyle = tint(color, lit[s]); q.beginPath(); q.arc(x + a * r, y + b * r, r * k, 0, 7); q.fill(); }); }
       else if (shape === 'ring') { const [x, y] = P(0, 0), flat = o.rx ? 0.32 : 0.96; q.strokeStyle = tint(color, lit[1]); q.lineWidth = Math.max(2, d[1] * 2 * unit); q.beginPath(); q.ellipse(x, y, d[0] * unit * (o.ry ? 0.9 : 1), d[0] * unit * flat, turn, 0, 7); q.stroke(); }
+      else if (shape === 'cyl' && Math.abs(Math.sin(o.rx || 0)) > 0.97) { const [x, y] = P(0, 0); q.fillStyle = tint(color, lit[1]); q.beginPath(); q.arc(x, y, Math.max(d[0], d[1]) * unit, 0, 7); q.fill(); } // lying towards us: a disc
       else {
         const [t, b, h] = shape === 'box' ? [d[0] / 2, d[0] / 2, d[1]] : shape === 'cone' ? [0, d[0], d[1]] : [d[0], d[1], d[2]];
         const bands = shape === 'box' && d[0] < 0.2 ? [[-1, 1, 1]] : [[-1, -0.45, 0], [-0.45, 0.25, 1], [0.25, 0.7, 2], [0.7, 1, 3]];

@@ -1443,6 +1443,13 @@
     names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
     // The 3D follow camera in a town: `back` times further away, then `rise` times higher, so more of the street shows.
     townCamera: { back: 1.3, rise: 1.15 },
+    // How many tiles a walk may search for its way. Too few, and quick move to a far town finds none and jumps there.
+    pathTiles: 80000,
+    // In front of a place to enter (a door, a town, a cave, a rift, a story battle) the 3D camera always makes the same move:
+    // down to `low` of its height, `swing` tiles to the side, and `aim` of the way from the hero to the place. A door is seen from `door`
+    // of the usual distance; a town or a story battle's place from `big`, looking `up` tiles higher (times its size). It starts within `reach` tiles south of a door and
+    // `side` tiles beside it (`south`: the same for a gate on the camera's side of the hero, seen from above), once the hero faces it or has stood still for `still` ms, and takes about `ease` ms.
+    placeCamera: { low: 0.62, swing: 2.4, aim: 0.55, door: 0.7, big: 0.78, up: 0.85, reach: 3, side: 1, south: { low: 1.2, back: 1, up: 0 }, still: 350, ease: 420 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
     peek: { see: 7, near: 3, secret: 4.5, // `secret`: `see` for a hidden room (js/secret_rooms.js)
       label: 'Look in 1st person', inspect: 'Inspect this', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
