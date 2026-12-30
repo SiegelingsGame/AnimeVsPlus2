@@ -33,13 +33,14 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
         const s = window.scene = new R.Battle3D(document.getElementById('arena'), B, { ...maps.get(name), view, spriteFor: spriteForUnit, summonSpriteFor, renderHeight: shots ? 400 : 60 });
         s.setInsets({ top: 40, bottom: 0, right: 0 });
         if (!shots) s.renderer.render = () => {}; // positions only: drawing in software is slow
-        const seen = window.seen = { stray: 0, stuck: 0, travelled: 0, inside: 0, moved: 0, frames: 0, off: 0 }, last = new Map(), frame = s.frame.bind(s); let cam = null;
+        const seen = window.seen = { stray: 0, stuck: 0, travelled: 0, inside: 0, moved: 0, frames: 0, off: 0 }, last = new Map(), sunk = new Map(), frame = s.frame.bind(s); let cam = null;
         s.frame = (now, dt) => {
           frame(now, dt); seen.frames++;
           for (const x of s.units.values()) {
             const p = last.get(x); if (p) seen.travelled += p.distanceTo(x.home); last.set(x, x.home.clone());
             if (view === 'action') { if (!(x.home.length() < s.reach + 0.8)) seen.stray++; if (x.move?.path && now > x.move.path.t0 + x.move.path.dur + 400) seen.stuck++; }
-            for (const c of s.cover || []) if (!c.g || c.g.parent) { const d = x.home.clone().sub(c.at).setY(0), yaw = c.yaw || 0, half = c.half || [c.r, c.r], a = d.x * Math.cos(yaw) - d.z * Math.sin(yaw), b = d.x * Math.sin(yaw) + d.z * Math.cos(yaw); if (!x.move?.path && Math.hypot(a / half[0], b / half[1]) < 0.75) seen.inside++; }
+            let deep = false; for (const c of s.cover || []) if (!c.g || c.g.parent) { const d = x.home.clone().sub(c.at).setY(0), yaw = c.yaw || 0, half = c.half || [c.r, c.r], a = d.x * Math.cos(yaw) - d.z * Math.sin(yaw), b = d.x * Math.sin(yaw) + d.z * Math.cos(yaw); if (!x.move?.path && Math.hypot(a / half[0], b / half[1]) < 0.75) deep = true; }
+            sunk.set(x, deep ? (sunk.get(x) || 0) + 1 : 0); seen.inside = Math.max(seen.inside, sunk.get(x)); // the longest anyone stays in it
           }
           if (seen.frames > 25) { if (cam) seen.moved = Math.max(seen.moved, cam.distanceTo(s.pose.pos)); else cam = s.pose.pos.clone(); }
         };
@@ -60,7 +61,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       const { seen, sides, kind } = await page.evaluate(() => ({ seen, sides: sides(), kind: scene.constructor.name })), say = m => bad.push(`${name} · ${view}: ${m}`);
       if (errors.length) say(errors.splice(0).join('; ').slice(0, 300));
       if (seen.stray || seen.stuck) say(`stray ${seen.stray}, stuck ${seen.stuck}`);
-      if (seen.inside) say(`standing inside scenery for ${seen.inside} frames`);
+      if (seen.inside > 8) say(`stays inside scenery for ${seen.inside} frames`);
       if (view === 'action' ? seen.travelled < 5 : seen.travelled > 0) say(`moved ${seen.travelled.toFixed(1)}`);
       if (view === 'classic') { if (sides.party >= sides.foes || sides.out) say(`sides ${JSON.stringify(sides)}`); if (seen.moved > 0.4) say(`the camera moved ${seen.moved.toFixed(2)}`); }
       if (view === 'vs' && seen.moved < 1) say('the camera does not circle');

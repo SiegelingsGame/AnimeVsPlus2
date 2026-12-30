@@ -394,7 +394,10 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .battle.full.ahud .hud::before { content: ''; grid-column: 2; grid-row: 1 / -1; margin-top: calc(-4px - env(safe-area-inset-top)); background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px), linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-left: 3px solid var(--ink); border-top-left-radius: 16px; pointer-events: auto; }
   .ahud .ah-top { grid-column: 1; grid-row: 1; }
   .ahud .ah-spacer { grid-column: 1; grid-row: 2 / -1; }
-  .ahud .ah-bottom { display: contents; }
+  /* one column of its own, so tall enemy cards on the left never push it down */
+  .ahud .ah-bottom { grid-column: 2; grid-row: 1 / -1; align-self: stretch; width: auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .ahud .ah-bottom > :is(.ah-turns, .ah-party) { flex: none; }
+  .ahud .ah-turns { order: -1; }
   .ahud .ah-turns { display: flex; grid-column: 2; grid-row: 1; padding: 6px calc(env(safe-area-inset-right) + 8px) 0 10px; }
   /* Party cards: always shown, side by side at the top of the column (no punch-card tuck). */
   .ahud .ah-party { grid-column: 2; grid-row: 2; height: auto; margin: 10px 0 0; padding: 0 calc(env(safe-area-inset-right) + 8px) 0 10px; justify-content: stretch; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }

@@ -159,7 +159,8 @@
           if (!classic) mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
           for (let i = classic ? 60 : 1; i--;) this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), classic ? -0.1 : -0.004, classic ? 0.1 : 0.02), ...range); // classic settles at once and then holds still
         }
-        p.pos.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid); p.look.add(mid); return p;
+        const far = this.lens * (classic ? 1.1 : 1); // classic keeps room at the edges for shields and big swings
+        p.pos.set(p.pos.x * far, p.pos.y * (0.75 + far * 0.25), p.pos.z * far).add(mid); p.look.add(mid); return p;
       };
       return shot;
     }
@@ -417,6 +418,8 @@
         for (const x of all) { if (!this.B.over) this.idle(x, now); this.travel(x, now, dt); }
         // idle fighters make room for each other
         for (const x of all) for (const o of all) if (x !== o && !x.move.path && !this.motion.get(x.u.uid)) { const d = x.home.clone().sub(o.home), g = 1.1 - d.length(); if (g > 0) this.inside(x.home.addScaledVector(d.length() ? d.normalize() : V3(0, 0, 1), g * Math.min(1, dt * 5))); }
+        // ...and step out of anything solid they were nudged into
+        for (const x of all) if (!x.move.path) for (const c of this.cover) { const d = x.home.clone().sub(c.at).setY(0), g = edge(c, d) + 0.05 - d.length(); if (g > 0) x.home.addScaledVector(d.length() ? d.normalize() : V3(0, 0, 1), g > 0.4 ? g * Math.min(1, dt * 8) : Math.min(g, dt * 2.5)); }
         // summons keep their place beside their fighter
         for (const x of this.units.values()) if (x.pet) { x.petOff ||= x.pet.at.clone().sub(x.home); x.pet.at.lerp(x.home.clone().add(x.petOff), Math.min(1, dt * 5)); }
         // cover never stands in the lens, or across a close-up's view of its subject

@@ -60,12 +60,16 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/';
   };
   const layout = async page => {
     const out = {};
+    await page.evaluate(() => { document.querySelector('#foecards').click(); document.querySelector('.ah-spacer .ah-tip, .first-fight-tip')?.remove(); }); // enemy cards on: the tallest HUD
+    await page.evaluate(() => document.querySelector('#auto').click()); // manual, on the player's turn: all buttons are up
+    for (let i = 0; i < 200 && !await page.evaluate(() => motionBattle.waiting && !!document.querySelector('.ah-move')); i++) await page.clock.runFor(100);
     for (const [w, h, side] of [[1280, 720, true], [1440, 900, true], [1920, 1080, true], [1024, 768, true], [844, 390, true], [390, 844, false], [1000, 900, false]]) {
       await page.setViewportSize({ width: w, height: h }); await page.clock.runFor(400);
       out[`${w}x${h}`] = { side, ...await page.evaluate(() => {
         const r = s => [...document.querySelectorAll(s)].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         const ui = [...r('.ah-party .bp'), ...r('.ah-move'), ...r('.ah-flank'), ...r('.ah-fab')], cards = r('.ah-party .bp'), moves = r('.ah-move');
-        return { n: ui.length, left: Math.min(...ui.map(b => b.left)) / innerWidth, inside: ui.every(b => b.left >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1),
+        return { n: ui.length, moves: moves.length, left: Math.min(...ui.map(b => b.left)) / innerWidth, inside: ui.every(b => b.left >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1),
+          foeStats: r('.ah-foes .bp-stats span').length,
           clash: cards.some(c => moves.some(m => c.bottom > m.top + 1 && c.right > m.left && c.left < m.right)), insets: motionBattle.scene.insets };
       }) };
     }
@@ -77,7 +81,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/';
     assert.ok(quick.out[0] > quick.out[1] * 1.3 && quick.out[1] > quick.out[2] * 1.3, `slower fighters take longer (${quick.out})`);
     assert.ok(quick.blitz < 300 && quick.past > 0.3 && quick.gap < 3 && !quick.path, `a Blitz ends behind the enemy (${JSON.stringify(quick)})`);
     for (const [name, z] of Object.entries(sizes)) {
-      assert.ok(z.n >= 3 && z.inside, `${name}: the HUD fits (${JSON.stringify(z)})`);
+      assert.equal(z.foeStats, 9, `${name}: three enemy cards with ATK, DEF and SPD`);
+      assert.ok(z.moves === 4 && z.inside, `${name}: the HUD fits (${JSON.stringify(z)})`);
       if (z.side) assert.ok(z.left > 0.5 && !z.clash && z.insets.right > 200 && !z.insets.bottom, `${name}: the HUD sits on the right (${JSON.stringify(z)})`);
       else assert.ok(z.left < 0.3 && !z.insets.right, `${name}: the HUD sits at the bottom (${JSON.stringify(z)})`);
     }

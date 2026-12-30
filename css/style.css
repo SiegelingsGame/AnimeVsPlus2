@@ -3797,6 +3797,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .setting-tile[data-group="theatre"] { grid-column: span 2; background: linear-gradient(120deg, #ffd3e8, #ff9ccd); }
 .settings-grid:has([data-setting="mobileMenu"]) [data-group="theatre"] { grid-column:auto; }
 .settings-grid:has([data-setting="mobileMenu"]) .set-film { display:none; }
+@media (orientation: portrait) { .settings-grid > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; } }
 .set-ico { position: absolute; right: 8px; top: 7px; font: normal 22px/1 sans-serif; }
 .set-label { position: absolute; left: 11px; top: 9px; font: 800 13px/1.15 Inter, sans-serif; color: var(--arc-text); }
 .set-value { position: absolute; left: 11px; bottom: 21px; font: 400 27px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
@@ -3826,7 +3827,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) {
   .settings-shell { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
   .settings-shell .arc-head, .settings-grid { grid-column: 1 / -1; }
-  .settings-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .settings-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 560px) { .settings-shell { gap: 9px; } .settings-grid { gap: 9px; } .set-screen { min-height: 46px; padding-block: 3px; } .settings-shell .arc-go { min-width: 150px; } }
 @container (max-height: 47px) { .set-label { top: 2px; font-size: 11px; line-height: 1; } .set-value, [data-group="theatre"] .set-value, [data-group="app"] .set-value { bottom: 9px; font-size: 17px; } }
