@@ -91,7 +91,8 @@ const SHOTS = process.env.SHOTS;
       if (water) { await start('world', '2d', water); await stand(water.x, water.y, 'up'); await verb('Fish'); }
       const site = await page.evaluate(() => AVWorld.overworld().pois[0].stages[0]);
       await start('world', '2d', { x: site[0], y: site[1] - 2 }); await verb('Fight'); await shot('fight');
-      await page.locator('.xa').click(); await page.locator('#modal-root .prebattle-body').waitFor();
+      await page.locator('.xa').click(); // the Road Ambush plays its scene first: read it, jump back, then the fight
+      await page.waitForFunction(() => { const X = __AVX, d = X.dialog; if (d) { d.shown = 1e4; X.advanceDialog(); } document.querySelector('.xact')?.click(); return document.querySelector('#modal-root .prebattle-body'); }, null, { polling: 100, timeout: 30000 });
       assert.deepEqual(errors, [], `${size}: no page errors`); console.log(`ok ${size}${open ? '' : ' (no clear spot)'}${water ? '' : ' (no water)'}`);
       await context.close();
     }

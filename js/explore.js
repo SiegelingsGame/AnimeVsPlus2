@@ -1539,7 +1539,7 @@
     findPath(sx, sy, tx, ty, adjacent, reached, throughPeople = false) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
-      while (q.length && n++ < 40000) {
+      while (q.length && n++ < HUD.pathTiles) {
         const [x, y] = q.shift(); reached?.push([x, y]);
         if ((!adjacent && x === tx && y === ty) || (adjacent && Math.abs(x - tx) + Math.abs(y - ty) === 1)) { found = [x, y]; break; }
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {

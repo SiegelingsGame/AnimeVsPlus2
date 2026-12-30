@@ -26,5 +26,12 @@ for (const p of m.places) {
   for (const i of [-1, 0, 1]) if (!open(p.x + i, p.y)) closed++;
 }
 assert(closed >= m.places.length * 3 - 3, 'nobody walks through a place');
+// quick move walks from Willowmere to every other town: its search (findPath in js/explore.js) must have room to spare
+{
+  const gone = [[0, -1], [0, 1], [-1, 0], [1, 0]], from = m.pois[0].outside, seen = new Set([key(from.x, from.y)]), q = [[from.x, from.y]], left = new Map(m.pois.slice(1).map((p, i) => [key(p.outside.x, p.outside.y), i + 1]));
+  for (let i = 0; i < q.length && left.size; i++) { const [x, y] = q[i]; if (left.delete(key(x, y))) assert(i < D.WORLD_HUD.pathTiles * 0.75, `the way to town at ${x},${y} takes ${i} of ${D.WORLD_HUD.pathTiles} tiles`);
+    for (const [a, b] of gone) { const X = x + a, Y = y + b, k = key(X, Y); if (seen.has(k) || !open(X, Y) || m.bmask[Y * m.w + X] || !left.has(k) && (m.warps[k] || m.triggers[k]?.type === 'stage')) continue; seen.add(k); q.push([X, Y]); } }
+  assert.equal(left.size, 0, 'every town can be walked to from Willowmere without entering a battle or a door');
+}
 for (const [k, s] of Object.entries(AVSiteScenes.scenes)) if (k.startsWith('stage:')) assert(m.places.some(p => `stage:${p.ri}:${p.si}` === k) && s.reach, `${k}: an ambush has its place`);
 console.log(`quest places OK: ${m.places.length} places, sizes ${Math.min(...m.places.map(p => p.size))} to ${Math.max(...m.places.map(p => p.size))}`);

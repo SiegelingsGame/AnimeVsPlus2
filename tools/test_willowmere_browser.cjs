@@ -59,15 +59,22 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       const mid = []; for (let i = 0; i < 4; i++) { await page.waitForTimeout(250); mid.push(await page.evaluate(() => [__AVX.p.px, __AVX.p.py, __AVX.map.id])); }
       assert(mid.every(([, , map]) => map === 'world') && new Set(mid.map(String)).size >= 3, 'the party walks there'); for (let i = 1; i < 4; i++) assert(Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]) < 9, 'step by step');
       await page.evaluate(() => setInterval(() => { for (let i = 0; i < 4; i++) if (__AVX.marching && !__AVX.paused) __AVX.movePlayer(100); }, 12)); // software rendering is slow: walk on between frames
-      const done = () => page.waitForFunction(() => !__AVX.marching && !__AVX.paused, null, { timeout: 30000 }); await done();
-      const at = await page.evaluate(() => __AVX.state()); assert(at.map === 'world' && Math.abs(at.x - goal.x) + Math.abs(at.y - goal.y) <= 2, 'quick move ends beside the goal');
+       
+      // the goal is the Road Ambush: its bandit stops the party three tiles out. Play the scene to its fight, and back out
+      const jumped = async why => {
+        await page.waitForFunction(() => __AVX.sceneFocus, null, { timeout: 30000 }); const at = await page.evaluate(() => __AVX.state());
+        assert(at.map === 'world' && Math.max(Math.abs(at.x - goal.x), Math.abs(at.y - goal.y)) <= 3, why);
+        await page.waitForFunction(() => { const X = __AVX, d = X.dialog; if (d) { d.shown = 1e4; X.advanceDialog(); } document.querySelector('.xact')?.click(); return document.querySelector('.prebattle'); }, null, { polling: 100, timeout: 30000 });
+        await page.evaluate(() => document.querySelector('#x').click()); await page.waitForFunction(() => !__AVX.paused && !document.querySelector('.prebattle'));
+      };
+      await jumped('quick move ends at the ambush beside the goal');
       // from inside a house in town: out of both doors, along the road; a tap stops it; a long way skips its middle
       await page.evaluate(() => { __AVX.load('int:0:house0', 7, 9, 'up', false); }); await page.waitForTimeout(700); await page.evaluate(() => { while (__AVX.dialog) __AVX.finishDialog(); __AVX.o.onQuickMove(__AVX); });
-      await page.waitForFunction(() => __AVX.map.id === 'town:0', null, { timeout: 20000 }); await page.waitForFunction(() => __AVX.map.id === 'world', null, { timeout: 30000 }); await done();
-      const again = await page.evaluate(() => __AVX.state()); assert(Math.abs(again.x - goal.x) + Math.abs(again.y - goal.y) <= 2, 'from a house to the goal on foot');
+      await page.waitForFunction(() => __AVX.map.id === 'town:0', null, { timeout: 20000 }); await page.waitForFunction(() => __AVX.map.id === 'world', null, { timeout: 30000 }); await jumped('from a house to the goal on foot');
+      await page.evaluate(() => { __AVX.o.onApproach = () => false; }); // the road west passes the cart; here only the march counts
       await page.evaluate(() => { __AVX.load('world', 257, 319, 'down', false); __AVX.o.onQuickMove(__AVX); }); await page.waitForTimeout(500); await page.evaluate(() => __AVX.onClick({ clientX: 0, clientY: 0 })); const stop = await page.evaluate(() => __AVX.state()); await page.waitForTimeout(400); assert.deepEqual(await page.evaluate(() => __AVX.state()), stop, 'a tap stops the party');
       const far = await page.evaluate(() => { const x = __AVX, p = AVWorld.overworld().pois[1].outside; let cuts = 0; const cut = x.marchCut; x.marchCut = function () { cuts++; return cut.call(this); }; x.march({ map: 'world', x: p.x, y: p.y, dir: 'up' }, () => null); return new Promise(r => { const t = setInterval(() => { if (!x.marching && !x.paused) { clearInterval(t); r([cuts, x.p.x - p.x, x.p.y - p.y]); } }, 100); }); });
-      assert.deepEqual(far, [1, 0, 0], 'a long walk skips its middle once');
+      assert.deepEqual(far, [1, 0, 0], `a long walk skips its middle once: ${far}`);
       assert.equal(await page.evaluate(() => !!document.querySelector('.battle')), false); assert.deepEqual(errors, []); await page.close();
       console.log(`ok    ${phone ? 'phone' : 'desktop'}: talk, pointer, player badge, quick move`);
     }));
