@@ -12,19 +12,20 @@ const print = () => require('node:crypto').createHash('sha256').update(JSON.stri
 if (process.env.PRINT) { console.log(print()); process.exit(); }
 assert.equal(require('node:child_process').execFileSync(process.execPath, [__filename], { env: { ...process.env, PRINT: '1' } }).toString().trim(), print(), 'the same maps every time');
 
-let maps = 0;
+let maps = 0; const everything = state(Object.fromEntries(F.worlds.flatMap(w => [...(w.metro || []).map(m => [`five:${w.key}:stop:${m[0]}`, 1]), ...w.level.steps.map(q => [`five:${w.key}:did:${q.k}`, 1])]))); // every stop stood at, every step done
 for (const w of F.worlds) {
   assert(w.size[0] < 495 && w.size[1] < 550 && w.size[0] * w.size[1] > 30000, w.name + ' is smaller than the main world, and large enough for a long story');
   assert(w.caves.length >= 2 && Object.keys(w.rooms).length >= 6 && w.places.length >= 8, w.name + ' has places, caves and rooms');
   for (const id of F.idsOf(w)) {
-    maps++; const m = W.getMap(id), walk = W.reachable(m), near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(([a, b]) => walk.has(`${x + a},${y + b}`));
+    maps++; const m = W.getMap(id), walk = W.reachable({ ...m, objs: m.objs.filter(o => !/^gate:/.test(o.part || '')) }), // with every gate open; the trail below plays them shut
+      near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(([a, b]) => walk.has(`${x + a},${y + b}`));
     assert.equal(m.id, id); assert(walk.has(`${m.spawn.x},${m.spawn.y}`), id + ': the player can stand where they arrive');
     for (const [at, to] of Object.entries(m.warps)) {
       const [x, y] = at.split(',').map(Number), there = W.getMap(to.to); assert(near(x, y), `${id}: the way to ${to.to} can be reached`);
       assert(!W.BLOCKING.has(W.get(there, to.x, to.y)) && !there.objs.some(o => o.block && o.x === to.x && o.y === to.y), `${id}: the way to ${to.to} ends on open ground`);
     }
     for (const n of m.npcs) assert(near(n.x, n.y), `${id}: ${n.name} can be talked to`);
-    for (const o of m.objs) if (o.act) { assert(near(o.x, o.y), `${id}: ${o.act} ${o.part || ''} at ${o.x},${o.y} can be reached`); if (o.act === 'five' && /^look/.test(o.part)) assert(F.look(id, o.part)?.every(Boolean), `${id}: ${o.part} says something`); if (o.act === 'five' && /^(metro|lift)/.test(o.part)) for (const s of F[o.part.split(':')[0]](id, o.part.split(':')[1])) { const q = W.getMap(s.to.to); assert(!W.BLOCKING.has(W.get(q, s.to.x, s.to.y)) && !q.objs.some(k => k.block && k.x === s.to.x && k.y === s.to.y), `${id}: ${s.label} is open ground`); } }
+    for (const o of m.objs) if (o.act) { assert(near(o.x, o.y), `${id}: ${o.act} ${o.part || ''} at ${o.x},${o.y} can be reached`); if (o.act === 'five' && /^look/.test(o.part)) assert(F.look(id, o.part)?.every(Boolean), `${id}: ${o.part} says something`); if (o.act === 'five' && /^(metro|lift)/.test(o.part)) for (const s of F[o.part.split(':')[0]](id, o.part.split(':')[1], everything)) { const q = W.getMap(s.to.to); assert(!W.BLOCKING.has(W.get(q, s.to.x, s.to.y)) && !q.objs.some(k => k.block && k.x === s.to.x && k.y === s.to.y), `${id}: ${s.label} is open ground`); } }
     if (!m.five.kind) for (const p of w.places) assert(near(...p.at) || [...walk].some(k => { const [x, y] = k.split(',').map(Number); return Math.hypot(x - p.at[0], y - p.at[1]) <= p.r; }), `${p.name} can be walked to`);
     const uids = [...m.objs, ...m.npcs].map(o => o.uid).filter(Boolean); assert.equal(new Set(uids).size, uids.length, id + ': nothing shares a name in the save');
   }
@@ -39,10 +40,54 @@ const s = state(), w = F.worlds[2], id = F.idOf(w), start = F.arrival('supercity
 assert.equal(F.step(s, id, ...w.places[0].at).key, w.places[0].key); assert.equal(F.step(s, id, ...w.places[0].at), null, 'only the first time'); assert.equal(F.found(s, w).length, 1);
 const here = { map: id, x: start.x, y: start.y }, goal = J.followed(s, here); assert.equal(goal.id, 'five:supercity'); assert(J.route(goal, here, s).steps > 0 || J.route(goal, here, s));
 const inside = { map: F.idOf(w, 'in', 'lobby'), x: 10, y: 8 }; assert(J.route(J.followed(s, inside), inside, s), 'the way out of a room is shown');
-for (const p of w.places) F.step(s, id, ...p.at); assert.equal(F.goal(s, here), null, 'all found'); assert.equal(F.goal(s, { map: 'world', x: 1, y: 1 }), null);
+for (const p of w.places) F.step(s, id, ...p.at); assert(!F.goals(s, here).some(g => g.id.endsWith(':places')), 'all found'); assert.match(F.goal(s, here).name, /^Trail of /); assert.equal(F.goal(s, { map: 'world', x: 1, y: 1 }), null);
 
 // ---- nobody else's names. The rosters of the old universes are the list of names to stay away from.
 const taken = new Set(); (function walk(o) { if (typeof o === 'string') taken.add(o.toLowerCase()); else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { Object.values(o).forEach(walk); } })([AVVS.cards.map(c => c.n), AVVS.universes, AVVS.titles.map(t => t.n), AVVS.pets.map(p => p.n)]);
 assert(taken.size > 100); for (const w of F.worlds) for (const n of [...w.people.map(p => p[3]), ...w.places.map(p => p.name), ...w.caves.map(c => c.name)]) assert(!taken.has(String(n).toLowerCase()), `${w.name}: “${n}” is a name from the old rosters`);
 for (const p of F.worlds.flatMap(w => w.people)) assert.notEqual(p[3].toLowerCase(), 'xia', 'she is never anywhere else');
-console.log(`ok    five worlds: ${maps} maps, all reachable`);
+
+// ---- the trail of each world, played by flood fill: every step can be reached when it is its turn and not before, every cave
+// keeps what it holds behind a ward until its lever is thrown, and nothing stays shut at the end
+function flood(m, state, from) { const seen = new Set(), key = (x, y) => x + ',' + y, shut = new Set(m.objs.filter(o => o.block && !(o.uid && F.gone(state, o.uid))).map(o => key(o.x, o.y)));
+  for (const b of m.buildings || []) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y));
+  const q = [from]; seen.add(key(...from)); const hits = new Set();
+  while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const X = x + a, Y = y + b, k = key(X, Y); if (seen.has(k) || X < 0 || Y < 0 || X >= m.w || Y >= m.h) continue;
+      if (shut.has(k)) { hits.add(k); continue; } if (m.warps[k]) { hits.add(k); continue; } if (W.BLOCKING.has(W.get(m, X, Y))) continue; seen.add(k); q.push([X, Y]); } }
+  return { seen, hits, near: ([x, y]) => seen.has(key(x, y)) || hits.has(key(x, y)) }; }
+const say = (ok, ...a) => assert(ok, a.join(' '));
+for (const w of F.worlds) { const state = { ws: { keys: {} } }, out = W.getMap(F.idOf(w)); let n = 0;
+  for (const s of w.level.steps) { const [kind, key] = s.on.includes(':') ? s.on.split(':') : ['', '']; const f = flood(out, state, [out.spawn.x, out.spawn.y]);
+    // later steps must not be reachable yet
+    for (const later of w.level.steps.slice(n + 1)) { const [k2, key2] = later.on.includes(':') ? later.on.split(':') : ['', '']; const at = k2 === 'cave' ? [w.caves.find(c => c.key === key2).door.x, w.caves.find(c => c.key === key2).door.y] : k2 ? null : out.five.at['step:' + later.k];
+      const gated = w.level.steps.slice(n, w.level.steps.indexOf(later)).some(q => (q.opens || []).some(o => o === (k2 === 'cave' ? 'cave:' + key2 : 'place:' + later.on)));
+      if (at && gated) { const door = k2 === 'cave'; const open = door ? !out.objs.some(o => o.x === at[0] && o.y === at[1] && o.block && !F.gone(state, o.uid)) && f.near(at) : f.seen.has(at.join(',')) || [[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => f.seen.has((at[0] + a) + ',' + (at[1] + b))); say(!open, w.key, 'step', later.k, 'reachable before', s.k); } }
+    if (kind === 'cave') { const c = w.caves.find(q => q.key === key), cm = W.getMap(F.idOf(w, 'cave', key)); say(f.near([c.door.x, c.door.y]) && !out.objs.some(o => o.x === c.door.x && o.y === c.door.y && o.block && !F.gone(state, o.uid)), w.key, 'cave door shut for', s.k);
+      let g = flood(cm, state, [cm.spawn.x, cm.spawn.y]); const rel = cm.five.at['step:' + s.k], lev = cm.five.at['lever:' + key]; say(!g.near(rel), w.key, key, 'relic reachable before lever'); say(lev && g.near(lev), w.key, key, 'lever unreachable');
+      say(F.use(state, cm.id, 'lever:' + key).opened, 'lever'); g = flood(cm, state, [cm.spawn.x, cm.spawn.y]); say(g.near(rel), w.key, key, 'relic unreachable after lever'); say(F.use(state, cm.id, 'step:' + s.k).opened, w.key, s.k, 'use'); }
+    else if (kind === 'in') { const im = W.getMap(F.idOf(w, 'in', key)); const g = flood(im, state, [im.spawn.x, im.spawn.y]); say(g.near(im.five.at['step:' + s.k]), w.key, s.k, 'in room unreachable'); say(F.lift(F.idOf(w, 'in', 'lobby'), 'lobby', state).some(l => l.to.to === im.id), w.key, 'lift not open'); say(F.use(state, im.id, 'step:' + s.k).opened, 'use'); }
+    else { const at = out.five.at['step:' + s.k]; say(f.near(at), w.key, 'step', s.k, 'unreachable in turn', at); const g = F.goal(state, { map: out.id, x: out.spawn.x, y: out.spawn.y }); say(g && g.targets[0].x === at[0], w.key, s.k, 'goal'); say(F.use(state, out.id, 'step:' + s.k).opened, 'use'); }
+    n++; }
+  say(F.trail(state, w).n === w.level.steps.length, w.key, 'not finished'); say(!out.objs.some(o => o.part?.startsWith('gate:') && !F.gone(state, o.uid)), w.key, 'gates left');
+}
+
+// ---- the scenes of the trails (js/five_scenes.js): every scene belongs to a step, every speaker and foe is in its cast, and a won fight pays
+const FS = require(path.join(ROOT, 'js/five_scenes.js')), CLS = Object.keys(AVData.CLASSES), ELS = Object.keys(AVData.ELEMENTS);
+for (const [key, scene] of Object.entries(FS.scenes)) {
+  const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk), key + ' is a step of a trail');
+  (function walk(steps) { for (const [kind, ...a] of steps) {
+    if (['enter', 'leave', 'spring'].includes(kind)) a.forEach(id => assert(scene.cast[id], `${key}: ${id} is in the cast`));
+    if (kind === 'say') assert(scene.cast[a[0]] && a[1], `${key}: ${a[0]} speaks`);
+    if (kind === 'ask') { if (a[0]) assert(scene.cast[a[0]]); a.slice(2).forEach(([reply, then]) => { assert(reply); walk(then); }); }
+    if (kind === 'act') { walk(a[1]); walk(a[2]); }
+    if (kind === 'fight') { assert(a[0].length && a[1].length, key + ': a fight has foes and an ending'); for (const [id, cls, el] of a[0]) assert(scene.cast[id] && CLS.includes(cls) && ELS.includes(el), `${key}: ${id} can fight`); assert.equal(steps.at(-1)[0], 'fight', key + ': the fight ends its branch'); walk(a[1]); }
+  } })(scene.steps);
+  for (const [, name] of Object.values(scene.cast)) { assert(!taken.has(name.toLowerCase()), `${name} is nobody else's name`); assert.notEqual(name.toLowerCase(), 'xia'); }
+}
+assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in Anchors is a scene');
+{ const st = state(), id = F.idOf(F.worlds[0]); assert.equal(F.status(st, id, 'step:mark'), 'next'); assert.equal(F.status(st, id, 'step:bell'), 'early'); assert.equal(F.use(st, id, 'step:bell').opened, undefined);
+  const r = F.use(st, id, 'step:mark'); assert(r.opened && r.gold > 0); assert.equal(F.status(st, id, 'step:mark'), 'done'); assert.equal(F.use(st, id, 'step:mark').opened, undefined, 'only once'); assert.deepEqual(F.progress(st, 'anchors'), { done: 1, of: 6 });
+  assert.equal(F.gone(st, 'five:anchors:gate:mark:1'), true); assert.equal(F.gone(st, 'five:anchors:gate:horn:3'), false); assert.equal(F.gone(st, 'five:anchors:chest:0'), undefined); assert.equal(F.gone(st, 'ore:1'), undefined);
+  const sc = F.worlds[2], cid = F.idOf(sc); assert.equal(F.metro(cid, 'crossing', st).length, 0, 'the metro knows only the stops you have stood at'); F.metro(cid, 'skybreak', st); assert.deepEqual(F.metro(cid, 'pit', st).map(q => q.label).sort(), ['Grand Crossing', 'Skybreak']);
+  assert(!F.lift(F.idOf(sc, 'in', 'lobby'), 'lobby', st).some(l => /120/.test(l.label)), 'floor 120 wants the key card'); }
+console.log(`ok    five worlds: ${maps} maps, all reachable; ${F.worlds.reduce((n, w) => n + w.level.steps.length, 0)} trail steps played`);

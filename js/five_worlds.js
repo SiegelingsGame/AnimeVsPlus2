@@ -22,7 +22,7 @@
     m.geo = { courses: [], highRoads: [] }; m.landmarks = [];
     Object.assign(m, { mapSites: [], routes: [], areaLabels: [], fieldEncounters: {}, richRock: true });
     for (let n = 0; n < w * h; n++) m.variant[n] = (speck(n % w, (n / w) | 0) * 4) | 0;
-    const S = { T, K, m, w, h, GEO, speck, inside, i, used, lane,
+    const S = { T, K, m, w, h, GEO, speck, inside, i, used, lane, spine: [], stairs: [],
       get: (x, y) => inside(x, y) ? m.tiles[i(x, y)] : K.VOID, set: (x, y, k) => { if (inside(x, y)) m.tiles[i(x, y)] = k; }, look: (x, y, name) => { if (inside(x, y)) m.tileLook[i(x, y)] = GEO.LOOKS.indexOf(name); },
       each: f => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f(x, y, y * w + x); }, open: (x, y) => inside(x, y) && !T.BLOCKING.has(m.tiles[i(x, y)]),
       free: (x, y) => inside(x, y) && !used[i(x, y)], take: (x, y, r = 0) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (inside(x + a, y + b)) used[i(x + a, y + b)] = 1; },
@@ -33,10 +33,11 @@
   /** Clear a round place, so scenes and fights have room. */
   function clearing(S, x, y, r, kind = S.K.GROUND, over = () => true) { S.disk(x, y, r, r * 0.86, (a, b) => { if (over(S.get(a, b)) && !S.used[S.i(a, b)]) S.set(a, b, kind); }); }
   /** A road from a to b that wanders a little. Water and gaps get a bridge, rock is cut away on both sides. */
-  function road(S, a, b, { wide = 1.4, bend = 7, kind = S.K.ROAD, seed = 1, pave = 0 } = {}) {
+  function road(S, a, b, { wide = 1.4, bend = 7, kind = S.K.ROAD, seed = 1, pave = 0, lit = false } = {}) {
     const { K } = S, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, s1 = (S.speck(seed, 3) - 0.5) * 2, s2 = (S.speck(seed, 7) - 0.5) * 2;
     for (let n = 0; n <= len * 2; n++) {
       const t = n / (len * 2), off = (Math.sin(t * Math.PI) * s1 + Math.sin(t * Math.PI * 2) * s2 * 0.6) * Math.min(bend, len * 0.16), X = a[0] + dx * t + nx * off, Y = a[1] + dy * t + ny * off;
+      if (lit && n % 18 === 9) S.spine.push([X, Y, nx, ny, wide]);
       for (let y = Math.floor(Y - wide - 1); y <= Y + wide + 1; y++) for (let x = Math.floor(X - wide - 1); x <= X + wide + 1; x++) {
         if (x < 1 || y < 1 || x >= S.w - 1 || y >= S.h - 1) continue; const d = Math.hypot(x - X, y - Y), k = S.get(x, y); if (d > wide + 1) continue;
         if (d > wide) { if (k === K.CLIFF || k === K.FOREST) S.set(x, y, K.GROUND); continue; }
@@ -100,12 +101,58 @@
     for (const p of w.places) { m.mapSites.push({ x: p.at[0], y: p.at[1], name: p.name, icon: p.kind === 'town' ? 'sign_guild' : p.kind === 'ground' ? 'lm_tower' : 'lm_obelisk', kind: p.kind === 'town' ? 'town' : 'tower' }); m.areaLabels.push({ x: p.at[0], y: p.at[1], name: p.name }); }
     S.prop(sx, sy + 3, 'lm_portal', { scale: 1.7, solid: false, many: false, act: 'five', part: 'home', name: 'Back to the Bastion', landmark: false, model: 'arch', look: { light: root.AVBastion?.worlds.find(b => b.key === w.key)?.light || '#c0a0ff' } });
     m.mapSites.push({ x: sx, y: sy + 3, name: 'The Bastion', icon: 'lm_portal', kind: 'tower' }); m.routes.push({ x: sx, y: sy + 3, name: 'The Bastion' });
+    m.five = { world: w.key, kind: '', at: {} }; level(S, w);
     people(S.m, w, '', (at, dx, dy) => { const p = place(w, at); return p && [p.at[0] + dx, p.at[1] + dy]; }, S);
     const airs = w.places.map(p => ({ x: p.at[0], y: p.at[1], air: w.air[p.air] }));
     m.airAt = m.airAt || ((x, y) => { let best = airs[0], d = 1e9; for (const a of airs) { const n = (a.x - x) ** 2 + (a.y - y) ** 2; if (n < d) { d = n; best = a; } } return best.air; });
     m.areaAt = (x, y) => { let name = w.name, d = 1e9; for (const p of w.places) { const n = Math.hypot(p.at[0] - x, p.at[1] - y); if (n < p.r * 2.4 && n < d) { d = n; name = p.name; } } return name; };
     m.biomeAt = (x, y) => m.lookAt(x, y);
-    m.five = { world: w.key, kind: '' };
+  }
+  // ------------------------------------------------------------------ the level: what is shut, and what opens it
+  const opener = (w, target) => w.level.steps.find(s => (s.opens || []).includes(target))?.k;
+  /** One piece of a wall. `way`: it stands on a road, so it is the part that opens when `by` is done (a step's key, or 'lever:<cave>'). */
+  function barrier(S, w, x, y, by, way, name) {
+    S.gateN = (S.gateN || 0) + 1;
+    return way ? S.prop(x, y, w.level.gate, { uid: uid(w, 'gate', by, S.gateN), act: 'five', part: `gate:${by}`, name: name || 'Barred way' }) : S.prop(x, y, w.level.fence);
+  }
+  /** A wall all the way round [x, y, half width, half depth]: thick enough that no step crosses it. Roads through it get gates. */
+  function ring(S, w, [cx, cy, rx, ry], by, name, shut, all) {
+    const t = 1.25 / Math.min(rx, ry), { K } = S;
+    S.disk(cx, cy, rx * (1 + t) + 1, ry * (1 + t) + 1, (x, y) => {
+      const e = Math.hypot((x - cx) / rx, (y - cy) / ry), i = S.i(x, y); if (e < 1 || e >= 1 + t || !S.open(x, y) || shut.has(i) || S.m.warps[S.T.key(x, y)]) return;
+      const k = S.get(x, y); shut.add(i); barrier(S, w, x, y, by, all || !!S.lane[i] || k === K.ROAD || k === K.PLAZA || k === K.BRIDGE || S.m.pave[i] > 0, name);
+    });
+  }
+  /** The nearest tile to (x, y) where something can stand without closing a road. */
+  function nearFree(S, x, y, shut) {
+    for (const lanes of [false, true]) for (let r = 0; r < 7; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const X = x + a, Y = y + b, i = S.i(X, Y);
+      if (Math.max(Math.abs(a), Math.abs(b)) === r && S.open(X, Y) && S.free(X, Y) && !shut.has(i) && !S.m.warps[S.T.key(X, Y)] && (lanes || !S.lane[i])) return [X, Y]; }
+    return [x, y];
+  }
+  /** On a world's own map: lamps along the roads, what each step looks for, bars on the caves and stairs, and walls round the places that open later. */
+  function level(S, w) {
+    const L = w.level, { m } = S, shut = new Set(m.objs.filter(o => o.block).map(o => S.i(o.x, o.y)));
+    for (const [on, dx, dy, key] of L.dress || []) { const p = place(w, on), [x, y] = nearFree(S, p.at[0] + dx, p.at[1] + dy, shut); if (!shut.has(S.i(x, y)) && !S.lane[S.i(x, y)]) { S.prop(x, y, key); shut.add(S.i(x, y)); } }
+    // a gate over each road into a village: where the road crosses the edge of its clearing
+    for (const on of L.villages || []) { const p = place(w, on), [cx, cy] = p.at, hit = new Map();
+      S.disk(cx, cy, p.r + 1.5, p.r + 1.5, (x, y) => { const d = Math.hypot(x - cx, y - cy); if (Math.abs(d - p.r) < 0.8 && S.lane[S.i(x, y)]) { const a = Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) & 7, h = hit.get(a) || [0, 0, 0]; hit.set(a, [h[0] + x, h[1] + y, h[2] + 1]); } });
+      for (const [a, [sx, sy, n]] of hit) if (a % 2 === 0) { const x = Math.round(sx / n), y = Math.round(sy / n); S.prop(x, y, L.arch[a % 4 ? 0 : 1], { block: false, name: p.name }); } }
+    if (L.lamp) S.spine.forEach(([X, Y, nx, ny, wide], n) => { const side = n % 2 ? 1 : -1, x = Math.round(X + nx * side * (wide + 1.6)), y = Math.round(Y + ny * side * (wide + 1.6)), i = S.i(x, y); if (S.open(x, y) && S.free(x, y) && !S.lane[i] && !shut.has(i) && S.get(x, y) !== S.K.PLAZA) { S.prop(x, y, L.lamp); shut.add(i); } });
+    for (const s of L.steps) if (!s.on.includes(':')) { const p = place(w, s.on), [x, y] = nearFree(S, p.at[0] + s.d[0], p.at[1] + s.d[1], shut); S.prop(x, y, s.prop, { act: 'five', part: `step:${s.k}`, name: s.title }); shut.add(S.i(x, y)); m.five.at[`step:${s.k}`] = [x, y]; }
+    { const marks = Object.values(m.five.at); m.objs = m.objs.filter(o => o.act || o.uid || !marks.some(([x, y]) => Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1 && (o.x !== x || o.y !== y))); } // nothing stands round a mark
+    for (const c of w.caves) { m.five.at[`cave:${c.key}`] = [c.door.x, c.door.y + 1]; const k = opener(w, `cave:${c.key}`); if (k) barrier(S, w, c.door.x, c.door.y, k, true, c.name); }
+    for (const p of w.places) { const k = opener(w, `place:${p.key}`); if (k) ring(S, w, L.ring?.[p.key] || [p.at[0], p.at[1], p.r + 2.5, p.r + 2.5], k, p.name, shut); }
+    S.stairs.forEach(([x, y], n) => { const k = opener(w, `stair:${n}`); if (k) S.disk(x, y, 1.7, 1.7, (a, b) => { if (S.open(a, b) && !shut.has(S.i(a, b))) { shut.add(S.i(a, b)); barrier(S, w, a, b, k, true, w.gates[n][1]); } }); });
+  }
+  /** In a cave: a ward round the heart, what the trail is after inside it, and far from the way in, the lever that drops the ward. */
+  function dungeon(S, w, cave, entry, heart) {
+    const L = w.level, { m } = S, st = L.steps.find(s => s.on === `cave:${cave.key}`), lv = `lever:${cave.key}`, shut = new Set(m.objs.filter(o => o.block).map(o => S.i(o.x, o.y))), rel = [heart[0] + 3, heart[1] + 2];
+    if (st) { S.prop(...rel, st.prop || 'fw_relic', { act: 'five', part: `step:${st.k}`, name: st.title, uid: uid(w, 'relic', st.k) }); m.five.at[`step:${st.k}`] = rel; } else chest(S, w, ...rel, `${cave.key}:heart`);
+    shut.add(S.i(...rel)); ring(S, w, [heart[0], heart[1], 6.2, 4.4], lv, 'Ward', shut, true); // all of it goes when the lever is thrown: a cave may run on behind its heart
+    const far = new Int32Array(S.w * S.h).fill(-1), q = [S.i(entry.x, entry.y)]; far[q[0]] = 0; let best = null;
+    for (const i of q) { const x = i % S.w, y = (i / S.w) | 0; for (const [a, b] of N4) { const j = S.i(x + a, y + b); if (S.open(x + a, y + b) && far[j] < 0 && !shut.has(j)) { far[j] = far[i] + 1; q.push(j); } }
+      if (S.free(x, y) && !S.lane[i] && Math.hypot(x - heart[0], y - heart[1]) > 10 && N4.filter(([a, b]) => S.open(x + a, y + b) && !shut.has(S.i(x + a, y + b))).length > 2 && (!best || far[i] > far[best])) best = i; }
+    if (best != null) { const at = [best % S.w, (best / S.w) | 0]; S.prop(...at, 'fw_lever', { act: 'five', part: lv, name: L.lever.name }); m.five.at[lv] = at; }
   }
   function people(m, w, where, at, S) {
     for (const [on, dx, dy, name, key, lines, does] of w.people) {
@@ -117,7 +164,7 @@
 
   // ------------------------------------------------------------------ the five maps
   const start = (T, w) => { const S = sheet(T, idOf(w), ...w.size, { name: w.name, biome: w.biome }); Object.assign(S.m, { region: 0, journeyTitle: w.name, spawn: { x: w.spawn[0], y: w.spawn[1] }, journeyLegend: w.legend, music: w.music, hourAir: Object.values(w.air)[0], backdrop: w.backdrop }); return S; };
-  const roads = (S, w, o) => w.roads.forEach(([a, b], n) => road(S, spot(w, a), spot(w, b), { seed: w.seed + n, ...o }));
+  const roads = (S, w, o) => w.roads.forEach(([a, b], n) => road(S, spot(w, a), spot(w, b), { seed: w.seed + n, lit: true, ...o }));
   const houses = (S, w) => { for (const [on, dx, dy, bw, bd, style, name, room] of w.houses || []) { const [x, y] = place(w, on).at; house(S, w, x + dx, y + dy, bw, bd, style, name, room); } };
   /** From every door to the middle of its place, so no house stands behind its own garden. */
   const paths = (S, w) => { for (const [on, dx, dy, bw, bd] of w.houses || []) { const [x, y] = place(w, on).at; road(S, [x + dx + (bw >> 1), y + dy + bd], [x, y], { wide: 0.7, bend: 1, seed: dx + 99 }); } };
@@ -240,8 +287,8 @@
       if (inner < 12) S.set(x, y, K.PLAZA); else if (d < C.wide) { const f = mid(x, y) * 0.5 + fine(x + 30, y) * 0.5; S.set(x, y, d > 3 && f < 0.36 ? K.FOREST : d > 3.4 && f > 0.63 && near.key !== 'longnight' ? K.WATER : fine(x + 60, y) > 0.68 ? K.TALL : K.GROUND); } });
     for (const p of w.places) if (p.t != null) clearing(S, ...p.at, p.r + 1); clearing(S, ...w.spawn, 5); clearing(S, w.spawn[0], w.spawn[1] + 3, 5);
     S.disk(cx, cy, 12, 11, (x, y) => { S.set(x, y, K.PLAZA); const d = Math.hypot((x - cx) / 12, (y - cy) / 11); m.pave[S.i(x, y)] = d > 0.86 && d < 0.95 ? PAVE.rune : PAVE.slab; });
-    houses(S, w); for (let n = 0; n < steps; n += 12) road(S, line[n], line[Math.min(steps, n + 12)], { wide: 1.5, bend: 0 }); road(S, at(1), [cx, cy + 5], { wide: 1.5, bend: 0 }); road(S, w.spawn, at(0), { wide: 1.5, bend: 0 }); paths(S, w);
-    for (const [t, name] of w.gates) { const a = at(t), b = at(Math.min(1, t + 1 / C.turns)), half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2].map(Math.round); road(S, a, b, { wide: 1, bend: 0 }); if (S.free(...half)) S.prop(...half, 'sn_gate', { block: false, name }); m.mapSites.push({ x: half[0], y: half[1], name, icon: 'lm_gate', kind: 'tower' }); }
+    houses(S, w); for (let n = 0; n < steps; n += 12) road(S, line[n], line[Math.min(steps, n + 12)], { wide: 1.5, bend: 0, lit: true }); road(S, at(1), [cx, cy + 5], { wide: 1.5, bend: 0 }); road(S, w.spawn, at(0), { wide: 1.5, bend: 0 }); paths(S, w);
+    for (const [t, name] of w.gates) { const a = at(t), b = at(Math.min(1, t + 1 / C.turns)), half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2].map(Math.round); road(S, a, b, { wide: 1, bend: 0 }); if (S.free(...half)) S.prop(...half, 'sn_gate', { block: false, name }); m.mapSites.push({ x: half[0], y: half[1], name, icon: 'lm_gate', kind: 'tower' }); S.stairs.push(half); }
     for (const c of w.caves) { const [a, b] = at(c.t), out = Math.atan2(b - cy, a - cx); let [x, y] = [Math.round(a), Math.round(b - 5)]; // the way in is cut into the wall on the north side of the road
       mouth(S, w, c, x, y, 'cv_mouth_dark'); road(S, [x, y + 2], [a, b], { wide: 1, bend: 0 }); void out; }
     tidy(S, K.CLIFF);
@@ -300,7 +347,7 @@
       S.each((x, y, i) => { if (!g[i]) carve(x, y); }); S.disk(...heart, 9, 6, carve); S.disk(entry.x, entry.y, 6, 4, carve); road(S, [entry.x, entry.y], [W * (0.25 + rnd(1) * 0.1), H * 0.55], { wide: 1.6, seed: 5, kind: K.GROUND }); road(S, [W * 0.3, H * 0.55], heart, { wide: 1.6, seed: 6, kind: K.GROUND }); road(S, [entry.x, entry.y], [W * 0.76, H * 0.5], { wide: 1.6, seed: 7, kind: K.GROUND }); road(S, [W * 0.76, H * 0.5], heart, { wide: 1.6, seed: 8, kind: K.GROUND });
       if (cave.water) { const wet = S.GEO.noise(cave.seed, 8); S.each((x, y, i) => { if (m.tiles[i] === K.GROUND && !S.lane[i] && Math.hypot(x - heart[0], y - heart[1]) > 8 && Math.hypot(x - entry.x, y - entry.y) > 6 && wet(x, y) < cave.water + 0.08) S.set(x, y, K.WATER); }); }
     }
-    Object.assign(m, { region: 0, journeyTitle: w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.shape === 'shards' ? 'shards' : null, five: { world: w.key, kind: 'cave' } });
+    Object.assign(m, { region: 0, journeyTitle: w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.shape === 'shards' ? 'shards' : null, five: { world: w.key, kind: 'cave', at: {} } });
     tidy(S, cave.shape === 'shards' ? K.VOID : K.CLIFF); S.take(entry.x, entry.y, 2); S.prop(...heart, cave.heart, { act: 'five', part: `look:cave:${cave.key}`, name: cave.heartName || cave.name }); S.take(...heart, 3);
     // the way out: a lit gap in the south wall, or a rift where there is no wall
     const out = [entry.x, entry.y + 2]; if (!S.open(...out)) carve(...out); S.prop(...out, 'fw_exit', { block: false, name: 'Way out' }); const d = cave.door || doorOf(T, w, cave); m.warps[T.key(...out)] = { to: idOf(w), x: d.x, y: d.y + 1, dir: 'down' }; m.routes.push({ x: out[0], y: out[1], name: 'Way out' }); m.mapSites.push({ x: out[0], y: out[1], name: 'Way out', icon: 'lm_gate', kind: 'tower' });
@@ -308,6 +355,7 @@
     // chests in the far corners
     const seen = sealed(S), far = []; S.each((x, y, i) => { if (seen[i] && S.free(x, y) && !S.lane[i] && N4.filter(([a, b]) => S.open(x + a, y + b) && S.free(x + a, y + b)).length > 1) far.push([x, y]); });
     const taken = [[entry.x, entry.y], heart]; for (let n = 0; n < 3 && far.length; n++) { const best = far.reduce((a, b) => { const s = p => Math.min(...taken.map(t => Math.hypot(t[0] - p[0], t[1] - p[1]))); return s(b) > s(a) ? b : a; }); chest(S, w, ...best, `${cave.key}:${n}`); taken.push(best); }
+    dungeon(S, w, cave, entry, heart);
     heights(S, 3); people(m, w, cave.key, (at, dx, dy) => at === cave.key && [entry.x + dx, entry.y - dy], S); return m;
   }
   const doorOf = (T, w, cave) => { build(idOf(w), T); return cave.door; };
@@ -319,7 +367,7 @@
   function landing(w, room) { const rows = drawing(w, room), d = find(rows, 'D'); if (d) return { x: d.x, y: d.y - 1, dir: 'up' }; const l = find(rows, 'L'); return { x: l.x - 1, y: l.y, dir: 'left' }; }
   function buildRoom(T, w, key) {
     const rows = drawing(w, key); if (!rows) return null; const { K, makeMap } = T, m = makeMap(idOf(w, 'in', key), rows[0].length, rows.length, { kind: 'interior', biome: w.biome, outdoor: false, theme: 'timber' }), outside = build(idOf(w), T), here = outside.buildings.find(b => outside.warps[T.key(b.door.x, b.door.y)]?.to === m.id);
-    m.name = here?.name || w.lifts?.lobby.find(l => l[0] === key)?.[1].replace(/^.*· /, '') || w.name; Object.assign(m, { region: 0, journeyTitle: w.name, floorStyle: w.roomLook.floor, wallStyle: w.roomLook.wall, trim: w.roomLook.trim, roomAir: w.roomLook.air, biomeAt: () => w.biome, areaAt: () => m.name, routes: [], music: w.music, five: { world: w.key, kind: 'in' } });
+    m.name = here?.name || w.lifts?.lobby.find(l => l[0] === key)?.[1].replace(/^.*· /, '') || w.name; Object.assign(m, { region: 0, journeyTitle: w.name, floorStyle: w.roomLook.floor, wallStyle: w.roomLook.wall, trim: w.roomLook.trim, roomAir: w.roomLook.air, biomeAt: () => w.biome, areaAt: () => m.name, routes: [], music: w.music, five: { world: w.key, kind: 'in', at: {} } });
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       m.tiles[T.idx(m, x, y)] = c === '#' ? K.WALL : K.FLOOR; m.variant[T.idx(m, x, y)] = (x * 7 + y * 13) % 4; const prop = w.room[c];
       if (c === 'D') m.warps[T.key(x, y)] = { to: outside.id, x: here.door.x, y: here.door.y + 1, dir: 'down' };
@@ -327,6 +375,7 @@
       else if (prop === 'fw_chest') m.objs.push({ x, y, key: prop, scale: 1, size: 1, solid: true, many: true, block: true, act: 'chest', uid: uid(w, 'chest', key), name: 'Chest' });
       else if (prop) m.objs.push({ x, y, key: prop, scale: 1, size: 1, solid: true, many: true, block: !/_(rug|mat)$/.test(prop) });
     }));
+    const st = w.level.steps.find(s => s.on === `in:${key}`); if (st) { m.objs.push({ x: st.d[0], y: st.d[1], key: st.prop, scale: 1, size: 1, solid: true, many: true, block: true, act: 'five', part: `step:${st.k}`, name: st.title }); m.five.at[`step:${st.k}`] = st.d; }
     Object.assign(m.spawn, landing(w, key)); const k = find(rows, 'K'), at = { academy: 'academy_in', arcade: 'arcade_in' }[key] || key; if (k) people(m, w, at, (on, dx) => on === at && dx === null && [k.x, k.y]); if (here) m.routes.push({ x: find(rows, 'D').x, y: find(rows, 'D').y, name: `Back to ${w.name}` });
     return m;
   }
@@ -343,15 +392,55 @@
   const foundKey = (w, p) => uid(w, 'found', p.key), found = (state, w) => w.places.filter(p => state.ws.keys[foundKey(w, p)]);
   /** Walking into a place for the first time writes it down. Returns that place. */
   function step(state, mapId, x, y) { const p = parse(mapId); if (!p || p.kind) return null; const at = p.world.places.find(q => q.at && Math.hypot(q.at[0] - x, q.at[1] - y) <= q.r + 1); if (!at || state.ws.keys[foundKey(p.world, at)]) return null; state.ws.keys[foundKey(p.world, at)] = 1; return at; }
-  /** What to do next in the world the player stands in (js/journal.js): the nearest place not seen yet. */
-  function goal(state, here) {
-    const p = parse(here?.map); if (!p) return null; const w = p.world, left = w.places.filter(q => q.at && !state.ws.keys[foundKey(w, q)]); if (!left.length) return null;
-    const near = p.kind ? left[0] : left.reduce((a, b) => Math.hypot(b.at[0] - here.x, b.at[1] - here.y) < Math.hypot(a.at[0] - here.x, a.at[1] - here.y) ? b : a);
-    return { id: `five:${w.key}`, kind: 'side', name: `Explore ${w.name}`, where: w.name, ready: false, step: `${found(state, w).length} of ${w.places.length} places found · ${near.name}`, targets: [{ map: idOf(w), x: near.at[0], y: near.at[1], label: near.name }] };
+  // ------------------------------------------------------------------ the trail: rules
+  const did = (state, w, key) => !!state.ws.keys[uid(w, 'did', key)];
+  /** How far along a world's trail the player is: { n done, of, step: the next one or null }. */
+  function trail(state, w) { const steps = w.level.steps, n = steps.findIndex(s => !did(state, w, s.k)); return { n: n < 0 ? steps.length : n, of: steps.length, step: steps[n] || null }; }
+  const progress = (state, key) => { const t = trail(state, byKey.get(key)); return { done: t.n, of: t.of }; };
+  /** Has this gate opened, or this find been taken? Undefined for anything that isn't one of them. */
+  function gone(state, id) {
+    const part = String(id).split(':'); if (part[0] + ':' !== PREFIX || (part[2] !== 'gate' && part[2] !== 'relic')) return undefined;
+    const w = byKey.get(part[1]); return did(state, w, part[2] === 'gate' ? part.slice(3, -1).join(':') : part[3]);
   }
-  /** Where the metro and the lift go from here: [{ label, to }]. */
-  const metro = (id, key) => { const w = parse(id).world; return (w.metro || []).filter(s => s[0] !== key).map(([, name, x, y]) => ({ label: name, to: { to: id, x, y: y + 1, dir: 'down' } })); };
-  const lift = (id, key) => { const w = parse(id).world; return (w.lifts[key] || []).map(([room, label]) => ({ label, to: { to: idOf(w, 'in', room), ...landing(w, room), ...(find(drawing(w, room), 'L') && { x: find(drawing(w, room), 'L').x - 1, y: find(drawing(w, room), 'L').y }) } })); };
+  /** A step of the trail as it stands: 'done', 'early' (an earlier one is still open) or 'next'. Null for anything else. */
+  function status(state, mapId, part) {
+    const w = parse(mapId).world, [kind, key] = part.split(':'), n = w.level.steps.findIndex(q => q.k === key); if (kind !== 'step' || n < 0) return null;
+    return did(state, w, key) ? 'done' : w.level.steps.slice(0, n).some(q => !did(state, w, q.k)) ? 'early' : 'next';
+  }
+  /** The name of the place a step belongs to: its cave, its room or its village. */
+  function where(mapId, part) { const { world: w, kind } = parse(mapId), s = w.level.steps.find(q => q.k === part.split(':')[1]); return kind ? root.AVWorld.getMap(mapId).name : place(w, s?.on)?.name || w.name; }
+  /** The player uses a step, a lever or a gate (`part` of the object). Marks it in the save and returns what to show:
+   *  { lines, opened: true if something on the map changed, gold, gems, last: the trail's end }. */
+  function use(state, mapId, part) {
+    const w = parse(mapId).world, L = w.level, [kind, ...rest] = part.split(':'), key = rest.join(':'), set = k => { state.ws.keys[uid(w, 'did', k)] = 1; };
+    if (kind === 'gate') { const s = L.steps.find(q => q.k === key); return { lines: s ? [...L.shut, `First: ${s.name.charAt(0).toLowerCase()}${s.name.slice(1)}.`] : [...L.ward, `There will be a ${L.lever.name.toLowerCase()} somewhere in here.`] }; }
+    if (kind === 'lever') { if (did(state, w, part)) return { lines: L.lever.again }; set(part); return { lines: L.lever.say, opened: true }; }
+    const n = L.steps.findIndex(q => q.k === key), s = L.steps[n], at = status(state, mapId, part); if (at === 'done') return { lines: L.again };
+    if (at === 'early') return { lines: L.early };
+    set(key); const last = n === L.steps.length - 1; return { lines: s.say, opened: true, gold: L.gold, gems: last ? L.gems : 0, last, world: w.name, trail: L.trail };
+  }
+  /** Where a step is to be found: the lever first, if the ward round it still stands. */
+  function seek(state, w, s) {
+    const [kind, key] = s.on.includes(':') ? s.on.split(':') : ['', ''], map = idOf(w, kind, key), at = root.AVWorld.getMap(map).five.at, lever = kind === 'cave' && !did(state, w, `lever:${key}`) && at[`lever:${key}`];
+    const out = lever ? { map, at: lever, label: w.level.lever.name, text: `Find the ${w.level.lever.name.toLowerCase()} in ${root.AVWorld.getMap(map).name}` } : { map, at: at[`step:${s.k}`], label: s.title, text: s.name };
+    if (!kind) return out; const outside = root.AVWorld.getMap(idOf(w)), way = Object.entries(outside.warps).find(([, v]) => v.to === map) || Object.entries(outside.warps).find(([, v]) => v.to === idOf(w, 'in', 'lobby'));
+    out.door = kind === 'cave' ? outside.five.at[`cave:${key}`] : way[0].split(',').map(Number); out.doorName = kind === 'cave' ? root.AVWorld.getMap(map).name : outside.buildings.find(b => `${b.door.x},${b.door.y}` === way[0])?.name || 'Door'; return out;
+  }
+  /** What to do next in the world the player stands in (js/journal.js): the next step of the trail, then the places not seen yet. */
+  function goals(state, here) {
+    const p = parse(here?.map); if (!p) return []; const w = p.world, t = trail(state, w), out = [];
+    if (t.step) { const q = seek(state, w, t.step); out.push({ id: `five:${w.key}`, kind: 'side', name: `Trail of ${w.level.trail}`, where: w.name, ready: false, step: `${t.n + 1} of ${t.of} · ${q.text}`,
+      targets: [{ map: q.map, x: q.at[0], y: q.at[1], label: q.label }, ...(q.door ? [{ map: idOf(w), x: q.door[0], y: q.door[1], label: q.doorName }] : [])] }); }
+    const left = w.places.filter(q => q.at && !state.ws.keys[foundKey(w, q)]); if (!left.length) return out;
+    const near = p.kind ? left[0] : left.reduce((a, b) => Math.hypot(b.at[0] - here.x, b.at[1] - here.y) < Math.hypot(a.at[0] - here.x, a.at[1] - here.y) ? b : a);
+    out.push({ id: `five:${w.key}:places`, kind: 'side', name: `Explore ${w.name}`, where: w.name, ready: false, step: `${found(state, w).length} of ${w.places.length} places found · ${near.name}`, targets: [{ map: idOf(w), x: near.at[0], y: near.at[1], label: near.name }] });
+    return out;
+  }
+  const goal = (state, here) => goals(state, here)[0] || null;
+  /** Where the metro goes from this stop: the stops the player has stood at. Using a stop adds it. [{ label, to }] */
+  function metro(id, key, state) { const w = parse(id).world, known = k => state.ws.keys[uid(w, 'stop', k)]; state.ws.keys[uid(w, 'stop', key)] = 1; return (w.metro || []).filter(s => s[0] !== key && known(s[0])).map(([, name, x, y]) => ({ label: name, to: { to: id, x, y: y + 1, dir: 'down' } })); }
+  /** The floors this lift goes to. One that needs a step of the trail isn't listed until then. */
+  const lift = (id, key, state) => { const w = parse(id).world; return (w.lifts[key] || []).filter(([, , needs]) => !needs || did(state, w, needs)).map(([room, label]) => ({ label, to: { to: idOf(w, 'in', room), ...landing(w, room), ...(find(drawing(w, room), 'L') && { x: find(drawing(w, room), 'L').x - 1, y: find(drawing(w, room), 'L').y }) } })); };
   const LOOKS = {
     drum: ['It’s taller than you. The skin is warm.', 'You put a hand on it, and somewhere out in the trees, another drum answers.'], seat: ['A stone chair, facing away from the path. The seat is worn in the shape of somebody very patient.'], warship: ['She hit the rocks at full sail. On purpose, by the look of it.', 'There’s a light in the captain’s window.'],
     page: ['The last book in the library. It ends in the middle of a sentence:', '“…and the one they forgot was”'], eye: ['A stone eye as big as a cart. It’s shut.', 'You get the feeling it’s being polite.'], goo: ['It might be a throne. It might be the King.', 'It burps.'],
@@ -362,6 +451,6 @@
   /** What a thing says when it is looked at. */
   const look = (id, part) => { const [, a, key] = part.split(':'); if (a !== 'cave') return LOOKS[a]; const c = parse(id).world.caves.find(q => q.key === key); return [c.note]; };
 
-  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, metro, lift, look };
+  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);

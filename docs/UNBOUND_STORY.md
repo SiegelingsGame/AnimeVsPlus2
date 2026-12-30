@@ -1,6 +1,6 @@
 # Unbound: the Rangers and the one they forgot
 
-**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. The Rangers, chapters and fights in those worlds aren't in the game yet.
+**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. Each world has a trail of steps that follows its two Rangers. In Anchors the trail is finished as a first draft: you free Amnus and Raiz from Grand Ozhar, they remember one thing about her (she laughed at Amnus's drumming) and go back to the Bastion. They don't join the party yet and don't stand in the Bastion afterwards. The other four worlds' Rangers and fights aren't in the game yet.
 
 **Decided by the owner**
 - Unbound's world has a name, and nobody in the story knows it until the end. This file leaves it out on purpose.

@@ -137,6 +137,10 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 
 **The five worlds.** Look at the empty chair in the Bastion, promise to go, and all five arches open. Each world is about 200 × 200 tiles with its own land, light, skyline, people, caves and rooms. An arch there brings you back.
 
+**Each world is a level.** A red feather under a stone starts the trail of the two Rangers who went there. Your goal chip names the next step and points to it. Caves stand barred until the step before opens them, and inside, the thing you came for sits behind a ward: find the lever, deep in the cave, to drop it. Some places are walled until you earn the way in (Karg’s Hold and Ozhar’s Seat in Anchors, the far islands in Rifters, the Brund Arena in Super City). Super City’s metro only goes to stops you have stood at, and the lift to floor 120 wants a key card. Every step pays gold.
+
+**Anchors is the first world written out.** Its six steps are scenes with choices, timed taps and fights: Mother Gorun in her den, Warlord Karg on his wreck, the Drowned Choir, the Root Warden and Grand Ozhar, who is keeping Amnus and Raiz. Its villages have tusk gates, stalls and benches. The other four trails can be walked to the end, but their steps are still read, not acted, and have no fights.
+
 | World | What it is | Caves |
 |---|---|---|
 | **Anchors** | Jungle, coast and river, with drum halls and a wrecked warship | Mother's Den, The Drowned Choir, Root Hollow |

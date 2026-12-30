@@ -1258,6 +1258,17 @@
     storm: { count: 420, colors: ['#aac8ff', '#d5e4ff'], wind: [-1.6, -13, 0.4], streak: 0.045, alpha: 0.5 },
     abyss: { count: 80, colors: ['#c77dff', '#9a5cff'], wind: [0.12, 0.16, 0], sway: 0.3, size: 0.08, alpha: 0.9, twinkle: true },
     rift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    // the five worlds (js/five_worlds.js), by the look of the ground underfoot
+    jungle: { count: 90, colors: ['#e8ff8a', '#ffe9a0', '#a8e86a'], wind: [0.18, 0.08, 0.05], sway: 0.45, size: 0.075, alpha: 0.95, twinkle: true }, // fireflies and pollen
+    shade: { count: 120, colors: ['#8affd6', '#c8ffb0'], wind: [0.06, 0.1, 0], sway: 0.4, size: 0.07, alpha: 0.95, twinkle: true }, // spores under the big trees
+    hex: { count: 100, colors: ['#c9a8ff', '#ffd27a'], wind: [0.1, 0.18, 0], sway: 0.3, size: 0.07, alpha: 0.9, twinkle: true }, // loose letters of light
+    wild: { count: 110, colors: ['#ff9a5a', '#c9a8ff'], wind: [0.4, 0.3, 0.1], sway: 0.4, size: 0.07, alpha: 0.9, twinkle: true },
+    city: { count: 300, colors: ['#9fd8ff', '#d8c8ff'], wind: [-1.1, -12, 0.3], streak: 0.04, alpha: 0.38 }, // thin neon rain
+    cinder: { count: 170, colors: ['#ffb347', '#ff6a2a', '#8a7a78'], wind: [0.35, 0.55, 0], sway: 0.35, size: 0.07, alpha: 0.95, twinkle: true }, // embers going up, ash with them
+    bonefield: { count: 120, colors: ['#d8d0c4', '#8a7a78'], wind: [0.5, -0.3, 0.1], sway: 0.35, size: 0.06, alpha: 0.7 }, // ash coming down
+    glitch: { count: 110, colors: ['#5ff0ff', '#ff5fb8', '#b8ff6a'], wind: [0, 0.5, 0], sway: 0.05, size: 0.06, alpha: 0.95, twinkle: true },
+    drift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    glass: { count: 90, colors: ['#ffffff', '#bfe6ff'], wind: [0.7, -0.1, 0.2], sway: 0.2, size: 0.05, alpha: 0.8, twinkle: true }, // blown glass dust
     cave: { count: 60, colors: ['#ffdcaa'], wind: [0.1, -0.1, 0], sway: 0.25, size: 0.05, alpha: 0.5 },
     crypt: { count: 70, colors: ['#c77dff'], wind: [0.1, 0.14, 0], sway: 0.25, size: 0.06, alpha: 0.8, twinkle: true },
   };

@@ -2,7 +2,7 @@
 
 **Goal:** every fighter, place, move and picture in the game belongs to us. The current universes become five original worlds with two traits each. Unbound stays as the starting point.
 
-**Status:** the maps of all five worlds are in the game, behind the Bastion's arches: every chapter below has its place on them. No fighters, chapters or fights yet, and nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). The owner named the five worlds. Chapter, boss and fighter names are suggestions. None have had a trademark search; Magik is also a Marvel character and *Sinners* a 2025 film, so check those two first.
+**Status:** the maps of all five worlds are in the game, behind the Bastion's arches: every chapter below has its place on them. Each world is a level with a trail to follow (`level` in `js/five_worlds_data.js`). Anchors' trail is written as scenes with fights against Mother Gorun, Warlord Karg and Grand Ozhar (`js/five_scenes.js`); the other four have steps but no scenes or fights. No new fighter cards or chapters yet, and nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). The owner named the five worlds. Chapter, boss and fighter names are suggestions. None have had a trademark search; Magik is also a Marvel character and *Sinners* a 2025 film, so check those two first.
 
 **Approach:** keep the whole foundation and rework the characters in place. Every fighter keeps its class, stats, elements and weaknesses, and gets a new name, new move names, a new look and one of its world's two traits. Each of the 27 rift universes becomes a chapter of one world, with its Tale, Dungeon, boss, missions and raid.
 

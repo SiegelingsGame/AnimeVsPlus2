@@ -80,7 +80,7 @@
       // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
       return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), root.AVUnbound?.goal(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
-    const explore = root.AVFiveWorlds?.goal(state, here), first5 = explore ? [explore] : []; // in one of the five worlds, its own places come first
+    const first5 = root.AVFiveWorlds?.goals(state, here) || []; // in one of the five worlds, its own places come first
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
     // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.

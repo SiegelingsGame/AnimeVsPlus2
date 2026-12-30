@@ -19,6 +19,7 @@
   const TL = window.AVTownLife, TT = window.AVTownTalk;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const FW = window.AVFiveWorlds; // the five worlds themselves (js/five_worlds.js)
+  const FS = window.AVFiveScenes; // what happens at each step of their trails (js/five_scenes.js)
   const BA = window.AVBastion; // the Rangers' home and the way to the five worlds (js/bastion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
@@ -4513,6 +4514,8 @@
   function siteAftermath() {
     const memory = UI.memoryWon; UI.memoryWon = null;
     if (memory && VIEW?.p) return playMemory(VIEW, memory.universe, memory);
+    const five = UI.fiveWon; UI.fiveWon = null;
+    if (five && VIEW?.p) { const at = VIEW; return window.AVScenePlayer.play(at, FS.of(FW.parse(five.map).world.key, five.part.split(':')[1]), { label: five.title, lore: '', told: true, steps: five.after, here: five.here, alive: () => VIEW === at && !$modal.firstChild, fight() {}, done: gifts => fivePaid(at, five.result, gifts) }); }
     const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
     if (!won || !exp?.p) return;
     const scene = siteScene(won.id, won.index), point = sitePoint(won.id, won.index);
@@ -5459,7 +5462,7 @@
       },
       onShop: (type, ri, npc, exp) => { openShop(type, ri, npc, exp); lessonTalked(npc?.name); },
       onSceneryTree: (o, exp) => exp.say('', [`🌳 This tree is only for show. ${S.ws.tools.axe ? 'Look for trees out in the open world to chop.' : `Trees in the open world can be chopped. ${needTool('axe')}`}`]),
-      isGone: uid => uid === P.PORTAL.uid ? !P.portalFormed(S) : uid === BA.CAGE.uid ? !BA.held(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      isGone: uid => uid === P.PORTAL.uid ? !P.portalFormed(S) : uid === BA.CAGE.uid ? !BA.held(S) : AR.isGone(S, uid) ?? FW.gone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => { interactObject(o, exp, isNpc); if (isNpc) lessonTalked(o.name); },
       onFish: exp => fish(exp),
@@ -6064,12 +6067,33 @@
     const id = exp.map.id, [part, key] = o.part.split(':');
     if (part === 'home') return exp.warpTo({ ...FW.BASTION });
     if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); save(); exp.updateHud(); AU.sfx('item'); toast('Your party is fully rested.'); });
+    if (part === 'step' || part === 'lever' || part === 'gate') return fiveStep(o, exp);
     if (part !== 'metro' && part !== 'lift') return exp.say(o.name, FW.look(id, o.part));
-    const stops = FW[part](id, key), ask = more => { // four at a time: a phone shows no more than that
+    const stops = FW[part](id, key, S), ask = more => { // four at a time: a phone shows no more than that
       const page = stops.slice(more, more + 4), next = more + 4 < stops.length ? more + 4 : 0;
+      if (!stops.length) return exp.say(o.name, FW.parse(id).world.level[part === 'metro' ? 'noStops' : 'noFloors']);
       exp.choose(o.name, [part === 'metro' ? 'Where to?' : 'Which floor?'], [...page.map(s => ({ label: s.label, next: () => exp.warpTo(s.to) })), ...(stops.length > 4 ? [{ label: 'More stops', next: () => ask(next) }] : []), { label: 'Stay here', next: () => {} }]);
     };
     ask(0);
+  }
+  /** A step of a world's trail, a lever or a shut gate. A step with a scene (js/five_scenes.js) is acted out, and counts once the scene, or its fight, is over. */
+  function fiveStep(o, exp) {
+    const id = exp.map.id, world = FW.parse(id).world, scene = FW.status(S, id, o.part) === 'next' && FS.of(world.key, o.part.split(':')[1]);
+    if (!scene) { const r = FW.use(S, id, o.part); return exp.say(o.name, r.lines, () => fivePaid(exp, r)); }
+    if (exp.dialog || exp.paused || exp.sceneFocus) return;
+    const tried = `five:met:${world.key}:${o.part}`;
+    window.AVScenePlayer.play(exp, scene, { label: o.name, lore: '', told: true, brief: !!S.ws.keys[tried], alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => fivePaid(exp, FW.use(S, id, o.part), gifts),
+      fight: (foes, after, edge) => { S.ws.keys[tried] = 1; save(); preBattle({ type: 'five', map: id, part: o.part, title: FW.where(id, o.part), ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); },
+    });
+  }
+  /** What a step, a lever or a won fight brought: opened ways go, the pay is counted out, the goal moves on. */
+  function fivePaid(exp, r, gifts = []) {
+    if (!r.opened) return;
+    for (const q of exp.objs.filter(q => q.uid && FW.gone(S, q.uid))) { exp.removeObj(q); exp.sparkle(q.x, q.y, '#ff8a9a'); }
+    const got = [r.gold && grantGold(r.gold), r.gems && grantGems(r.gems), ...gifts.map(([item, count]) => grantItem(item, count))].filter(Boolean);
+    AU.sfx(got.length ? 'levelup' : 'door'); save(); exp.updateHud(); showQuestChange(exp);
+    if (got.length) toast([r.last ? `<b>The trail of ${r.trail} ends here, for now.</b>` : '', got.join(' · ')].filter(Boolean).join('<br>'));
   }
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
@@ -7173,6 +7197,10 @@
     if (spec.type === 'memory') { // js/sister_scenes.js: they rise with the party, since the worlds come in any order
       const level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()), foes = SITE.foes(UB.worlds[spec.universe], spec.foes, conscious().length);
       return { title: UB.landmark(spec.universe).name, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
+    }
+    if (spec.type === 'five') { // a step of a world's trail (js/five_scenes.js): it rises with the party and with the trail
+      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length);
+      return { title: spec.title, level, boss: !!scene.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!scene.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (scene.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'questSite') {
       const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
@@ -8683,6 +8711,7 @@
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
+    if (win && spec.type === 'five') UI.fiveWon = { map: spec.map, part: spec.part, title: spec.title, after: spec.after, here: spec.foes.map(f => f[0]), result: FW.use(S, spec.map, spec.part) };
     if (win && spec.type === 'memory') { UI.memoryWon = { universe: spec.universe, after: spec.after, here: spec.foes.map(f => f[0]), fresh: UB.missing(S).length }; keepMemory(spec.universe); }
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {

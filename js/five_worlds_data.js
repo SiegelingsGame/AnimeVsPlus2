@@ -128,7 +128,7 @@
       noodles: ['############', '#nn.vv..n..#', '#bbbbbbbb..#', '#.s.s.s..K.#', '#..........#', '#ts.....ts.#', '#####DD#####'], club: ['################', '#hh.nn..nn..hh.#', '#.....gggg.....#', '#.oo..gggg..oo.#', '#.....gggg.....#', '#.oo..K.....oo.#', '#bbbbbb......v.#', '#.s.s.s.......x#', '#######DD#######'],
       clinic: ['############', '#c.e..e..e.#', '#..........#', '#p...K....p#', '#..........#', '#oo..gg..v.#', '#####DD#####'], precinct: ['############', '#cc.yy.ll.l#', '#..........#', '#ds.ds..K..#', '#..........#', '#oo......v.#', '#####DD#####'], flat: ['############', '#e.l..c..pp#', '#..........#', '#..oo.K.tt.#', '#..gg...ss.#', '#v.......x.#', '#####DD#####'],
     },
-    lifts: { lobby: [['office', 'Floor 60 · Offices'], ['penthouse', 'Floor 120 · Auric’s View']], office: [['lobby', 'Lobby'], ['penthouse', 'Floor 120 · Auric’s View']], penthouse: [['lobby', 'Lobby'], ['office', 'Floor 60 · Offices']] },
+    lifts: { lobby: [['office', 'Floor 60 · Offices'], ['penthouse', 'Floor 120 · Auric’s View', 'card']], office: [['lobby', 'Lobby'], ['penthouse', 'Floor 120 · Auric’s View', 'card']], penthouse: [['lobby', 'Lobby'], ['office', 'Floor 60 · Offices']] },
     // doors on the street: [place on the grid: column, row, nth building from the left on the street side], name, room
     shops: [[2, 1, 0, 'Bowl Four', 'noodles'], [4, 3, 1, 'City Clinic', 'clinic'], [2, 3, 1, 'Precinct Nine', 'precinct'], [5, 2, 0, 'Second Round Gym', 'gym'], [4, 4, 0, 'Club Afterglow', 'club'], [1, 4, 1, 'Mile Apartments', 'flat'], [6, 1, 1, 'Corner Bowl', 'noodles2'], [0, 4, 1, 'Flat 12', 'flat2'], [2, 5, 1, 'Late Clinic', 'clinic2']],
     metro: [['crossing', 'Grand Crossing', 122, 98], ['academy', 'Cape Academy', 57, 32], ['skybreak', 'Skybreak', 121, 54], ['knockout', 'Knockout District', 147, 54], ['midnight', 'Midnight Mile', 94, 121], ['pit', 'The Underground', 33, 98], ['fishline', 'Harbor Side', 172, 143]],
@@ -204,6 +204,84 @@
     ],
   };
 
+  /* The level in each world: a trail to follow, one step at a time. A step is something to find (`on`: a place, 'cave:<key>' for the
+   * thing at a cave's heart, or 'in:<room>'), and `opens` what was shut: a barred cave, a walled place ('place:<key>'), a stair or a lift.
+   * Every cave also has a lever somewhere far inside that drops the ward around its heart. `ring`: [x, y, half width, half depth] where
+   * the wall round a place isn't a circle of its own size. `gold` is paid for a step, `gems` for the last one. */
+  const feather = 'A red feather, pinned under a stone. The Rangers leave these.';
+  const LEVELS = {
+    anchors: { trail: 'Amnus and Raiz', fence: 'an_fence', gate: 'an_gate', lamp: 'an_torch', gold: 120, gems: 20,
+      shut: ['Logs as thick as you are, lashed with wet rope. Something on the far side is holding it shut.'], ward: ['A fence of ribs, grown shut. It hums when you get close.'],
+      lever: { name: 'Bone lever', say: ['It takes your whole weight.', 'Somewhere deeper in, a great many ribs fold down at once.'], again: ['It’s down. It won’t come back up.'] },
+      early: ['It means nothing to you yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],
+      steps: [
+        { k: 'mark', on: 'junbari', d: [6, 7], prop: 'fw_mark', title: 'A Ranger’s mark', name: 'Find the Rangers’ mark in Junbari', say: [feather, 'Two sets of prints lead off north-west: one deep, one light. Scratched in the stone, a skull with horns.', 'The cord on your wrist pulls the same way. Up at Horn Ridge, the bars over the den have been cut.'], opens: ['cave:den'] },
+        { k: 'horn', on: 'cave:den', title: 'A carved horn', name: 'Take what was left at the nest in Mother’s Den', say: ['A horn, carved with a ship on the rocks. Somebody set it down gently, where the big one sleeps.', 'You blow it once. A long way south-west, a ship’s bell answers.', 'The palisade at Karg’s Hold is open.'], opens: ['place:kargshold'] },
+        { k: 'bell', on: 'kargshold', d: [3, 4], prop: 'fw_mark', title: 'The Ranger’s mark at the wreck', name: 'Follow the bell to Karg’s Hold', say: [feather, 'The prints stop at the water. One set wades out toward Chain Keys. The other waits here a long time, then follows.', 'Out on the keys, a grate over a sea cave has been lifted.'], opens: ['cave:drowned'] },
+        { k: 'mask', on: 'cave:drowned', title: 'A wet wooden mask', name: 'Find what the tide kept in the Drowned Choir', say: ['A mask of dark wood, soaked through. It’s one of a pair.', 'Hold it up and it turns in your hand, the way a needle does. It points east, under the trees.', 'Whatever kept Root Hollow shut is letting go.'], opens: ['cave:roots'] },
+        { k: 'twin', on: 'cave:roots', title: 'The other mask', name: 'Find the second mask in Root Hollow', say: ['The other mask. Dry, this one, and warm.', 'Put together they look north, both of them, at the same place.', 'The ring of masks at Ozhar’s Seat has turned to let you through.'], opens: ['place:ozharseat'] },
+        { k: 'end', on: 'ozharseat', d: [0, -4], prop: 'fw_seal', title: 'The door behind the seat', name: 'Follow the trail to Ozhar’s Seat', say: ['A door of living wood, grown shut behind the stone chair. Two red feathers are caught in the bark.', 'They went in. Both of them. It closed after.', 'The cord pulls once, hard, then goes slack. This is as far as the trail goes for now.'] },
+      ] },
+    magik: { trail: 'Cora and Sprocket', fence: 'mg_fence', gate: 'mg_gate', lamp: 'mg_lamp', gold: 130, gems: 20,
+      shut: ['A ward. The air is thick as glass, and it is spelling something, slowly.'], ward: ['A ward round the middle of the room. Your teeth itch.'],
+      lever: { name: 'Counter-rune', say: ['You press your palm to it. The rune goes out like a blown candle.', 'A ward somewhere in here stops humming.'], again: ['The rune is dark. It stays dark.'] },
+      early: ['It’s only a curiosity yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],
+      steps: [
+        { k: 'mark', on: 'lastpage', d: [7, 8], prop: 'fw_mark', title: 'A Ranger’s mark', name: 'Find the Rangers’ mark at the Last Page', say: [feather, 'Under it, a library slip, stamped twice. “Stacks. Lower. Much lower.”', 'The cord pulls down. The ward on the Under-Library has been signed out.'], opens: ['cave:stacks'] },
+        { k: 'page', on: 'cave:stacks', title: 'A torn page', name: 'Find the page in the Under-Library', say: ['A page, torn from the last book. Most of the ink has been scared off it.', 'What’s left is a bill. Somebody paid a toll with the rest.', 'West, at the Price of Iron, the mine has stopped refusing people.'], opens: ['cave:tollmine'] },
+        { k: 'token', on: 'cave:tollmine', title: 'A toll token', name: 'Find what was paid in the Toll Mine', say: ['A brass token, stamped twice. Two people paid for one crossing.', 'It’s sticky. Green, and it smells of pears.', 'Up in the Goo Kingdom, a pantry door has come unstuck.'], opens: ['cave:gullet'] },
+        { k: 'scrap', on: 'cave:gullet', title: 'A second scrap', name: 'Get the scrap back from Glorp’s Pantry', say: ['Another scrap of the page, a little digested.', 'One line survives: a promise, with two names under it, and a third scratched out.', 'South, at Oathbreak, the swords have lowered their points.'], opens: ['place:oathbreak'] },
+        { k: 'oath', on: 'oathbreak', d: [2, 3], prop: 'mg_sword', title: 'A sword with two ribbons', name: 'Find the promise at Oathbreak', say: ['Every sword here has one ribbon. This one has two, and room for a third.', 'The scrap in your hand matches the knot.', 'East, the Grimblack lets go of its ward. Magic doesn’t hold there anyway.'], opens: ['place:grimblack'] },
+        { k: 'end', on: 'grimblack', d: [0, -5], prop: 'fw_seal', title: 'A door of black wood', name: 'Follow the trail into the Grimblack', say: ['A door of black wood with no handle on this side. Two red feathers are shut in the hinge.', 'You hold the scraps up to it. Nothing. Magic doesn’t hold here.', 'The cord pulls once, hard, then goes slack. This is as far as the trail goes for now.'] },
+      ] },
+    supercity: { trail: 'Mace and York', fence: 'sc_barrier', gate: 'sc_gate', lamp: null, gold: 140, gems: 20,
+      shut: ['A light barrier. A small sign says RANKED FIGHTERS AND CITY STAFF.'], ward: ['A security field round the middle of the floor. It’s polite about it, and it won’t move.'],
+      lever: { name: 'Breaker', say: ['You throw the breaker. Half the lights go out, then come back a different colour.', 'A security field somewhere on this level shuts down.'], again: ['It’s thrown. Nothing else happens.'] },
+      early: ['It doesn’t mean anything to you yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],
+      steps: [
+        { k: 'mark', on: 'crossing', d: [-5, 5], prop: 'fw_mark', title: 'A Ranger’s mark', name: 'Find the Rangers’ mark at Grand Crossing', say: [feather, 'Taped under it, a flyer: OPEN BOUTS, THE PIT, NO QUESTIONS. Somebody has circled NO QUESTIONS twice.', 'The cord pulls west and down. The stairs at the Pit aren’t chained any more.'], opens: ['cave:undercity'] },
+        { k: 'pass', on: 'cave:undercity', title: 'A fighter’s pass', name: 'Find what was left in the Undercity', say: ['A fighter’s pass on a lanyard. The photo is a thumb over the lens.', 'RANK: UNLISTED. It’s been used twice at the arena, and never again.', 'The barriers round Brund Arena read it from here and drop.'], opens: ['place:knockout'] },
+        { k: 'bout', on: 'knockout', d: [4, 5], prop: 'fw_mark', title: 'The Ranger’s mark at the arena', name: 'Follow the pass to Brund Arena', say: [feather, 'Chalked on the wall: two tallies. One has eleven wins. The other has eleven wins and a question mark.', 'An arrow points at the tallest thing in the city. Under Skybreak, a service stair has been left unlocked.'], opens: ['cave:coldroom'] },
+        { k: 'card', on: 'cave:coldroom', title: 'A key card', name: 'Find the key card in the Cold Room', say: ['A white key card, frozen to the top of a machine. FLOOR 120.', 'There are two thumbprints in the frost. They aren’t the same size.', 'The lift in the Skybreak lobby will take it.'], opens: ['lift:penthouse'] },
+        { k: 'end', on: 'in:penthouse', d: [9, 1], prop: 'fw_seal', title: 'The door to the roof', name: 'Ride the lift to floor 120', say: ['The door to the roof. It’s been welded, recently, from outside.', 'Two red feathers are stuck in the weld.', 'The cord pulls once, hard, then goes slack. This is as far as the trail goes for now.'] },
+      ] },
+    sinners: { trail: 'Lunarion and Gog', fence: 'sn_fence', gate: 'sn_bars', lamp: 'sn_lamp', gold: 150, gems: 20,
+      shut: ['Iron bars, set in the rock. A plate reads: PAID IN FULL ONLY.'], ward: ['Bars round the middle of the vault. The lock has no keyhole.'],
+      lever: { name: 'Counterweight', say: ['You let the chain go. A weight drops somewhere below you and keeps dropping.', 'Bars lift, further in.'], again: ['The chain hangs slack.'] },
+      early: ['It isn’t owed to you yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],
+      steps: [
+        { k: 'mark', on: 'tallygate', d: [5, 4], prop: 'fw_mark', title: 'A Ranger’s mark', name: 'Find the Rangers’ mark at Tally Gate', say: [feather, 'Two weights are chalked on the wall, the way they do here. The second has been rubbed out and written heavier.', 'The cord pulls up the road, toward the smoke. The Under-Furnace is unbarred.'], opens: ['cave:furnace'] },
+        { k: 'coin', on: 'cave:furnace', title: 'A coin, still hot', name: 'Find what was paid at the Under-Furnace', say: ['A coin, too hot to hold for long. Somebody paid a toll here and didn’t wait for change.', 'The road ahead will take it. The bars at the Bone Throne go up.'], opens: ['place:bonethrone'] },
+        { k: 'bone', on: 'cave:ossuary', title: 'A finger bone, tagged', name: 'Search the Quiet Ossuary', say: ['A finger bone with a paper tag. The tag has two names on it and a date that hasn’t happened.', 'The Ash Stair opens behind you, and the bars at the Crooked Moon lift.'], opens: ['place:crookedmoon', 'stair:0'] },
+        { k: 'file', on: 'cave:ledger', title: 'A page from a ledger', name: 'Find the entry in the Ledger Vaults', say: ['A ledger page. Two debts, bought by the same hand on the same night.', 'Under “owed to”, it only says: the clock.', 'The Blacklist unlocks its road. Further back, the Bone Stair grinds open.'], opens: ['place:blacklist', 'stair:3'] },
+        { k: 'gods', on: 'fallengods', d: [4, 4], prop: 'fw_mark', title: 'The last Ranger’s mark', name: 'Find the mark among the Fallen Gods', say: [feather, 'The prints here are close together. Whoever made them was carrying the other.', 'They go on, down, toward the ticking. Every stair on the mountain stands open now.'], opens: ['stair:1', 'stair:2'] },
+        { k: 'end', on: 'reckoning', d: [0, 5], prop: 'fw_seal', title: 'The door under the clock', name: 'Follow the trail to the Reckoning', say: ['A door in the foot of the clock. It opens for one hour, and this isn’t the hour.', 'Two red feathers lie on the step. One is burnt at the tip.', 'The cord pulls once, hard, then goes slack. This is as far as the trail goes for now.'] },
+      ] },
+    rifters: { trail: 'Talani and Eralos', fence: 'rf_fence', gate: 'rf_gate', lamp: 'rf_beacon', gold: 160, gems: 20,
+      shut: ['The bridge is switched off. A red field stands where the light should be.'], ward: ['A red field round the middle of the place. Things on the far side of it look a second late.'],
+      lever: { name: 'Relay', say: ['You turn the relay over. It thinks about it.', 'A field somewhere in here goes out with a pop.'], again: ['The relay is over. It hums to itself.'] },
+      early: ['It doesn’t answer you yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],
+      ring: { glitchwood: [38, 130, 34, 31], threefronts: [164, 46, 40, 29], gatebreak: [174, 116, 32, 26.5], lastwall: [106, 162, 55, 16.5] },
+      steps: [
+        { k: 'mark', on: 'waystation', d: [6, 6], prop: 'fw_mark', title: 'A Ranger’s mark', name: 'Find the Rangers’ mark at the Waystation', say: [feather, 'Under it, a bridge key, left for whoever came next. It’s cut for the west span.', 'The cord pulls west. The bridges to Glitchwood come on.'], opens: ['place:glitchwood'] },
+        { k: 'shard', on: 'cave:buffer', title: 'A bridge key', name: 'Find the key in the Buffer', say: ['A second key, half saved. It flickers between two shapes.', 'One of the shapes fits the north-east spans. The bridges to the Three Fronts come on.'], opens: ['place:threefronts'] },
+        { k: 'tooth', on: 'cave:throat', title: 'A key in a tooth', name: 'Get the key out of the Gulper’s Throat', say: ['A third key, stuck in a tooth the size of a door. Somebody put it there on purpose.', 'It’s cut for Gatebreak. The bridges come on, one after the other, all the way round.'], opens: ['place:gatebreak'] },
+        { k: 'join', on: 'cave:between', title: 'The last key', name: 'Find the last key in the Between', say: ['The last key. It’s warm, as if it had just been set down.', 'You turn round. Nobody. There are two sets of prints, and they stop where you’re standing.', 'South, the long bridge to the Last Wall comes on.'], opens: ['place:lastwall'] },
+        { k: 'end', on: 'lastwall', d: [0, -4], prop: 'fw_seal', title: 'A door in the Last Wall', name: 'Follow the trail to the Last Wall', say: ['A door in a wall with nothing behind it. You walk round to check. Nothing.', 'From the front, two red feathers are shut in it.', 'The cord pulls once, hard, then goes slack. This is as far as the trail goes for now.'] },
+      ] },
+  };
+  LEVELS.supercity.noStops = ['The board is dark except for this stop.', 'It lights a stop once you’ve stood on its platform.'];
+  LEVELS.supercity.noFloors = ['The panel wants a card.'];
+  // What makes a village of Anchors a place to stand in: [place, dx, dy, prop]. Each lands on the nearest free tile off the road.
+  LEVELS.anchors.arch = ['an_arch', 'an_arch_side']; LEVELS.anchors.villages = ['junbari', 'makdar', 'blackwater', 'hollowoak'];
+  LEVELS.anchors.dress = [
+    ['junbari', -5, 3, 'an_stall'], ['junbari', 5, 4, 'an_stall'], ['junbari', -8, 8, 'an_stall'], ['junbari', -3, 6, 'an_bench'], ['junbari', 3, 7, 'an_bench'], ['junbari', -10, 1, 'an_pot'], ['junbari', -9, 1, 'an_pot'], ['junbari', 10, -1, 'an_pot'],
+    ['junbari', 1, -4, 'an_pot'], ['junbari', 11, 8, 'an_rack'], ['junbari', 9, 9, 'an_canoe'], ['junbari', -11, 10, 'an_firepit'], ['junbari', -12, 9, 'an_bench'], ['junbari', -10, 11, 'an_bench'],
+    ['makdar', -3, 3, 'an_stall'], ['makdar', 3, 4, 'an_bench'], ['makdar', -7, -2, 'an_pot'], ['makdar', 7, -3, 'an_pot'], ['makdar', 5, 5, 'an_rack'], ['makdar', -6, 5, 'an_table'],
+    ['blackwater', -4, 4, 'an_stall'], ['blackwater', 5, 4, 'an_stall'], ['blackwater', 0, 5, 'an_bench'], ['blackwater', -7, -3, 'an_pot'], ['blackwater', 8, -3, 'an_crate'], ['blackwater', 9, -4, 'an_crate'], ['blackwater', -1, -4, 'an_wheel'],
+    ['hollowoak', -3, 3, 'an_bench'], ['hollowoak', 4, 5, 'an_pot'], ['hollowoak', -6, -3, 'an_pot'], ['hollowoak', 1, -4, 'an_mask'], ['hollowoak', -5, 5, 'an_firepit'],
+  ];
+  for (const w of [anchors, magik, supercity, sinners, rifters]) w.level = LEVELS[w.key];
   root.AVFiveWorldData = { worlds: [anchors, magik, supercity, sinners, rifters] };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorldData;
 })(typeof window !== 'undefined' ? window : globalThis);
