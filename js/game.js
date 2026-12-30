@@ -1043,6 +1043,17 @@
     const run = window.AVAbyssView.current();
     return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
   };
+  const spendAbyssRevive = B => { if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0; };
+  /** Retreat goes back to the Abyss room. S is the borrowed run party here, so it must never reach enterWorld or the save. */
+  function retreatAbyss() {
+    if (BT.B.over) return endBattle(); // already decided: a lost run can't be escaped while the last hit plays out
+    if (!confirm(D.ABYSS.words.retreat)) return;
+    clearTimeout(BT.timer); writeBackHp(BT.B); spendAbyssRevive(BT.B);
+    BT.ended = true; BT = null;
+    closeModal(); setView(null);
+    if (abyssHold) S = abyssHold.adventure;
+    window.AVAbyssView.retreat();
+  }
   function finishAbyssBattle() {
     BT.ended = true; clearTimeout(BT.timer);
     const { B, enc, spec } = BT;
@@ -1079,7 +1090,7 @@
             : 'Layer Boss defeated! Claim your layer completion awards.')
         : 'Take one piece of loot. It replaces what that fighter carries.';
     const winBtn = spec.crossingFight ? 'Continue descent' : prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
-    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
+    spendAbyssRevive(B);
     window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot, spec.crossingFight);
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, fighters: fightRows(B), gold: win && !spec.crossingFight ? `+${fmt(gold)}` : '0',
@@ -7976,6 +7987,7 @@
     });
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
+      if (BT.spec.type === 'abyssRoom') return retreatAbyss();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });

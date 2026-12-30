@@ -1,3 +1,9 @@
+Latest request (2026-12-30, retreating from an Abyss fight)
+- **Implementation** — Retreat always called `enterWorld()`, so an Abyss party landed in the open world with saving still off. `retreatAbyss()` in `js/game.js` now puts the adventure state back and `AVAbyssView.retreat()` saves the run and shows its room. Wounds and a spent revive Pact carry over; a fight already lost can't be escaped.
+- **Verification** — `tools/test_abyss_retreat_browser.cjs` (room and crossing fights; fails on the old code).
+- **Godot impact** — none.
+Notes for next change: during an Abyss fight `S` is a borrowed party; every exit must restore `abyssHold.adventure`.
+
 Latest request (2026-12-30, battle cameras: Classic, Vs and Action)
 - **Implementation** — The owner wanted fighters to move around the 3D map without changing the rules, then a toggle of three cameras that works on every battle map, with Vs as the default. `js/battle_motion.js` wraps `Battle3D` and reads `view`; changing it mid-fight rebuilds the scene (`cycleView` in `js/game.js`). `js/battle_city.js` is the street for `look: 'city'` maps. Wide screens use the sideways-phone HUD column with larger cards. Enemy cards show ATK, DEF and SPD.
 - **Verification** — `tools/test_battle_views_browser.cjs` (every map, three cameras, a boss and a Summoner) and `tools/test_battle_motion_browser.cjs` (same log with and without movement, SPD pace, Blitz, HUD at seven sizes), on headless Chromium. No physical phone test.

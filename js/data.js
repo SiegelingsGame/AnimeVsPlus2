@@ -1918,6 +1918,7 @@
       fresh: 'New descent',
       leave: 'Leave',
       abandon: 'Quit run',
+      retreat: 'Retreat to the room? You keep your wounds and get no rewards. The fight starts over when you return.',
       quitTitle: 'Quit this run?',
       quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
       keepGoing: 'Keep going',

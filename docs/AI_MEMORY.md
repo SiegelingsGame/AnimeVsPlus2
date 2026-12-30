@@ -238,6 +238,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-30: `test_abyss_browser.cjs` (line 314, Roll Stop label), `test_abyss_descent_browser.cjs` (line 34) and `test_abyss_roots_browser.cjs` (line 51) fail on main too.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
 - 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on an expected save version that is older than the game, `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
 - PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
