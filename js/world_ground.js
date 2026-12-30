@@ -37,6 +37,19 @@
     stair: { g: ['#a3a673', '#919564', '#b9bb88', '#6f7450'], tall: ['#8d7a3e', '#c08a42', '#e6b659'], road: ['#cdb894', '#b7a17e', '#dfcdac'], rock: ['#a08f79', '#bcab92', '#80695a', '#5d4a42'], crown: ['#8b9a5c', '#c08b4c'], mark: 'grass' },
     moth: { g: ['#4f7f7a', '#447069', '#63958b', '#335551'], tall: ['#5a4a86', '#8a6cba', '#d6b3f0'], road: ['#b9a58e', '#a28e79', '#cdbba4'], rock: ['#75628f', '#9179ab', '#59486f', '#3f3353'], crown: ['#3f8f83', '#b06f96'], mark: 'ash' },
     salt: { g: ['#a79dbd', '#978dae', '#c3bad4', '#756b8f'], tall: ['#7d74a0', '#a59cc4', '#e8e0f4'], road: ['#dccfd8', '#c6b8c4', '#efe5ea'], rock: ['#d3c8dc', '#f2ebf4', '#a08fb4', '#74648c'], crown: ['#f0dfe2', '#b7a9d6'], mark: 'snow' },
+    // The five worlds (js/five_worlds.js)
+    jungle: { g: ['#5fae4c', '#509d42', '#7ac45c', '#35743a'], tall: ['#2f7a3c', '#45994a', '#a4d660'], road: ['#c99a62', '#b48650', '#dcb27a'], rock: ['#7f8a68', '#9aa67e', '#6c5a44', '#4c3f34'], crown: ['#4f9a44', '#86b24e'], mark: 'grass' },
+    shade: { g: ['#33695a', '#2b5b4f', '#437c69', '#1f443d'], tall: ['#1f4a44', '#356a58', '#7fb088'], road: ['#8c7a62', '#786850', '#a08d73'], rock: ['#4f6460', '#66807a', '#3c4a48', '#293534'], crown: ['#2f6a55', '#5a7a52'], mark: 'grass' },
+    city: { g: ['#5b6482', '#525a76', '#69739a', '#3f4660'], tall: ['#4a5a78', '#5f7396', '#8fa8d0'], road: ['#3a4058', '#33384e', '#454c66'], rock: ['#5c6788', '#7683ab', '#3e4663', '#2a3048'], mark: 'ash' },
+    park: { g: ['#4f9a72', '#458a66', '#63b084', '#326a50'], tall: ['#2f7058', '#458f6c', '#86d0a0'], road: ['#8d95b4', '#7d85a4', '#a0a8c6'], rock: ['#6c7898', '#8794b8', '#505a78', '#3a425c'], mark: 'grass' },
+    hex: { g: ['#7a62a8', '#6c5598', '#8e76bd', '#523f78'], tall: ['#5a3f8c', '#7d5cb4', '#c49be8'], road: ['#a58fb4', '#937da3', '#b9a4c6'], rock: ['#6b5a8c', '#8674aa', '#4f4070', '#382c54'], crown: ['#8a62b4', '#5f8a9a'], mark: 'star' },
+    wild: { g: ['#d08a4a', '#c07c40', '#e2a05e', '#96582e'], tall: ['#a8502c', '#cc6c34', '#f4b04c'], road: ['#e0c08c', '#cda976', '#eed3a4'], rock: ['#a8684a', '#c4835e', '#7e4838', '#5a322a'], crown: ['#c8743a', '#8a5a34'], mark: 'ash' },
+    drift: { g: ['#5b58a3', '#4e4b94', '#6b68b5', '#3b3876'], tall: ['#4b6fb8', '#679ada', '#9cc8f2'], road: ['#8f8ab8', '#7f7aa8', '#a19cc8'], rock: ['#5d5a9c', '#7572b6', '#443f82', '#2f2c61'], mark: 'star' },
+    cinder: { g: ['#6c4a4c', '#5e4043', '#7e595a', '#472f33'], tall: ['#5a3438', '#7c4848', '#b06a5a'], road: ['#b8988c', '#a28378', '#ccaea2'], rock: ['#6a5054', '#866a6c', '#4c373c', '#34252a'], crown: ['#5a3c40', '#8a4c40'], mark: 'ash' },
+    bonefield: { g: ['#cbbfae', '#bdb09e', '#ddd3c4', '#9a8d7c'], tall: ['#a89a84', '#c0b298', '#eee4d0'], road: ['#9c8878', '#887566', '#b09c8a'], rock: ['#d8cebe', '#efe8da', '#a89a8a', '#7a6e64'], crown: ['#b8aa94', '#e6dcca'], mark: 'sand' },
+    glass: { g: ['#bcb6bb', '#b2abb1', '#c8c4c6', '#998e9c'], tall: ['#a296a8', '#b0a6b4', '#cccccc'], road: ['#9c9096', '#8c8088', '#aba0a4'], rock: ['#b0a8b3', '#c4c0c6', '#867990', '#635870'], crown: ['#c3bcc3', '#a093ac'], mark: 'sand' },
+    glitch: { g: ['#2f8a68', '#28785c', '#3fa47c', '#1a5444'], tall: ['#1f6a5c', '#38b088', '#a4ffc0'], road: ['#8fd8c0', '#78c0a8', '#aeeed6'], rock: ['#3a6a78', '#4f8a98', '#284a5c', '#1a3044'], crown: ['#38c088', '#c05ad0'], mark: 'star' },
+    vault: { g: ['#6a5a5c', '#5e4f52', '#7a686a', '#473a40'], tall: ['#5a4a44', '#76624f', '#a68c64'], road: ['#a8927c', '#93806c', '#bca68e'], rock: ['#6e5c5a', '#8a7670', '#50403f', '#382c30'], mark: 'ash' },
   };
   const WATER = [{ c: '#5fb7cf', d: '#54a9c4', l: '#8fd6e0' }, { c: '#3f93bd', d: '#3886b0', l: '#5facd0' }, { c: '#2f7aa9', d: '#2a709d', l: '#4590bc' }];
   const FOAM = '#e4f6f2';

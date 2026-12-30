@@ -45,7 +45,7 @@
   /** Close enough to the arch for the scene there? */
   const atDoor = (mapId, x, y) => mapId === 'town:0' && y >= ARCH.y - 3 && Math.abs(x - ARCH.x - 0.5) < 4;
 
-  /* The five worlds, in the order their arches stand. `rangers`: who went through. A world gets a `warp` when it is built. */
+  /* The five worlds, in the order their arches stand. `rangers`: who went through. The arches can be stepped through once the hero has promised to go; the lands behind them are js/five_worlds.js. */
   const worlds = [
     { key: 'anchors', name: 'Anchors', rangers: ['Amnus', 'Raiz'], x: 6, y: 11, light: '#ffb35c', look: 'Drums, a long way down. The light swings like a boat on a short rope.' },
     { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
@@ -142,9 +142,10 @@
   };
   const offer = { lines: ['Ten Rangers are out there, looking for whoever sat here.'], go: 'I’ll find them', stay: 'Not yet',
     boggrin: ['You’d do that? You’ve not even had supper.', 'Take these, then. And come back. I’m not laying another plate for somebody who’s late.'],
-    domminus: ['The rifts are stiff. I’ll work on them from here. When one opens far enough for a person, you’ll see it.'], gift: ['potion', 2] };
+    domminus: ['All five rifts are wide enough for a person now. Not two at once, so mind your elbows.', 'There’s an arch like these on the other side of each one. It brings you back here.'], gift: ['potion', 2] };
   const ready = state => seen(state, 'in') ? seen(state, 'met') : seen(state, 'boggrin') && seen(state, 'domminus');
-  const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look, 'It isn’t open far enough for a person yet.'];
+  const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look];
+  const throughRift = { ask: 'The rift pulls at the cord on your wrist.', go: 'Step through', stay: 'Not yet', wait: 'It isn’t open far enough for a person yet.' };
   const archLines = ['An old stone arch, where the street leaves town. The ivy is holding most of it up.', 'The road goes on past it. Nobody in Willowmere can tell you where to.'];
 
   /** What to do next, as a goal to follow (js/journal.js). Null until Boggrin is free, and once the hero has promised to go. */
@@ -230,5 +231,5 @@
     return map = m;
   }
 
-  root.AVBastion = { CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
+  root.AVBastion = { CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, throughRift, riftLines, archLines, goal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

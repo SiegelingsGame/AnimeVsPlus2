@@ -18,6 +18,7 @@
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife, TT = window.AVTownTalk;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
+  const FW = window.AVFiveWorlds; // the five worlds themselves (js/five_worlds.js)
   const BA = window.AVBastion; // the Rangers' home and the way to the five worlds (js/bastion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
@@ -5362,6 +5363,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         if (m.id === BA.id) arriveAtBastion(m, exp);
+        arriveInFive(m, exp);
         watchDoor(exp);
         if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
         arriveInUniverse(m, exp, arrival);
@@ -5378,7 +5380,9 @@
       },
       seen: seenMap,
       onMove: st => {
-        S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
+        S.world = st; lookAround(WD.getMap(st.map), st.x, st.y);
+        const place = FW.step(S, st.map, st.x, st.y); if (place) { toast(`📍 ${esc(place.name)}`); VIEW?.updateGoal?.(); }
+        save();
         if (VIEW?.p && !VIEW.arriving && !VIEW.waitingForStory && (S.roster.some(c => S.ws.keys[introKey(c.recruitId)]) ||
             Object.keys(S.ws.keys).some(k => k.startsWith('beat:interlude:')))) waitForStory(VIEW);
         if (!lesson || VIEW?.arriving) return;
@@ -5639,6 +5643,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'bastion': return bastionLook(o, exp);
+      case 'five': return fiveLook(o, exp);
       case 'waystone': return waystone(exp);
       case 'examine': return examine(o, exp);
       case 'region_service_door': return exp.warpTo(o.target);
@@ -6054,6 +6059,24 @@
       }, 250);
     });
   }
+  /** Anything in the five worlds that isn't an ordinary chest or shop (js/five_worlds.js): the way home, the metro, lifts, beds, and things to look at. */
+  function fiveLook(o, exp) {
+    const id = exp.map.id, [part, key] = o.part.split(':');
+    if (part === 'home') return exp.warpTo({ ...FW.BASTION });
+    if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); save(); exp.updateHud(); AU.sfx('item'); toast('Your party is fully rested.'); });
+    if (part !== 'metro' && part !== 'lift') return exp.say(o.name, FW.look(id, o.part));
+    const stops = FW[part](id, key), ask = more => { // four at a time: a phone shows no more than that
+      const page = stops.slice(more, more + 4), next = more + 4 < stops.length ? more + 4 : 0;
+      exp.choose(o.name, [part === 'metro' ? 'Where to?' : 'Which floor?'], [...page.map(s => ({ label: s.label, next: () => exp.warpTo(s.to) })), ...(stops.length > 4 ? [{ label: 'More stops', next: () => ask(next) }] : []), { label: 'Stay here', next: () => {} }]);
+    };
+    ask(0);
+  }
+  /** The first time in one of the five worlds or its caves, a line about it. */
+  function arriveInFive(m, exp) {
+    const at = FW.parse(m.id); if (!at || at.kind === 'in') return;
+    const seen = 'five:intro:' + m.id, line = at.kind ? at.world.caves.find(c => m.id === FW.idOf(at.world, 'cave', c.key)).note : at.world.note; if (S.ws.keys[seen] || !line) return;
+    S.ws.keys[seen] = 1; save(); setTimeout(() => { if (exp.map === m && !exp.dialog) exp.say(m.name, [line]); }, 900);
+  }
   function bastionLook(o, exp) {
     const [part, key] = o.part.split(':');
     if (part === 'arch') {
@@ -6062,7 +6085,11 @@
     }
     if (part === 'cage') return exp.say(BA.people.boggrin.name, BA.rescue.captive);
     if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
-    if (part === 'rift') return exp.say(o.name, BA.riftLines(BA.worlds.find(w => w.key === key)));
+    if (part === 'rift') {
+      const lines = BA.riftLines(BA.worlds.find(w => w.key === key)), T = BA.throughRift;
+      if (!BA.seen(S, 'promised')) return exp.say(o.name, [...lines, T.wait]);
+      return exp.choose(o.name, [...lines, T.ask], [{ label: T.go, next: () => exp.warpTo(FW.arrival(key)) }, { label: T.stay, next: () => {} }]);
+    }
     if (part !== 'chair' || !BA.ready(S) || BA.seen(S, 'promised')) return exp.say(o.name, BA.examines[part]);
     exp.choose(o.name, [...BA.examines.chair, ...BA.offer.lines], [{ label: BA.offer.go, next: () => {
       BA.remember(S, 'promised'); if (S.follow === 'bastion') J.follow(S, 'main', exp.state());

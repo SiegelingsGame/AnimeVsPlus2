@@ -1,4 +1,11 @@
-Latest request (2026-12-30, countryside and sky)
+Latest request (2026-12-30, maps for the five worlds)
+- **Implementation** — A large map for each original world with its own caves and rooms: 64 maps. Super City is a night city of skyscrapers with a metro, lifts, traffic and a train. The Bastion's arches lead there after the promise at the empty chair.
+- **Verification** — `tools/test_five_worlds.js`, `tools/test_five_worlds_browser.cjs` (phone and desktop) and pictures of places in every world. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request. No Rangers, chapters or fights in these worlds yet.
+- **Notes for next change** — Every chapter has a place in `js/five_worlds_data.js` (`chapter`), so its fights and quests can be put there.
+- **Godot impact** — Data and generator carry over; paving, buildings, skyline and traffic must be redone.
+
+Earlier request (2026-12-30, countryside and sky)
 - **Implementation** — A sky over every town and the open world, and farmland, a brook, a windmill, animals and wooded hills south of Willowmere's Old Arch. Scenery only.
 - **Verification** — `tools/test_outskirts.js`, `tools/test_sky_browser.cjs` and pictures of six towns and views. No physical phone test.
 - **Remaining issues** — Kept local at the owner's request. Portal journey maps still have a plain sky colour.

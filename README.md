@@ -135,6 +135,18 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 
 **Boggrin and the Bastion.** Bandit King Gorran, the first region's boss, keeps a smith in a cage beside his camp: Boggrin, one of the Phoenix Rangers. Beat Gorran and Boggrin comes out and walks along with your party (he doesn't fight). Take him to the Old Arch. Every Ranger's key is something they hold dear, and his, his sister's bangle, was stolen, so he can't open the door. Then the red cord on your wrist starts to glow, the ground shakes, Willowmere comes running and the portal opens. Boggrin knows that cord and can't say why. He takes you in to meet Domminus, the newest Ranger. If you beat Gorran in an older save, he finds you on the road or in Willowmere; a save whose portal was already open keeps it.
 
+**The five worlds.** Look at the empty chair in the Bastion, promise to go, and all five arches open. Each world is about 200 × 200 tiles with its own land, light, skyline, people, caves and rooms. An arch there brings you back.
+
+| World | What it is | Caves |
+|---|---|---|
+| **Anchors** | Jungle, coast and river, with drum halls and a wrecked warship | Mother's Den, The Drowned Choir, Root Hollow |
+| **Magik & Curses** | A ring of seven strange lands round the last library | The Under-Library, The Toll Mine, Glorp’s Pantry |
+| **Super City** | Avenues, skyscrapers, hover traffic and an elevated train, with a **metro** between districts and **lifts** to the 120th floor | The Undercity, The Cold Room |
+| **Sinners** | A road that winds inward through four gates to one great clock | The Ledger Vaults, The Quiet Ossuary, The Under-Furnace |
+| **Rifters** | Pieces of many places hanging in nothing, joined by bridges of light | The Between, The Gulper's Throat, The Buffer |
+
+The goal marker leads to the nearest place you haven't found. Some people let your party rest, and there are chests. There are no fights there yet: the original fighters come later.
+
 Until then the Old Arch, where Willowmere's main street leaves town in the south, is just an old stone arch: the road runs on through it, but you can't follow it. Then a portal opens inside it (see [Universe Rift](#universe-rift)): walk through, or press **A** beside it. The Universe Rift to the 27 current worlds stands inside, near where you arrive. Xia meets you, Boggrin sells protections, Domminus sells ability arms, and an empty chair at the long table starts the search. Its five rifts (Anchors, Magik & Curses, Super City, Sinners, Rifters) stay closed until those worlds are built.
 
 When you launch from an iPhone Home Screen icon, **Full screen** opens the iOS player if available during the portrait intro. Pinch outward there to fill a tall screen. Closing that player continues to fighter selection.

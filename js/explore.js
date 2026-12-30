@@ -88,6 +88,8 @@
   PAL.steppe = { ...PAL.meadow, tint: 'rgba(255,214,130,0.08)' };
   PAL.moor = { ...PAL.crypt, dark: 0.28, tint: 'rgba(150,150,170,0.09)' };
   PAL.beach = { ...PAL.coast, tint: 'rgba(255,238,190,0.07)' };
+  // the five worlds
+  Object.assign(PAL, { jungle: PAL.meadow, shade: PAL.grove, city: PAL.storm, park: PAL.grove, hex: PAL.rift, wild: PAL.ember, cinder: PAL.volcanic, bonefield: PAL.ruins, glass: PAL.frost, glitch: PAL.storm, vault: PAL.ruins, drift: PAL.rift });
   PAL.hueco = { ...PAL.rift, dark: 0.22, tint: 'rgba(119,149,200,0.11)', water: ['#132139', '#1a2840', '#141b30'] };
   // What it costs a town's name to cover a small pin, which then has to step aside. Pins that are not listed are never covered.
   const SMALL_PINS = { ruin: 30, house: 30, tower: 30, cave: 45, shop: 45, inn: 45 };
@@ -152,11 +154,11 @@
   }
   function floorTex(style, v) {
     return tex(`floor|${style}|${v}`, (g, rnd) => {
-      const P = FLOORS[style];
+      const P = FLOORS[style] || FLOORS[style === 'planks' || style === 'parquet' ? 'wood' : 'stone'];
       dither(g, rnd, P, T, DP, [0.7, 0.9, 0.97]);
       g.fillStyle = 'rgba(0,0,0,.22)';
-      if (style === 'wood') { g.fillRect(0, 3, T, 1); g.fillRect(0, 7, T, 1); g.fillRect(0, 11, T, 1); g.fillRect((v * 5) % 16, 0, 1, 3); g.fillRect((v * 5 + 8) % 16, 4, 1, 3); }
-      else if (style === 'stone') { g.fillRect(0, 0, T, 1); g.fillRect(0, 6, T, 1); g.fillRect(v % 2 ? 8 : 0, 0, 1, 6); g.fillRect(v % 2 ? 0 : 8, 6, 1, 6); }
+      if (style === 'wood' || style === 'planks' || style === 'parquet') { g.fillRect(0, 3, T, 1); g.fillRect(0, 7, T, 1); g.fillRect(0, 11, T, 1); g.fillRect((v * 5) % 16, 0, 1, 3); g.fillRect((v * 5 + 8) % 16, 4, 1, 3); }
+      else if (style !== 'tatami') { g.fillRect(0, 0, T, 1); g.fillRect(0, 6, T, 1); g.fillRect(v % 2 ? 8 : 0, 0, 1, 6); g.fillRect(v % 2 ? 0 : 8, 6, 1, 6); }
       else { g.fillStyle = 'rgba(60,40,10,.35)'; g.fillRect(0, 0, T, 1); g.fillRect(0, 0, 1, DP); }
     });
   }
@@ -2401,7 +2403,8 @@
       } else if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
       } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
-      if (land && t === K.PLAZA) landArt.wear(g, m, x, y, sx, top);
+      const own = t === K.PLAZA && m.pave?.[W.idx(m, x, y)]; if (own) root.AVFiveArt.pave(g, sx, top, own, (x * 7 + y * 13) % 5, T, DP);
+      if (land && t === K.PLAZA && !own) landArt.wear(g, m, x, y, sx, top);
       if (land && t !== K.CLIFF) landArt.crag(g, m, x, y, sx, sy, E);   // rock beside the tile reaches over its line
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);

@@ -1946,6 +1946,7 @@
     if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
     if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
     if (id === root.AVBastion?.id) return root.AVBastion.build({ K, makeMap, set });
+    if (root.AVFiveWorlds?.parse(id)) return root.AVFiveWorlds.build(id, { K, BLOCKING, makeMap, get, set, key, idx }) || overworld(); // beyond the Bastion's arches
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });

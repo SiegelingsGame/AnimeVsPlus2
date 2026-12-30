@@ -70,6 +70,8 @@
 
   // the expansion areas' own grounds keep the light of the look they stand in for
   Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
+  // the five worlds (js/five_worlds_data.js has the light of each place; these are the grounds, and what 2D and cave walls fall back on)
+  Object.assign(LOOK, { jungle: LOOK.meadow, shade: LOOK.grove, city: { ...LOOK.storm, grass: ['#5b6482', '#525a76', '#69739a', '#3f4660'], stone: ['#7f88a8', '#7780a0', '#8891b2', '#6c7494'], grade: [0.98, 0.98, 1.06] }, park: LOOK.grove, hex: LOOK.rift, wild: LOOK.ember, cinder: LOOK.volcanic, bonefield: LOOK.ruins, glass: LOOK.frost, glitch: LOOK.storm, vault: LOOK.ruins, drift: LOOK.rift });
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
     hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
 
@@ -166,14 +168,17 @@
       wood: ['#3f2623', '#97664a', '#a47452', '#86583f', '#ad7b55'],
       tatami: ['#584d37', '#ab9357', '#b39c62', '#c1ab72', '#ac955b'],
       plaster: ['#564034', '#ba9d7e', '#c8aa86', '#b39a7c', '#bba38b'],
+      // rooms of the five worlds
+      planks: ['#3a2418', '#a4713f', '#b07d49', '#956536', '#bb8a56'], parquet: ['#2c1a26', '#8a5a5e', '#96666a', '#7c4e54', '#a07278'], tiles: ['#3c4464', '#868eac', '#9098b6', '#7c84a2', '#9aa2be'], slabs: ['#2c2026', '#7c6a70', '#88767c', '#706066', '#94828a'], grate: ['#223040', '#5a7484', '#668090', '#4e6878', '#728c9c'],
+      reed: ['#6a4a28', '#c4a066', '#d0ac72', '#b89258', '#c8a468'], velvet: ['#33204a', '#7a5a9c', '#8464a6', '#705092', '#7e5ea0'], panel: ['#2a3258', '#6472a4', '#7080b2', '#5a6898', '#6a78aa'], gothic: ['#30202a', '#80646e', '#8c707a', '#745a64', '#866a74'], hull: ['#1e3040', '#5c7c8e', '#688a9c', '#527080', '#6a8898'],
     };
     const palette = palettes[style], random = rng(seed);
     const tex = canvasTex(128, 128, (g, w, h) => {
-      const row = { wood: 8, tatami: 16, plaster: 64 }[style] || 16;
-      const joint = { wood: 64, tatami: 32, plaster: 64 }[style] || 32;
+      const row = { wood: 8, planks: 8, parquet: 8, tatami: 16, plaster: 64, tiles: 32, grate: 32, panel: 64, hull: 64, reed: 128, velvet: 128 }[style] || 16;
+      const joint = { wood: 64, planks: 64, parquet: 24, tatami: 32, plaster: 64, panel: 64, hull: 64, reed: 8, velvet: 16 }[style] || 32;
       g.fillStyle = palette[0]; g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += row) {
-        const stagger = style === 'wood' ? (y % 32) * 2 : y / row % 2 * joint / 2;
+        const stagger = style === 'wood' || style === 'planks' ? (y % 32) * 2 : ['tiles', 'grate', 'panel', 'hull', 'reed', 'velvet'].includes(style) ? 0 : style === 'wood' ? (y % 32) * 2 : y / row % 2 * joint / 2;
         for (let x = -joint; x < w; x += joint) {
           const left = x + stagger;
           g.fillStyle = pick(random, palette.slice(1));
@@ -658,7 +663,8 @@
       S.add(this.viewLight);
       this.sunOff = V3(-9, 13, -7);
       // the sky: over every town and the open world, but not over the Bastion's stars or a map that hangs in nothing
-      if (root.AVSky && !m.modelled && !m.island && (m.kind === 'town' || m.kind === 'world')) S.add(root.AVSky.dome(THREE, { land: m.kind === 'town' ? L.grass[3] : null, light: sun, night: () => this.post.uniforms.night.value }));
+      if (root.AVSky && !m.modelled && !m.island && (m.kind === 'town' || m.kind === 'world' || m.backdrop)) S.add(root.AVSky.dome(THREE, { land: m.kind === 'town' ? L.grass[3] : null, clouds: m.hangs ? 0.25 : 1, light: sun, night: () => this.post.uniforms.night.value }));
+      if (m.backdrop && root.AVSky) S.add(root.AVFiveArt.horizon(m.backdrop));
       this.lightBiome = biome;
       this.adventure = m.kind !== 'town';
       this.ladders = m.ladders.map(l => ({ l, mesh: this.makeLadder(l) }));
@@ -780,10 +786,11 @@
 
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
-      this.flames = []; this.orbits = [];
+      this.flames = []; this.orbits = []; this.modelFlames = []; this.modelRifts = [];
+      this.traffic = m.traffic ? root.AVFiveArt.traffic(this.scene, m.traffic) : null;
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
-      if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
+      if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.glints.visible = !m.hangs; this.scene.add(this.glints, this.skyline.group); }
       this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.chunkJob = this.streamPosition = null; this.catchUp = false; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrainSteps
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
@@ -921,6 +928,9 @@
         this.post.uniforms.grade.value.set(1.01, 0.99, 1.04);
         this.post.uniforms.night.value = m.club ? 0.7 : 0.35;
       }
+      if (m.roomAir) { // a room of the five worlds brings its own light (js/five_worlds_data.js)
+        const A = m.roomAir; scene.background.set(A.sky); scene.fog.color.copy(scene.background); this.sun.color.set(A.sun); this.sun.intensity = A.sunI; this.hemi.color.set(A.hemiS); this.hemi.groundColor.set(A.hemiG); this.hemi.intensity = A.hemiI; this.post.uniforms.grade.value.set(1, 1, 1.02); this.post.uniforms.night.value = A.night;
+      }
 
       const material = (color, texture) => new THREE.MeshLambertMaterial({ color, map: texture });
       const wood = material('#976248', roomSurface('wood', 28));
@@ -977,7 +987,7 @@
         for (const z of [1.22, 1.82]) box(dark, 13.98, 0.052, z, 3.78, 0.10, 0.12);
         for (const z of [1.22, 1.82]) box(wood, 14.0, 0.11, z, 3.82, 0.04, 0.145);
       } else if (m.kind === 'interior' || m.areaKey) {
-        const plinth = timber ? dark : masonry;
+        const plinth = m.trim ? material(m.trim) : timber ? dark : masonry; if (m.trim) materials.push(plinth);
         for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
           if (W.get(m, x, y) !== K.WALL) continue;
           const below = W.get(m, x, y + 1);
@@ -1146,7 +1156,7 @@
         else if (m.areaLabels && kind === K.TALL) palette = ['#4f8a3f', '#36743e', '#79ac50', '#2e6236'];
         const roomSurfaceStyle = !art && isRoom(m) && (kind === K.FLOOR ? (m.floorStyle || 'wood')
           : kind === K.WALL || (m.roomStyle === 'cellar' && kind === K.CLIFF)
-            ? m.floorStyle === 'stone' ? 'masonry' : 'plaster' : null);
+            ? m.wallStyle || (m.floorStyle === 'stone' ? 'masonry' : 'plaster') : null);
         const texture = roomSurfaceStyle ? roomSurface(roomSurfaceStyle, hash(key)) : grassTex({ grass: palette }, hash(key));
         if (roomSurfaceStyle && kind !== K.FLOOR) texture.repeat.set(0.5, 1);
         if (art) {
@@ -1176,7 +1186,7 @@
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
+      if (land) { terrain.push(...land.meshes); if (land.meshes.length) group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
       else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
         const art = m.groundArt?.[W.idx(m, x, y)];
@@ -1207,8 +1217,9 @@
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
-        if (o.model && root.AVBastionModels) { const built = root.AVBastionModels.make(o.model, o.look); built.position.set(o.x + 0.5 + (o.dx || 0), this.terrainTop(m, o.x, o.y), o.y + 0.5 + (o.dz || 0)); built.rotation.y = o.turn || 0; group.add(built); continue; }
+        if (o.model && root.AVBastionModels) { const built = root.AVBastionModels.make(o.model, o.look); this.modelFlames?.push(...(built.userData.flames || [])); if (built.userData.rift) this.modelRifts?.push(built); built.position.set(o.x + 0.5 + (o.dx || 0), this.terrainTop(m, o.x, o.y), o.y + 0.5 + (o.dz || 0)); built.rotation.y = o.turn || 0; group.add(built); continue; }
         if (o.built) continue; // its town stands here
+        if (o.many && root.AVAreaProps?.MODELS[o.key]) { append(rocks, o.key, o); continue; } // one mesh for all its copies
         if (o.solid && root.AVTownArt?.models[o.key] && !root.AVTownArt.models[`${o.key}_gate`]) { // a story battle's place: one mesh, see-through while the party stands behind it
           const place = bakeParts([[root.AVTownArt.models[o.key], 0, 0, 0]], true); place.scale.setScalar(o.size); place.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y), o.y + 0.95 - 0.45 * o.size); group.add(place); // its front stays put, it grows away from the ring
           marks.push({ group: place, fade(target, off) { const dz = place.position.z - target.z, hides = !off && dz > 0.6 && dz < 5 * o.size && Math.abs(place.position.x - target.x) < 2.2 * o.size; place.material.opacity += ((hides ? 0.3 : 1) - place.material.opacity) * 0.2; } });
@@ -1273,8 +1284,8 @@
         const meshes = this.caveMeshes(key).map(({ geometry, material }) => { const mesh = new THREE.InstancedMesh(geometry, material, objects.length); mesh.userData.shared = true; mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial; group.add(mesh); return mesh; });
         const spin = new THREE.Quaternion(), up = V3(0, 1, 0);
         objects.forEach((o, i) => {
-          const size = o.scale || 1, turn = o.key === 'cv_rail' ? Math.PI / 2 : o.ore ? (hash(`${o.x}:${o.y}`) % 100 / 100 - 0.5) * 0.9 : 0; // ore keeps its good side to the camera
-          matrix.compose(V3(o.x + 0.5, land ? 0 : this.terrainTop(m, o.x, o.y), o.y + 0.5), spin.setFromAxisAngle(up, turn), V3(size, size, size));
+          const size = o.many ? o.size || 1 : o.scale || 1, turn = o.key === 'cv_rail' ? Math.PI / 2 : o.ore ? (hash(`${o.x}:${o.y}`) % 100 / 100 - 0.5) * 0.9 : 0; // ore keeps its good side to the camera
+          matrix.compose(V3(o.x + 0.5, land ? (W.get(m, o.x, o.y) === K.WATER ? -0.1 : 0) : this.terrainTop(m, o.x, o.y), o.y + 0.5), spin.setFromAxisAngle(up, turn), V3(size, size, size));
           for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
           if (o.uid) props.set(o, { mesh: meshes[0], i, also: meshes.slice(1) });
           if (land && o.ore) dark.push([o.x + 0.5, 0, o.y + 0.5, 1.1]);
@@ -1296,7 +1307,7 @@
     /** A cave prop baked once for the page: its solid parts, and its glowing parts, which no shade darkens. */
     caveMeshes(key) {
       const kept = CAVE_MESHES.get(key); if (kept) return kept;
-      const parts = root.AVCaveProps.MODELS[key][1], made = [parts.filter(p => !p[6]?.glow), parts.filter(p => p[6]?.glow)].map((list, i) => {
+      const parts = (root.AVCaveProps.MODELS[key] || root.AVAreaProps.MODELS[key])[1], made = [parts.filter(p => !p[6]?.glow), parts.filter(p => p[6]?.glow)].map((list, i) => {
         if (!list.length) return null; const mesh = bakeParts([[list, 0, 0, 0]]); if (i) mesh.material = new THREE.MeshBasicMaterial({ vertexColors: true }); return mesh;
       }).filter(Boolean);
       CAVE_MESHES.set(key, made); return made;
@@ -1319,8 +1330,8 @@
       }
       // the painted ground already carries each land's colour, so the light only leans that way
       for (const q of colors) want[q].multiplyScalar(1 / n);
-      const hour = m.hourAir; // an expansion area has its own hour of the night: that is its air, whatever the ground
-      if (hour?.sky) { colors.forEach(q => want[q].set(hour[q])); numbers.forEach((q, i) => { sum[i] = hour[q] * n; }); } else {
+      const hour = m.airAt?.(Math.round(p.px), Math.round(p.py)) || m.hourAir; // a place in the five worlds, or an expansion area has its own hour of the night: that is its air, whatever the ground
+      if (hour?.sky) { colors.forEach(q => want[q].set(hour[q])); numbers.forEach((q, i) => { sum[i] = hour[q] * n; }); if (m.airAt) { want.sun.lerp(c.set('#fff8ee'), 0.5); want.hemiS.lerp(c.set('#eef0fa'), 0.55); want.hemiG.lerp(c.set('#8f8c8c'), 0.4); sum[0] *= 0.84; sum[1] *= 0.84; } } else {
       want.sun.lerp(c.set('#fffaf0'), 0.72); sum[0] *= 0.8; sum[1] *= 0.96; want.hemiS.lerp(c.set('#f4f6ff'), 0.55); want.hemiG.lerp(c.set('#a3a295'), 0.6);
       }
       for (let i = 0; i < 3; i++) grade[i] = lerp(grade[i] / n, 1, 0.65) * n;
@@ -1521,6 +1532,8 @@
       for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
       chunk.landmarks.forEach(built => this.dropLandmark(built));
       if (chunk.rock.length) Land.forget(this.rocks, chunk.rock);
+      const held = o => { for (; o; o = o.parent) if (o === chunk.group) return true; return false; };
+      if (this.modelRifts?.length) this.modelRifts = this.modelRifts.filter(o => !held(o)); if (this.modelFlames?.length) this.modelFlames = this.modelFlames.filter(o => !held(o));
       this.disposeObjects(chunk.group);
       chunk.group.removeFromParent();
       this.chunks.delete(key);
@@ -1567,6 +1580,7 @@
       return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
+      if (b.five) return root.AVFiveArt.building(this, b, hash(`${b.x},${b.y}`), this.L.night);
       if (theme.cottage) return this.addCottage(b, theme, L);
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
       const S = this.scene;
@@ -2412,8 +2426,9 @@
       this.camera.updateMatrixWorld();
       this.setViewProjection(pose.fov, move?.flat || 0, tgt);
       if (this.adventure) {
-        this.scene.fog.near = lerp(16 - 4 * eye, 28, move?.flat || 0);
-        this.scene.fog.far = lerp(38 - 10 * eye, 52, move?.flat || 0);
+        const reach = ex.map.traffic ? 14 * eye + 4 : 0; // a street of towers is seen from further off
+        this.scene.fog.near = lerp(16 - 4 * eye + reach, 28, move?.flat || 0);
+        this.scene.fog.far = lerp(38 - 10 * eye + reach, 52, move?.flat || 0);
         this.syncChunks(ex.map);
         this.faceScenery(eye > 0.8);
       } else {
@@ -2464,7 +2479,7 @@
         })) ? 0.25 : 1;
         ray.origin.copy(tgt); ray.direction.copy(sight);
         for (const p of bd.parts) for (const mat of [].concat(p.material || [])) {
-          mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
+          mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15); if (bd.b?.five) mat.depthWrite = op === 1; // a tower seen through must not cut out what is behind it
         }
       }
       // motes, fountain spray, lamp flicker
@@ -2489,6 +2504,7 @@
         g.traverse(x => { if (x.isMesh && !x.material.uniforms) { x.material.opacity = near; x.castShadow = near > 0.5 && x.receiveShadow; } });
       }
       if (this.modelFlames?.length || this.modelRifts?.length) root.AVBastionModels.tick(now, this.modelFlames, this.modelRifts);
+      this.traffic?.update(now, tgt, first);
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
@@ -2530,7 +2546,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.smokes = null; this.sails = null; this.grazers = null; this.townWater = null; this.modelFlames = null; this.modelRifts = null; this.tallModels = null; this.environment?.dispose(); this.environment = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.smokes = null; this.sails = null; this.grazers = null; this.townWater = null; this.traffic = null; this.modelFlames = null; this.modelRifts = null; this.tallModels = null; this.environment?.dispose(); this.environment = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }
@@ -2542,5 +2558,6 @@
     }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');
+  World3D.bakeParts = bakeParts; // js/five_worlds_art.js builds with it
   root.AVWorld3D = World3D;
 })(window);
