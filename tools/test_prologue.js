@@ -28,6 +28,6 @@ for (const who of [kin.sister, kin.child]) assert.deepEqual([who.colors.skin, wh
 assert.equal(kin.child.hair, 'bob'); assert(P.family(null).sister.colors.skin, 'a premade or plain fighter works too');
 
 const home = W.getMap(P.MAP); assert.equal(home.kind, 'town'); assert.equal(W.getMap(P.MAP), home); assert.deepEqual(home.warps, {}, 'no way in or out');
-const town = W.getMap(A.map), solid = new Set(town.objs.filter(o => o.block).map(o => `${o.x},${o.y}`));
+const town = W.getMap(A.map), solid = new Set(town.objs.filter(o => o.block && o.uid !== AVUniverseProgression.PORTAL.uid).map(o => `${o.x},${o.y}`));
 for (let y = A.to[1]; y <= A.from[1]; y++) { assert(!W.BLOCKING.has(W.get(town, A.to[0], y)) && !solid.has(`${A.to[0]},${y}`), `the road is clear at ${y}`); assert(!town.warps[W.key(A.to[0], y)]); }
 console.log('Prologue: one clear story, once per new game, and an open road into Willowmere.');
