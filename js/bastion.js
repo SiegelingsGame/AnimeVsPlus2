@@ -42,7 +42,7 @@
   const after = [['You said you’d go. I’ve waited a long time to hear somebody say that.'],
     ['I’d come with you, if I could. I stay here.'],
     ['Cora’s my sister. We were born on the same night. If you find her, don’t tell her I said hello. She’d ask you how.'],
-    ['See the bricks behind Domminus’s table? That was a door. You could see the lake from it. It was a good door.'],
+    ['See the bricks in the old wall, out past Domminus’s cauldron? That was a door. You could see the lake from it. It was a good door.'],
     ['I remember somebody laughing, down at that end of the table. Much too loud. I’d tell them who, if they’d only ask me.'],
     ['People walk straight past me. You get used to it. You stopped, though.']];
   function count(state, part) { const k = 'bastion:talk:' + part, n = state.ws.keys[k] || 0; state.ws.keys[k] = n + 1; return n; }
@@ -133,13 +133,14 @@
    *  An island of paving among the stars: the hall in the middle, five arches along the north edge, the way home in the south. */
   function build({ K, makeMap, set }) {
     if (map) return map;
-    const m = makeMap(id, 35, 29, { biome: 'rift', name, kind: 'town', theme: 'townSanctum' });
+    const m = makeMap(id, 37, 29, { biome: 'rift', name, kind: 'town', theme: 'townSanctum' });
     Object.assign(m, { biomeAt: () => 'rift', region: 0, litStreets: true, island: true, modelled: true, music: 'home', spawn: { x: ARRIVE.x, y: ARRIVE.y } });
     m.tiles.fill(K.VOID);
     const disk = (cx, cy, rx, ry = rx) => { for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (Math.hypot((x - cx) / rx, (y - cy) / ry) < 1) set(m, x, y, K.PLAZA); };
     const path = (ax, ay, bx, by) => { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let i = 0; i <= n; i++) { const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n); for (let d = -1; d <= 1; d++) { set(m, x + d, y, K.PLAZA); set(m, x, y + d, K.PLAZA); } } };
     disk(17, 16, 13.4, 5.6); disk(17, 25, 3.6, 2.9); path(17, 20, 17, 25);
     for (const w of worlds) { disk(w.x, w.y + 0.6, 2.7, 2.2); path(w.x, w.y + 1, Math.round(17 + (w.x - 17) * 0.75), 14); }
+    for (let y = 14; y <= 18; y++) for (let x = 28; x <= 33; x++) set(m, x, y, K.PLAZA); // the east wing, where the old wall stands at the drop
     const put = (x, y, key, scale = 1, data = {}) => m.objs.push({ x, y, key, scale, block: true, ...data });
     const see = (part, label) => ({ act: 'bastion', part, name: label });
     for (const w of worlds) {
@@ -161,8 +162,9 @@
     put(26, 16, 'f_table', 1, { model: 'witchtable' });
     put(20, 12, 'f_fireplace', 1.3, { act: 'field_rest', name: 'Hearth', light: '#ffb873', model: 'hearth' });
     for (const [x, y] of [[12, 19], [22, 19], [15, 26], [19, 26]]) put(x, y, 'tp_starlamp', 1.3, { model: 'lantern' });
-    m.buildings.push({ x: 28, y: 15, w: 2, d: 2, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 28, y: 16 }, model: 'wall' });
-    put(28, 16, 'none', 1, see('bricks', 'Bricked-up door'));
+    m.buildings.push({ x: 31, y: 14, w: 3, d: 1, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 32, y: 14 }, model: 'wall' });
+    put(32, 14, 'none', 1, see('bricks', 'Bricked-up door')); for (const y of [15, 16, 17]) put(33, y, 'none'); // the door, and the wall's low return along the edge
+    put(30, 14, 'tp_starlamp', 1.3, { model: 'lantern', light: '#ffd08a' });
     for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap });
     for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, size: key === 'w_owl' ? 0.5 : 0.7, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
     return map = m;

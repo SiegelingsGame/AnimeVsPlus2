@@ -267,12 +267,15 @@
       for (let i = 0; i < 34; i++) { const a = i * 2.4, k = 0.4 + b.rnd() * 0.5, lean = 0.25 + b.rnd() * 0.75; b.add('leaf', new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [0.045, 0.18], [0.035, 0.36], [0, 0.52], [-0.035, 0.36], [-0.045, 0.18]].map(q => V2(...q)))), ['#4d7f45', '#66994f', '#386338'][i % 3], [Math.sin(a) * 0.05, 0.27, Math.cos(a) * 0.05, lean, a, 0, k + 0.3], 0.12); }
       for (let i = 0; i < 6; i++) { const a = i * 1.05; b.add('leaf', ball(0.035, 9, 7), '#d58bff', [Math.sin(a) * 0.17, 0.66 + (i % 3) * 0.06, Math.cos(a) * 0.17]); }
     },
-    /** The old wall and its bricked-up door. The bricks are as worn as the wall. */
+    /** A ruined corner of the old outer wall, with its bricked-up door. The bricks are as worn as the wall. */
     wall(b) {
-      const W = 2.3, rows = 9, h = 0.27; for (let r = 0; r < rows; r++) { let x = -W / 2 - (r % 2 ? 0.2 : 0); while (x < W / 2 - 0.05) { const w = 0.36 + b.rnd() * 0.2, a = Math.max(x, -W / 2), z = Math.min(x + w, W / 2), y = r * h + h / 2; x += w; const inDoor = Math.abs((a + z) / 2) < 0.52 && y < 1.55; if (z - a < 0.08 || inDoor || r === rows - 1 && b.rnd() < 0.45) continue; b.add('stone', block(z - a - 0.012, h - 0.012, 0.5 + b.rnd() * 0.04, 0.03), STONE, [(a + z) / 2, y, 0], 0.14); } }
+      const W = 3.2, rows = 9, top = x => 2.45 - Math.max(0, -0.85 - x) * 1.7, h = 0.27; for (let r = 0; r < rows; r++) { let x = -W / 2 - (r % 2 ? 0.2 : 0); while (x < W / 2 - 0.05) { const w = 0.36 + b.rnd() * 0.2, a = Math.max(x, -W / 2), z = Math.min(x + w, W / 2), y = r * h + h / 2; x += w; const inDoor = Math.abs((a + z) / 2) < 0.52 && y < 1.55; if (z - a < 0.08 || inDoor || y > top(a) || r === rows - 1 && b.rnd() < 0.45) continue; b.add('stone', block(z - a - 0.012, h - 0.012, 0.5 + b.rnd() * 0.04, 0.03), STONE, [(a + z) / 2, y, 0], 0.14); } }
       b.add('stone', block(1.16, 1.7, 0.3), '#5b5550', [0, 0.85, -0.05]); for (let r = 0; r < 12; r++) for (let i = 0; i < 5; i++) { const x = -0.42 + i * 0.21 + (r % 2 ? 0.05 : -0.05), y = 0.07 + r * 0.125; if (Math.abs(x) < 0.5) b.add('stone', block(0.2, 0.113, 0.1, 0.014), '#97705e', [x, y, 0.13 + b.rnd() * 0.02], 0.18); }
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.add('stone', block(0.17, 0.33, 0.58, 0.025), STONED, [s * 0.6, 0.17 + i * 0.34, 0], 0.1); for (let i = 0; i < 7; i++) { const a = (i + 0.5) / 7 * PI; b.add('stone', cut([[-0.12, 0], [0.12, 0], [0.15, 0.22], [-0.15, 0.22]], 0.58), STONED, [Math.cos(a) * 0.52, 1.36 + Math.sin(a) * 0.3, 0, 0, 0, a - PI / 2], 0.1); }
       b.add('iron', hoop(0.05, 0.012), IRON, [0.3, 0.8, 0.2]);
+      // the return along the drop, broken lower toward the camera
+      for (let r = 0; r < 8; r++) for (let i = 0; i < 7 - r * 0.8; i++) { const z = 0.45 + i * 0.44 + (r % 2 ? 0.2 : 0); if (z < 3.3) b.add('stone', block(0.42, h - 0.012, 0.428, 0.03), STONE, [W / 2 - 0.24, r * h + h / 2, z, 0, (b.rnd() - 0.5) * 0.03], 0.14); }
+      for (const [x, z, s, a] of [[1.0, 3.0, 0.24, 0.5], [0.85, 2.55, 0.16, 1.1], [-1.75, 0.3, 0.22, 0.3]]) b.add('stone', block(s * 1.4, s, s, 0.03), STONE, [x, s / 2, z, 0, a]);
     },
   };
 
