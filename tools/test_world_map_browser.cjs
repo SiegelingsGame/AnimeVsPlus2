@@ -68,7 +68,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
             // Ember Wastes stays on the desert, not on the graveyard south of it
             const ember = seen.names.find(n => /^Ember\sWastes$/.test(n.name)), ty = ((ember.t + ember.b) / 2 - map.t) / (map.b - map.t) * 550; assert(ty > 180 && ty < 350, `${at}: Ember Wastes lies on its desert (row ${ty.toFixed(0)})`);
           }
-          if (mode === 'local') { for (const p of seen.pins) if (p.label) assert(['shop', 'inn', 'exit'].includes(p.kind), `${at}: a ${p.kind} is named`); assert(!key.includes('Cave / ruins') && !key.includes('Town'), `${at}: the key lists what is shown`); }
+          if (mode === 'local') { for (const p of seen.pins) if (p.label) assert(['town', 'village', 'shop', 'inn', 'exit'].includes(p.kind), `${at}: a ${p.kind} is named`); assert(!key.includes('Cave / ruins'), `${at}: the key lists what is shown`); assert.equal(key.includes('Town'), seen.pins.some(p => p.kind === 'town'), `${at}: a town in view is in the key`); /* Local opens first, so it names the places around the player */ }
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${size}-${place}-${mode}.png`) });
         }
         const again = await page.evaluate(() => { const ms = []; __AVX.setMapMode('world'); for (let i = 0; i < 5; i++) { __AVX.toggleMap(false); const t = performance.now(); __AVX.toggleMap(true); ms.push(performance.now() - t); } __AVX.toggleMap(false); return ms.sort((a, b) => a - b)[2]; });
