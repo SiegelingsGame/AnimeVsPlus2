@@ -1,0 +1,262 @@
+/* ANIME VS+: fighters that move around the battlefield (presentation only).
+ * Extends the 3D battle scene (js/battle3d.js). Rules, menus and HUD are untouched: the engine has already resolved an action when
+ * consume() runs, so this only decides where everyone stands while it plays. Nothing here is ever read by the engine.
+ *   - Melee fighters run in, and stay in: they circle whoever they are fighting.
+ *   - Ranged fighters open up range first, then shoot from the side of their cover.
+ *   - A shot that lands catches its target leaning out of cover. A shot that misses finds them ducked behind it.
+ *   - Between actions people peek, shuffle and change cover.
+ * It moves each unit's `home` (where the scene thinks it stands), so all existing attacks, effects and cameras follow along.
+ * The cover is built from the map's own scenery: its rock, trees, walls and colours.
+ * Off with ?stillbattle, and in previews. Godot: a NavigationAgent3D per fighter and a "take positions" step awaited before the attack track.
+ */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, R = root.AVRender;
+  if (!THREE || !R || !R.Battle3D) return;
+  const Base = R.Battle3D;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), between = (a, b) => a + Math.random() * (b - a);
+  const off = /[?&]stillbattle\b/.test(root.location ? root.location.search : '');
+  // Tuning. Distances in world units (1 = one tile), speeds in units a second, times in ms.
+  const TUNE = {
+    reach: 5.7, melee: 0.95, safe: 4.6, run: 8.5, jog: 3.4, longestRun: 1100, crouch: 0.4,
+    leanBefore: 430, leanAfter: 330,
+    // where cover stands: a loose ring, so there is always some on either side and the middle stays open for the brawl
+    cover: [[-3.5, -1.4], [-3.1, 2.4], [-0.8, -3.5], [0.9, 3.5], [3.4, 1.4], [3.1, -2.4]]
+  };
+  const RANGED = ['RANGER', 'MAGE', 'HEALER', 'SUMMONER', 'TACTICIAN'];
+  const HURT = e => e.amount > 0 && !['heal', 'stat'].includes(e.kind);
+  // What a map's cover is made of, by the wall of its battle place (js/battle_places*.js); anything else uses its rock.
+  const BUILT = ['houses', 'row', 'mill', 'kilns', 'quay', 'hulls', 'decks', 'hold'], WOODED = ['trees', 'terraces', 'down'];
+
+  /** A small tiling pixel texture, drawn over white so the material's colour shows through. */
+  function pixels(paint) {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 32, 32); paint(g);
+    const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; t._ownedCanvas = true; return t;
+  }
+
+  class MovingBattle extends Base {
+    initialize(canvas, B) { this.dynamic = !off && !this.o.preview; super.initialize(canvas, B); }
+
+    // ------------------------------------------------------------ cover, from the map's own scenery
+    build() {
+      super.build(); this.cover = [];
+      if (!this.dynamic) return;
+      // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
+      const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+      (this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
+      const P = this.P, site = this.o.site || 'wild', wall = this.place && this.place.wall;
+      const grain = { rough: pixels(g => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#0000001f' : '#ffffff40'; g.fillRect((i * 37) % 32, (i * 53 + i * i) % 32, 2, 1 + i % 2); } }),
+        brick: pixels(g => { for (let y = 0; y < 32; y += 8) { g.fillStyle = '#00000055'; g.fillRect(0, y + 7, 32, 1); for (let x = y % 16 ? 4 : 12; x < 32; x += 16) g.fillRect(x, y, 1, 8); g.fillStyle = '#ffffff44'; g.fillRect(0, y, 32, 1); } }),
+        plank: pixels(g => { g.fillStyle = '#00000060'; for (let y = 7; y < 32; y += 8) g.fillRect(0, y, 32, 1); g.fillRect(0, 0, 3, 32); g.fillRect(29, 0, 3, 32); g.fillStyle = '#ffffff33'; for (let y = 0; y < 32; y += 8) g.fillRect(3, y, 26, 1); for (const y of [3, 27]) { g.fillStyle = '#e8d8b0'; g.fillRect(1, y, 1, 1); g.fillRect(30, y, 1, 1); } }) };
+      const mat = (c, map = 'rough') => new THREE.MeshLambertMaterial({ color: c, flatShading: true, map: grain[map] });
+      const rock = [mat(P.side[0]), mat(new THREE.Color(P.side[0]).lerp(new THREE.Color(P.top[2]), 0.45))], moss = mat(P.top[0]);
+      const forest = !this.place && ['outskirts', 'grove', 'meadow', 'marsh', 'coast', 'highlands', 'frost'].includes(this.biome);
+      const kinds = this.place ? (BUILT.includes(wall) ? ['wall', 'crates'] : WOODED.includes(wall) ? ['log', 'rock'] : ['rock'])
+        : site === 'town' || site === 'castle' ? ['wall', 'crates'] : site === 'cave' ? ['spire', 'rock'] : forest ? ['log', 'rock', 'bush'] : ['rock', 'spire'];
+      const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
+      const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
+      TUNE.cover.forEach(([x, z], i) => {
+        const g = new THREE.Group(), kind = kinds[i % kinds.length];
+        const add = (geo, m, px, py, pz, s, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); if (s) o.scale.set(...s); o.rotation.set(0, ry, rz); g.add(o); };
+        const lump = new THREE.DodecahedronGeometry(1, 0);
+        if (kind === 'rock') { add(lump, rock[0], 0, 0.36, 0, [0.62, 0.72, 0.8], i); add(lump, rock[1], 0.1, 0.26, 0.62, [0.46, 0.5, 0.42], i * 2); add(lump, moss, -0.05, 0.92, -0.05, [0.4, 0.16, 0.46], i); }
+        else if (kind === 'spire') { add(new THREE.ConeGeometry(0.62, 2, 5), rock[0], 0, 0.95, 0, null, i); add(new THREE.ConeGeometry(0.45, 1.2, 5), rock[1], 0.1, 0.55, 0.6, null, i); add(new THREE.ConeGeometry(0.42, 0.95, 5), rock[0], -0.05, 0.42, -0.6, null, i * 2); }
+        else if (kind === 'log') { // a fallen trunk, end on to its stump
+          const trunk = new THREE.CylinderGeometry(0.4, 0.46, 1.9, 7); trunk.rotateX(Math.PI / 2); add(trunk, wood, 0, 0.42, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 1.94, 7).rotateX(Math.PI / 2), cut, 0, 0.42, 0);
+          add(new THREE.CylinderGeometry(0.36, 0.46, 0.95, 7), wood, 0.05, 0.47, -0.75); add(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 7), cut, 0.05, 0.96, -0.75); add(lump, leaf, 0, 0.8, 0.5, [0.34, 0.2, 0.4]);
+        } else if (kind === 'bush') { const ball = new THREE.IcosahedronGeometry(1, 1); add(ball, leaf, 0, 0.5, 0.35, [0.62, 0.62, 0.62]); add(ball, leaf, 0.05, 0.42, -0.45, [0.55, 0.52, 0.55]); }
+        else if (kind === 'wall') { add(new THREE.BoxGeometry(0.5, 0.95, 1.8), stone, 0, 0.47, 0); add(new THREE.BoxGeometry(0.66, 0.14, 1.96), cap, 0, 1, 0); }
+        else { add(new THREE.BoxGeometry(0.95, 0.95, 0.95), crate, 0, 0.47, -0.3, null, 0.2); add(new THREE.BoxGeometry(0.7, 0.06, 0.7), cut, 0, 0.97, -0.3, null, 0.2); add(new THREE.CylinderGeometry(0.34, 0.34, 0.85, 9), wood, 0.05, 0.42, 0.62); add(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 9), cap, 0.05, 0.6, 0.62); }
+        const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
+        sh.scale.setScalar(1.6); sh.position.y = 0.012; g.add(sh);
+        g.position.set(x, 0, z); g.rotation.y = -Math.atan2(z, x); // broad side to the middle
+        this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: 0.92, g });
+      });
+    }
+    makeUnits() {
+      super.makeUnits();
+      for (const x of this.units.values()) x.move = { path: null, vel: V3(0, 0, 0), crouch: 0, crouchTo: 0, foe: null, cover: null, next: performance.now() + between(900, 2200), puff: 0, plans: [] };
+    }
+
+    // ------------------------------------------------------------ who, and where
+    standing() { const now = performance.now(); return [...this.units.values()].filter(x => !R.shownVitals(this, x.u, now).dead); }
+    foesOf(x) { return this.standing().filter(o => o.u.side !== x.u.side); }
+    nearest(x) { return this.foesOf(x).sort((a, b) => a.home.distanceTo(x.home) - b.home.distanceTo(x.home))[0] || null; }
+    ranged(x) { return RANGED.includes(x.u.cls) && !x.u.isBoss; }
+    hides(x) { return !x.u.isBoss && x.size < 2.2; }
+    gap(a, b) { return TUNE.melee * (a.size + b.size) / 2; }
+    inside(v) { v.y = 0; const r = v.length(); return r > TUNE.reach ? v.multiplyScalar(TUNE.reach / r) : v; }
+    /** Fighters look at whoever they are fighting, or where they are running. */
+    teamCenter(side) {
+      const x = this.looking; if (!x) return super.teamCenter(side);
+      if (x.move.path && !x.move.path.face && x.move.vel.lengthSq() > 1) return x.home.clone().add(x.move.vel).setY(0.8);
+      const f = x.move.foe && !x.move.foe.u.dead ? x.move.foe : this.nearest(x);
+      return f ? f.home.clone().setY(0.8) : super.teamCenter(side);
+    }
+    behind(x, c) {
+      const foes = this.foesOf(x), threat = foes.reduce((a, f) => a.add(f.home), V3(0, 0, 0)).multiplyScalar(1 / Math.max(1, foes.length));
+      return this.inside(c.at.clone().addScaledVector(c.at.clone().sub(threat).setY(0).normalize(), c.r + 0.3));
+    }
+    /** A step out to the side of the cover: the side nearer to where they already are, or the open one. */
+    beside(x, c, toward) {
+      const from = this.behind(x, c), d = from.clone().sub(c.at).setY(0).normalize(), side = V3(-d.z, 0, d.x);
+      if (side.dot(toward.home.clone().sub(c.at)) < 0) side.negate();
+      return this.inside(from.addScaledVector(side, c.r + 0.2));
+    }
+    freeCover(x, minGap) {
+      const taken = [...this.units.values()].filter(o => o !== x && !o.u.dead).map(o => o.move.cover);
+      const near = v => Math.min(20, ...this.foesOf(x).map(f => f.home.distanceTo(v)));
+      return this.cover.filter(c => !taken.includes(c)).map(c => { const v = this.behind(x, c); return { c, s: Math.min(near(v), minGap + 1) * 2 - v.distanceTo(x.home) * 0.5 + Math.random() }; }).sort((a, b) => b.s - a.s).map(o => o.c)[0] || null;
+    }
+    /** Open ground beside a target, as near as possible to the side the attacker comes from. */
+    toeToToe(x, T, at = T.home) {
+      const d = x.home.clone().sub(at).setY(0).normalize(), g = this.gap(x, T);
+      const spot = a => at.clone().addScaledVector(d.clone().applyAxisAngle(UP, a), g);
+      const clear = v => v.length() <= TUNE.reach && this.cover.every(c => v.distanceTo(c.at) > c.r + 0.15) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.9);
+      return [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1].map(spot).find(clear) || spot(0);
+    }
+
+    // ------------------------------------------------------------ moving
+    /** Points from here to there, round any cover in the way. */
+    route(from, to) {
+      const pts = [from.clone()]; let a = from;
+      const hit = this.cover.map(c => {
+        const d = to.clone().sub(a), len = d.length() || 1; d.divideScalar(len);
+        const rel = c.at.clone().sub(a), along = rel.dot(d), side = rel.addScaledVector(d, -along);
+        return { c, along, len, side, miss: side.length() };
+      }).filter(h => h.along > 0.4 && h.along < h.len - 0.4 && h.miss < h.c.r + 0.1).sort((p, q) => p.along - q.along);
+      for (const h of hit) {
+        const away = h.miss > 0.05 ? h.side.clone().normalize().negate() : V3(-(to.z - a.z), 0, to.x - a.x).normalize();
+        pts.push(this.inside(h.c.at.clone().addScaledVector(away, h.c.r + 0.45)));
+      }
+      pts.push(to.clone()); return pts;
+    }
+    length(pts) { return pts.reduce((n, p, i) => i ? n + p.distanceTo(pts[i - 1]) : 0, 0); }
+    send(x, pts, dur, o = {}) { const len = this.length(pts); if (len < 0.05) { x.move.crouchTo = o.duck ? 1 : 0; return; } x.move.path = { pts, len, t0: o.t0 || performance.now(), dur: Math.max(120, dur), duck: !!o.duck, face: !!o.face, fast: len / Math.max(120, dur) * 1000 > 5.5 }; x.move.crouchTo = 0; }
+    walk(x, to, speed, o) { const pts = this.route(x.home, to), len = this.length(pts); this.send(x, pts, len / (speed * Math.sqrt(this.speed)) * 1000, o); }
+    hide(x, c, speed) { if (!c) return; x.move.cover = c; this.walk(x, this.behind(x, c), speed || TUNE.run * 0.8, { duck: true }); }
+    travel(x, now, dt) {
+      const m = x.move, p = m.path;
+      m.crouch += (m.crouchTo - m.crouch) * Math.min(1, dt * 13);
+      for (const plan of m.plans.filter(q => now >= q.t0)) { m.plans.splice(m.plans.indexOf(plan), 1); if (!R.shownVitals(this, x.u, now).dead) plan.run(); }
+      if (!p) { m.vel.multiplyScalar(Math.max(0, 1 - dt * 16)); return; }
+      if (now < p.t0) return;
+      const k = clamp((now - p.t0) / p.dur, 0, 1); let left = p.len * (k < 0.5 ? k * (0.8 + 0.4 * k) : 1 - (1 - k) * (0.8 + 0.4 * (1 - k)));
+      const was = x.home.clone(); let i = 1;
+      for (; i < p.pts.length - 1; i++) { const s = p.pts[i].distanceTo(p.pts[i - 1]); if (left <= s) break; left -= s; }
+      const s = p.pts[i].distanceTo(p.pts[i - 1]) || 1; x.home.lerpVectors(p.pts[i - 1], p.pts[i], clamp(left / s, 0, 1));
+      if (dt > 0) m.vel.copy(x.home).sub(was).divideScalar(dt);
+      if (p.fast && now > m.puff) { m.puff = now + 95; this.dust(x); }
+      if (k >= 1) { m.path = null; m.crouchTo = p.duck ? 1 : 0; }
+    }
+    dust(x) {
+      const puff = root.AVAttackStyle && root.AVAttackStyle.projectile('m_puff'); if (!puff || root.AVEffectsMode === 'reduced') return;
+      const at = x.home.clone();
+      this.sprite({ canvas: puff, color: this.P.path[2], t0: performance.now(), dur: 360, size: 0.3, step: (f, k) => { f.mesh.position.copy(at).setY(0.12 + k * 0.35); f.mesh.scale.setScalar(0.25 + k * 0.35); f.mesh.material.opacity = 0.6 * (1 - k); } });
+    }
+    /** Between actions nobody stands still; the fighter whose turn it is only shifts on the spot, so they are easy to find. */
+    idle(x, now) {
+      const m = x.move, u = x.u;
+      if (now < m.next || m.path || m.plans.length || now < this.busyUntil && this.cast?.has(x) || this.motion.get(u.uid) || u.stunned || u.frozen || u.rest > 0) return;
+      const foe = m.foe && this.standing().includes(m.foe) ? m.foe : null, mine = this.B.current === u.uid;
+      if (foe && foe.home.distanceTo(x.home) < this.gap(x, foe) + 0.9) {
+        const d = x.home.clone().sub(foe.home).setY(0).applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * between(0.35, 0.8)).normalize();
+        const to = foe.home.clone().addScaledVector(d, this.gap(x, foe));
+        if (!mine && to.length() < TUNE.reach && this.cover.every(c => c.at.distanceTo(to) > c.r + 0.15)) this.walk(x, to, TUNE.jog, { face: true });
+        m.next = now + between(1000, 2300); return;
+      }
+      if (m.cover && (mine || Math.random() < 0.6)) { m.crouchTo = m.crouchTo ? 0 : 1; m.next = now + between(800, 1900); return; }
+      if (!mine && this.hides(x)) this.hide(x, this.freeCover(x, this.ranged(x) ? TUNE.safe : 2.5));
+      m.next = now + between(3200, 6500);
+    }
+
+    // ------------------------------------------------------------ playing an action
+    consume() {
+      const B = this.B, a = this.dynamic && B.anims.find(n => ['basic', 'special', 'ultimate'].includes(n.type) && n.target && n.target !== n.actor);
+      const A = a && this.U(a.actor), T = a && this.U(a.target);
+      if (!A || !T) { for (const n of (this.dynamic ? B.anims : [])) { const x = this.U(n.actor); if (x && n.type !== 'trait') x.move.crouchTo = 0; } return super.consume(); }
+      const now = performance.now(), hurt = new Set(B.events.filter(HURT).map(e => e.uid));
+      const AS = root.AVAttackStyle, style = AS && AS.of(A.key, a.comboElements ? a.comboElements[0] : a.element, a.type, A.u.cls, Object.assign({}, A.u.fightStyle, { boss: !!A.u.isBoss }));
+      const melee = style ? style.melee : !this.ranged(A), was = new Map();
+      for (const x of [A, T]) { x.move.plans = []; x.move.path = null; }
+      // where the attacker has to be, and the way there
+      let to = A.home, pts = [A.home.clone()];
+      if (melee) { if (A.home.distanceTo(T.home) > this.gap(A, T) + 0.3) to = this.toeToToe(A, T); A.move.cover = null; pts = this.route(A.home, to); }
+      else if (this.hides(A)) {
+        const n = this.nearest(A); let c = A.move.cover;
+        if (!c || (n && n.home.distanceTo(A.home) < TUNE.safe * 0.65)) { A.move.cover = null; c = this.freeCover(A, TUNE.safe) || c; } // too close: open up range first
+        if (c) { A.move.cover = c; to = this.beside(A, c, T); pts = this.route(A.home, to); }
+      }
+      A.move.foe = T; if (melee && !this.ranged(T)) T.move.foe = A;
+      const len = this.length(pts), pace = Math.sqrt(this.speed), run = Math.min(TUNE.longestRun, len / (len > 1.8 ? TUNE.run : TUNE.jog * 1.3) * 1000) / pace;
+      if (len > 2) this.track(A, T, run);
+      this.send(A, pts, run, { face: !melee && len < 1.8 });
+      // the move's name is already on screen for a moment before it starts: run during that, and only wait for the rest
+      const wait = Math.max(0, run - R.attackNameHold(a));
+      // let the scene plan its cameras, shots and effects around where they are going to be, then put them back to run there
+      const leaners = this.standing().filter(x => x !== A && x.move.cover && hurt.has(x.u.uid) && !melee);
+      const spots = new Map([[A, to]]); for (const x of leaners) spots.set(x, this.beside(x, x.move.cover, A));
+      for (const [x, v] of spots) { was.set(x, x.home.clone()); x.home.copy(v); x.g.position.set(v.x, 0, v.z); }
+      const impact = Base.after(wait, () => super.consume());
+      for (const [x, v] of was) { x.home.copy(v); x.g.position.set(v.x, 0, v.z); }
+      const hit = impact || now + wait;
+      // caught leaning out: out just before the shot lands, take it, drop back
+      for (const x of leaners) {
+        const c = x.move.cover, plan = (t0, run) => x.move.plans.push({ t0, run });
+        x.move.path = null;
+        plan(hit - TUNE.leanBefore / pace, () => this.send(x, [x.home.clone(), spots.get(x)], 250 / pace, { face: true }));
+        plan(hit + TUNE.leanAfter / pace, () => this.hide(x, c, TUNE.jog * 1.6));
+      }
+      // missed behind cover: they stay down and it goes past, instead of sidestepping into the open
+      if (!hurt.has(T.u.uid) && T.move.cover) { T.move.crouchTo = 1; if (this.motion.get(T.u.uid)?.kind === 'dodge') this.motion.delete(T.u.uid); }
+      else if (melee) T.move.crouchTo = 0;
+      if (melee && T.move.cover && !this.ranged(T)) T.move.cover = null;
+      if (!melee && A.move.cover) A.move.plans.push({ t0: Math.max(hit, this.busyUntil - 350), run: () => this.hide(A, A.move.cover) });
+      this.cast = new Set([A, T, ...leaners]);
+      for (const x of this.cast) x.move.next = this.busyUntil + between(500, 1600);
+      return impact;
+    }
+    /** Come in a little on a long run, from the angle the camera already has. */
+    track(A, T, dur) {
+      const dir = this.pose.pos.clone().sub(this.pose.look).setY(0).normalize(), at = this.pose.look.clone();
+      this.play({ name: 'run', dur, fn: () => {
+        const mid = A.home.clone().lerp(T.home, 0.4), gap = A.home.distanceTo(T.home); at.lerp(mid.setY(0.9), 0.1);
+        return { pos: at.clone().addScaledVector(dir, 7.4 + gap * 0.5).setY(3.4 + gap * 0.15), look: at.clone(), fov: 42 };
+      } });
+    }
+
+    // ------------------------------------------------------------ per frame
+    frame(now, dt) {
+      if (this.dynamic) {
+        const all = this.standing();
+        for (const x of all) { if (!this.B.over) this.idle(x, now); this.travel(x, now, dt); }
+        // idle fighters make room for each other
+        for (const x of all) for (const o of all) if (x !== o && !x.move.path && !this.motion.get(x.u.uid)) { const d = x.home.clone().sub(o.home), g = 1.1 - d.length(); if (g > 0) this.inside(x.home.addScaledVector(d.length() ? d.normalize() : V3(0, 0, 1), g * Math.min(1, dt * 5))); }
+        // summons keep their place beside their fighter
+        for (const x of this.units.values()) if (x.pet) { x.petOff ||= x.pet.at.clone().sub(x.home); x.pet.at.lerp(x.home.clone().add(x.petOff), Math.min(1, dt * 5)); }
+        for (const c of this.cover) c.g.visible = c.at.distanceTo(this.camera.position) > 3.4;
+      }
+      super.frame(now, dt);
+    }
+    updateUnit(x, now, t) {
+      if (!this.dynamic) return super.updateUnit(x, now, t);
+      this.looking = x; super.updateUnit(x, now, t); this.looking = null;
+      const m = x.move, L = root.AVLpc, id = L && L.resolve(x.key), busy = this.motion.get(x.u.uid), speed = m.vel.length();
+      let y = -m.crouch * TUNE.crouch; // no crouch frames: feet sunk behind waist-high cover read as one
+      if (m.path && now >= m.path.t0 && speed > 0.8 && (!busy || now < busy.t0)) {
+        const at = x.home.clone().project(this.camera).x, go = (m.path.face ? this.lookAt(x) : x.home.clone().add(m.vel)).project(this.camera).x, left = go < at;
+        if (id) {
+          const fr = L.frame(id, 'move', left ? 'left' : 'right', 0, t * clamp(speed / 4.2, 0.8, 1.9)), c = L.canvas(fr);
+          if (c) { const k = x.size * fr.f / L.BODY_PX; x.spr.material.map = this.lpcTex(c); x.frameKey = fr.key; x.spr.scale.set(k, k, 1); x.feetCY = (fr.f - fr.feet) / fr.f; x.spr.center.set(0.5, x.feetCY); x.baseScale = k; }
+        } else y += Math.abs(Math.sin(now / 85)) * 0.16; // sprites without a walk cycle hop along
+        if (m.path.fast) x.spr.material.rotation = left ? 0.12 : -0.12;
+      }
+      x.g.position.y += y; x.sh.position.y -= y; x.ring.position.y = 0.04 - y;
+    }
+    lookAt(x) { const f = x.move.foe && !x.move.foe.u.dead ? x.move.foe : this.nearest(x); return f ? f.home.clone() : V3(0, 0, 0); }
+  }
+  MovingBattle.supported = Base.supported;
+  MovingBattle.TUNE = TUNE;
+  R.Battle3D = MovingBattle;
+})(window);
