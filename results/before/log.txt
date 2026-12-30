@@ -1,2 +1,9 @@
-ok tall [547,720,true]
-ok wide [1872,720,true]
+rift tall [["lm_portal",20,13,0]]
+use rift from 16,23: false
+ok street tall
+errors tall []
+rift wide [["lm_portal",20,13,0]]
+use rift from 16,23: false
+ok street wide
+errors wide []
+FAIL talk page.evaluate: TypeError: Cannot read properties of undefined (reading 'x')
