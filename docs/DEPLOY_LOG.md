@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #239 · Cave entrances that look like their caves
+**Shipped:**
+- Caves have nine new entrances (tunnel, dens, grottoes, ice, lava, vault, crypt, barrow); ordinary mines keep their timber mouth.
+- The name hangs over the way in, and stepping up offers Enter with the cave's level, or says it is locked.
+- Region and Local draw caves as themselves, and Local names them.
+**Compatibility:** save v25 unchanged, no migration; no cave moved or renamed. The rock beside the six older cave doors is solid now. Tag `caves2`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 15 browser suites pass, caves and world air among them. No physical phone test.
+**Reflect:**
+- Enter walked up to the door and stopped; only the browser test that really goes in caught it.
+- Risks: reading the name boards on small phones.
+**Next time:** shops and ruins are still icons on the maps.
+
 ## 2026-12-30 · PR #238 · Starfall Sanctum, the five villages, and a map that opens on Local
 **Shipped:**
 - Starfall Sanctum is a white marble town on an island above the clouds, with two star pools, the Orrery and a domed observatory.
