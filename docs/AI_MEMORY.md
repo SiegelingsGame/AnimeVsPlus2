@@ -270,6 +270,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · [PR #232](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/232) (via /gamedeploy): conversations (`converse`, `placesToAsk`, `personInReach` in `js/explore.js`, words in `WORLD_HUD.talk`) stay open until Goodbye; browser tests close them with Goodbye.
 - 2026-12-30 · [PR #230](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/230) (via /gamedeploy): roomier towns (`WORLD_HUD.townCamera`, `makeWay`/`narrowAt`, `n.back`), 3D benches (`models.t_bench`), Willowmere's rift at (15,24) across both lanes with a film staged there (trees cut when the film camera is outside the map), title stills retaken.
 - 2026-12-29 · [PR #223](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/223) (via /gamedeploy): Norse Kratos (`KRATOS` in `tools/named_looks.js`) uses `weapon=axe`; rebuild one card with `node tools/build_named_sprites.js --only=<card>`.
 - 2026-12-29 · [PR #218](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/218) (via /gamedeploy): Axe and Twin axes (`axe`, `dualaxe` in `tools/lpc_kit.js`), the mace repainted by `axe()` in `tools/build_lpc_kit.js`; named sprites still use the mace for axe fighters. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
