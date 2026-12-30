@@ -418,7 +418,7 @@
     });
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     const wood = new THREE.MeshLambertMaterial({ color: col(light ? '#191d36' : '#7a5233'), transparent: true }), face = new THREE.MeshLambertMaterial({ map: tex, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: light ? 0.95 : 0.6, transparent: true });
-    return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]); board.name = name; return board;
   }
   /** A picket fence from corner to corner. */
   function fenceParts([x0, z0, x1, z1]) {
@@ -1268,8 +1268,12 @@
           marks.push({ group: town, fade(target, off) { const dz = town.position.z - target.z, hides = !off && dz > 0.2 && dz < 4.5 && Math.abs(town.position.x - target.x) < 2; for (const mat of mats) mat.opacity += ((hides ? 0.22 : 1) - mat.opacity) * 0.2; } });
           continue;
         }
-        const cave = root.AVCaveProps, solid = o.key === 'cave_door' && !m.mapSites ? cave?.mouthFor(m.biomeAt(o.x, o.y + 1)) : o.key;
-        if (cave?.has(solid)) { append(rocks, solid, o); continue; }
+        const cave = root.AVCaveProps, solid = o.key === 'cave_door' && !m.mapSites ? cave?.mouthFor(m.biomeAt(o.x, o.y + 1), o.look) : o.key;
+        if (cave?.has(solid)) {
+          append(rocks, solid, o);
+          if (o.key === 'cave_door' && o.name) { const { y, z, w, h } = cave.BOARD, k = o.scale || 1, name = signBoard(o.name, w, h); name.scale.setScalar(k); name.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y) + y * k, o.y + 0.5 + z * k); group.add(name); } // its name over the way in
+          continue;
+        }
         const model = (m.kind !== 'world' || o.key === 't_bench') && root.AVTownArt?.models[o.key]; // the overworld's benches are modelled too
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);

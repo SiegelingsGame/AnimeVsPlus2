@@ -70,7 +70,15 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await start('world', at.stage); await shows('a fight', t => /Golem Quarry · Lv 6/.test(t.name));
     await page.evaluate(() => { const X = __AVX; X.objs.push({ key: 'c_thief', x: X.p.x + 1, y: X.p.y + 1, act: 'rival', uid: 'test', scale: 1, rival: { enemy: 'Bandit' } }); });
     await shows('a rival', t => t.mark === '!' && t.name === 'Rival · Bandit' && t.tone === 'danger'); await shot('rival');
-    await start('world', at.cave); await shows('a cave', t => t.tone === 'secret' && t.name.length > 3);
+    await start('world', at.cave); 
+    // a cave's name hangs on a board over its door, so nothing floats there as well
+    const board = await page.waitForFunction(({ x, y }) => {
+      const X = __AVX, name = X.map.objs.find(o => o.key === 'cave_door' && o.x === x && o.y === y - 3).name; let b = null; X.v3.scene.traverse(o => { if (name && o.isMesh && o.name === name) b = o; }); if (!b) return null;
+      X.v3.camera.updateMatrixWorld(); b.updateWorldMatrix(true, false); const { width: w, height: h } = b.geometry.parameters, at = b.position.clone();
+      const ends = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => { const p = b.position.clone().set(i * w / 2, j * h / 2, 0).applyMatrix4(b.matrixWorld).project(X.v3.camera); return [p.x, p.y, p.z]; });
+      return ends.every(p => Math.abs(p[0]) <= 1 && Math.abs(p[1]) <= 1 && p[2] < 1) && { name, off: [at.x - x - 0.5, at.z - (y - 3)] };
+    }, at.cave, { timeout: 15000 }).then(h => h.jsonValue());
+    assert(board.name.length > 3 && Math.abs(board.off[0]) < 0.1 && Math.abs(board.off[1]) < 1.2, `the board is over the door: ${JSON.stringify(board)}`); assert(!(await tags()).some(t => t.name === board.name), 'a cave has its name once'); await shot('cave');
     assert.deepEqual(errors, []);
 
     const calm = await open('reduce'); await calm.start('world', spots.frost); await calm.page.waitForTimeout(1500);

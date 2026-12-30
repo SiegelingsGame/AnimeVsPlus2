@@ -1,5 +1,6 @@
 /* Caves and ore of the open world (js/world_caves.js): node tools/test_caves.js */
 'use strict';
+const fs = require('node:fs'), path = require('node:path');
 const assert = require('node:assert/strict'), { load } = require('./portal_tiles.js');
 const W = load(), C = globalThis.AVWorldCaves, D = globalThis.AVData, G = globalThis.AVWorldGeography, K = W.K, m = W.getMap('world');
 const check = (name, fn) => { fn(); console.log('ok  ' + name); }, near4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -14,6 +15,15 @@ check('every cave has a door you can walk to, with its own rock around it and no
     for (const [a, b] of C.FOOT) assert.deepEqual(m.objs.filter(o => o.x === x + a && o.y === y + b && o.key !== 'none').map(o => o.key), [], `${id}: something stands in the rock`);
     for (let d = 1; d < 4; d++) assert.ok(!m.objs.some(o => o.ore && o.x === x && o.y === y + d), `${id}: ore in the doorway`);
     assert.equal(m.warps[`${x},${y}`].to, `cave:${id}`);
+  }
+});
+check('every way in looks like its cave, has its name, a clear doorstep and a picture on the map', () => {
+  const props = fs.readFileSync(path.join(__dirname, '../js/cave_props.js'), 'utf8'), art = fs.readFileSync(path.join(__dirname, '../js/world_map_art.js'), 'utf8');
+  for (const [id, { x, y }] of Object.entries(m.caveDoors)) {
+    const door = m.objs.find(o => o.key === 'cave_door' && o.x === x && o.y === y), { name, look } = W.CAVES[id]; assert.equal(door.name, name, id); assert.equal(door.look, look, id);
+    for (const side of [-1, 1]) assert.ok(!walk(m, world, x + side, y) || m.objs.some(o => o.block && o.x === x + side && o.y === y), `${id}: one can walk into the rock beside the door`); assert.ok(m.warps[`${x},${y}`] && walk(m, world, x, y + 1), `${id}: the doorstep can be reached`);
+    if (look) { assert.match(props, new RegExp(`\\n    ${look}: \\[6, `), `${id}: no entrance called ${look}`); assert.ok(art.includes(`cv_${look}: px`), `${id}: no picture of ${look}`); }
+    assert.deepEqual(m.objs.filter(o => Math.abs(o.x - x) < 2 && (o.y === y + 1 || o.y === y + 2) && o.key !== 'none').map(o => o.key), [], `${id}: something on the doorstep`);
   }
 });
 check('a cave is one minute from the start', () => {

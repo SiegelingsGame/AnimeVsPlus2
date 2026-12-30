@@ -6111,6 +6111,8 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap.is-open .xmap-poi.is-place { width: 46px; height: 34px; }
 .xmap .xmap-poi-village.is-place { width: 32px; height: 24px; }
 .xmap.is-open .xmap-poi-village.is-place { width: 38px; height: 28px; } /* a village is smaller than a town */
+.xmap .xmap-poi-cave.is-place { width: 24px; height: 18px; }
+.xmap.is-open .xmap-poi-cave.is-place { width: 30px; height: 22px; }
 .xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
 
 /* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
