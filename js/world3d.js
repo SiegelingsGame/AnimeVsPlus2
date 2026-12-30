@@ -418,7 +418,7 @@
     });
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     const wood = new THREE.MeshLambertMaterial({ color: col(light ? '#191d36' : '#7a5233'), transparent: true }), face = new THREE.MeshLambertMaterial({ map: tex, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: light ? 0.95 : 0.6, transparent: true });
-    return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]); board.name = name; return board;
   }
   /** A picket fence from corner to corner. */
   function fenceParts([x0, z0, x1, z1]) {
