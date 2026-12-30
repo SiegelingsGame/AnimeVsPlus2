@@ -626,7 +626,8 @@
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
-        this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
+        const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
+        if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
       }
       // Forest beyond the map edge, with an opening for the exit road.
       if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
@@ -1353,7 +1354,9 @@
     /** Something came back to the map (js/explore.js syncObj). */
     addObject(o) {
       if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
+        if (!o.key || o.key === 'none') return; // the rift's second tile only blocks the way
         const mesh = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        if ((o.scale || 1) >= 2) mesh.userData.seeThrough = { x: mesh.position.x, z: mesh.position.z, size: (o.scale || 1) * 1.05, k: 1 };
         if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5, 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
         return;
       }
@@ -1629,11 +1632,10 @@
     }
     /** Ease trees out of the camera's sightline and restore them as the party passes. */
     cutTrees(target, offset, first) {
-      if (!this.treeData) return;
       const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
       const town = this.ex.map.kind === 'town'; // the town camera stands far back: the town's tree ring would fill the bottom of the picture
       let dirty = false;
-      for (const td of this.treeData) {
+      for (const td of this.treeData || []) {
         const gap = td.z - target.z, along = gap / (offset.z || 1);
         const across = Math.abs(td.x - target.x - offset.x * along), cone = town ? 1 + 2.4 * along : 1; // the view widens toward the camera
         // In portrait, a nearby canopy can cover the leader's whole sprite even
@@ -1654,6 +1656,16 @@
         dirty = true;
       }
       if (dirty) { this.blobs.instanceMatrix.needsUpdate = true; this.trunks.instanceMatrix.needsUpdate = true; }
+      // Tall cut-outs (the Universe Rift) go see-through while the party stands behind them. Godot: the same fade on the sprite's modulate alpha.
+      for (const mesh of this.cutouts) {
+        const st = mesh.userData.seeThrough; if (!st) continue;
+        const gap = st.z - target.z, along = gap / (offset.z || 1), across = Math.abs(st.x - target.x - offset.x * along);
+        const cut = smooth(gap, 0, 0.5) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.35 * st.size, 0.8 * st.size));
+        const want = first ? 1 : 1 - 0.7 * cut;
+        if (Math.abs(st.k - want) < 0.002) continue;
+        st.k += (want - st.k) * 0.24;
+        mesh.material.opacity = st.k; mesh.material.alphaTest = 0.5 * st.k; mesh.material.depthWrite = st.k > 0.95;
+      }
     }
     addFences(m, L, rnd) {
       // short picket runs along the lower avenue edges in front of the houses' gardens

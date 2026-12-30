@@ -80,7 +80,8 @@
     first: { lines: ['The cord points straight up, at the scar Oracle Lys calls the Traveler. The smallest ring of the Orrery has stopped, and there’s a door in it just your size.'], go: 'Go to her' },
     again: { lines: ['The door is still open, and the second chair is still empty. She’s waiting for you to get up.'], go: 'Face her again' }, stay: 'Not yet' };
   // Willowmere, after the walk in: Guard Holt gets to fill in the line he left empty (js/town_life.js).
-  const arrival = { from: [15, 24], to: [15, 20], sister: [16, 24], words: ['That evening', 'Home'],
+  // They walk up from the foot of the main street, just north of the Universe Rift (which stands on the last row by then).
+  const arrival = { from: [15, 23], to: [15, 20], sister: [16, 23], words: ['That evening', 'Home'],
     lines: ['Hold there. Name, for the tally. Yours I’ve got. Hers I’ve had a line open for.', 'There. Two names, same road, same evening. That’s everybody.', 'Go on in, the pair of you. Somebody’s kept supper.'] };
   // She lives in Willowmere now. `home`: her tile there. She says the next lines each time, then starts over.
   const person = { id: 'sister', name: 'Your sister', home: [17, 20], lines: [

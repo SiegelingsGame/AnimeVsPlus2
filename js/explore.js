@@ -615,7 +615,7 @@
         return !(ob.uid && this.o.isGone && this.o.isGone(ob.uid));
       });
       this.siteMarkers = null; this.services = m.objs.filter(o => SERVICE_ACTS.has(o.act)); // asked for on every frame, so not looked up among all things
-      this.portal = this.objs.find(o => o.act === 'universePortal');
+      this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
       this.waystone = this.objs.find(o => o.act === 'waystone');
       this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
         .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));
@@ -1466,7 +1466,7 @@
     }
     nearbyPortal() {
       const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
-      return [this.portal, this.waystone].find(beside) || null;
+      return [this.portal, this.waystone].find(beside) || (beside(this.portalSide) ? this.portal : null); // Willowmere's rift covers two tiles
     }
     serviceAt(x, y) { return this.services.find(o => o.x === x && o.y === y && this.objs.includes(o)); }
     /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
@@ -2778,12 +2778,17 @@
     }
     /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. */
     syncObj(uid) {
-      const o = this.map.objs.find(o => o.uid === uid); if (!o) return;
-      const gone = this.o.isGone(uid), here = this.objs.includes(o); if (gone !== here) return;
-      if (gone) return this.removeObj(o);
-      this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
-      const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
-      this.v3?.addObject(o);
+      const gone = this.o.isGone(uid);
+      for (const o of this.map.objs.filter(o => o.uid === uid)) { // Willowmere's rift is two objects
+        const here = this.objs.includes(o); if (gone !== here) continue;
+        if (gone) { this.removeObj(o); continue; }
+        this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
+        const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
+        this.v3?.addObject(o);
+      }
+      if (uid === this.portal?.uid || this.map.objs.some(o => o.uid === uid && o.act === 'universePortal')) {
+        this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
+      }
     }
     sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {

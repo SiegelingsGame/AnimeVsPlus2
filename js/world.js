@@ -1493,11 +1493,12 @@
     prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
     prop(18, 2, 't_lamp', false, 1.3);
     const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
+    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff', dx: 0.5 });
+    prop(portal.x + 1, portal.y, 'none', true, 1, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift' }); // the swirl covers both lanes of the street
     set(m, portal.returnX, portal.returnY, K.PLAZA);
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
-    prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false);
+    prop(21, 21, 't_cart'); // the hay bale by the mailbox is gone: players got stuck between it, the mailbox and the stall prop(4, 15, 'none', false);
     // scattered greenery on remaining ground
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));

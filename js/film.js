@@ -77,7 +77,8 @@
       if (over) return;
       try {
         ex = new root.AVExplore.Explorer($('.cine-world'), {
-          state: { map: scene.map, x: Math.floor(at[0]), y: Math.floor(at[1]) + 4, dir: 'up' }, quiet: true, demo: true, dusk: 0.3, viewMode: () => 'centered', graphics: o.graphics,
+          // A spot at the bottom of a town (Willowmere's rift): the explorer still stands on the map.
+          state: { map: scene.map, x: Math.floor(at[0]), y: Math.min(Math.floor(at[1]) + 4, (root.AVWorld?.getMap(scene.map)?.h ?? 1e9) - 3), dir: 'up' }, quiet: true, demo: true, dusk: 0.3, viewMode: () => 'centered', graphics: o.graphics,
           partyKeys: () => o.party || [], cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '', isGone: () => false, isSearched: () => false, caveName: () => 'Cave',
           onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, onObject: noop, onFish: noop, ...o.world,
           onFrame: () => { try { tick(); } catch (e) { console.warn('Film stopped', e); finish(); } },

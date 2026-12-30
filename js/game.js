@@ -4835,7 +4835,7 @@
     quietly();
   }
   function portalCinematic(inTown) {
-    const scene = P.PORTAL_SCENE, spot = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid);
+    const scene = P.PORTAL_SCENE, rift = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { ...rift, x: rift.x + (rift.dx || 0) }; // the film centres on the swirl, which stands across two tiles
     const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
     setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
     const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
