@@ -1634,14 +1634,23 @@
     cutTrees(target, offset, first) {
       const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
       const town = this.ex.map.kind === 'town'; // the town camera stands far back: the town's tree ring would fill the bottom of the picture
+      // A film whose camera stands out in the forest round the town (Willowmere's rift, at the foot of the map): every tree in the
+      // picture between the lens and what it looks at steps aside. Godot: the same test against the Camera3D frustum.
+      const m = this.ex.map, P = this.camPos, Lk = this.camLook, film = this.ex.shot && P && Lk && (P.x < 0 || P.z < 0 || P.x > m.w || P.z > m.h);
+      const fx = film ? Lk.x - P.x : 0, fz = film ? Lk.z - P.z : 0, D = Math.hypot(fx, fz) || 1, ux = fx / D, uz = fz / D;
+      const wide = film ? Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * Math.max(1, this.camera.aspect) : 0;
       let dirty = false;
       for (const td of this.treeData || []) {
         const gap = td.z - target.z, along = gap / (offset.z || 1);
         const across = Math.abs(td.x - target.x - offset.x * along), cone = town ? 1 + 2.4 * along : 1; // the view widens toward the camera
         // In portrait, a nearby canopy can cover the leader's whole sprite even
         // when the exact camera-to-leader ray passes above the leaves.
-        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, town ? 1.1 : 0.9, town ? 1.3 : 1.05))
+        let cut = smooth(gap, 0, 0.65) * (1 - smooth(along, town ? 1.1 : 0.9, town ? 1.3 : 1.05))
           * (1 - smooth(across, 0.7 * td.size * cone, 2.3 * td.size * cone));
+        if (film) {
+          const vx = td.x - P.x, vz = td.z - P.z, depth = vx * ux + vz * uz, side = Math.abs(vx * uz - vz * ux), half = Math.max(0, depth) * wide;
+          cut = Math.max(cut, smooth(depth, -1.5, 0) * (1 - smooth(depth, D - 2.5, D - 1)) * (1 - smooth(side, half + 0.4 * td.size, half + 1.4 * td.size)));
+        }
         const want = first ? 1 : 1 - 0.92 * cut;
         if (Math.abs(td.scale - want) < 0.002) continue;
         td.scale += (want - td.scale) * 0.24;
@@ -1660,7 +1669,7 @@
       for (const mesh of this.cutouts) {
         const st = mesh.userData.seeThrough; if (!st) continue;
         const gap = st.z - target.z, along = gap / (offset.z || 1), across = Math.abs(st.x - target.x - offset.x * along);
-        const cut = smooth(gap, 0, 0.5) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.35 * st.size, 0.8 * st.size));
+        const cut = smooth(gap, 0, 0.5) * (1 - smooth(gap, 1.8, 3.2)) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.35 * st.size, 0.8 * st.size)); // only while it would hide the party
         const want = first ? 1 : 1 - 0.7 * cut;
         if (Math.abs(st.k - want) < 0.002) continue;
         st.k += (want - st.k) * 0.24;
