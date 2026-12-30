@@ -4,6 +4,12 @@ Latest request (2026-12-30, people hint at the hidden rooms)
 - **Godot impact** — pure data and lookups; one row in `docs/GODOT_PORT.md`.
 Notes for next change: a phone shows about four replies before scrolling, so a new rumor is placed second in a scripted talk.
 
+Latest request (2026-12-30, Neon Harbor)
+- **Implementation** — Neon Harbor got the same treatment as Willowmere, Sunscar and Rimehold: layout in `js/town_layouts.js` (32 by 28; the freight quest's marks stay at 20,13 and 26,10), props and map model in `js/harbor_props.js`, flat-roofed houses through `cottage.neon` (`neonRoof`), a city round the town (`surround: 'skyline'`, `addSkyline`), a drawn place on the map and conversations for its eight people. Its own follow camera is gone; it follows like every rebuilt town.
+- **Fix** — a flat roof between the party and the camera fades by its back edge (`flat` in `fillsView`), so the Guild no longer covers the quay on a phone.
+- **Verification** — `tools/test_willowmere.js` now holds Neon Harbor to the street rules (nowhere one tile wide, nothing before a door). No physical phone test.
+- **Notes for next change** — every tile a person can stand on needs an open 2 by 2 square, and a house's `x, y, w, d` must differ from every other town's (`test_towns.js`).
+
 Latest request (2026-12-30, hidden rooms found in first person)
 - **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
 - **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.

@@ -1,4 +1,4 @@
-/* Conversations with the people of Willowmere, Sunscar and Rimehold: what they can be asked, what follows from it, and what they remember.
+/* Conversations with the people of Willowmere, Sunscar, Rimehold and Neon Harbor: what they can be asked, what follows from it, and what they remember.
  * Pure data and small lookups (runs in Node); js/game.js townChat puts them on screen, choice by choice, until the player leaves.
  *
  * person: { back: lines on a later visit, still: line when spoken to again at once, bye, brief: goodbye when nothing was asked, topics }
@@ -16,6 +16,7 @@
   const before = { rift: 'before' }, open = { rift: 'open' }, been = { rift: 'been' }, free = { cleared: 'outskirts' }, held = { held: 'outskirts' };
   const burning = { held: 'ember' }, dark = { cleared: 'ember' }; // Sunscar, before and after Ignis
   const winter = { held: 'frost' }, thaw = { cleared: 'frost' }; // Rimehold, before and after Glaciera
+  const wired = { held: 'storm' }, unplugged = { cleared: 'storm' }; // Neon Harbor, before and after Director Null
   const news = when => ({ when, news: true });
 
   const people = {
@@ -295,6 +296,87 @@
       topic('turnnow', 'The lake’s opening. Will you launch her?', ['I’ve got one oar down. The curtain’s on the floor. I haven’t thought of what to say yet, so if she asks, you and I were talking about shelves.'], { when: thaw }),
       topic('rift', 'What do you think is under that Rift?', ['Another lake, I’d say. We’re all fishing through holes in the ice, and somebody on the other side has looked up and seen the light.'], { ...news(open), again: 'If a hook comes down out of the sky, don’t bite it. That’s my advice.' }),
       topic('been', 'I’ve been to the other side of it.', ['Then you’ve seen us from underneath! What do we look like? …Small, I expect. And warm. I hope we look warm.'], { ...news(been), again: 'Small and warm. I told my wife. She was very pleased.' }),
+    ] },
+
+    // ---- Neon Harbor
+    t3n0: { back: 'You’re back. Good. Stand there and look like freight.', still: 'Still on my quay? I’ll have to log you.', bye: 'Keep off the yellow lines. They’re yellow for a reason.', brief: 'Off you go, then. Mind the ropes.', topics: [
+      topic('crane', 'What’s the story with the blue crane?', ['She was here before me and she’ll be here after. She sticks in the rain. I don’t shout at her. You don’t shout at somebody that size.'], { again: 'Same crane, same rain. Same not shouting.' }),
+      topic('cab', 'Who sits up in the cab?', ['Now that’s a question. There’s a coat on the seat. I’ve never seen anyone take it off or put it on.'], { after: 'crane' }),
+      topic('freight', 'What comes through here?', ['Glass from Sunscar, wool from Rimehold, noodles from everywhere. And boxes with no name on. I put those down very gently.'], { from: { cab: 'Let’s talk about something that weighs something.' }, again: 'Glass, wool, noodles. Fewer boxes with no name than there were.' }),
+      topic('boxes', 'What’s in the boxes with no name?', ['I’ve never asked. They’re Null’s. One of them ticked. I moved it with a very long pole.'], { after: 'freight', when: wired }),
+      topic('null', 'How do I get to Director Null?', ['Up through the city, past the Neon Den. Null hits first and you stand there like a post. Bring somebody who can hit back while you’re stuck.'], { when: wired, from: { boxes: 'You want to post one back? I like you.' } }),
+      topic('after', 'What’s the quay like without the syndicate?', ['Quiet. Then loud. Then I noticed the loud was people talking. I’d thought it was the engines all these years.'], { when: unplugged }),
+      topic('rift', 'Heard about the Rift at Willowmere?', ['Heard? I’ve had four captains ask what the mooring fee is. I said, it’s in a field. They said, that wasn’t the question.'], { ...news(open), again: 'No mooring fee. It’s a field. I’ve put up a sign.' }),
+      topic('riftload', 'Would you ship things through it?', ['Send a crate in, you’d want one back. Else you’re only throwing boxes down a hole. I’ve worked for people like that.'], { after: 'rift', when: open }),
+      topic('been', 'I’ve been through it myself.', ['And you walked back onto my quay with both arms. Then it’s a route. Two trips make it a route. Go again and I’ll paint a line for it.'], { ...news(been), again: 'I painted the line. It’s yellow. You’re allowed on that one.' }),
+    ] },
+    t3n1: { back: 'Hello again! Nothing’s off. That’s a joke. Everything’s off after two.', still: 'Forgot the adapter? Everybody forgets the adapter.', bye: 'Keep it dry and it’ll outlive the pair of us.', brief: 'Just looking? Looking’s free. Touching’s about four.', topics: [
+      topic('sell', 'What do you sell?', ['Cables, batteries, lamps, and the small thing you need to make the first three fit each other. That’s where the money is. The small thing.'], { again: 'Cables, batteries, lamps, and the small thing.' }),
+      topic('stool', 'Why is there a cushion on your counter?', ['That’s Old Moss’s. He naps on the stall between lunch and supper. I’ve sold around him for years. One time I sold a man the cushion.'], { after: 'sell' }),
+      topic('lights', 'Doesn’t all this light keep you awake?', ['When I was little we had one lamp and you had to share it. Now I can’t sleep unless something’s humming.'], { from: { sell: 'Every one of these is mine, by the way. The signs. I bent the glass.' }, again: 'Pink’s the easy one. Blue takes nerve.' }),
+      topic('bend', 'You bend the neon yourself?', ['You heat the tube, you blow, and you’ve got about two breaths to make a letter. I’m good at S. Nobody’s good at S.'], { after: 'lights' }),
+      topic('names', 'Do you know all your customers?', ['By their hats. People here don’t give you a name while the cameras are up. I’ve got Blue Hat, No Hat, and Sorry About The Hat.'], { when: wired }),
+      topic('namesnow', 'Do people give their names now?', ['All of them, at once! I had a queue of people introducing themselves. I sold nothing for an hour. Best hour I’ve had.'], { when: unplugged }),
+      topic('rift', 'Could you light a sign for the Rift?', ['It lights itself, I’m told, and it doesn’t pay for the power. I’d want a word with whoever wired it.'], { ...news(open), again: 'If you find out who wired it, ask what they use for the purple.' }),
+      topic('riftsign', 'What would the sign say?', ['MIND THE STEP. You’d be amazed how many times I’ve been asked for that one. It works on everything.'], { after: 'rift', when: open }),
+      topic('been', 'I went through. The lights are different there.', ['Different how? Warmer? Do they buzz? …You don’t know if they buzz. You went to another world and you didn’t listen to the lights.'], { ...news(been), again: 'Next time. Ear right up against it. Buzz or no buzz.' }),
+    ] },
+    t3n2: { back: 'You again. Anything to declare?', still: 'You’re loitering. It’s allowed. I’m only noting it.', bye: 'Move along. In your own time.', brief: 'That was efficient. I appreciate that.', topics: [
+      topic('job', 'What does a port guard do?', ['I guard the port. It’s big and it’s wet and it hasn’t gone anywhere on my watch.'], { again: 'Same port. Still here. I’d call that a record.' }),
+      topic('lost', 'Do people get lost here?', ['Every night. The new signs point to shops. The old arrows point to places. They’re down at your ankles, in blue. Follow those.'], { from: { job: 'Mostly I tell people which way is up.' }, again: 'Ankle height. Blue paint. Trust the paint.' }),
+      topic('arrows', 'Who painted the arrows?', ['The dock crews, before there were streetlights. They painted them low because that’s where the lantern was. I’ve touched up a few. That’s not in the report.'], { after: 'lost' }),
+      topic('cameras', 'Are we being watched right now?', ['Smile. There. That one, the one on the lamp, and the pigeon. I’m not sure about the pigeon.'], { when: wired }),
+      topic('null', 'Why don’t you arrest Null?', ['Because I have a whistle, and Null has a building. You look like somebody with more than a whistle. The building’s north.'], { when: wired, after: 'cameras' }),
+      topic('after', 'What will you do with the cameras?', ['Leave them up, off. People stand straighter. And the pigeon’s been cleared. It was a pigeon.'], { when: unplugged }),
+      topic('rift', 'What’s the rule about the Rift?', ['There isn’t one. I looked. There’s a rule about doors, and a rule about holes, and it’s been argued both ways at the office since Tuesday.'], { ...news(open), again: 'It’s down as “opening, other”.' }),
+      topic('riftform', 'Is there a form for it?', ['There’s always a form. Where are you going, for how long, any fruit. Under “where” I’d put a question mark, and I’d stamp it.'], { after: 'rift', when: open }),
+      topic('been', 'I came back from another world.', ['Any fruit? …Then welcome home. That’s the first time I’ve got to say that and mean it. Next.'], { ...news(been), again: 'Still no fruit? Good. Go on through.' }),
+    ] },
+    t3n3: { back: 'Ah, it’s you. Sit. That step’s older than both of us.', still: 'Eh? Oh, still you. Good. Sit back down.', bye: 'Go easy. The tide’s got all night.', brief: 'Too busy to sit? I was, too. Look where it got me. Here. It got me here.', topics: [
+      topic('step', 'What’s so special about this step?', ['It was my front step. The water came right up to the third mark. You’d open the door and there’d be a boat looking in.'], { again: 'Third mark, there. That’s where the boats looked in.' }),
+      topic('door', 'What happened to the door?', ['They paved up to it, and then over it. The house went, and the step wouldn’t. So I come and sit on it. Somebody ought to.'], { after: 'step' }),
+      topic('canal', 'Is that why there’s water down the street?', ['That’s the last of the old harbor. They wanted to fill it in and a dozen of us stood in it up to here. You can’t pour concrete on a dozen people. It’s bad for the finish.'], { from: { door: 'You see that water behind you?' }, again: 'A dozen of us, up to here. It was November.' }),
+      topic('kiko', 'Kiko says you sleep on her stall.', ['I’m not sleeping. I’m minding it with my eyes shut. She’s a good girl. She turns the pink one down when I nod off.'], { again: 'Eyes shut. Minding.' }),
+      topic('young', 'What was the city like when you were young?', ['Dark. You could see the stars in the water. I like the neon, mind. It’s the same idea. Somebody just got impatient.'], { from: { canal: 'Before all that? Well.' } }),
+      topic('after', 'Will they leave your step alone now?', ['The office sent a boy with a brass plate for it. MOSS’S STEP. I told him to spell it wrong, so they’d have to come back and visit.'], { when: unplugged }),
+      topic('rift', 'What do you make of the Rift?', ['A door in a field with no house round it? I had a step with no house round it. Give it time. Someone will sit on it.'], { ...news(open), again: 'Has anyone sat by it yet? It’ll be lonely.' }),
+      topic('been', 'I’ve stepped through it, and back.', ['And was there a tide? There’s always a tide. If it goes out one side, it’s coming in at the other. You remember that when you’re over there.'], { ...news(been), again: 'Out one side, in at the other. Mind your feet.' }),
+      topic('tide', 'I think there was something like a tide.', ['There you are, then. Same water. It’s only been round the houses.'], { after: 'been', when: been }),
+    ] },
+    t3n4: { back: 'You came back! Did you hear it? You can hear it from HERE.', still: 'What? Sorry. I was listening with my feet.', bye: 'Boom, boom, boom. See you!', brief: 'Okay! Bye! Boom!', topics: [
+      topic('club', 'Why are you outside the club?', ['I’m not allowed in till I’m sixteen. I’m allowed on the pavement. The pavement’s got the bass, and the bass is the best bit.'], { again: 'Four more years. I’ve worked it out in Fridays.' }),
+      topic('nyx', 'Who’s playing tonight?', ['DJ Nyx! She waved at me. She waved at the whole street, but I was in the street, so.'], { after: 'club' }),
+      topic('dance', 'Can you show me how you dance to it?', ['Put your foot flat. Feel that? Now wait. You don’t move till the floor asks you to. …THERE. See? It asked.'], { from: { nyx: 'You’ll need to know this for when she waves at you.' }, again: 'Foot flat. Wait for the floor. You’re getting better.' }),
+      topic('lane', 'What’s the best bit of the harbor?', ['The canal, after rain. All the signs are upside down in it. I read them that way. There’s a shop called ELBAC.'], { again: 'ELBAC. It’s CABLE backwards. It took me a year.' }),
+      topic('jam', 'Why does the music keep cutting out?', ['That’s Null’s people. They push their numbers over the top of it. You get half a song, and then a lady saying SEVEN. I hate SEVEN.'], { when: wired }),
+      topic('after', 'Is the music better now?', ['It has an END! Songs have ends! I thought they just got tired and a lady came on.'], { when: unplugged }),
+      topic('rift', 'Do you want to see the Rift?', ['YES. Does it have a beat? Everything that glows has a beat. Kiko’s signs go sixty times a second. I can nearly count it.'], { ...news(open), again: 'Find out its beat. Put your foot flat next to it. Not IN it.' }),
+      topic('been', 'The Rift has a beat. I felt it.', ['I KNEW it. Fast or slow? …Slow? Like something big? Oh, that’s so good. I’m telling Nyx. She’s going to wave at me on PURPOSE.'], { ...news(been), again: 'I told her. She’s putting it in a song. It’s the bit before the good bit.' }),
+    ] },
+    t3gate: { back: 'Back through the lights, I see. They suit you.', still: 'Gate’s that way. It’s the thing with the lights on.', bye: 'Road’s dark after the last lantern. Count them.', brief: 'In or out, but not in the middle. There’s freight.', topics: [
+      topic('lanterns', 'Who lights the lanterns on the gate?', ['I do. Five of them. If you see four, I’m on my break. If you see three, run.'], { again: 'Five. I counted this evening. You’re fine.' }),
+      topic('three', 'Has it ever been three?', ['Once. A gull. We don’t talk about it. The gull doesn’t, either.'], { after: 'lanterns' }),
+      topic('ways', 'Where do the roads go?', ['East and up for Rimehold, you follow the wires. South-east to Willowmere and its turnips. A long way south there’s Gloamhaven, past the Hollow.'], { from: { three: 'Let me tell you about roads instead.' }, again: 'Wires to Rimehold. Turnips to Willowmere. Hollow to Gloamhaven.' }),
+      topic('freight', 'Is the gate always this busy?', ['Two carts wide and three carts want it. I settle it by asking who’s got fish. Fish goes first.'], { again: 'Fish first. Then glass. Then people with opinions.' }),
+      topic('rift', 'Any trade from the Rift yet?', ['A fellow tried to bring me a “genuine Rift stone”. It had SUNSCAR stamped on the bottom. I let him in. He’d made an effort.'], { ...news(open), again: 'No stones, please. I’ve a drawer full.' }),
+      topic('been', 'I’ve come from the other side of it.', ['Have you? Which queue would that be? …You know what, stand in with the fish. You’ve earned it.'], news(been)),
+    ] },
+    'int:3:house0res': { back: 'Come in. Drip on the left, I’ve got things drying on the right.', still: 'One more? Go on, I’m only waiting for the tide.', bye: 'If it floats, leave it. If it sinks, tell me where.', brief: 'Quick dip. Fair enough.', topics: [
+      topic('home', 'Is this really a shipping container?', ['Two of them. One for sleeping, one for finds. They rock a bit when a trawler goes by. My mugs all live on hooks.'], { again: 'Two boxes and a lot of hooks. I wouldn’t swap it.' }),
+      topic('dive', 'What’s it like under the harbor?', ['Green, then black, and then it’s pink. The signs shine down through the water. I’ve read a whole menu from the bottom of the bay.'], { from: { home: 'And I’ve got the best garden in town. It’s only wet.' }, again: 'Green, black, pink. Bring a lamp and you’ll miss the pink.' }),
+      topic('best', 'What’s the best thing you’ve found?', ['A door. Standing up, in the sand, with its number still on. I knocked. You have to knock.'], { after: 'dive' }),
+      topic('moss', 'Could it be Old Moss’s door?', ['…Number eleven. Oh. Oh, don’t tell him yet. Let me get the barnacles off first.'], { after: 'best' }),
+      topic('rift', 'Would you dive into the Rift?', ['With a line round my waist and a friend on the other end, I’d dive into anything. It’s never the hole that gets you. It’s having nobody holding the rope.'], { ...news(open), again: 'Line, friend, then hole. In that order.' }),
+      topic('been', 'I went in without a rope.', ['Then somebody was holding one and you didn’t see it. Go and find out who. And buy them noodles.'], { ...news(been), again: 'Did you find out who? Then noodles, at least.' }),
+    ] },
+    'int:3:house1res': { back: 'Shh. …No, carry on. It was only the weather.', still: 'Speak up, I’ve got three stations on. The left one’s you.', bye: 'Over and out. I always wanted to say that to a person.', brief: 'Short message. The best ones are.', topics: [
+      topic('radios', 'How many radios do you have?', ['Nineteen that work, and one that works when it’s Thursday. I don’t ask. I just have it on, on Thursdays.'], { again: 'Nineteen and Thursday.' }),
+      topic('hear', 'What’s the furthest you’ve ever heard?', ['Starfall Sanctum, on a clear night. A bell, and somebody counting very slowly. I counted along. We finished together.'], { from: { radios: 'It’s not the number. It’s the wire on the roof.' }, again: 'All the way from Starfall. I still count along.' }),
+      topic('sad', 'Who is the man reading the numbers?', ['He never says. He gets to nine and he sighs. I said good night to him once, down the wire. It was a long time before he read the next one.'], { after: 'hear', when: wired }),
+      topic('poem', 'Did the sad man ever come back on?', ['Every wet night. It’s all poems now. There’s one about a stapler. I’ve asked him for it twice.'], { when: unplugged }),
+      topic('fix', 'How did you learn to fix them?', ['By breaking them. You take it apart, you put it back, there’s a screw left over. I’ve a whole jar of those. They all still work without it.'], { again: 'Take it apart, put it back, keep the screw.' }),
+      topic('rift', 'Can you pick up the Rift on those?', ['Between two stations, very faint. It isn’t words. It’s like when somebody’s about to speak. I’ve got a pencil ready.'], { ...news(open), again: 'Still about to speak. Still got the pencil.' }),
+      topic('been', 'Did you hear me when I went through?', ['There was a click, and for a moment it was perfectly quiet. All nineteen. Then it went on again. I wrote it down. It says: “Oh! There they go.”'], { ...news(been), again: 'It’s in the book. “Oh! There they go.” And under it, “Back.”' }),
     ] },
   };
 
