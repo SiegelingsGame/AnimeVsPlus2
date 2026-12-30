@@ -1,5 +1,6 @@
 Latest request (2026-12-29, player feedback: cramped towns and getting stuck)
 - **Implementation** — A player found the towns cramped, bumped into things and got shut in. The 3D camera stands 1.3 times further back and a little higher in towns (`WORLD_HUD.townCamera`). Willowmere's random scatter no longer adds trees inside town and keeps clear of streets, doors and other props (one pocket by the west wall opens up). People who are walked into step aside, or let the player squeeze past if boxed in (`makeWay`); wandering people never stop in one-tile lanes or on doorsteps (`narrowAt`); tap-to-walk routes can go through people. Benches are a 3D model (`models.t_bench`), in towns, portal maps and the overworld.
+- **Universe Rift moved** — The owner asked for Willowmere's rift to be the last thing in town: it now stands across both lanes at the foot of the main street (row 24), its cutscene crowd gathers north of it, the party comes back just north of it, and it goes see-through while the party stands behind it. The hay bale by the mailbox, a spot players got stuck in, is gone.
 - **Verification** — `tools/test_towns.js` and the other Node tests; browser tests and before/after pictures on GitHub's headless Chromium. No physical phone test.
 - **Godot impact** — camera offset factor and NPC push rules, noted in `docs/GODOT_PORT.md`.
 
