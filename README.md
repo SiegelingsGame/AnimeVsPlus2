@@ -248,6 +248,8 @@ After the tutorial a three-step walking lesson (walk, talk to a person, follow t
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:
+
+The ground round the fighters is dressed for where you are (`js/battle_dressing.js`): towns have houses, market stalls and lamps, castles have banners and braziers, and every biome has its own set pieces, ground cover and small animals. Anything that would stand between the camera and the fight fades out.
 - **Battle locations:** continuous pixel-textured ground extends beyond the camera. Forest fights take place in clearings ringed by trees, rivers flow beside coastal and marsh fights, towns and walled castles rise on the horizon, and caves have enclosing rock formations. The 2D fallback uses matching location backdrops.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
@@ -793,6 +795,7 @@ pixelforge/       PixelForge: procedural attack-effect and cutscene generator (e
 assets/pfx/       PixelForge battle sheets (elements, enhancers, traits), baked by tools/build_pfx.js
 assets/lpc/       LPC class sprite sheets + CREDITS.csv, composed by tools/build_lpc.js
 js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
+js/battle_dressing.js  scenery round the 3D battle: worn ground, ground cover, set pieces and animals per biome
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
 js/vendor/        three.min.js r149 (MIT, see three.LICENSE)

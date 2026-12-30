@@ -1,3 +1,9 @@
+Latest request (2026-12-30, fuller battle scenes)
+- **Implementation** — The owner found the 3D battle scenes empty and wants scenery, not a larger party. `js/battle_dressing.js` adds worn ground, ground cover, set pieces and animals to all 15 biomes plus towns and castles. Pieces across the camera's line fade.
+- **Verification** — `test_battle_dressing_browser.cjs` (new, 17 scenes), arcade style, battle format, reward recovery and the simulator pass. `test_mobile_stability_browser.cjs` fails at line 207 here and on the unchanged base.
+- **Godot impact** — new presentation work, listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — not yet measured on a real phone; low-end devices already get 45% of the ground cover.
+
 ## 2026-12-29 — Abyss progression and FAB checkout
 
 Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.

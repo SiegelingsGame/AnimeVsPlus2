@@ -324,6 +324,7 @@
     }
     buildLandscape(S, P, rnd) {
       const site = this.o.site || 'wild';
+      this.dressed = !this.place && !this.o.preview && !!root.AVBattleDressing;
       const ground = canvasTex(128, 128, (g, w, h) => {
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           const v = rnd();
@@ -347,6 +348,8 @@
       if (site === 'cave') this.buildCave(S, P, rnd);
       else if (site === 'town' || site === 'castle') this.buildTown(S, P, rnd, site === 'castle');
       else this.buildWilderness(S, P, rnd);
+      // what fills the ring between the fighters and the far landscape (js/battle_dressing.js); the small menu previews stay bare
+      if (this.dressed) this.dressing = root.AVBattleDressing.build(THREE, S, { biome: this.biome, site, P, rnd, spriteTex, lowEnd: LOW_END });
       this.landscape = { site, biome: this.biome };
     }
     buildWilderness(S, P, rnd) {
@@ -358,7 +361,7 @@
       const palette = this.biome === 'frost' || this.biome === 'highlands' ? ['#d4e9e8', '#a9c8c6', '#e6f2ef', '#8daead'] : this.biome === 'marsh' ? ['#416f60', '#517e63', '#63886b', '#355b58'] : this.biome === 'grove' ? ['#285b39', '#327246', '#498858', '#204f38'] : ['#568b3e', '#689946', '#427937', '#79a54c'];
       const mat = new THREE.Matrix4(), trees = [];
       for (let i = 0; i < count; i++) {
-        const near = forest && i < (this.biome === 'grove' ? 7 : 3);
+        const near = forest && !this.dressed && i < (this.biome === 'grove' ? 7 : 3);
         const angle = near ? (i + 0.4) * Math.PI * 2 / (this.biome === 'grove' ? 7 : 3) : rnd() * Math.PI * 2;
         const minRadius = this.o.site === 'river' ? 32 : 22;
         const radius = near ? 6.5 + rnd() * 1.5 : minRadius + Math.sqrt(rnd()) * (88 - minRadius);
@@ -1654,7 +1657,7 @@
       });
       for (const f of this.fx) this.updateFx(f, now);
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
-      this.placeLook?.(cam); this.renderer.render(this.scene, cam);
+      this.placeLook?.(cam); this.dressing?.look(cam, p.look, now, dt); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
       this.o.onFrame?.(true);
     }
