@@ -3257,8 +3257,8 @@
     const en = m.slot === 'enhancer' && ENHANCERS[m.type];
     const key = en ? m.type : m.element;
     const info = en || ELEMENTS[key];
-    // Enhancers say what they do with this fighter's own numbers, and carry the keyword the guide explains.
-    const power = en ? esc(D.enhancerDoes(m.type, ap)) : key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
+    // Enhancers carry their keyword as a badge; the full rule is in the tooltip.
+    const power = key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
     return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(en ? D.enhancerWords(m.type, ap) : info.desc)}">${elFlairBg(key, m)}
       <b>${info.emoji} ${esc(m.name)}</b>
       <span class="move-info"><span class="muted small">${slotTag(m.slot)}${en ? ` <span class="enh-tag">${esc(en.tag)}</span>` : ''}${rank}</span>
@@ -3720,13 +3720,13 @@
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
             const ap = en ? E.moveApFor(c, m) : m?.ap || 0;
-            const effect = en && `${en.tag}: ${D.enhancerDoes(m.type, ap)}`;
+            const effect = en && en.tag;
             // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
             const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
-              ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
+              ${en ? `<span class="enh-tag arm-effect" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
               return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key, m)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key, m)}
@@ -3823,7 +3823,8 @@
     const keyOf = choice => choice.type || choice.element;
     section.dataset.choiceOptions = JSON.stringify(choices.map(keyOf));
     const infoOf = choice => choice.type ? ENHANCERS[choice.type] : ELEMENTS[choice.element];
-    const wordOf = choice => choice.type ? D.enhancerDoes(choice.type, ENHANCERS[choice.type].ap(fighter.level)) : choice.element;
+    const wordOf = choice => choice.type ? D.enhancerTag(choice.type) : choice.element;
+    const badgeOf = choice => choice.type ? `<span class="enh-tag" title="${esc(infoOf(choice).desc)}">${esc(wordOf(choice))}</span>` : esc(wordOf(choice));
     const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
@@ -3854,7 +3855,7 @@
         <button class="btn ghost" data-choice-offset="-1" aria-label="Previous reward option" ${choices.length < 2 ? 'disabled' : ''}>‹</button>
         <div class="level-choice-selected" aria-live="polite"></div>
         <button class="btn ghost" data-choice-offset="1" aria-label="Next reward option" ${choices.length < 2 ? 'disabled' : ''}>›</button>
-      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${esc(wordOf(choice))}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
+      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
       <p class="level-choice-desc"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
     const confirm = confirmButton || section.querySelector('#confirm-path');
     const showPreview = () => {
@@ -3867,7 +3868,7 @@
       if (compact) {
         const label = section.querySelector('.level-choice-selected');
         label.dataset.choice = keyOf(selected);
-        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${esc(wordOf(selected))}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
+        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
       section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
       confirm.textContent = `Choose ${selected.name}`;
@@ -7515,7 +7516,7 @@
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
     // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
-    const apNum = (n, label) => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
+    const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
@@ -7528,9 +7529,9 @@
         // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
         const compact = m.type === 'DESTRUCTION';
         const name = compact ? 'Destruction' : m.name;
-        const heading = en.tag, does = D.enhancerDoes(m.type, ap);
+        const does = D.enhancerDoes(m.type, ap);
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span><span class="ah-ap ah-does"><b>${esc(does)}</b>${atCap ? '<em class="ah-el">MAX</em>' : ''}</span></button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);

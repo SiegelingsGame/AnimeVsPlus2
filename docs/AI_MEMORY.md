@@ -154,7 +154,7 @@ Last updated: 2026-12-29 (PR #223, Kratos carries the Leviathan Axe).
 
 ## Current systems (recent)
 Playtest rules `turnOrder: 'track'` and `ultMeter: true` (`D.BATTLE_RULES`, Settings) are off by default. Standard rules must keep the same `simulate.js` output. With them on, bosses win far more often (Director Null 43% → 3% player wins with both), so retune bosses before making either the default. The owner rejected heavy moves pushing a fighter back on the track and any compensation for slow fighters.
-The Summary opens on Level up, then Battle; tests that need loot must click `[data-summary-group="Loot"]`. Call `askGrowth(c)` before giving XP, or an unasked fighter's plan spends the points. Enhancer wording comes from `tag` / `does` in `ENHANCERS`; use `enhancerTag` / `enhancerDoes`, never the code.
+The Summary opens on Level up, then Battle; tests that need loot must click `[data-summary-group="Loot"]`. Call `askGrowth(c)` before giving XP, or an unasked fighter's plan spends the points. Enhancer moves show their name and an `.enh-tag` badge (`D.enhancerTag`), never the code. The owner does not want an effect sentence ("Heals 40 HP") on the move itself; `enhancerDoes` is for scan text and screen readers.
 Abyss opens as 12 floors, then 94, then 100. Crossings sit between floors, including after layer awards. Choose Hero opens Pacts. Run save v3; an 18-floor save is discarded and the gem wallet is kept.
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.

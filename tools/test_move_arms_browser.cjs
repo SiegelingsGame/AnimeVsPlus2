@@ -214,11 +214,11 @@ const hook = `
       await openGear();
       for (const mode of ['gear', 'pick']) {
         if (mode === 'pick') await page.locator('#arm-pick').click();
-        for (const [name, label, ap] of [['Copy Technique', 'Attack Steal: Steals 15% ATK', '15'], ['Crew Morale', 'Attack Up: +19% ATK', '19']]) {
+        for (const [name, label, ap] of [['Copy Technique', 'Attack Steal', '15'], ['Crew Morale', 'Attack Up', '19']]) {
           const row = page.locator('.arm-row').filter({ hasText: name });
           // Short screens paginate the two fixture arms separately.
           if (!await row.count()) await page.locator('[data-pg^="gear-arms|"]:enabled').click();
-          const effect = row.locator('.slot-tag.arm-effect');
+          const effect = row.locator('.enh-tag.arm-effect');
           await effect.waitFor({ timeout: 4000 });
           assert(await row.locator(".arm-main > *").evaluateAll(items => items.every(item => +getComputedStyle(item).zIndex > 0)), "arm details must paint above the artwork");
           assert.equal(await effect.innerText(), label);
