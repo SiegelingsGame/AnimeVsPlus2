@@ -1,0 +1,13 @@
+  390x844 ok
+AssertionError [ERR_ASSERTION]: it is brought up to v23 (main added ws.mapSeen in PR #124)
+
+25 !== 23
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_world_areas_browser.cjs:112:16 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 25,
+  expected: 23,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
