@@ -23,8 +23,8 @@ const L = (parts, colours = '') => {
 };
 
 // ── God of War ───────────────────────────────────────────────────────────────
-// Norse Kratos carries the Leviathan Axe and the Guardian Shield: the builder has no axe, so the mace & round shield.
-const KRATOS = L('male build=hulking height=tall head=bearded hair=none torso=warrior hands=bracers legs=pants feet=boots weapon=mace',
+// Norse Kratos carries the Leviathan Axe (the builder's axe; it has no axe-and-shield set, so the Guardian Shield is left out).
+const KRATOS = L('male build=hulking height=tall head=bearded hair=none torso=warrior hands=bracers legs=pants feet=boots weapon=axe',
   'skin=light eye=gray hair=gray torso=red hands=bronze legs=brown feet=brown');
 const ATREUS = L('male build=lean height=short head=young hair=messy torso=leather hands=cuffs legs=pants feet=boots weapon=bow',
   'skin=light eye=blue hair=chestnut torso=brown hands=brown legs=brown feet=brown');
