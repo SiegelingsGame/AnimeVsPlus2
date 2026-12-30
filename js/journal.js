@@ -172,5 +172,46 @@
     return t.map === 'world' ? { x: t.x, y: t.y } : worldSpot(t.map);
   }
 
-  root.AVJournal = { goals, followed, follow, route, worldTarget, worldSpot, bearing };
+  /** Quick move: the free tile next to the followed goal, { map, x, y, dir }, or null when no open road leads there from `here`.
+   *  It only skips the walking: a shut gate still has to be opened, and it stops beside a fight or a door, never on it.
+   *  closed(trigger): is this gate shut? · gone(object): is this thing not there in this save? Main world only. */
+  function quickSpot(goal, here, state, { closed = () => true, gone = () => false } = {}) {
+    const W = root.AVWorld;
+    if (!goal || universe(here)) return null;
+    if (goal.targets.every(universe)) { const P = root.AVUniverseProgression.PORTAL; goal = { targets: [{ map: 'town:0', x: P.x, y: P.y }] }; }
+    /** Every tile that can be walked to from (x, y), as steps from it (0 = not reached). */
+    const flood = (m, x, y) => {
+      const n = m.w * m.h, shut = new Uint8Array(n), steps = new Uint32Array(n), at = (a, b) => b * m.w + a;
+      for (const o of m.objs) if (o.block && !gone(o)) shut[at(o.x, o.y)] = 1;
+      for (const b of m.buildings) for (let j = b.y; j < b.y + b.d; j++) for (let i = b.x; i < b.x + b.w; i++) shut[at(i, j)] = 1;
+      for (const k of Object.keys(m.warps || {})) { const [i, j] = k.split(',').map(Number); shut[at(i, j)] = 1; }
+      for (const [k, t] of Object.entries(m.triggers || {})) if (t.type === 'stage' || (t.type === 'gate' || t.type === 'door') && closed(t)) { const [i, j] = k.split(',').map(Number); shut[at(i, j)] = 1; }
+      const queue = new Int32Array(n); let end = 0; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return steps;
+      queue[end++] = at(x, y); steps[at(x, y)] = 1;
+      for (let i = 0; i < end; i++) { const p = queue[i], a = p % m.w; for (const q of [p - m.w, a + 1 < m.w ? p + 1 : -1, p + m.w, a ? p - 1 : -1]) if (q >= 0 && q < n && !steps[q] && !shut[q] && !W.BLOCKING.has(m.tiles[q])) { steps[q] = steps[p] + 1; queue[end++] = q; } }
+      return steps;
+    };
+    const beside = (id, m, steps, t) => {
+      const busy = new Set([...m.npcs, ...m.combat || [], t].map(n => `${n.x},${n.y}`)); let best = null, low = Infinity;
+      for (let y = t.y - 4; y <= t.y + 4; y++) for (let x = t.x - 4; x <= t.x + 4; x++) {
+        if (x < 0 || y < 0 || x >= m.w || y >= m.h || !steps[y * m.w + x] || busy.has(`${x},${y}`)) continue;
+        const dx = t.x - x, dy = t.y - y, cost = Math.abs(dx) + Math.abs(dy) + (dy < 0 ? 0 : 0.1) + steps[y * m.w + x] / 1e6; if (cost < low) { low = cost; best = { map: id, x, y, dir: Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up' }; }
+      }
+      return best;
+    };
+    const m = W.getMap(here.map), list = goal.targets.filter(t => t.map === here.map), far = t => Math.hypot(t.x - here.x, t.y - here.y);
+    if (list.length) { const steps = flood(m, here.x, here.y); for (const t of [...list].sort((a, b) => far(a) - far(b))) { const spot = beside(here.map, m, steps, t); if (spot) return spot; } return null; }
+    // another map: out of this one, along the open world, and in at the gate
+    const outside = id => { const [kind, n, , x, y] = id.split(':'); if (kind === 'town') return W.overworld().pois[+n].outside; if (kind === 'village') { const [vx, vy] = W.VILLAGES.find(v => v.id === n).arrival; return { x: vx, y: vy }; } return kind === 'int' ? x === 'village' ? outside(`village:${y}`) : x == null ? outside(`town:${n}`) : { x: +x, y: +y + 1 } : null; };
+    const from = here.map === 'world' ? here : outside(here.map); if (!from) return null; // in a cave: the way out is part of the cave
+    const world = W.overworld(), steps = flood(world, from.x, from.y);
+    for (const t of goal.targets) {
+      if (t.map === 'world') { const spot = beside('world', world, steps, t); if (spot) return spot; continue; }
+      const gate = /^(town|village):/.test(t.map) && outside(t.map); if (!gate || !steps[gate.y * world.w + gate.x]) continue;
+      const inside = W.getMap(t.map), spot = beside(t.map, inside, flood(inside, inside.spawn.x, inside.spawn.y), t); if (spot) return spot;
+    }
+    return null;
+  }
+
+  root.AVJournal = { quickSpot, goals, followed, follow, route, worldTarget, worldSpot, bearing };
 })(typeof window !== 'undefined' ? window : globalThis);

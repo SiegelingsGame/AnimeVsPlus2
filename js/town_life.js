@@ -2,7 +2,7 @@
  * beats, and the text on signs, stalls and landmarks. Pure data and small lookups (runs in Node).
  *
  * `when` conditions are plain data and every part must hold (letter: the hero has read their sister's letter, sisterHome: she came back, js/unbound.js):
- *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten.
+ *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten · rift: the portal stands in Willowmere.
  * Rows are checked top to bottom and the first match wins, so rarer news goes higher.
  * Godot: export the tables as Resources; `linesFor` and `nextBeat` become methods on a TownLife autoload. */
 (function (root) {
@@ -18,6 +18,7 @@
     if (when.quest && !state.quests?.[when.quest]?.done) return false;
     if (when.sisterHome && !root.AVUnbound?.isHome(state)) return false;
     if (when.letter && !root.AVUnbound?.seen(state, 'letter')) return false;
+    if (when.rift === true && !root.AVUniverseProgression?.portalFormed(state)) return false;
     if (when.finished && !REGIONS().every(r => beaten(r.id))) return false;
     return true;
   }
@@ -230,6 +231,10 @@
     '0:stall': ['Turnips, onions, and one very confident pumpkin.'],
     '0:stall2': ['There’s a gap on the shelf with a label: RESERVED FOR THE BLUE-CLOTH WAGON.'],
     '0:landmark': ['The water’s cold enough to hurt your teeth. Someone has scratched a line on the rim for each bucket drawn today.'],
+    '0:board': ['WANTED: news of the blue-cloth wagon. LOST: one hen, brown, opinionated. FOUND: one hen.', 'At the bottom, in Holt’s square hand: “Tell me which road you’re taking.”'],
+    '0:well': ['The rope is new, and the groove in the stone is very old. Someone has left a cup out for strangers.'],
+    '0:willow': ['Its branches brush the grass, though there’s no wind. There are names carved on the north side, under the moss. One of them is HOBB.'],
+    '0:garden': ['Turnips in straight rows, and cabbages in rows that gave up. The scarecrow is wearing Bram’s good hat.'],
     '1:signpost': ['WATER: 8 wells. The 8 has been changed to a 9, and back, and to a 9 again.', 'RIMEHOLD and the Frostpeak road, northeast. WILLOWMERE, east.'],
     '1:mailbox': ['The letters inside are warm to the touch, and one of them is slightly toasted.'],
     '1:stall': ['Dates, dried limes, and a bowl of water for whoever’s dog that is.'],
@@ -260,14 +265,18 @@
   };
 
   const changes = {
+    '0:board': [{ rift: true, lines: ['A new notice, still wet: PORTAL AT THE BOTTOM OF THE MAIN STREET. Do not lean on it. Do not feed it. Ten steps back, Pip.', 'Under it, in smaller writing: “Whose ten steps?”'] },
+      { cleared: 'outskirts', lines: ['THE NORTH ROAD IS OPEN. Somebody has drawn a cart on it, and somebody else has drawn a better cart.', 'The wanted poster of Gorran has been turned round and used for a shopping list.'] }],
+    '0:well': { rift: true, lines: ['The water shivers in time with the portal. Looking down, you can see stars, and it isn’t night.'] },
+    '0:willow': { rift: true, lines: ['Every branch on the side nearest the main street is leaning toward the portal, as if the tree were listening.'] },
     '4:landmark': { quest: 'still-here', lines: ['The dust is gone from the rope. Three rings and one more, and a whole hillside answers.'] },
     '5:clockWest': { quest: 'the-hour-between', lines: ['Both clocks strike together. A little jar of buttons sits on the ledge below the dial.'] },
     '5:clockEast': { quest: 'the-hour-between', lines: ['The hands agree with the west clock. Someone has chalked a single neat tick beside today’s date.'] },
     '3:landmark': { quest: 'tide-at-the-door', lines: ['A new brass plate is bolted to the crane. BLUE · TIDE DUTY · TWO TO FOUR. There’s a cup of coffee beside it.'] },
   };
   function examineFor(key, state) {
-    const change = changes[key];
-    return change && holds(change, state) ? change.lines : examine[key];
+    const change = [].concat(changes[key] || []).find(c => holds(c, state));
+    return change ? change.lines : examine[key];
   }
 
   root.AVTownLife = { reactions, residents, linesFor, reactionFor, holds, beats, beatKey, nextBeat, beatLines, why, examine, examineFor };

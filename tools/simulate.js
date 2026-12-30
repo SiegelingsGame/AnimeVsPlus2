@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Balance simulator: runs AI-vs-AI battles for every stage and prints win rates.
- * Usage: node tools/simulate.js [levelBonus] [battlesPerStage] [seed]
+ * Usage: node tools/simulate.js [levelBonus] [battlesPerStage] [seed] [rules]
+ * rules: 'track' (speed track), 'meter' (Ultimate meter) or 'track+meter'. Left out, the standard rules.
  * With a seed, the whole run is reproducible: the same seed prints identical results every time.
  */
 const path = require('path');
@@ -11,6 +12,8 @@ require(path.join(__dirname, '../js/engine.js'));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 const bonus = +(process.argv[2] || 1), N = +(process.argv[3] || 50);
 const seed = E.seed(process.argv[4] !== undefined ? +process.argv[4] : undefined);
+const picked = (process.argv[5] || '').split('+');
+const rules = { turnOrder: picked.includes('track') ? 'track' : 'rounds', ultMeter: picked.includes('meter') };
 console.log(`seed ${seed}`);
 const party = [
   { name: 'Hero', cls: 'FIGHTER', element: 'FIRE' },
@@ -23,7 +26,7 @@ function run(reg, st) {
     ? [E.makeEnemy(st.boss, st.level, { isBoss: true, hpMult: st.boss.hpMult, mechanics: st.boss.mechanics }),
        ...st.boss.minions.map(i => E.makeEnemy(reg.enemies[i], Math.max(1, st.level - 2)))]
     : st.foes.map(i => E.makeEnemy(reg.enemies[i], st.level));
-  const B = E.newBattle(pu, eu);
+  const B = E.newBattle(pu, eu, { rules });
   for (let g = 0; !B.over && g < 3000; g++) {
     const r = E.nextTurn(B);
     if (!r || B.over || r.skipped) continue;

@@ -8,7 +8,7 @@
   const ESSENCE_COST = 40;
   // At the foot of Willowmere's main street, the last thing in town (the owner's choice, Dec 29). It stands across both lanes:
   // js/world.js blocks the tile east of it too. Coming back from a universe, the party stands just north of it.
-  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 24, returnX: 15, returnY: 23 };
+  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 27, returnX: 15, returnY: 26 };
   // Floor levels follow the party: a run snapshots the highest fighter level when it starts (run.level).
   //   floor level = clamp(level + offset + step × perFloor, min + step, cap)
   // `level` is the fighter level that opens the mode (and the floor base for old runs without run.level).
@@ -126,8 +126,8 @@
     key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Rift', sub: 'The way is open', away: 'It stands open in Willowmere',
     energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
     // The town gathers north of the rift and to its sides, so the camera (south of it) sees every face over the swirl.
-    crowd: [['Pip', 14, 23, 0], ['Guard Holt', 13, 23, 300], ['Old Wren', 12, 22, 500], ['Farmer Bram', 12, 24, 200], ['Scout Tessa', 18, 23, 400], ['Broker Elwin', 19, 24, 900],
-      ['Maren', 11, 23, 600], ['Spiritkeeper Neri', 19, 22, 700], ['Quartermaster Reed', 13, 22, 800], ['hero', 17, 24, 0]],
+    crowd: [['Pip', 14, 26, 0], ['Guard Holt', 13, 26, 300], ['Old Wren', 12, 25, 500], ['Farmer Bram', 12, 27, 200], ['Scout Tessa', 18, 26, 400], ['Broker Elwin', 19, 27, 900],
+      ['Maren', 11, 26, 600], ['Spiritkeeper Neri', 19, 25, 700], ['Quartermaster Reed', 13, 25, 800], ['hero', 17, 27, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
       [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
