@@ -15,19 +15,27 @@
   if (!THREE || !R || !R.Battle3D) return;
   const Base = R.Battle3D;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), between = (a, b) => a + Math.random() * (b - a);
+  const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), between = (a, b) => a + Math.random() * (b - a);
   const off = /[?&]stillbattle\b/.test(root.location ? root.location.search : '');
   // Tuning. Distances in world units (1 = one tile), speeds in units a second, times in ms.
   const TUNE = {
     reach: 5.7, melee: 0.95, safe: 4.6, run: 8.5, jog: 3.4, longestRun: 1100, crouch: 0.4,
     leanBefore: 430, leanAfter: 330,
-    // where cover stands: a few loose things, unevenly spread. Not enough for everyone, so the field stays open and reads as a place
-    cover: [[-3.9, -1.2], [3.7, 1.9], [0.9, -4.1], [-1.9, 3.9]], spread: 0.45
+    // where cover stands, by terrain: x, z, and what it is (none: the map's own small pieces). Open country has next to none and is
+    // fought in the open; woods have trunks and boulders; caves have rock walls and boulders. Never a ring: unevenly spread.
+    cover: {
+      open: [[-3.9, -1.4], [3.7, 2.3]],
+      built: [[-3.9, -1.2], [3.7, 1.9], [0.9, -4.1], [-1.9, 3.9]],
+      forest: [[-4.3, -1.2, 'boulder'], [3.9, 2.7, 'tree'], [0.9, -4.6, 'fallen'], [-2.5, 4.3, 'tree'], [4.9, -2.3, 'tree']],
+      cave: [[-4.5, -0.9, 'cliff'], [4.2, 2.4, 'boulder'], [1.9, -4.5, 'cliff'], [-1.5, 4.6, 'boulder']]
+    },
+    roam: 6.3, // how far out fighters go where the cover is big
+    spread: 0.45
   };
   const RANGED = ['RANGER', 'MAGE', 'HEALER', 'SUMMONER', 'TACTICIAN'];
   const HURT = e => e.amount > 0 && !['heal', 'stat'].includes(e.kind);
   // What a map's cover is made of, by the wall of its battle place (js/battle_places*.js); anything else uses its rock.
-  const BUILT = ['houses', 'row', 'mill', 'kilns', 'quay', 'hulls', 'decks', 'hold'], WOODED = ['trees', 'terraces', 'down'];
+  const BUILT = ['houses', 'row', 'mill', 'kilns', 'quay', 'hulls', 'decks', 'hold'], WOODED = ['trees'], ROCKY = ['cave', 'grotto', 'shaft', 'crater'];
 
   /** The set pieces of a dressed map that a fighter can duck behind, cut down to size: solid, about waist to head high, not on fire. */
   function setPieces(biome, site) {
@@ -38,7 +46,7 @@
       const geos = P.tools.mold(THREE, [{ parts, at: new THREE.Matrix4() }]); box.makeEmpty();
       for (const g of geos) if (g.attributes.position.count) { g.computeBoundingBox(); box.union(g.boundingBox); }
       const w = box.max.x - box.min.x, s = Math.min(1, 2.3 / w, 2.1 / box.max.y);
-      const bulk = Math.max(...parts.map(([shape, d]) => shape === 'ball' ? d * 2 : shape === 'box' ? Math.min(d[0], d[1]) : shape === 'cyl' ? Math.min(Math.max(d[0], d[1]) * 2, d[2]) : Math.min(d[0] * 2, d[1])));
+      const bulk = Math.max(...parts.map(([shape, d, , , y]) => shape === 'ball' ? Math.min(d * 2, y + d) : shape === 'box' ? Math.min(d[0], d[1]) : shape === 'cyl' ? Math.min(Math.max(d[0], d[1]) * 2, d[2]) : Math.min(d[0] * 2, d[1])));
       if (s < 0.6 || box.max.y * s < 0.75 || bulk * s < 0.55) { geos.forEach(g => g.dispose()); continue; }
       for (const g of geos) { const a = g.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] = Math.pow(a[i], 1.6); g.translate(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2); } // same colour depth as the ring of scenery
       out.push({ geos, s, from: list.indexOf(parts), r: clamp(w * s / 2, 0.65, 0.98) });
@@ -69,26 +77,33 @@
       this.city = root.AVBattleCity.build(THREE, S, { night: this.biome === 'storm' || !!P.dark, rnd }); this.landscape = { site: 'city', biome: this.biome };
     }
     // ------------------------------------------------------------ cover, from the map's own scenery
+    /** What kind of ground this is: 'open' | 'built' | 'forest' | 'cave' (TUNE.cover). */
+    terrain() {
+      const site = this.o.site || 'wild', wall = this.place && this.place.wall;
+      if (this.place) return BUILT.includes(wall) ? 'built' : WOODED.includes(wall) ? 'forest' : ROCKY.includes(wall) ? 'cave' : 'open';
+      return site === 'cave' ? 'cave' : site === 'town' || site === 'castle' ? 'built' : this.biome === 'grove' ? 'forest' : 'open';
+    }
     build() {
-      super.build(); this.cover = [];
+      super.build(); this.cover = []; this.reach = TUNE.reach;
       if (!this.dynamic) return;
       if (this.city) { this.cover = this.city.cover; return; } // a street brings its own (js/battle_city.js)
       // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
       const gone = new THREE.Matrix4().makeScale(0, 0, 0);
       (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
+      const land = this.terrain(); if (land === 'forest' || land === 'cave') this.reach = TUNE.roam;
       const P = this.P, site = this.o.site || 'wild', wall = this.place && this.place.wall;
       const grain = { rough: pixels(g => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#0000001f' : '#ffffff40'; g.fillRect((i * 37) % 32, (i * 53 + i * i) % 32, 2, 1 + i % 2); } }),
         brick: pixels(g => { for (let y = 0; y < 32; y += 8) { g.fillStyle = '#00000055'; g.fillRect(0, y + 7, 32, 1); for (let x = y % 16 ? 4 : 12; x < 32; x += 16) g.fillRect(x, y, 1, 8); g.fillStyle = '#ffffff44'; g.fillRect(0, y, 32, 1); } }),
         plank: pixels(g => { g.fillStyle = '#00000060'; for (let y = 7; y < 32; y += 8) g.fillRect(0, y, 32, 1); g.fillRect(0, 0, 3, 32); g.fillRect(29, 0, 3, 32); g.fillStyle = '#ffffff33'; for (let y = 0; y < 32; y += 8) g.fillRect(3, y, 26, 1); for (const y of [3, 27]) { g.fillStyle = '#e8d8b0'; g.fillRect(1, y, 1, 1); g.fillRect(30, y, 1, 1); } }) };
-      const mat = (c, map = 'rough') => new THREE.MeshLambertMaterial({ color: c, flatShading: true, map: grain[map] });
+      const mat = (c, map = 'rough') => { const m = new THREE.MeshLambertMaterial({ color: c, flatShading: true, map: grain[map] }); if (land === 'open') m.color.convertSRGBToLinear(); return m; };
       const rock = [mat(P.side[0]), mat(new THREE.Color(P.side[0]).lerp(new THREE.Color(P.top[2]), 0.45))], moss = mat(P.top[0]);
       const forest = !this.place && ['outskirts', 'grove', 'meadow', 'marsh', 'coast', 'highlands', 'frost'].includes(this.biome);
-      const kinds = this.place ? (BUILT.includes(wall) ? ['wall', 'crates'] : WOODED.includes(wall) ? ['log', 'rock'] : ['rock'])
-        : site === 'town' || site === 'castle' ? ['wall', 'crates'] : site === 'cave' ? ['spire', 'rock'] : forest ? ['log', 'rock', 'bush'] : ['rock', 'spire'];
+      const kinds = land === 'built' ? ['wall', 'crates'] : forest ? ['log', 'rock'] : ['rock'];
       const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
       const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
-      const own = this.dressing ? setPieces(this.biome, site) : [], jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
-      TUNE.cover.forEach(([px, pz], i) => {
+      const own = this.dressing && (land === 'open' || land === 'built') ? setPieces(this.biome, site) : [], jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
+      TUNE.cover[land].forEach(([px, pz, big], i) => {
+        if (big) return this.landmark(big, px + jog() * 0.6, pz + jog() * 0.6, { rock: land === 'cave' ? [mat('#8a7059'), mat('#6d5846')] : [mat('#8b8f86'), mat('#767b70')], moss, wood, cut, leaf, wet: land === 'cave' });
         if (own.length && i >= own.length) return; // each thing once
         const x = px + jog(), z = pz + jog();
         const g = new THREE.Group(), piece = own.length ? own[i % own.length] : null, kind = piece ? 'piece' : kinds[i % kinds.length];
@@ -112,6 +127,42 @@
       });
       if (own.length) for (let i = this.dressing.pieces.length; i--;) if (this.dressing.pieces[i].gone) this.dressing.pieces.splice(i, 1);
     }
+    /** Something big: a tree, a boulder, a fallen giant or a stretch of rock wall. Taller than a fighter, so it turns to glass when it hides one. */
+    landmark(kind, x, z, { rock, moss, wood, cut, leaf, wet }) {
+      const g = new THREE.Group(), mine = new Map(), rnd = Math.random, lump = new THREE.DodecahedronGeometry(1, 0);
+      const add = (geo, m, px, py, pz, s, rx = 0, ry = 0, rz = 0) => { if (!mine.has(m)) { const own = m.clone(); own.transparent = true; if (!wet) own.color.convertSRGBToLinear(); mine.set(m, own); } const o = new THREE.Mesh(geo, mine.get(m)); o.position.set(px, py, pz); if (s) o.scale.set(...s); o.rotation.set(rx, ry, rz); g.add(o); };
+      let half, tall;
+      if (kind === 'cliff') { // broad side along z
+        for (let i = 0; i < 6; i++) { const t = (i - 2.5) / 2.5, h = 1.75 - Math.abs(t) * 0.75 + rnd() * 0.3; add(lump, rock[i % 2], (rnd() - 0.5) * 0.35, h * 0.62, t * 1.75, [0.78, h, 0.72], 0, i * 1.3); }
+        for (let i = 0; i < 5; i++) add(lump, rock[(i + 1) % 2], (i % 2 ? 0.75 : -0.7), 0.16, (i - 2) * 0.8, [0.34, 0.3, 0.4], 0, i);
+        half = [0.85, 2.3]; tall = 2.9;
+      } else if (kind === 'boulder') {
+        add(lump, rock[0], 0, 0.85, 0, [1.2, 1.25, 1.45], 0, rnd() * 6); add(lump, rock[1], 0.35, 0.5, 1.15, [0.75, 0.8, 0.7], 0, 1); add(lump, rock[1], -0.5, 0.3, -1.2, [0.5, 0.45, 0.5], 0, 2);
+        if (!wet) add(lump, moss, -0.05, 1.85, -0.1, [0.75, 0.22, 0.9], 0, 1);
+        half = [1.2, 1.65]; tall = 2;
+      } else if (kind === 'fallen') {
+        add(new THREE.CylinderGeometry(0.62, 0.74, 4.2, 9), wood, 0, 0.62, 0, null, Math.PI / 2); add(new THREE.CylinderGeometry(0.5, 0.5, 4.24, 9), cut, 0, 0.62, 0, null, Math.PI / 2);
+        add(new THREE.CylinderGeometry(0.12, 0.2, 1.3, 6), wood, 0.2, 1.35, 0.9, null, 0.3, 0, -0.5); add(lump, moss, 0, 1.2, -0.5, [0.5, 0.16, 1.0]);
+        half = [0.75, 2.2]; tall = 1.35;
+      } else {
+        add(new THREE.CylinderGeometry(0.5, 0.72, 6, 9), wood, 0, 3, 0);
+        for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; add(new THREE.ConeGeometry(0.3, 1.3, 5), wood, Math.cos(a) * 0.72, 0.22, Math.sin(a) * 0.72, null, Math.sin(a) * 0.95, 0, -Math.cos(a) * 0.95); }
+        const ball = new THREE.IcosahedronGeometry(1, 1); for (const [a, b, c, k] of [[0, 7.1, 0, 2.3], [1.5, 6.4, 0.6, 1.5], [-1.3, 6.5, -0.8, 1.6], [0.2, 6.3, -1.6, 1.3]]) add(ball, leaf, a, b, c, [k, k * 0.85, k]);
+        half = [0.85, 0.85]; tall = 6;
+      }
+      const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false })); sh.scale.set(half[0] * 2, 1, half[1] * 3.2); sh.position.y = 0.012; g.add(sh);
+      const yaw = -Math.atan2(z, x) + (rnd() - 0.5) * 0.4; g.position.set(x, 0, z); g.rotation.y = yaw;
+      this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), half, yaw, g, tall, mats: [...mine.values()], a: 1 });
+    }
+    /** Is this piece between the camera and somebody? */
+    hidesSomeone(c) {
+      const cam = this.camera.position;
+      return this.standing().some(x => {
+        const to = x.home.clone().sub(cam).setY(0), len = to.length() || 1; to.divideScalar(len);
+        const d = c.at.clone().sub(cam).setY(0), along = d.dot(to); if (along < 0 || along > len + 0.2) return false;
+        d.addScaledVector(to, -along); return d.length() < edge(c, d) + 0.05 && lerp(cam.y, x.size * 0.75, along / len) < c.tall; // a head showing over it, or round its side, is fine
+      });
+    }
     makeUnits() {
       super.makeUnits();
       for (const x of this.units.values()) x.move = { path: null, vel: V3(0, 0, 0), crouch: 0, crouchTo: 0, foe: null, cover: null, next: performance.now() + between(900, 2200), puff: 0, plans: [] };
@@ -124,7 +175,7 @@
     ranged(x) { return RANGED.includes(x.u.cls) && !x.u.isBoss; }
     hides(x) { return !x.u.isBoss && x.size < 2.2; }
     gap(a, b) { return TUNE.melee * (a.size + b.size) / 2; }
-    inside(v) { v.y = 0; const r = v.length(); return r > TUNE.reach ? v.multiplyScalar(TUNE.reach / r) : v; }
+    inside(v) { v.y = 0; const r = v.length(); return r > this.reach ? v.multiplyScalar(this.reach / r) : v; }
     /** Fighters look at whoever they are fighting, or where they are running. */
     teamCenter(side) {
       const x = this.looking; if (!x) return super.teamCenter(side);
@@ -148,11 +199,22 @@
       const near = v => Math.min(20, ...this.foesOf(x).map(f => f.home.distanceTo(v)));
       return this.cover.filter(c => !taken.includes(c)).map(c => { const v = this.behind(x, c); return { c, s: Math.min(near(v), minGap + 1) * 2 - v.distanceTo(x.home) * 0.5 + Math.random() }; }).sort((a, b) => b.s - a.s).map(o => o.c)[0] || null;
     }
+    /** Somewhere to stand in the open with that much room to the nearest foe, not far from here. */
+    openGround(x, room, far = 3.4) {
+      const near = v => Math.min(room, ...this.foesOf(x).map(f => f.home.distanceTo(v))); let best = x.home.clone(), score = near(best) * 2;
+      for (let i = 0; i < 14; i++) {
+        const v = this.inside(x.home.clone().add(V3(between(-far, far), 0, between(-far, far))));
+        if (!this.cover.every(c => clearOf(c, v)) || this.standing().some(o => o !== x && o.home.distanceTo(v) < 1.2)) continue;
+        const mates = Math.min(3, ...this.standing().filter(o => o !== x && o.u.side === x.u.side).map(o => o.home.distanceTo(v))); // and not all in one spot
+        const k = near(v) * 2 + mates - v.distanceTo(x.home) * 0.4; if (k > score) { score = k; best = v; }
+      }
+      return best;
+    }
     /** Open ground beside a target, as near as possible to the side the attacker comes from. */
     toeToToe(x, T, at = T.home) {
       const d = x.home.clone().sub(at).setY(0).normalize(), g = this.gap(x, T);
       const spot = a => at.clone().addScaledVector(d.clone().applyAxisAngle(UP, a), g);
-      const clear = v => v.length() <= TUNE.reach && this.cover.every(c => clearOf(c, v)) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.9);
+      const clear = v => v.length() <= this.reach && this.cover.every(c => clearOf(c, v)) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.9);
       return [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1].map(spot).find(clear) || spot(0);
     }
 
@@ -202,12 +264,16 @@
       if (foe && foe.home.distanceTo(x.home) < this.gap(x, foe) + 0.9) {
         const d = x.home.clone().sub(foe.home).setY(0).applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * between(0.35, 0.8)).normalize();
         const to = foe.home.clone().addScaledVector(d, this.gap(x, foe));
-        if (!mine && to.length() < TUNE.reach && this.cover.every(c => clearOf(c, to))) this.walk(x, to, TUNE.jog, { face: true });
+        if (!mine && to.length() < this.reach && this.cover.every(c => clearOf(c, to))) this.walk(x, to, TUNE.jog, { face: true });
         m.next = now + between(1000, 2300); return;
       }
       if (m.cover && (mine || Math.random() < 0.6)) { m.crouchTo = m.crouchTo ? 0 : 1; m.next = now + between(800, 1900); return; }
-      if (!mine && this.hides(x)) this.hide(x, this.freeCover(x, this.ranged(x) ? TUNE.safe : 2.5));
-      m.next = now + between(3200, 6500);
+      const c = !mine && this.hides(x) ? this.freeCover(x, this.ranged(x) ? TUNE.safe : 2.5) : null;
+      if (c) { this.hide(x, c); m.next = now + between(3200, 6500); return; }
+      // out in the open they keep on their feet: sidestep, drift, keep their distance
+      if (!mine) { const f = this.nearest(x), tight = this.standing().some(o => o !== x && o.u.side === x.u.side && o.home.distanceTo(x.home) < 1.9), out = tight || f && f.home.distanceTo(x.home) < (this.ranged(x) ? TUNE.safe : 2.2) ? this.openGround(x, TUNE.safe) : this.inside(x.home.clone().add(V3(between(-1.4, 1.4), 0, between(-1.4, 1.4))));
+        if (this.cover.every(k => clearOf(k, out)) && this.standing().every(o => o === x || o.home.distanceTo(out) > 1.6)) this.walk(x, out, TUNE.jog, { face: true }); }
+      m.next = now + between(1100, 2600);
     }
 
     // ------------------------------------------------------------ playing an action
@@ -226,6 +292,7 @@
         const n = this.nearest(A); let c = A.move.cover;
         if (!c || (n && n.home.distanceTo(A.home) < TUNE.safe * 0.65)) { A.move.cover = null; c = this.freeCover(A, TUNE.safe) || c; } // too close: open up range first
         if (c) { A.move.cover = c; to = this.beside(A, c, T); pts = this.route(A.home, to); }
+        else { to = this.openGround(A, TUNE.safe); pts = this.route(A.home, to); } // nothing to hide behind: back off and shoot from the open
       }
       A.move.foe = T; if (melee && !this.ranged(T)) T.move.foe = A;
       const len = this.length(pts), pace = Math.sqrt(this.speed), run = Math.min(TUNE.longestRun, len / (len > 1.8 ? TUNE.run : TUNE.jog * 1.3) * 1000) / pace;
@@ -276,7 +343,10 @@
         for (const x of this.units.values()) if (x.pet) { x.petOff ||= x.pet.at.clone().sub(x.home); x.pet.at.lerp(x.home.clone().add(x.petOff), Math.min(1, dt * 5)); }
         // cover never stands in the lens, or across a close-up's view of its subject
         const cam = this.camera.position, to = this.pose ? this.pose.look.clone().sub(cam).setY(0) : V3(0, 0, 0), len = to.length() || 1, low = cam.y < 3.4 && len < 9; to.divideScalar(len);
-        for (const c of this.cover) { const d = c.at.clone().sub(cam).setY(0), along = d.dot(to), side = d.addScaledVector(to, -along).length(); c.g.visible = c.at.distanceTo(cam) > 3.4 && !(low && along > 0 && along < len - 0.3 && side < edge(c, d) + 0.35); }
+        for (const c of this.cover) if (c.tall) {
+          const want = c.at.distanceTo(cam) < Math.max(...c.half) + 1.6 ? 0 : this.hidesSomeone(c) ? 0.5 : 1;
+          if (c.a !== want) { c.a = want < c.a ? Math.max(want, c.a - dt * 4) : Math.min(want, c.a + dt * 2.5); c.g.visible = c.a > 0.02; for (const m of c.mats) { m.opacity = c.a; m.depthWrite = c.a > 0.3; } }
+        } else { const d = c.at.clone().sub(cam).setY(0), along = d.dot(to), side = d.addScaledVector(to, -along).length(); c.g.visible = c.at.distanceTo(cam) > 3.4 && !(low && along > 0 && along < len - 0.3 && side < edge(c, d) + 0.35); }
       }
       if (this.city && this.pose) this.city.look(this.camera, this.pose.look, dt);
       super.frame(now, dt);
@@ -285,7 +355,7 @@
       if (!this.dynamic) return super.updateUnit(x, now, t);
       this.looking = x; super.updateUnit(x, now, t); this.looking = null;
       const m = x.move, L = root.AVLpc, id = L && L.resolve(x.key), busy = this.motion.get(x.u.uid), speed = m.vel.length();
-      let y = -m.crouch * TUNE.crouch; // no crouch frames: feet sunk behind waist-high cover read as one
+      let y = m.cover && m.cover.tall > 1.8 ? 0 : -m.crouch * TUNE.crouch; // behind something tall they stand; // no crouch frames: feet sunk behind waist-high cover read as one
       if (m.path && now >= m.path.t0 && speed > 0.8 && (!busy || now < busy.t0)) {
         const at = x.home.clone().project(this.camera).x, go = (m.path.face ? this.lookAt(x) : x.home.clone().add(m.vel)).project(this.camera).x, left = go < at;
         if (id) {
