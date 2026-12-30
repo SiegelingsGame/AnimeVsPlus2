@@ -6,7 +6,7 @@
  *   - A shot that lands catches its target leaning out of cover. A shot that misses finds them ducked behind it.
  *   - Between actions people peek, shuffle and change cover.
  * It moves each unit's `home` (where the scene thinks it stands), so all existing attacks, effects and cameras follow along.
- * The cover is built from the map's own scenery: its rock, trees, walls and colours.
+ * The cover is the map's own set pieces (js/battle_dressing.js) where a scene has them, else built from its rock, trees, walls and colours.
  * Off with ?stillbattle, and in previews. Godot: a NavigationAgent3D per fighter and a "take positions" step awaited before the attack track.
  */
 (function (root) {
@@ -29,6 +29,23 @@
   // What a map's cover is made of, by the wall of its battle place (js/battle_places*.js); anything else uses its rock.
   const BUILT = ['houses', 'row', 'mill', 'kilns', 'quay', 'hulls', 'decks', 'hold'], WOODED = ['trees', 'terraces', 'down'];
 
+  /** The set pieces of a dressed map that a fighter can duck behind, cut down to size: solid, about waist to head high, not on fire. */
+  function setPieces(biome, site) {
+    const W = root.AVBattleDressing, P = root.AVBattlePlaces; if (!W || !P || !W.DRESS || !P.tools) return [];
+    const list = ((W.SITES || {})[site] || {}).near || (W.DRESS[biome] || W.DRESS.outskirts).near, out = [], box = new THREE.Box3();
+    for (const parts of list) {
+      if (parts.some(p => p[6] && p[6].glow === 1)) continue;
+      const geos = P.tools.mold(THREE, [{ parts, at: new THREE.Matrix4() }]); box.makeEmpty();
+      for (const g of geos) if (g.attributes.position.count) { g.computeBoundingBox(); box.union(g.boundingBox); }
+      const w = box.max.x - box.min.x, s = Math.min(1, 2.3 / w, 2.1 / box.max.y);
+      const bulk = Math.max(...parts.map(([shape, d]) => shape === 'ball' ? d * 2 : shape === 'box' ? Math.min(d[0], d[1]) : shape === 'cyl' ? Math.min(Math.max(d[0], d[1]) * 2, d[2]) : Math.min(d[0] * 2, d[1])));
+      if (s < 0.6 || box.max.y * s < 0.75 || bulk * s < 0.55) { geos.forEach(g => g.dispose()); continue; }
+      for (const g of geos) { const a = g.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] = Math.pow(a[i], 1.6); g.translate(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2); } // same colour depth as the ring of scenery
+      out.push({ geos, s, r: clamp(w * s / 2, 0.65, 0.98) });
+    }
+    return out;
+  }
+
   /** A small tiling pixel texture, drawn over white so the material's colour shows through. */
   function pixels(paint) {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 32, 32); paint(g);
@@ -44,7 +61,7 @@
       if (!this.dynamic) return;
       // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
       const gone = new THREE.Matrix4().makeScale(0, 0, 0);
-      (this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
+      (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
       const P = this.P, site = this.o.site || 'wild', wall = this.place && this.place.wall;
       const grain = { rough: pixels(g => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#0000001f' : '#ffffff40'; g.fillRect((i * 37) % 32, (i * 53 + i * i) % 32, 2, 1 + i % 2); } }),
         brick: pixels(g => { for (let y = 0; y < 32; y += 8) { g.fillStyle = '#00000055'; g.fillRect(0, y + 7, 32, 1); for (let x = y % 16 ? 4 : 12; x < 32; x += 16) g.fillRect(x, y, 1, 8); g.fillStyle = '#ffffff44'; g.fillRect(0, y, 32, 1); } }),
@@ -56,11 +73,13 @@
         : site === 'town' || site === 'castle' ? ['wall', 'crates'] : site === 'cave' ? ['spire', 'rock'] : forest ? ['log', 'rock', 'bush'] : ['rock', 'spire'];
       const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
       const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
+      const own = this.dressing ? setPieces(this.biome, site) : [];
       TUNE.cover.forEach(([x, z], i) => {
-        const g = new THREE.Group(), kind = kinds[i % kinds.length];
+        const g = new THREE.Group(), piece = own.length ? own[i % own.length] : null, kind = piece ? 'piece' : kinds[i % kinds.length];
         const add = (geo, m, px, py, pz, s, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); if (s) o.scale.set(...s); o.rotation.set(0, ry, rz); g.add(o); };
         const lump = new THREE.DodecahedronGeometry(1, 0);
-        if (kind === 'rock') { add(lump, rock[0], 0, 0.36, 0, [0.62, 0.72, 0.8], i); add(lump, rock[1], 0.1, 0.26, 0.62, [0.46, 0.5, 0.42], i * 2); add(lump, moss, -0.05, 0.92, -0.05, [0.4, 0.16, 0.46], i); }
+        if (piece) piece.geos.forEach((geo, lit) => { if (geo.attributes.position.count) add(geo, lit ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0, 0, 0, [piece.s, piece.s, piece.s], Math.PI / 2); });
+        else if (kind === 'rock') { add(lump, rock[0], 0, 0.36, 0, [0.62, 0.72, 0.8], i); add(lump, rock[1], 0.1, 0.26, 0.62, [0.46, 0.5, 0.42], i * 2); add(lump, moss, -0.05, 0.92, -0.05, [0.4, 0.16, 0.46], i); }
         else if (kind === 'spire') { add(new THREE.ConeGeometry(0.62, 2, 5), rock[0], 0, 0.95, 0, null, i); add(new THREE.ConeGeometry(0.45, 1.2, 5), rock[1], 0.1, 0.55, 0.6, null, i); add(new THREE.ConeGeometry(0.42, 0.95, 5), rock[0], -0.05, 0.42, -0.6, null, i * 2); }
         else if (kind === 'log') { // a fallen trunk, end on to its stump
           const trunk = new THREE.CylinderGeometry(0.4, 0.46, 1.9, 7); trunk.rotateX(Math.PI / 2); add(trunk, wood, 0, 0.42, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 1.94, 7).rotateX(Math.PI / 2), cut, 0, 0.42, 0);
@@ -71,7 +90,7 @@
         const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
         sh.scale.setScalar(1.6); sh.position.y = 0.012; g.add(sh);
         g.position.set(x, 0, z); g.rotation.y = -Math.atan2(z, x); // broad side to the middle
-        this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: 0.92, g });
+        this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: piece ? piece.r : 0.92, g });
       });
     }
     makeUnits() {
