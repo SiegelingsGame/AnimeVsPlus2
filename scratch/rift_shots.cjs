@@ -57,13 +57,14 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
     log('errors', tag, JSON.stringify(page.errors.slice(0, 5)));
     await page.context().close();
   }
-  for (const [w, h, tag] of [[390, 844, 'tall'], [844, 390, 'wide']]) await run(`film ${tag}`, async () => {
+  for (const [w, h, tag] of [[390, 844, 'tall']]) await run(`film ${tag}`, async () => {
     const page = await open(w, h);
     await start(page, 'town:0', { level: 8, x: 15, y: 12 });
     await page.evaluate(() => shotTest.film());
-    for (const t of [1500, 4500, 8000, 11500, 14600, 17800]) {
+    for (const t of process.env.ONLY === 'film' ? [4500, 8000] : [1500, 4500, 8000, 11500, 14600, 17800]) {
       await page.waitForFunction(t => window.AVFilm?.run?.now?.t >= t, t, { polling: 50, timeout: 90000 });
       await shot(page, `film-${tag}-${t}`);
+      log('film', tag, t, await page.evaluate(() => { const ex = window.__AVX, v = ex?.v3; if (!v) return 'no v3 ' + !!ex; const td = v.treeData || []; return JSON.stringify({ map: ex.map.id, adv: !!v.adventure, trees: td.length, cut: td.filter(d => d.scale < 0.5).length, south: td.filter(d => d.z > 26).length, cam: v.camPos && [v.camPos.x, v.camPos.y, v.camPos.z].map(n => +n.toFixed(1)), look: v.camLook && [v.camLook.x, v.camLook.z].map(n => +n.toFixed(1)), shot: !!ex.shot, fov: v.camera.fov, cuts: v.cutouts?.length }); }));
     }
     log('errors film', tag, JSON.stringify(page.errors.slice(0, 5)));
     await page.context().close();

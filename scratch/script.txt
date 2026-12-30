@@ -1,2 +1,1 @@
-title_capture.cjs
 rift_shots.cjs
