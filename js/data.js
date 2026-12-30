@@ -855,7 +855,7 @@
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
       { icon: '🕳️', name: 'Caves', desc: 'Look for a timbered rock mouth with a lit lantern. Two dozen are open across the world, the first just outside Willowmere. No key needed.', pills: [['⛏️ ore inside', 'up'], ['deeper = richer', 'up'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
-      { icon: 'f_bookshelf', title: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
+      { icon: '🚪', name: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
