@@ -1,3 +1,7 @@
+## 2026-12-29 — Abyss progression and FAB checkout
+
+Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
+
 Souls · Second Phase
 - Resolve copies equipped attacks at destination costs, preserves the original Ultimate and adds one free original Basic per attack. Almighty Will restores the loadout.
 - Checked tools/test_souls.js, Draconic, simulation and Chromium Continue → seeded encounter → Resolve at 390×844. The unrelated test_universe_select.js settings fixture omits mobileMenu.

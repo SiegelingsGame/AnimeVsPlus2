@@ -239,3 +239,57 @@ assert.deepEqual(recruitRun.party, [recruitRun.heroId, recruit.id, bench[1].id])
 const restoredRecruit = copy(recruitRun);
 X.takeRecruit(restoredRecruit, bench[1].id);
 assert.deepEqual(restoredRecruit.party, recruitRun.party);
+
+const merchantRun = X.begin(X.newRun(91));
+merchantRun.gold = 1000;
+const stock = X.openShop(merchantRun);
+const buyer = X.partyOf(merchantRun)[0];
+assert(stock.some(item => item.id === 'protection-arm' && ['SHIELD', 'BARRIER', 'PARRY'].includes(E.findArm(item.name).k)));
+const level = buyer.level;
+assert(X.buy(merchantRun, 'level', buyer.id).ok);
+assert.equal(buyer.level, level + 1);
+const tierBeforePurchase = buyer.classTier;
+assert(X.buy(merchantRun, 'tier', buyer.id).ok);
+assert.equal(buyer.classTier, tierBeforePurchase + 1);
+const candidates = stock.filter(item => item.kind === 'recruit');
+assert(candidates.length >= 1 && candidates.length <= 2);
+assert(X.buy(merchantRun, candidates[0].id, buyer.id).ok);
+const resumedMerchant = copy(merchantRun);
+assert(resumedMerchant.party.includes(candidates[0].fighter.id));
+assert(!X.buy(resumedMerchant, candidates[0].id, buyer.id).ok);
+
+function crossingFixture(key) {
+  const run = X.begin(X.newRun(9));
+  run.room.resolved = true;
+  while (!X.crossing(run.seed, run.depth)[key]) run.seed++;
+  return run;
+}
+
+const lessonRun = crossingFixture('xpShare');
+assert(X.rollCrossing(lessonRun).xp > 0);
+const resumedLesson = copy(lessonRun);
+assert.deepEqual(resumedLesson.room.crossing, lessonRun.room.crossing);
+assert.equal(X.rollCrossing(resumedLesson), null);
+assert.deepEqual(resumedLesson.fighters, lessonRun.fighters);
+assert(X.autoCross(resumedLesson));
+assert.equal(resumedLesson.depth, 1);
+assert.equal(resumedLesson.room.resolved, false);
+assert(!X.autoCross(resumedLesson));
+
+const sparRun = crossingFixture('fight');
+assert(X.rollCrossing(sparRun).fight);
+assert.equal(X.encounter(sparRun, true).foes.length, 1);
+X.finishFight(sparRun, true, X.partyOf(sparRun), true);
+X.finishFight(sparRun, true, X.partyOf(sparRun), true);
+assert.equal(X.crossingCount(sparRun), 1);
+assert(sparRun.room.resolved);
+
+const allyRun = crossingFixture('recruit');
+assert(X.rollCrossing(allyRun).recruit);
+const allyOffer = X.offerRecruit(allyRun).fighter;
+const resumedAlly = copy(allyRun);
+X.takeRecruit(resumedAlly);
+X.takeRecruit(resumedAlly);
+assert(resumedAlly.party.includes(allyOffer.id));
+assert.equal(resumedAlly.party.length, 2);
+assert.equal(X.crossingCount(resumedAlly), 1);
