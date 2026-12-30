@@ -5144,6 +5144,7 @@
   /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
   function enterWorld(quiet, tutorial = false, stage = null, afterBattle = false) {
     muteChip(false);
+    window.AVInstallGuide?.nudge?.(); // in a phone browser tab whose bars take part of the screen: offer full screen (js/install-guide.js)
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
     const suspended = VIEW?.world;
