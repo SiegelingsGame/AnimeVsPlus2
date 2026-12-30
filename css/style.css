@@ -3513,6 +3513,17 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xgoal em small { font-size: 11px; font-weight: 900; }
 .xw.demo .xgoal { display: none; }
 @media (orientation: landscape) and (max-height: 560px) { .xgoal { max-width: 230px; } }
+/* A phone on its side in a browser tab: the bars leave about 300px of height. The party plates go in a row of small
+   plates, the thumb buttons shrink and the map gets smaller, so nothing covers the stick, the view button or the A button. */
+@media (orientation: landscape) and (max-height: 370px) {
+  .xw .xparty { flex-direction: row; flex-wrap: nowrap; gap: 4px; max-width: calc(100vw - 220px); }
+  .xw .xpm { min-width: 0; padding: 2px 7px 2px 2px; font-size: 11px; }
+  .xw .xpm .xpbar { width: 52px; }
+  .xw .xpm .muted { display: none; }
+  .xcluster { transform: scale(.7); }
+  .xw .xmini { width: 84px; }
+  .xgoal { min-height: 38px; max-width: 210px; }
+}
 
 .xmap-goal {
   position: absolute; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; transform: translate(-50%, -50%);
@@ -3536,6 +3547,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xw::before, .xw::after { content: ''; position: absolute; left: 0; right: 0; height: 0; z-index: 6; background: var(--ink); pointer-events: none; transition: height .3s ease; }
 .xw::before { top: 0; } .xw::after { bottom: 0; }
 .xw.is-scene::before, .xw.is-scene::after { height: clamp(20px, 6vh, 54px); }
+@media (orientation: landscape) and (max-height: 600px) { .xw.is-scene::before, .xw.is-scene::after { height: 0; } } /* no black bars on a phone on its side */
 .xw.is-scene :is(.xhud-top, .xmap, .xparty, .xstick, .xcluster, .xgoal, .xplace, .xtutorial, .xbanner) { visibility: hidden; } /* nothing to press but the scene */
 .xw.is-scene .xdialog { bottom: calc(clamp(20px, 6vh, 54px) + 26px); }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -4052,7 +4064,9 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .cine .cine-cap { z-index: 1; } /* words can stand on the black */
 .cine-cap.tell { font-weight: 600; font-style: italic; }
 .xw.arriving > :not(.xcanvas, .x3d) { visibility: hidden; } /* the prologue walks the hero in: the HUD waits */
-@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go in the bar, clear of the faces */
+@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go at the bottom, clear of the faces */
+/* A phone on its side has little height to spare: the films fill it edge to edge, with no black bars (players said they looked odd). */
+@media (orientation: landscape) and (max-height: 600px) { .cine .cine-bar { display: none; } }
 .cine-cap.on { opacity: 1; }
 .cine-cap b { display: block; color: var(--arc-yellow); font-size: .8em; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }
