@@ -4460,6 +4460,24 @@
     });
     return true;
   }
+  /** An ambush at the next story battle of a region: it starts once the party comes within reach, and again only after they have left. */
+  let sprung = null; const metAmbush = new Set();
+  function springAmbush(exp) {
+    if (exp.map.kind !== 'world' || exp.dialog || exp.paused || exp.sceneFocus) return false;
+    for (const [ri, region] of D.REGIONS.entries()) {
+      const si = cleared(region.id), key = `stage:${ri}:${si}`, scene = SITE.scenes[key]; if (!scene || !regionUnlocked(ri)) continue;
+      const [x, y] = exp.map.pois[ri].stages[si], far = Math.max(Math.abs(exp.p.x - x), Math.abs(exp.p.y - y));
+      if (sprung === key) { if (far > scene.reach + 4) sprung = null; continue; }
+      if (far > scene.reach || !conscious().length) continue;
+      sprung = key;
+      window.AVScenePlayer.play(exp, scene, {
+        label: region.stages[si].name, told: true, from: [x, y - 1], brief: metAmbush.has(key), alive: () => VIEW === exp && !$modal.firstChild, done() {},
+        fight: (foes, after, edge) => { metAmbush.add(key); preBattle({ type: 'stage', ri, si, edge }); },
+      });
+      return true;
+    }
+    return false;
+  }
   /** A clue that turns into a fight is as hard as the fights of its quest's region: Willowmere's grow with the chain. */
   const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
   /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
@@ -5357,7 +5375,9 @@
         const spec = { type: 'explore', ri, biome, boost };
         startBattle(spec, buildEncounter(spec));
       },
+      onApproach: exp => springAmbush(exp),
       onStage: (ri, si, exp) => {
+        if (springAmbush(exp)) return;
         const r = D.REGIONS[ri];
         if (si > cleared(r.id)) return exp.say('', [`The way to ${r.stages[si].name} is guarded. Clear ${r.stages[si - 1].name} first.`]);
         if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
@@ -7073,7 +7093,8 @@
       const mins = (b.minions || []).map(i => E.makeEnemy(r.enemies[i], Math.max(1, st.level - 2)));
       return { title: `👑 ${st.name}`, enemies: [boss, ...mins], level: st.level, boss: true };
     }
-    return { title: `${r.emoji} ${st.name}`, enemies: st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)), level: st.level };
+    const foes = st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)); if (spec.edge) foes.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
+    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null };
   }
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */

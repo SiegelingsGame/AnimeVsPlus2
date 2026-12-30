@@ -962,6 +962,7 @@
     yield;
     const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
     for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
+    if (shaped.tileLook) standSites(shaped);
     return shaped;
   }
 
@@ -984,6 +985,41 @@
     for (const [dx, dy] of solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
     m.objs.push({ x: tx, y: ty, key: site.key, scale: 1, block: false, keep: true, solid: true, title: TOWNS[ri].name });
     if (m.tileLook) for (let y = ty + site.paved[1]; y <= ty + site.paved[3]; y++) for (let x = tx + site.paved[0]; x <= tx + site.paved[2]; x++) if (!BLOCKING.has(get(m, x, y))) set(m, x, y, K.PLAZA);
+  }
+
+  /** How large each story battle's place stands, by region and stage: a cart is a cart, a castle fills the view. From 1.25 on it takes 5 x 3 tiles. */
+  const PLACE_SIZE = [[1, 1.15, 1.1, 1.15, 1.3], [1, 1.2, 1.1, 1.3, 1.3], [1.15, 1.25, 1.15, 1.25, 1.3], [1.2, 1.15, 1.3, 1.25, 1.3], [1.2, 1.2, 1.2, 1.25, 1.3], [1.2, 1.15, 1.2, 1.2, 1.3]];
+  /** The story battles' places (models qp_<region>_<stage>, js/quest_places.js) on the 3 x 2 or 5 x 3 tiles behind each battle ring, in place of its icon.
+   *  A place moves a tile aside to leave the road free. A tile that somebody uses, or that is the only way past, stays open. */
+  function standSites(m) {
+    m.places = [];
+    const used = new Set([...m.npcs, ...m.objs.filter(o => o.act || o.site || o.town != null)].map(o => key(o.x, o.y)));
+    const shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))), open = (x, y) => walkable(m, idx(m, x, y)) && !m.bmask?.[idx(m, x, y)] && !shut.has(key(x, y));
+    const icons = m.objs.filter(o => o.site && o.block), spots = m.pois.flatMap(p => p.stages), by = new Map(); // only what lies around a ring, by tile
+    for (const o of m.objs) if (spots.some(([x, y]) => Math.abs(o.x - x) <= 4 && Math.abs(o.y - y) <= 6)) { const k = key(o.x, o.y); if (by.has(k)) by.get(k).push(o); else by.set(k, [o]); }
+    const around = (x0, x1, y0, y1) => { const list = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) list.push(...by.get(key(x, y)) || []); return list; };
+    m.pois.forEach((p, ri) => p.stages.forEach(([sx, sy], si) => {
+      const size = PLACE_SIZE[ri][si], big = size >= 1.25, plot = dx => (big ? [-2, -1, 0, 1, 2] : [-1, 0, 1]).flatMap(i => (big ? [1, 2, 3] : [1, 2]).map(j => [sx + dx + i, sy - j])), taken = ([x, y]) => used.has(key(x, y)) && !(x === sx && y === sy - 1) || m.warps[key(x, y)] || m.triggers[key(x, y)];
+      const cost = dx => plot(dx).reduce((sum, t) => sum + (taken(t) || m.bmask?.[idx(m, ...t)] ? 9 : m.tileRoad[idx(m, ...t)] || get(m, ...t) === K.ROAD ? 2 : [K.CLIFF, K.WATER].includes(get(m, ...t)) ? 3 : 0), Math.abs(dx)), dx = [0, 1, -1].sort((a, b) => cost(a) - cost(b))[0];
+      const icon = icons.find(o => o.site.ri === ri && o.site.si === si); Object.assign(icon, { key: 'none', light: undefined }); // still what a tap finds
+      for (const o of around(sx - 1, sx + 1, sy, sy + 3)) if (!o.act && !o.site && !o.keep && o.town == null && !/marker/.test(o.key)) { Object.assign(o, { key: 'none', tree: false, block: false, light: undefined }); shut.delete(key(o.x, o.y)); } // nothing between the camera and the door
+      for (const o of around(sx, sx, sy + 1, sy + 5)) if (o.act && o.uid && !o.uid.startsWith('t:') && !o.keep) { // a plant to search steps aside
+        const to = [2, -2, 3, -3].map(i => sx + i).find(x => open(x, o.y) && !used.has(key(x, o.y)) && !m.warps[key(x, o.y)] && !m.triggers[key(x, o.y)]); if (!to) continue;
+        const was = key(o.x, o.y); o.x = to; used.add(key(to, o.y)); if (o.block) { shut.add(key(to, o.y)); if (!by.get(was).some(q => q.block && key(q.x, q.y) === was)) shut.delete(was); }
+      }
+      const REACH = 8, near = () => { const seen = new Set([key(sx, sy)]), q = [[sx, sy]]; for (let i = 0; i < q.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + a, y = q[i][1] + b, k = key(x, y); if (seen.has(k) || Math.abs(x - sx) > REACH || Math.abs(y - sy) > REACH || !open(x, y)) continue; seen.add(k); q.push([x, y]); } return seen; };
+      for (const t of plot(dx)) {
+        const [x, y] = t, k = key(x, y);
+        for (const o of by.get(k) || []) if (key(o.x, o.y) === k && !o.act && !o.site && o.town == null) Object.assign(o, { key: 'none', tree: false, light: undefined, fruit: undefined });
+        if (get(m, x, y) === K.TALL) set(m, x, y, K.GROUND);
+        if (taken(t) || !open(x, y)) continue;
+        const before = near(); shut.add(k); const after = near();
+        if (before.size - after.size > (before.has(k) ? 1 : 0)) { shut.delete(k); continue; }
+        m.objs.push({ x, y, key: 'none', scale: 1, block: true, keep: true });
+      }
+      const place = { x: sx + dx, y: sy - 1, key: `qp_${ri}_${si}`, size, ri, si }; m.places.push(place);
+      m.objs.push({ x: place.x, y: place.y, key: place.key, size, scale: 1, block: false, keep: true, solid: true });
+    }));
   }
 
   function populateCardinalArea(m, c, rnd, road) {

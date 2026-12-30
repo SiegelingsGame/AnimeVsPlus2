@@ -711,6 +711,9 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a Move Arm. They line the Ethereal Plane, the mines and the vault.
 - **Story battles** are placed on the adventure maps (5 per region). You can visit the six regions in any order. Defeat all six bosses to complete the story. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
+- **Every story battle has its own place** (`js/quest_places.js`): a wrecked cart at the Road Ambush, a dug-out farm shed at the Boar Den, tents, a log fort, a quarry, a temple, castles, and so on, 30 in all. The same model is used in the world and as the picture on the map, where the goal’s pin shows it too.
+- **Road Ambush** springs by itself: come within three tiles of the cart and a bandit jumps out from behind it. Hit “Jump back!” in time and they start with 25% less HP. Back out, and it springs again once you have walked away and returned.
+- **The camera shows what you can enter.** Stop at or walk up to a door, a town gate, a cave, a rift or a story battle in 3D and the camera sinks, swings a little to the side and frames the entrance; walking past does nothing. It stays still when the device asks for reduced motion.
 - **Movement:** free, omni-directional movement in any direction (not tile by tile).
   - **Touch:** a floating thumbstick appears wherever your thumb lands on the left half of the screen. Push further to go faster.
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).

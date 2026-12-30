@@ -99,6 +99,8 @@
     });
     all.sort((a, b) => a[0] - b[0]); for (const [, draw] of all) draw();
     const size = s < 4 ? 58 : s < 9 ? 84 : 6 * s;
+    // the story battles' places. The World map marks only the ones that matter now, on top
+    if (s >= 4) { const own = s < 9 ? 68 : 5.6 * s; for (const p of m.places || []) { const art = root.AVCustom?.source(p.key); if (!art) continue; const w = own * p.size; g.drawImage(art, X(p.x) - w / 2, Y(p.y) + own * 0.1 - w, w, w); } }
     for (const l of m.landmarks) { const art = root.AVCustom?.source(l.key); if (art) g.drawImage(art, X(l.x) - size / 2, Y(l.y) - size * 0.94, size, size); }
   }
   /** A finished sheet for a window. The World sheet is kept; the last few closer ones too. */

@@ -1,3 +1,8 @@
+Latest request (2026-12-30, story-battle places and the Road Ambush)
+- **Implementation** — The 30 story battles stand at built places instead of icons (`js/quest_places.js`, placed by `standSites` in `js/world.js`, sizes in `PLACE_SIZE`): in the 3D world, the 2D fallback, on the map sheet and in the goal's pin. The Road Ambush springs three tiles out (`springAmbush` in `js/game.js`, `spring` step in `js/scene_player.js`, scene `stage:0:0`). Plants in front of a place step aside. "You are here" no longer covers the goal. In front of anything to enter, the 3D camera leans in (`entranceAhead`, `leanIn`, `WORLD_HUD.placeCamera`).
+- **Verification** — `tools/test_quest_places.js` (every ring reachable, no icons left) and `tools/test_quest_places_browser.cjs` (the ambush on a phone and a desktop size, pictures). No physical phone test.
+- **Notes for next change** — placing them must stay fast: `test_world_geography.js` has a time limit, so look objects up by tile. Cave doors and villages still use icons.
+
 Latest request (2026-12-30, Rimehold)
 - **Implementation** — Rimehold got the same treatment as Willowmere and Sunscar: layout in `js/town_layouts.js` (32 by 28, lake kept under the lamp quest's marks), props and map model in `js/rimehold_props.js`, log lodges through `cottage.log`, firs and drifts round the town (`surround: 'drifts'`), `TOWN_SITES[2]` (its `built` block also clears tall grass), a drawn place on the map, examine texts, and talks for eight people. Old Sefu's goat from Sunscar lives here.
 - **Fix for every town** — the ground sheet under a town showed through the streets as thin stripes; it is now pushed back with a polygon offset.

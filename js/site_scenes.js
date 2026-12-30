@@ -3,6 +3,7 @@
  * A scene belongs to one stop: 'scout:<quest>:<point>' for the scouting quests (js/world.js) or '<quest id>:<step>' for the
  * quests in js/willowmere_quests.js and js/town_quests.js. The universe quests' scenes are in js/rift_scenes.js. It has a cast, { id: [sprite key, name] }, and steps in order:
  *   ['enter', id…]                somebody walks up          ['leave', id…]   and goes again
+ *   ['spring', id]                somebody leaps out from behind the stop's place and runs at the party
  *   ['wake', id] / ['fade', id]   a memory: they stand there, see-through, and go out like a light
  *   ['say', id, line]             a cast member speaks       ['note', line]   the narrator does
  *   ['jolt', sound]               the ground or the air shakes
@@ -14,6 +15,8 @@
  *   ['fight', [foe…], steps after the win]                   foe: [cast id, class, element]. The stop is done once it is won
  * A fight is always the last step of its branch. Quest steps that are fights already (`kind: 'fight'`) keep their own foes,
  * and end in ['fight'].
+ * 'stage:<region>:<stage>' is an ambush at a story battle (js/data.js names its foes): it starts by itself once the party is
+ * within `reach` tiles of the battle ring, and ends in ['fight'].
  * Godot: a Resource per scene, played by a small state machine; 'fight' and the end of the scene are signals. */
 (function (root) {
   'use strict';
@@ -22,12 +25,19 @@
   // Fight level per scouting quest: the region's own, then the five villages'. Foes rise a little with the party (E.bandLevel).
   const SCOUT_LEVEL = [1, 5, 10, 15, 20, 26, 5, 10, 8, 12, 15];
 
-  const enter = (...who) => ['enter', ...who], leave = (...who) => ['leave', ...who], say = (who, line) => ['say', who, line];
+  const enter = (...who) => ['enter', ...who], leave = (...who) => ['leave', ...who], spring = who => ['spring', who], say = (who, line) => ['say', who, line];
   const note = line => ['note', line], jolt = sound => ['jolt', sound], clue = ['clue'], edge = ['edge'];
   const ask = (who, line, ...replies) => ['ask', who, line, ...replies], act = (prompt, hit, miss) => ['act', prompt, hit, miss];
   const gift = (item, count = 1) => ['gift', item, count], fight = (foes, after = []) => ['fight', foes, after];
 
   const scenes = {
+    // ================================================================ ambushes at story battles
+    'stage:0:0': { reach: 3, cast: { bandit: ['en_Hill Bandit', 'Hill Bandit'] }, steps: [
+      note('A cart on its side. Apples all over the road. One wheel is still turning.'),
+      jolt('zip'), spring('bandit'),
+      act('Jump back!', [note('His blade bites the dirt where you were standing. He has to tug it out again.'), edge], [note('You twist away. It takes a button off your coat.')]),
+      say('bandit', '“Oh no, a poor broken cart!” Every time! They walk right up to it, every single time!'), fight(),
+    ] },
     // ================================================================ scouting: Willowmere
     'scout:0:0': { cast: { cutter: ['en_Hill Bandit', 'Trail Cutter'] }, steps: [
       note('Somebody is crouched by the trail with a knife, humming. There are two old cuts in the post. He is working on a third.'),
@@ -432,5 +442,5 @@
   const spriteOf = (scene, name) => Object.values(scene?.cast || {}).find(c => c[1] === name)?.[0];
 
   root.AVSiteScenes = { scenes, EDGE, ALONE, ACT_MS, SCOUT_LEVEL, lists, foes, spriteOf,
-    steps: { enter, leave, say, note, jolt, clue, edge, ask, act, gift, fight } }; // js/rift_scenes.js writes its scenes with the same words
+    steps: { enter, leave, spring, say, note, jolt, clue, edge, ask, act, gift, fight } }; // js/rift_scenes.js writes its scenes with the same words
 })(typeof window !== 'undefined' ? window : globalThis);

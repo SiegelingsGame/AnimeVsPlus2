@@ -1173,6 +1173,11 @@
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
         if (o.built) continue; // its town stands here
+        if (o.solid && root.AVTownArt?.models[o.key] && !root.AVTownArt.models[`${o.key}_gate`]) { // a story battle's place: one mesh, see-through while the party stands behind it
+          const place = bakeParts([[root.AVTownArt.models[o.key], 0, 0, 0]], true); place.scale.setScalar(o.size); place.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y), o.y + 0.95 - 0.45 * o.size); group.add(place); // its front stays put, it grows away from the ring
+          marks.push({ group: place, fade(target, off) { const dz = place.position.z - target.z, hides = !off && dz > 0.6 && dz < 5 * o.size && Math.abs(place.position.x - target.x) < 2.2 * o.size; place.material.opacity += ((hides ? 0.3 : 1) - place.material.opacity) * 0.2; } });
+          continue;
+        }
         if (o.solid && root.AVTownArt?.models[o.key]) { // a town by the road: one mesh, and its name over the gate
           const Art = root.AVTownArt.models, town = new THREE.Group(), gate = new THREE.Group(), name = signBoard(o.title, 1.9, 0.36), arch = bakeParts([[Art[`${o.key}_gate`], 0, 0, 0]], true);
           town.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y), o.y + 0.5); name.position.set(0, 1.98, 0.14); gate.add(arch, name); town.add(bakeParts([[Art[o.key], 0, 0, 0]]), gate); group.add(town);
@@ -2178,6 +2183,21 @@
       off.multiplyScalar(1 + 0.45 * back); off.y *= 1 - 0.3 * back;
       return { pos: target.clone().add(off), look: target.clone().add(V3(0, 1.9 * back, 0)), fov };
     }
+    /** The move that says "you can go in here" (AVData.WORLD_HUD.placeCamera), eased over time on top of the usual pose.
+     *  Godot: a Tween on the follow Camera3D when an entrance's Area3D is entered or left. */
+    leanIn(pose, tgt, now) {
+      const ex = this.ex, C = root.AVData.WORLD_HUD.placeCamera, L = this.lean ||= { w: 0, at: now }, dt = Math.min(60, now - L.at); L.at = now;
+      const goal = ex.viewMode === 'centered' && !ex.reducedMotion?.matches ? ex.entranceAhead() : null, step = 1 - Math.exp(-dt * 3 / C.ease);
+      if (L.map !== ex.map) Object.assign(L, { map: ex.map, w: 0, x: null });
+      if (goal) { // from one door to the next the aim slides over
+        const want = { x: goal.x + 0.5, z: goal.y + 0.5, back: goal.size ? C.big : C.door, up: goal.size ? C.up * goal.size : 0.5, low: C.low, ...(goal.south && C.south) };
+        if (L.x == null || L.w < 0.02) Object.assign(L, want); else for (const k in want) L[k] += (want[k] - L[k]) * step;
+      }
+      L.w += ((goal ? 1 : 0) - L.w) * step; if (L.w < 0.002) return pose;
+      const off = pose.pos.clone().sub(tgt), look = V3(tgt.x + (L.x - tgt.x) * C.aim, tgt.y + L.up, tgt.z + (L.z - tgt.z) * C.aim);
+      const eye = V3(look.x + C.swing, tgt.y + off.y * L.low, tgt.z + off.z * L.back);
+      return { ...pose, pos: pose.pos.clone().lerp(eye, L.w), look: pose.look.clone().lerp(look, L.w) };
+    }
     /** 0..1: how far the camera steps back, down and looks up, so the top of a tall landmark north of the party is in view.
      *  Godot: the same eased weight on the follow Camera3D, or an Area3D south of each landmark. */
     landmarkView(m, p) {
@@ -2268,7 +2288,7 @@
       }
       const tgt = this.leaderTarget(), move = this.viewMove && this.sampleViewMove(now, tgt);
       const eye = move ? move.eye : Number(ex.viewMode === 'first'), first = eye > 0.92;
-      let pose = move || ex.shot || this.viewPose(ex.viewMode, tgt); // ex.shot: a cinematic places the camera itself (js/portal_cinematic.js)
+      let pose = move || ex.shot || this.leanIn(this.viewPose(ex.viewMode, tgt), tgt, now); // ex.shot: a cinematic places the camera itself (js/portal_cinematic.js)
       if (move || ex.shot) {
         this.camPos = pose.pos; this.camLook = pose.look;
       } else if (first) {

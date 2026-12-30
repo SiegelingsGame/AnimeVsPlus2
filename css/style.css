@@ -6144,3 +6144,11 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; }
   .xmap.is-open .xmap-goal, .xmap.is-open .xmap-player { width: 27px; height: 27px; } .xmap.is-open .xmap-goal i { font-size: 16px; } .xmap.is-open .xmap-player svg { width: 19px; height: 19px; }
 }
+
+/* the goal on an open map, when it is a story battle: a picture of the place, with a small star */
+.xmap.is-open .xmap-goal.is-place { width: 48px; height: 48px; border-radius: 12px; background: var(--paper) var(--place) center / 40px auto no-repeat; image-rendering: pixelated; border-color: var(--arc-pink); box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink); }
+.xmap.is-open .xmap-goal.is-place i { position: absolute; right: -9px; top: -9px; width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; border-radius: 50%; background: var(--arc-pink); color: #fff; box-shadow: 0 0 0 2px var(--ink); }
+@media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place { width: 40px; height: 40px; background-size: 34px auto; } }
+.xmap.is-open .xmap-goal.is-place.is-small { width: 34px; height: 34px; border-radius: 9px; background-size: 28px auto; } /* the World map has no room to spare for its names */
+.xmap.is-open .xmap-goal.is-place.is-small i { width: 13px; height: 13px; right: -4px; top: -5px; font-size: 8px; }
+@media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place.is-small { width: 27px; height: 27px; background-size: 22px auto; } }
