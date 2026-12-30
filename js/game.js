@@ -5533,6 +5533,14 @@
   }
   /** Words for a player without the tool this needs (AVEngine.toolNeed). */
   const needTool = id => E.toolNeed(id, toolLevel());
+  /** Break one ore rock (D.MINING). It is back after a night at an inn. */
+  function mineOre(o, exp, roll) {
+    const ore = D.MINING[o.ore || (o.act === 'crystal' ? 'crystal' : 'iron')];
+    const gold = ore.gold && E.chance(ore.chance) ? ` and ${grantGold(roll(...ore.gold))}` : '', lines = [`⛏️ You mined ${ore.name}. ${grantGems(roll(...ore.gems))}${gold}.`];
+    if (ore.orb && E.chance(ore.orb)) lines.push(`Inside the rock: ${grantItem('orb')}!`);
+    const skin = ore.skin && findSkin('crystal'); if (skin) lines.push(`The rock splits clean, revealing ${skin}!`);
+    exp.removeObj(o); S.ws.mined[o.uid] = true; AU.sfx('mine'); exp.sparkle(o.x, o.y, ore.spark); save(); exp.updateHud(); return exp.say('Mining', lines);
+  }
   function interactObject(o, exp, isNpc) {
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(o.x, o.y) : (exp.map.region || 0);
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
@@ -5680,17 +5688,13 @@
       case 'heart': healParty(1); return done('', ['💗 A warm light washes over the party. Fully healed!']);
       case 'key': S.ws.keys[o.keyName] = true; return done('Key', ['🗝️ You found the Vault Key! It should open a sealed door in the Scorched Lands.']);
       case 'ore': {
+        if (!S.ws.tools.pickaxe && o.uid.startsWith('vein:')) return exp.say('', [`🪨 ${D.MINING[o.ore].name[0].toUpperCase() + D.MINING[o.ore].name.slice(1)} ore shows in this rock. ${needTool('pickaxe')}`]);
         if (!S.ws.tools.pickaxe) { S.ws.tools.pickaxe = true; save(); return exp.say('', ['🪨 Inspecting the stone you found a ⛏️ Pickaxe wedged in a crack! You can now mine ore and crystals.']); }
-        const lines = [`⛏️ You mined the ore. ${grantGems(R2(8, 30))}.`];
-        if (Math.random() < 0.18) lines.push(`A gold nugget! ${grantGold(R2(30, 90))}.`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#9fe8ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'crystal': {
         if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. ' + needTool('pickaxe')]);
-        const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
-        if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
-        const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'brick': {
         if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... ' + needTool('hammer')]);

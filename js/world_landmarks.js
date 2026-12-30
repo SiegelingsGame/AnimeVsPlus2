@@ -59,7 +59,11 @@
     for (const [shape, d, color, px, py, pz, o = {}] of [...parts].sort((a, b) => a[5] - b[5])) {
       const turn = -(o.rz || 0), cos = Math.cos(turn), sin = Math.sin(turn), P = (x, y) => [ox + (px + x * cos + y * sin) * unit, oy - (py - x * sin + y * cos) * unit];
       const lit = o.glow ? [0.45, 0.15, 0, -0.1] : [0.28, 0.06, -0.14, -0.34];
-      if (shape === 'ball') { const [x, y] = P(0, 0), r = d * unit; [[0, 0, 1, 2], [-0.12, -0.14, 0.8, 1], [-0.3, -0.34, 0.42, 0]].forEach(([a, b, k, s]) => { q.fillStyle = tint(color, lit[s]); q.beginPath(); q.arc(x + a * r, y + b * r, r * k, 0, 7); q.fill(); }); }
+      if (shape === 'rock') { // a faceted stone: a lit top left, a dark foot
+        const [r, w, h] = d, ring = k => [...Array(7)].map((_, i) => { const a = i * 0.8976 + (o.ry || 0); return P(Math.cos(a) * r * w * k, Math.sin(a) * r * h * k); });
+        poly(ring(1), tint(color, lit[2])); poly(ring(0.8).map(([x, y]) => [x - r * 0.12 * unit, y - r * 0.12 * unit]), tint(color, lit[1])); if (r > 0.09) poly(ring(0.45).map(([x, y]) => [x - r * 0.26 * unit, y - r * 0.3 * unit]), tint(color, lit[0]));
+      }
+      else if (shape === 'ball') { const [x, y] = P(0, 0), r = d * unit; [[0, 0, 1, 2], [-0.12, -0.14, 0.8, 1], [-0.3, -0.34, 0.42, 0]].forEach(([a, b, k, s]) => { q.fillStyle = tint(color, lit[s]); q.beginPath(); q.arc(x + a * r, y + b * r, r * k, 0, 7); q.fill(); }); }
       else if (shape === 'ring') { const [x, y] = P(0, 0), flat = o.rx ? 0.32 : 0.96; q.strokeStyle = tint(color, lit[1]); q.lineWidth = Math.max(2, d[1] * 2 * unit); q.beginPath(); q.ellipse(x, y, d[0] * unit * (o.ry ? 0.9 : 1), d[0] * unit * flat, turn, 0, 7); q.stroke(); }
       else {
         const [t, b, h] = shape === 'box' ? [d[0] / 2, d[0] / 2, d[1]] : shape === 'cone' ? [0, d[0], d[1]] : [d[0], d[1], d[2]];

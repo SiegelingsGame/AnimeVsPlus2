@@ -530,7 +530,7 @@
         const lv = Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0);
         return {
           sub: `Underground · Lv ${lv}+`, title: m.name,
-          html: `<p class="xs-lead">Caves are dark and dangerous. Wild fighters here start at Lv ${lv}. A pickaxe lets you mine ore and crystals for gems.</p>${extra}${peopleHtml(people)}`,
+          html: `<p class="xs-lead">Caves are dark and dangerous. Wild fighters here start at Lv ${lv}. Bring a pickaxe: rocks with ore showing can be mined, and the best veins are deepest.</p>${extra}${peopleHtml(people)}`,
           actions: [{ id: 'map', label: '🗺 Map', primary: true }],
         };
       }
@@ -1173,12 +1173,12 @@
           m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
         } else if (mode === 'region') {
           m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
-          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
-          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) addPoi(l.x, l.y, 'ladder', 'o_ladder', l.name || 'Ladder');
           const exits = new Set();
           for (const [tile, warp] of Object.entries(m.warps || {})) {
@@ -2490,8 +2490,10 @@
       if (o.landmark) this.labels.push({ x, y: base - 100, text: o.name, color: '#ffe9a8', size: 6, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 9 });
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {
-        g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
-        g.fillStyle = '#6b5946'; g.fillRect(x - 8, base - 15, 16, 2);
+        const mouth = !this.map.mapSites && root.AVCaveProps?.mouthFor(this.map.biomeAt(o.x, o.y + 1));
+        if (mouth) spr(g, mouth, x, base, 4); // three tiles wide, like the rock it stands on
+        else { g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
+        g.fillStyle = '#6b5946'; g.fillRect(x - 8, base - 15, 16, 2); }
         const gt = this.gateAt(o.x, o.y);
         if (gt && !this.o.gateOpen(gt)) { g.fillStyle = '#8a6a3a'; for (let i = -6; i <= 6; i += 4) g.fillRect(x + i, base - 13, 2, 13); g.fillStyle = '#ffcf4a'; g.fillRect(x - 1, base - 8, 3, 3); }
         else this.lights.push({ x, y: base - 6, r: 14, c: '#c47aff', a: 0.3 });

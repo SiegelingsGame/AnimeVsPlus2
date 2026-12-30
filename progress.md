@@ -1,3 +1,9 @@
+Latest request (2026-12-30, caves and ore in the open world)
+- **Implementation** — A player bought a pickaxe and found nothing to mine: the open world had six ore rocks, and cave doors had no picture in 3D. `js/world_caves.js` adds 20 keyless caves and the ore spots, `js/cave_props.js` the looks, `MINING` in `js/data.js` the yields. Old caves and rocks use the same looks. Save version unchanged.
+- **Verification** — `tools/test_caves.js` (doors, ore and exits all reachable, no path closed) and `tools/test_caves_browser.cjs` (enter, mine, rest, map; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — rules and tables are pure; the `rock` shape and glow parts need a mesh builder, in `docs/GODOT_PORT.md`.
+Notes for next change: cave and ore coordinates are save data; add new ones, never move old ones.
+
 Latest request (2026-12-30, retreating from an Abyss fight)
 - **Implementation** — Retreat always called `enterWorld()`, so an Abyss party landed in the open world with saving still off. `retreatAbyss()` in `js/game.js` now puts the adventure state back and `AVAbyssView.retreat()` saves the run and shows its room. Wounds and a spent revive Pact carry over; a fight already lost can't be escaped.
 - **Verification** — `tools/test_abyss_retreat_browser.cjs` (room and crossing fights; fails on the old code).

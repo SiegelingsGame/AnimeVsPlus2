@@ -241,6 +241,7 @@
     desert_dunes:   { name: 'Desert Vault', region: 1, boost: 3 },
     volcano_cave:   { name: 'Heart of the Volcano', region: 1, boost: 11, biome: 'volcanic' },
     crypt_cave:     { name: 'Sunken Crypt', region: 4, boost: 6, biome: 'crypt' },
+    ...root.AVWorldCaves?.CAVES,   // the mines with their own plans (js/world_caves.js)
   };
   const EXTRA_KEYS = [['ancient_ruins', 4, 9, 'vault']]; // where keys are hidden
 
@@ -943,6 +944,8 @@
     yield;
     const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
     for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
+    root.AVWorldCaves?.open(shaped, { key });
+    showOre(shaped);
     return shaped;
   }
 
@@ -1262,9 +1265,20 @@
   //  Caves (Large Tunnel, Crystal Caverns, Mountain Mines, Desert Vault)
   // ==========================================================================
   const caveCache = {};
+  /** Rocks that hold ore look like it: each old plain rock gets a kind and its picture (js/cave_props.js). Same rock, same kind, every time. */
+  function showOre(m) {
+    const kinds = root.AVWorldCaves?.OLD_ORE[m.id.slice(5)] || ['iron', 'copper', 'iron']; if (!root.AVWorldCaves) return;
+    let n = 0;
+    for (const o of m.objs) if (!o.ore && (o.act === 'ore' || o.act === 'crystal')) { o.ore = o.act === 'crystal' ? 'crystal' : kinds[n++ % kinds.length]; o.key = `ore_${o.ore}`; o.scale = Math.min(1.2, o.scale); o.light = undefined; }
+  }
   function cave(id) {
     if (caveCache[id]) return caveCache[id];
     const def = CAVES[id];
+    if (def.at) {
+      const rnd = mulberry(5200 + Object.keys(CAVES).indexOf(id) * 97), m = root.AVWorldCaves.build(id, { K, makeMap, set, get, idx, key, rnd, BI });
+      placeRivals(m, m.combat); scatter(m, rnd, (x, y) => root.AVWorldCaves.roomy(m, x, y, { K, get }));
+      return (caveCache[id] = m);
+    }
     const ow = overworld();
     const N = AREA_TILES;
     const m = makeMap(`cave:${id}`, N, N, { name: def.name, kind: 'cave', biome: def.biome || 'cave' });
@@ -1299,6 +1313,7 @@
     for (let cy = 0; cy < CELLS; cy++) for (let cx = 0; cx < CELLS; cx++) if (PASSABLE_EMOJI.has(G.grid[cy][cx])) targets.push({ x: cx * S + 2, y: cy * S + 2 });
     ensureReachable(m, m.spawn, targets, null);
     scatter(m, rnd, () => rnd() < 0.5);
+    showOre(m);
     caveCache[id] = m;
     return m;
   }
