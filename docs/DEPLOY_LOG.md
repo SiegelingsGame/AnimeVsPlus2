@@ -5,6 +5,20 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #235 · Neon Harbor rebuilt as a harbor city
+**Shipped:**
+- Neon Harbor has wide streets, a night market by the last of the old canal, a long quay under the blue crane, a lit skyline, and Imani's container home on a pontoon.
+- Eight people hold conversations that change after Director Null and once the portal opens.
+- The city stands on the world road and is drawn on the map instead of an icon.
+- A flat roof in front of the camera fades, so the Guild no longer hides the quay on a phone.
+**Compatibility:** save v25 unchanged, no migration. The town grew to 32×28; the freight quest's marks kept their tiles, and a save parked inside a new wall moves to the nearest open tile. Merged with PR #234 (caves, hidden rooms); Sook's hidden workshop still opens. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser suites for towns, Willowmere, scenes, HUD, map and quest places pass. `test_world_map_browser.cjs` misses its 50 ms reopen limit on the test machine, with or without this work, and passes otherwise. No physical phone test.
+**Reflect:**
+- Went well: the fourth town reused the houses, talks and map code; only its look was new.
+- Harder than expected: a fourth drawn town crowded land names off the World map on small phones.
+- Risks: frame rate on older phones with the skyline and glow, and room on the World map for the next two towns.
+**Next time:** Gloamhaven, Starfall Sanctum, villages and cave doors.
+
 ## 2026-12-30 · PR #234 · Caves and ore in the open world, hidden rooms, and a safe Abyss retreat
 
 **Shipped:**
