@@ -1,0 +1,40 @@
+390x844 1 areas in 2D and 3D, old save, entry and map passed
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.xmap-areas')
+    - locator resolved to <button type="button" class="xmap-areas">Areas</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    56 × waiting for element to be visible, enabled and stable
+       - element is not visible
+     - retrying click action
+       - waiting 500ms
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_shinobi_areas_browser.cjs:98:41 {
+  log: [
+    "  - waiting for locator('.xmap-areas')",
+    '    - locator resolved to <button type="button" class="xmap-areas">Areas</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    56 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+48489c4 Merge pull request #230 from SiegelingsGame/claude/roomier-towns
