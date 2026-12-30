@@ -4613,7 +4613,7 @@
     const turn = (lines, topic) => {
       lastChat = { id: npc.id, at: Date.now() }; save();
       const rumors = exp.rumorReply(npc, say => { asked++; turn(say, topic); });
-      const topics = TT.choices(npc.id, S, topic, rumors.length ? 4 : 5).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } }));
+      const topics = TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } }));
       topics.splice(rumors[0]?.detail ? topics.length : 1, 0, ...rumors); // a new one is second: a phone shows about four replies before it scrolls
       exp.choose(npc.name, lines, [...topics, ...exp.whereReply(npc, say => turn(say, topic)),
         { label: D.WORLD_HUD.talk.bye, next: () => exp.say(npc.name, [TT.leave(npc.id, asked)]) }]);
