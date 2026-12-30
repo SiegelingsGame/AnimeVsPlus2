@@ -4,6 +4,24 @@ Latest request (2026-12-30, Neon Harbor)
 - **Verification** — `tools/test_willowmere.js` now holds Neon Harbor to the street rules (nowhere one tile wide, nothing before a door). No physical phone test.
 - **Notes for next change** — every tile a person can stand on needs an open 2 by 2 square, and a house's `x, y, w, d` must differ from every other town's (`test_towns.js`).
 
+Latest request (2026-12-30, hidden rooms found in first person)
+- **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
+- **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — table and rooms are pure; the opening furniture and the first-person light are listed in `docs/GODOT_PORT.md`.
+Notes for next change: never rename a secret's id; saves know them by it.
+
+Latest request (2026-12-30, caves and ore in the open world)
+- **Implementation** — A player bought a pickaxe and found nothing to mine: the open world had six ore rocks, and cave doors had no picture in 3D. `js/world_caves.js` adds 20 keyless caves and the ore spots, `js/cave_props.js` the looks, `MINING` in `js/data.js` the yields. Old caves and rocks use the same looks. Save version unchanged.
+- **Verification** — `tools/test_caves.js` (doors, ore and exits all reachable, no path closed) and `tools/test_caves_browser.cjs` (enter, mine, rest, map; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — rules and tables are pure; the `rock` shape and glow parts need a mesh builder, in `docs/GODOT_PORT.md`.
+Notes for next change: cave and ore coordinates are save data; add new ones, never move old ones.
+
+Latest request (2026-12-30, retreating from an Abyss fight)
+- **Implementation** — Retreat always called `enterWorld()`, so an Abyss party landed in the open world with saving still off. `retreatAbyss()` in `js/game.js` now puts the adventure state back and `AVAbyssView.retreat()` saves the run and shows its room. Wounds and a spent revive Pact carry over; a fight already lost can't be escaped.
+- **Verification** — `tools/test_abyss_retreat_browser.cjs` (room and crossing fights; fails on the old code).
+- **Godot impact** — none.
+Notes for next change: during an Abyss fight `S` is a borrowed party; every exit must restore `abyssHold.adventure`.
+
 Latest request (2026-12-30, story-battle places and the Road Ambush)
 - **Implementation** — The 30 story battles stand at built places instead of icons (`js/quest_places.js`, placed by `standSites` in `js/world.js`, sizes in `PLACE_SIZE`): in the 3D world, the 2D fallback, on the map sheet and in the goal's pin. The Road Ambush springs three tiles out (`springAmbush` in `js/game.js`, `spring` step in `js/scene_player.js`, scene `stage:0:0`). Plants in front of a place step aside. "You are here" no longer covers the goal. In front of anything to enter, the 3D camera leans in (`entranceAhead`, `leanIn`, `WORLD_HUD.placeCamera`).
 - **Verification** — `tools/test_quest_places.js` (every ring reachable, no icons left) and `tools/test_quest_places_browser.cjs` (the ambush on a phone and a desktop size, pictures). No physical phone test.

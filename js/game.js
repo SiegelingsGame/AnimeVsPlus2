@@ -1043,6 +1043,17 @@
     const run = window.AVAbyssView.current();
     return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
   };
+  const spendAbyssRevive = B => { if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0; };
+  /** Retreat goes back to the Abyss room. S is the borrowed run party here, so it must never reach enterWorld or the save. */
+  function retreatAbyss() {
+    if (BT.B.over) return endBattle(); // already decided: a lost run can't be escaped while the last hit plays out
+    if (!confirm(D.ABYSS.words.retreat)) return;
+    clearTimeout(BT.timer); writeBackHp(BT.B); spendAbyssRevive(BT.B);
+    BT.ended = true; BT = null;
+    closeModal(); setView(null);
+    if (abyssHold) S = abyssHold.adventure;
+    window.AVAbyssView.retreat();
+  }
   function finishAbyssBattle() {
     BT.ended = true; clearTimeout(BT.timer);
     const { B, enc, spec } = BT;
@@ -1079,7 +1090,7 @@
             : 'Layer Boss defeated! Claim your layer completion awards.')
         : 'Take one piece of loot. It replaces what that fighter carries.';
     const winBtn = spec.crossingFight ? 'Continue descent' : prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
-    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
+    spendAbyssRevive(B);
     window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot, spec.crossingFight);
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, fighters: fightRows(B), gold: win && !spec.crossingFight ? `+${fmt(gold)}` : '0',
@@ -5284,7 +5295,12 @@
       questSiteAt: (x, y, exp) => questSiteAt(x, y, exp.map),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
-      discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
+      discover: (id, l, exp) => {
+        (S.ws.discovered ??= {})[id] = true; save();
+        if (!l?.secret) return toast('Survey hatch discovered. Added to your map.');
+        const Rooms = window.AVSecretRooms; AU.sfx('mine');
+        exp.say('', Rooms.LOOKS[Rooms.SECRETS[l.secret].as].opens, () => toast(`🚪 Hidden room · <b>${esc(l.name)}</b> (${Rooms.found(S.ws.discovered)} of ${Rooms.count} found)`));
+      },
       gateOpen,
       gateText: g => g.lock === DW.gateLock
         ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
@@ -5542,6 +5558,14 @@
   }
   /** Words for a player without the tool this needs (AVEngine.toolNeed). */
   const needTool = id => E.toolNeed(id, toolLevel());
+  /** Break one ore rock (D.MINING). It is back after a night at an inn. */
+  function mineOre(o, exp, roll) {
+    const ore = D.MINING[o.ore || (o.act === 'crystal' ? 'crystal' : 'iron')];
+    const gold = ore.gold && E.chance(ore.chance) ? ` and ${grantGold(roll(...ore.gold))}` : '', lines = [`⛏️ You mined ${ore.name}. ${grantGems(roll(...ore.gems))}${gold}.`];
+    if (ore.orb && E.chance(ore.orb)) lines.push(`Inside the rock: ${grantItem('orb')}!`);
+    const skin = ore.skin && findSkin('crystal'); if (skin) lines.push(`The rock splits clean, revealing ${skin}!`);
+    exp.removeObj(o); S.ws.mined[o.uid] = true; AU.sfx('mine'); exp.sparkle(o.x, o.y, ore.spark); save(); exp.updateHud(); return exp.say('Mining', lines);
+  }
   function interactObject(o, exp, isNpc) {
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(o.x, o.y) : (exp.map.region || 0);
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
@@ -5672,6 +5696,10 @@
         const skin = findSkin('chest'); if (skin) lines.push(`Wrapped in oilcloth at the bottom: ${skin}!`);
         return done('Treasure', lines);
       }
+      case 'secret_prize': { // js/secret_rooms.js; one you already own is worth gems instead
+        const [kind, name] = window.AVSecretRooms.SECRETS[o.secret].prize, got = grantGear(kind, name), move = kind === 'arms' && ATTACK_ARMS.includes(got?.rec.k);
+        return done('Hidden prize', got?.isNew ? [`${kind === 'pets' ? '🧬' : move ? '📜' : ARM_EMOJI[got.rec.k]} You found ${name}!`, kind === 'pets' ? 'A new summon. Give it to a fighter from Party.' : move ? 'A rare Move Arm. Teach it to a fighter from your Bag.' : 'A rare arm. Give it to a fighter from Party.'] : [`You already have ${name}. The stand under it is set with gems: ${grantGems(R2(30, 60))}.`]);
+      }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
       case 'bones': { const r = Math.random(); const dug = S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 You dig around the bones and unearth ${grantFind(E.rollFind())}.`] : []; return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantMoveArm(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`, ...dug]); }
       case 'skeleton': return done('Skeleton', [`☠️ A skeleton clutches a weathered tome. Inside, you find ${grantMoveArm(lvl + 1)}.`, ...(S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 Digging beneath it you find ${grantFind(E.rollFind())}.`] : [])]);
@@ -5689,17 +5717,13 @@
       case 'heart': healParty(1); return done('', ['💗 A warm light washes over the party. Fully healed!']);
       case 'key': S.ws.keys[o.keyName] = true; return done('Key', ['🗝️ You found the Vault Key! It should open a sealed door in the Scorched Lands.']);
       case 'ore': {
+        if (!S.ws.tools.pickaxe && o.uid.startsWith('vein:')) return exp.say('', [`🪨 ${D.MINING[o.ore].name[0].toUpperCase() + D.MINING[o.ore].name.slice(1)} ore shows in this rock. ${needTool('pickaxe')}`]);
         if (!S.ws.tools.pickaxe) { S.ws.tools.pickaxe = true; save(); return exp.say('', ['🪨 Inspecting the stone you found a ⛏️ Pickaxe wedged in a crack! You can now mine ore and crystals.']); }
-        const lines = [`⛏️ You mined the ore. ${grantGems(R2(8, 30))}.`];
-        if (Math.random() < 0.18) lines.push(`A gold nugget! ${grantGold(R2(30, 90))}.`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#9fe8ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'crystal': {
         if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. ' + needTool('pickaxe')]);
-        const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
-        if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
-        const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'brick': {
         if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... ' + needTool('hammer')]);
@@ -7997,6 +8021,7 @@
     });
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
+      if (BT.spec.type === 'abyssRoom') return retreatAbyss();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });

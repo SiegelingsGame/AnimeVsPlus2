@@ -4990,7 +4990,10 @@
     saveRun();
   }
 
+  /** The party backed out of a fight: same room, foe still waiting, wounds kept (the fighters are the run's own). */
+  function retreat() { saveRun(); show(); }
+
   function current() { return run; }
 
-  root.AVAbyssView = { open, checkpointBattle, afterBattle: show, current, loadRun, previewMap, get KEY() { return runKey(owner()); } };
+  root.AVAbyssView = { open, checkpointBattle, afterBattle: show, retreat, current, loadRun, previewMap, get KEY() { return runKey(owner()); } };
 })(typeof window !== 'undefined' ? window : globalThis);
