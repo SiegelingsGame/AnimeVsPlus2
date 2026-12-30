@@ -1,1 +1,1 @@
-782cb71 Reunion test: no explorer while the fight opens
+638362e Reunion test: no explorer while the fight opens

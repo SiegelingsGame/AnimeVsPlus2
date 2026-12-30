@@ -1,11 +1,5 @@
-rift tall [["lm_portal",15,24,0.5],["none",16,24,0]]
-use rift from 16,23: true
-ok street tall
-errors tall []
-rift wide [["lm_portal",15,24,0.5],["none",16,24,0]]
-use rift from 16,23: true
-ok street wide
-errors wide []
+FAIL tall page.waitForFunction: Timeout 90000ms exceeded.
+FAIL wide page.waitForFunction: Timeout 90000ms exceeded.
 errors film tall []
 ok film tall
 errors film wide []
