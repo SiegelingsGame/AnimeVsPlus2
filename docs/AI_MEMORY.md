@@ -287,7 +287,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-30 · rumors (draft PR): 45 people hint at the 34 hidden rooms (`js/rumors.js`).
+- 2026-12-30 · [PR #236](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/236) (via /gamedeploy): 45 people hint at the 34 hidden rooms (`js/rumors.js`).
 - 2026-12-30 · [PR #235](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/235) (via /gamedeploy): Neon Harbor rebuilt (`js/harbor_props.js`, `cottage.neon`, `surround: 'skyline'`), flat roofs fade by their back edge, smaller drawn towns on small World maps.
 - 2026-12-30 · [PR #234](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/234) (via /gamedeploy): 20 caves and over 200 ore rocks in the open world, visible cave mouths, five ores; 34 hidden rooms found in first person; retreating from an Abyss fight stays in the Abyss.
 - 2026-12-30 · [PR #233](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/233) (via /gamedeploy): Sunscar and Rimehold rebuilt, `js/quest_places.js` and `standSites`, the Road Ambush (`springAmbush`, scene `stage:0:0`), entrance camera (`placeCamera`). Browser tests that walk to the Road Ambush must play its scene.
