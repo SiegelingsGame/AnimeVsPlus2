@@ -60,17 +60,23 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   if (process.env.ONLY === 'street' || process.env.ONLY === 'talk') await run('talk', async () => {
     const page = await open(390, 844);
     await start(page, 'town:0', {});
-    await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name && !n.animal && !n.shop && !/Gate|Guard/.test(n.name) && !__AVX.blocked(n.x + 1, n.y + 1)) || __AVX.npcs.find(n => n.name && !n.animal); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
+    await page.evaluate(() => { __AVX.npcs.forEach(n => { n.wander = 0; }); const n = __AVX.npcs.find(n => n.name === 'Old Wren') || __AVX.npcs.find(n => n.name === 'Pip'); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
     await page.waitForTimeout(1200); await shot(page, 'talk-1-lines');
     for (let i = 0; i < 12 && await page.evaluate(() => !document.querySelector('.xreplies button')); i++) { await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.advanceDialog(); } }); await page.waitForTimeout(250); }
     await page.waitForTimeout(500); await shot(page, 'talk-2-menu');
+    log('first menu', await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].map(b => b.textContent).join(' | ')));
+    if (await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].some(b => /later/i.test(b.textContent)))) {
+      await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => /later/i.test(b.textContent)).click()); await page.waitForTimeout(600);
+      for (let i = 0; i < 12 && await page.evaluate(() => !document.querySelector('.xreplies button')); i++) { await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.advanceDialog(); } }); await page.waitForTimeout(250); }
+      await shot(page, 'talk-2b-menu');
+    }
     const click = re => page.evaluate(re => [...document.querySelectorAll('.xreplies button')].find(b => new RegExp(re).test(b.textContent))?.click(), re);
     await click('Where'); await page.waitForTimeout(700); await shot(page, 'talk-3-where');
     await click('Inn'); await page.waitForTimeout(400); await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.tickDialog?.(0); } }); await page.waitForTimeout(600); await shot(page, 'talk-4-answer');
     log('talk menu', await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].map(b => b.textContent).join(' | ')));
     await page.context().close();
   });
-  for (const [w, h, tag] of process.env.ONLY === 'street' ? [] : [[390, 844, 'tall'], [844, 390, 'wide']]) await run(`film ${tag}`, async () => {
+  for (const [w, h, tag] of ['street', 'talk'].includes(process.env.ONLY) ? [] : [[390, 844, 'tall'], [844, 390, 'wide']]) await run(`film ${tag}`, async () => {
     const page = await open(w, h);
     await start(page, 'town:0', { level: 8, x: 15, y: 12 });
     await page.evaluate(() => { const V = AVWorld3D.prototype, real = V.cutTrees; V.cutTrees = function (...a) { window.__v3 = this; return real.apply(this, a); }; shotTest.film(); });
