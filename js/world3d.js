@@ -1649,7 +1649,7 @@
           * (1 - smooth(across, 0.7 * td.size * cone, 2.3 * td.size * cone));
         if (film) {
           const vx = td.x - P.x, vz = td.z - P.z, depth = vx * ux + vz * uz, side = Math.abs(vx * uz - vz * ux), half = Math.max(0, depth) * wide;
-          cut = Math.max(cut, smooth(depth, -1.5, 0) * (1 - smooth(depth, D - 2.5, D - 1)) * (1 - smooth(side, half + 0.4 * td.size, half + 1.4 * td.size)));
+          cut = Math.max(cut, smooth(depth, -1.5, 0) * (1 - smooth(depth, D - 1, D - 0.3)) * (1 - smooth(side, half + 0.4 * td.size, half + 1.4 * td.size))); // up to the town's last row, just short of what it looks at
         }
         const want = first ? 1 : 1 - 0.92 * cut;
         if (Math.abs(td.scale - want) < 0.002) continue;
