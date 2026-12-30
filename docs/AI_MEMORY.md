@@ -122,7 +122,7 @@ Last updated: 2026-12-30 (roomier towns, Willowmere's rift at the foot of the ma
 - **World map checks** — Wait for the minimap width transition to finish before measuring expanded pins. Pass the current location to `AVJournal.worldTarget(goal, here)` so it follows the chip’s clue.
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v25** (v25 adds `pendingPokemonCapture`, cleared on load; `ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v25** (v25 adds `pendingPokemonCapture`, cleared on load; v24 added `ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
