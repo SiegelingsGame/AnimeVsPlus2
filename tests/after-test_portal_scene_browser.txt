@@ -1,0 +1,13 @@
+AssertionError [ERR_ASSERTION]: world: everybody has gathered
+
+8 !== 9
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_portal_scene_browser.cjs:46:33 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 8,
+  expected: 9,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+351762e Reunion test: no explorer while the fight opens

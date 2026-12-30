@@ -1,0 +1,6 @@
+ok    the portal appears at level 6, in 2D and 3D
+ok    trees, animals, dirt, crystals and walls name the tool they need
+ok    a tapped animal is reached after it moves
+Portal lock and tool hints passed.
+exit 0
+b6a1266 Merge pull request #211 from SiegelingsGame/codex/giant-beasts

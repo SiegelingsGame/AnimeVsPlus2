@@ -1,0 +1,29 @@
+ok    Demon Slayer: 10 lines
+ok    Naruto: 9 lines
+ok    7ds: 6 lines
+ok    Souls: 11 lines
+ok    Solo Leveling: 9 lines, a fight
+ok    Bleach: 9 lines
+ok    One Piece: 7 lines
+ok    My Hero Academia: 9 lines
+ok    Dragon Ball Z: 8 lines
+ok    Black Clover: 6 lines
+ok    Fate: 8 lines
+ok    One Punch Man: 7 lines
+ok    Fairy Tail: 6 lines
+ok    Full Metal Alchemist: 8 lines
+ok    Soul Eater: 6 lines
+ok    Death Note: 9 lines
+ok    That Time I Got Reincarnated as a Slime: 8 lines
+ok    Chainsawman: 8 lines
+ok    Jujutsu Kaisen: 7 lines, a fight
+ok    Persona: 7 lines
+ok    Attack On Titan: 7 lines
+ok    YuYu Hakusho: 8 lines, a fight
+ok    Digimon: 7 lines
+ok    God Of War: 8 lines, a fight
+ok    Overlord: 8 lines
+ok    Pokemon: 8 lines
+ok    League Of Legends: 7 lines, a fight
+exit 0
+b6a1266 Merge pull request #211 from SiegelingsGame/codex/giant-beasts

@@ -1,0 +1,6 @@
+ok    390x844: the Orrery, both films, a loss, the win, the walk home and life after
+ok    844x390: the Orrery, both films, a loss, the win, the walk home and life after
+ok    cutscenes off: told in words
+The reunion passed.
+exit 0
+351762e Reunion test: no explorer while the fight opens

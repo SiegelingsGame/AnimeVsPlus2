@@ -1,0 +1,21 @@
+AssertionError [ERR_ASSERTION]: Lv 6, 2d
++ actual - expected
+
+  {
+    drawn: null,
+    marked: true,
+    open: true,
++   solid: false,
+-   solid: true,
+    there: true
+  }
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_portal_lock_browser.cjs:43:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Object],
+  expected: [Object],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+351762e Reunion test: no explorer while the fight opens
