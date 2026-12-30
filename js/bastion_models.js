@@ -181,6 +181,17 @@
       if (ivy) { const v = []; for (let i = 0; i <= 10; i++) { const a = PI - i / 10 * PI * 0.62; v.push([Math.cos(a) * 1.0, i < 1 ? 0.05 : Y + Math.sin(a) * 1.0, 0.26]); } v.splice(1, 0, [-1.02, 0.7, 0.29]); const curve = new THREE.CatmullRomCurve3(v.map(p => V3(...p))); b.add('wood', new THREE.TubeGeometry(curve, 50, 0.016, 6), '#5b4a33');
         for (let i = 0; i < 170; i++) { const p = curve.getPoint(b.rnd()), k = 0.6 + b.rnd() * 0.7; b.add('leaf', new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [0.05, 0.03], [0.045, 0.075], [0, 0.12], [-0.045, 0.075], [-0.05, 0.03]].map(q => V2(...q)))), ['#4f7a3a', '#6a9446', '#3d6432'][i % 3], [p.x + (b.rnd() - 0.5) * 0.26, p.y + (b.rnd() - 0.6) * 0.2, p.z + 0.02 + b.rnd() * 0.07, -0.5 + b.rnd() * 0.5, (b.rnd() - 0.5) * 1.4, b.rnd() * 6, k], 0.15); } }
     },
+    /** One tile of the low dry-stone wall beside the Old Arch. `n` only makes neighbours differ. */
+    lowwall(b, { n = 0 }) {
+      for (let row = 0; row < 3; row++) { let x = -0.5; const cuts = [[0.34, 0.36, 0.3], [0.22, 0.42, 0.36], [0.4, 0.28, 0.32]][(row + n) % 3]; for (const w of cuts) { b.add('stone', block(w - 0.012, 0.2, 0.36 - row * 0.03 + b.rnd() * 0.04, 0.03), row % 2 ? '#9a988c' : STONED, [x + w / 2, 0.1 + row * 0.205, 0, 0, (b.rnd() - 0.5) * 0.06], 0.16); x += w; } }
+      b.add('stone', block(1.0, 0.09, 0.46, 0.03), '#a5a396', [0, 0.66, 0, 0, 0, (b.rnd() - 0.5) * 0.02], 0.13);
+      for (let i = 0; i < 14; i++) b.add('leaf', new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [0.05, 0.03], [0.045, 0.075], [0, 0.12], [-0.045, 0.075], [-0.05, 0.03]].map(q => V2(...q)))), ['#4f7a3a', '#6a9446', '#3d6432'][i % 3], [(b.rnd() - 0.5) * 0.9, 0.7 - b.rnd() * b.rnd() * 0.5, 0.25, -0.4, (b.rnd() - 0.5), b.rnd() * 6], 0.15);
+    },
+    /** What the ivy arch gains when the portal opens in it: runes and a lit keystone. The rift itself is added in make(). */
+    rift(b, { light }) {
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add('glow', cut([[0, -0.07], [0.022, 0], [0, 0.07], [-0.022, 0]], 0.01, 0.002), light, [s * 0.89, 0.55 + i * 0.24, 0.27], 0);
+      b.add('glow', ball(0.06, 14, 10), light, [0, 2.26, 0.29, 0, 0, 0, [1, 1, 0.5]], 0);
+    },
     /** The way home: a low ringed step between two broken pillars, so nothing stands between the camera and whoever arrives. */
     home(b, { light }) {
       b.add('stone', project(turned([[0, 0], [0.98, 0], [1.0, 0.03], [0.98, 0.1], [0.8, 0.105], [0.79, 0.17], [0, 0.175]], 40), 0), STONED); b.add('glow', new THREE.RingGeometry(0.62, 0.66, 48), light, [0, 0.182, 0, -PI / 2], 0);
@@ -280,18 +291,54 @@
   };
 
   // ------------------------------------------------------------ rifts, floor and sky
-  const time = { value: 0 }, RIFT_VS = 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-  const RIFT_FS = `varying vec2 p; uniform float time; uniform vec3 tint;
-    float h(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
+  const time = { value: 0 };
+  // Every layer of the tear uses this: its ragged edge breathes, and `ray` is the line of sight in the rift's own space.
+  const TEAR_VS = `varying vec2 p; varying vec3 ray; uniform float time;
+    void main(){ vec3 q = position; q.x *= 1.0 + 0.045 * sin(time * 2.6 + q.y * 7.0) + 0.02 * sin(time * 7.0 + q.y * 19.0); p = q.xy; ray = q - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }`;
+  const NOISE = `float h(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-    void main(){ vec2 c = p - vec2(0.0, 1.15); float r = length(c * vec2(1.0, 0.72)), a = atan(c.y, c.x);
-      vec2 s = vec2(cos(a + 2.6 / (r + 0.35) + time * 0.25), sin(a + 2.6 / (r + 0.35) + time * 0.25)) * r * 4.0;
-      float f = n(s + time * 0.15) * 0.6 + n(s * 2.3 - time * 0.2) * 0.4, rim = smoothstep(0.35, 0.85, r), star = step(0.985, h(floor(p * 42.0))) * (0.5 + 0.5 * sin(time * 2.0 + p.x * 40.0));
-      vec3 deep = tint * 0.10 + vec3(0.01, 0.01, 0.04); vec3 col = mix(deep, tint, smoothstep(0.42, 0.85, f) * 0.75 + rim * 0.45) + star * 0.6 * (1.0 - rim) + tint * exp(-r * 5.0) * 0.8;
+    float cloud(vec2 v){ return n(v) * 0.5 + n(v * 2.1 + 7.0) * 0.3 + n(v * 4.3 + 3.0) * 0.2; }`;
+  // Space behind the tear. Each sheet of cloud or stars lies `d` behind the opening, so they slide past each other as you walk by.
+  const SPACE_FS = `varying vec2 p; varying vec3 ray; uniform float time, solid; uniform vec3 tint; ${NOISE}
+    vec2 at(float d){ return p + ray.xy / max(abs(ray.z), 0.3) * d; }
+    float stars(vec2 v, float cells, float rare, float big){ vec2 g = v * cells, i = floor(g), f = fract(g) - 0.5; float s = h(i); vec2 o = (vec2(h(i + 3.1), h(i + 5.7)) - 0.5) * 0.6; return step(rare, s) * smoothstep(big, big * 0.25, length(f - o)) * (0.55 + 0.45 * sin(time * (1.0 + s * 3.0) + s * 90.0)); }
+    void main(){ if (solid < h(floor(gl_FragCoord.xy))) discard;
+      vec2 far = at(5.0), mid = at(2.2), near = at(0.8); vec3 cool = vec3(0.10, 0.22, 0.55);
+      vec3 col = vec3(0.022, 0.010, 0.07) + tint * 0.05;
+      col += tint * smoothstep(0.45, 0.85, cloud(far * 0.55 + vec2(time * 0.012, 0.0))) * 0.55 + cool * smoothstep(0.5, 0.9, cloud(far * 0.5 + 21.0)) * 0.8;
+      col += mix(tint, vec3(1.0, 0.55, 0.85), 0.4) * smoothstep(0.58, 0.95, cloud(mid * 1.1 - vec2(0.0, time * 0.03))) * 0.6;
+      col += vec3(0.8, 0.88, 1.0) * stars(far, 2.6, 0.55, 0.11) + vec3(1.0) * stars(mid + 4.0, 3.4, 0.72, 0.12) + mix(tint, vec3(1.0), 0.6) * stars(near + vec2(0.0, -time * 0.05), 4.2, 0.86, 0.13);
       gl_FragColor = vec4(col, 1.0); }`;
-  function rift(light) { // the opening of the arch, filled. Godot: a ShaderMaterial on a QuadMesh
-    const s = new THREE.Shape(); s.moveTo(-0.72, 0.17); s.lineTo(0.72, 0.17); s.lineTo(0.72, 1.37); s.absarc(0, 1.37, 0.72, 0, PI); s.lineTo(-0.72, 0.17);
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(s, 24), new THREE.ShaderMaterial({ uniforms: { time, tint: { value: new THREE.Color(light) } }, vertexShader: RIFT_VS, fragmentShader: RIFT_FS, side: THREE.DoubleSide })); mesh.position.z = -0.05; mesh.userData.rift = true; return mesh;
+  const FLAT_FS = 'uniform float solid; uniform vec3 tint; void main(){ gl_FragColor = vec4(tint * solid, 1.0); }';
+  const HALO_FS = 'varying vec2 p; uniform float time, solid, power; uniform vec3 tint; void main(){ float r = length(p); gl_FragColor = vec4(tint * pow(max(0.0, 1.0 - r), 2.0) * power * solid * (0.92 + 0.08 * sin(time * 5.0)), 1.0); }';
+  const HALO_VS = 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const calm = root.matchMedia?.('(prefers-reduced-motion: reduce)');
+  /** What fills an open arch: the tear of the Universe Rift film (js/portal_cinematic.js, same ragged SIDES), with space behind it,
+   *  a white-hot rim, light on the stone and the ground, motes drifting out, small bolts and floating stones. `foot` is where it starts.
+   *  Drawn after the scenery and before whoever stands close behind it (js/world3d.js placeActor), so they show in front of it.
+   *  Godot: ShaderMaterials on the same meshes, GPUParticles3D for the motes, a MultiMesh for the stones. */
+  function rift(light, foot) {
+    const G = new THREE.Group(), T = 2.0, W = 1.36, SIDES = root.AVRiftArt.SIDES, N = SIDES[0].length, tint = new THREE.Color(light), solid = { value: 1 }, seed = seeded(Math.round(tint.getHex()) + 5);
+    const pts = []; for (let i = 0; i < N; i++) pts.push([SIDES[1][i] * W, ((i + 0.5) / N - 0.5) * T]); pts.push([0, T / 2]); for (let i = N - 1; i >= 0; i--) pts.push([-SIDES[0][i] * W, ((i + 0.5) / N - 0.5) * T]); pts.push([0, -T / 2]);
+    const tear = grow => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => V2(x + Math.sign(x) * grow, y * (1 + grow / T * 2)))));
+    const layer = (geo, vertexShader, fragmentShader, c, order, z, add, more = {}) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { time, solid, tint: { value: c }, ...more }, vertexShader, fragmentShader })); m.position.set(0, foot + T / 2, z); m.renderOrder = order; G.add(m); return m; };
+    const pale = tint.clone().lerp(new THREE.Color('#ffffff'), 0.82), disc = () => new THREE.CircleGeometry(1, 32), halo = (r, power, order, z) => { const m = layer(disc(), HALO_VS, HALO_FS, tint, order, z, true, { power: { value: power } }); m.scale.set(r, r * 1.15, 1); return m; };
+    halo(1.55, 1.1, 1, -0.12); layer(tear(0.115), TEAR_VS, FLAT_FS, tint.clone().multiplyScalar(0.85), 2, -0.06, true); layer(tear(0.045), TEAR_VS, FLAT_FS, pale, 3, -0.03, true); layer(tear(0), TEAR_VS, SPACE_FS, tint, 4, 0, false); halo(1.7, 0.3, 5, 0.42);
+    const pool = halo(1.5, 0.75, 1, 0.75); pool.rotation.x = -PI / 2; pool.position.y = foot + 0.012;
+    const COUNT = 54, motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3)), new THREE.PointsMaterial({ color: pale, size: 0.075, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); motes.frustumCulled = false; motes.renderOrder = 7; G.add(motes);
+    const seeds = Array.from({ length: COUNT }, () => [seed(), seed() * PI * 2, 0.5 + seed(), seed() < 0.35 ? -1 : 1]); // drifting out toward you, or (-1) being drawn in
+    const bolts = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 5 * 2 * 3), 3)), new THREE.LineBasicMaterial({ color: pale, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); bolts.frustumCulled = false; bolts.renderOrder = 7; G.add(bolts);
+    const ROCKS = 7, rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#7d766f', flatShading: true, emissive: tint, emissiveIntensity: 0.12 }), ROCKS); rocks.frustumCulled = false; G.add(rocks);
+    const rockSeeds = Array.from({ length: ROCKS }, (_, i) => ({ side: i % 2 ? 1 : -1, x: 0.42 + seed() * 0.95, y: 0.35 + seed() * 2.0, z: 0.36 + seed() * 0.4, s: 0.028 + seed() * 0.05, w: seed() * 6 })), o = new THREE.Object3D(); let boltAt = 0;
+    G.userData.update = (now, fade) => {
+      solid.value = fade; const t = calm?.matches ? 0 : now / 1000, p = motes.geometry.attributes.position;
+      motes.material.opacity = 0.9 * fade;
+      seeds.forEach(([s, a, v, way], i) => { const k = (t * 0.13 * v + s) % 1, out = way > 0 ? k : 1 - k, turn = a + out * 1.6, r = 0.35 + out * 0.75; p.setXYZ(i, Math.cos(turn) * r * 0.85, foot + T / 2 + Math.sin(turn) * r * 1.15 + out * 0.25, 0.04 + Math.sin(k * PI) * 0.12 + out * out * 1.1 * (0.4 + s)); }); p.needsUpdate = true;
+      rockSeeds.forEach((r, i) => { o.position.set(r.side * r.x, foot + r.y + Math.sin(t * 0.9 + r.w) * 0.07, r.z); o.rotation.set(t * 0.4 + r.w, t * 0.3 + r.w, 0); o.scale.set(r.s * 1.2, r.s, r.s); o.updateMatrix(); rocks.setMatrixAt(i, o.matrix); }); rocks.instanceMatrix.needsUpdate = true;
+      if (now > boltAt || now < boltAt - 1000) { boltAt = now + 90 + Math.random() * 120; bolts.visible = !calm?.matches && fade > 0.5 && Math.random() < 0.45; if (!bolts.visible) return; const q = bolts.geometry.attributes.position; let i = 0; // cosmetic chance only
+        for (let b = 0; b < 4; b++) { const e = 1 + Math.floor(Math.random() * (N - 2)), side = b % 2; let x = (side ? 1 : -1) * SIDES[side ? 1 : 0][e] * W, y = foot + (e + 0.5) / N * T, z = 0.02; for (let k = 0; k < 5; k++) { const nx = x + (side ? 1 : -1) * (Math.random() * 0.1 - 0.01), ny = y + (Math.random() - 0.5) * 0.16, nz = z + Math.random() * 0.1; q.setXYZ(i++, x, y, z); q.setXYZ(i++, nx, ny, nz); x = nx; y = ny; z = nz; } } q.needsUpdate = true; }
+    };
+    return G;
   }
   let slabs = null;
   /** Worn flagstones, 4 tiles to the picture: worn edges and joints are painted in. */
@@ -324,9 +371,11 @@
   /** A model by name, ready to place. The same name and options share one set of meshes' geometry. */
   function make(name, opt = {}) {
     const id = name + JSON.stringify(opt); if (!made.has(id)) { const b = new Build(id.length * 31 + name.charCodeAt(0)); MODELS[name](b, opt); made.set(id, b.join()); }
-    const group = made.get(id).clone(); group.userData.flames = group.children.filter(m => m.userData.flame != null); if (name === 'arch' && opt.light) group.add(rift(opt.light)); return group;
+    const group = made.get(id).clone(); group.userData.flames = group.children.filter(m => m.userData.flame != null); if (opt.light && (name === 'arch' || name === 'rift')) { const r = rift(opt.light, name === 'rift' ? 0.01 : 0.17); group.add(r); group.userData.rift = r; } return group;
   }
-  /** Once a frame: rifts turn and flames lick. */
-  function tick(now, flames) { time.value = now / 1000 % 1000; for (const f of flames) { const t = now / 130 + f.userData.flame * 7, s = 1 + Math.sin(t) * 0.13 + Math.sin(t * 2.3) * 0.07; f.scale.set(1.9 - s * 0.9, s, 1.9 - s * 0.9); f.rotation.z = Math.sin(t * 0.6) * 0.09; } }
+  /** Once a frame: rifts move and flames lick. `fade` is set by js/world3d.js on a model the camera is about to run into. */
+  function tick(now, flames, rifts = []) { time.value = now / 1000 % 1000;
+    for (const g of rifts) if (g.visible) g.userData.rift.userData.update(now, g.userData.fade ?? 1);
+    for (const f of flames) { const t = now / 130 + f.userData.flame * 7, s = 1 + Math.sin(t) * 0.13 + Math.sin(t * 2.3) * 0.07; f.scale.set(1.9 - s * 0.9, s, 1.9 - s * 0.9); f.rotation.z = Math.sin(t * 0.6) * 0.09; } }
   root.AVBastionModels = { names: Object.keys(MODELS), make, island, reflections, tick };
 })(typeof window !== 'undefined' ? window : globalThis);

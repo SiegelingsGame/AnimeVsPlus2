@@ -76,7 +76,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       const K = Object.fromEntries(['origin', 'letter'].map(p => [`beat:unbound:${p}`, 1])), old = { 'beat:arrive:0': 1 };
       // level 6 with the letter read and the rift there: the cord pulls once, and leads to a landmark's clue
       await page.evaluate(o => ubTest.start(o), { level: 6, keys: { ...old, ...K, [await page.evaluate(() => AVUniverseProgression.PORTAL_SCENE.key)]: 1 } });
-      await page.speech(); assert.match((await page.says()).lines[0], /Universe Rift/); await page.waitForTimeout(1500); await page.shot('cord'); await page.read(); assert.match(await page.goal(), /sister/i);
+      await page.speech(); assert.match((await page.says()).lines[0], /Old Arch/); await page.waitForTimeout(1500); await page.shot('cord'); await page.read(); assert.match(await page.goal(), /sister/i);
       for (const u of ['Naruto', 'Demon Slayer', 'Solo Leveling', 'Souls']) {
         const at = await page.evaluate(u => { const l = AVWorldQuests.byUniverse.get(u).landmark; ubTest.go(l.map, l.x, l.y + 1); return [l.x, l.y]; }, u);
         await page.waitForFunction(() => window.__AVX && !__AVX.switchingView); await page.waitForTimeout(1100); if (await page.says()) await page.read();

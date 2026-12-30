@@ -20,7 +20,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
           S.roster[0].level = level; S.settings.viewMode = view; S.settings.cutscenes = 'off'; Object.assign(S.ws.tools, tools);
           S.world = world; save(); enterWorld(true);
         },
-        portal: () => universePortal(VIEW), quests: () => hub('quests'), ex: () => VIEW, markers: () => questMarkers(VIEW.map).map(m => m.label),
+        portal: () => universePortal(VIEW), quests: () => hub('quests'), ex: () => VIEW, markers: () => VIEW.o.questMarkers(VIEW.map).map(m => m.label),
         interact: o => { VIEW.dialog && VIEW.finishDialog(); interactObject(o, VIEW, false); return VIEW.dialog.lines.join(' '); },
         hud: () => VIEW.dialog && VIEW.dialog.lines.join(' '),
       };\n})();`);
@@ -29,18 +29,19 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.lockTest);
     // what 3D really puts on the portal's spot
     await page.evaluate(() => { window.drawn = []; const V = AVWorld3D.prototype;
+      const model = V.addModel; V.addModel = function (M, o) { drawn.push([o.x, o.y, o.model].join()); return model.call(this, M, o); };
       for (const add of ['addLandmark', 'addCutout']) { const real = V[add]; V[add] = function (what, x, z, ...rest) { drawn.push([Math.floor(x), Math.floor(z)].join()); return real.call(this, what, x, z, ...rest); }; }
       const build = V.build; V.build = function (m) { drawn.length = 0; return build.call(this, m); }; });
-    const by = { map: 'town:0', x: 20, y: 15, dir: 'up' };
+    const by = { map: 'town:0', x: 15, y: 27, dir: 'down' };
     const town = async (level, view) => {
       await page.evaluate(([l, w, v]) => lockTest.start(l, w, v), [level, by, view]); await page.waitForTimeout(view === '2d' ? 700 : 2500);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `portal_${level}_${view}.png`) });
-      return page.evaluate(() => { const ex = lockTest.ex(), portal = AVWorld.getMap('town:0').objs.find(o => o.act === 'universePortal'); lockTest.portal(); const open = !!document.querySelector('.universe-portal'); document.querySelector('#close-portal')?.click();
-        return { there: ex.objs.some(o => o.act === 'universePortal'), drawn: ex.viewMode === '2d' ? null : drawn.includes(`${portal.x},${portal.y}`), solid: ex.blocked(20, 13), marked: lockTest.markers().includes('Universe Rift'), open }; });
+      return page.evaluate(() => { const ex = lockTest.ex(), uid = AVUniverseProgression.PORTAL.uid, portal = AVWorld.getMap('town:0').objs.find(o => o.uid === uid); lockTest.portal(); const open = !!document.querySelector('.universe-portal'); document.querySelector('#close-portal')?.click();
+        return { there: ex.objs.some(o => o.uid === uid), drawn: ex.viewMode === '2d' ? null : drawn.includes(`${portal.x},${portal.y},rift`), arch: ex.blocked(portal.x - 1, portal.y) && !ex.blocked(portal.x, portal.y), marked: lockTest.markers().includes('Old Arch'), open }; });
     };
     for (const view of ['2d', 'centered']) {
-      for (const level of [1, 5]) assert.deepEqual(await town(level, view), { there: false, drawn: view === '2d' ? null : false, solid: false, marked: false, open: false }, `Lv ${level}, ${view}`);
-      assert.deepEqual(await town(6, view), { there: true, drawn: view === '2d' ? null : true, solid: true, marked: true, open: true }, `Lv 6, ${view}`);
+      for (const level of [1, 5]) assert.deepEqual(await town(level, view), { there: false, drawn: view === '2d' ? null : false, arch: true, marked: false, open: false }, `Lv ${level}, ${view}`);
+      assert.deepEqual(await town(6, view), { there: true, drawn: view === '2d' ? null : true, arch: true, marked: true, open: true }, `Lv 6, ${view}`);
     }
     const listed = async level => { await page.evaluate(([l, w]) => { lockTest.start(l, w); lockTest.quests(); }, [level, by]); return /Universe Rift|Beyond the rift/.test(await page.locator('#app').innerText()); };
     assert.equal(await listed(5), false, 'the quest list keeps quiet about it'); assert.equal(await listed(6), true);

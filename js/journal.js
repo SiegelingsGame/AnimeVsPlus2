@@ -143,7 +143,7 @@
     const beyond = goal.targets.every(universe);
     if (beyond) {
       const P = root.AVUniverseProgression.PORTAL;
-      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Rift to ${goal.where}`, via: 'exit' }] };
+      goal = { ...goal, targets: [here.map === root.AVBastion?.id ? { map: here.map, ...root.AVBastion.RIFT, label: `Rift to ${goal.where}`, via: 'exit' } : { map: 'town:0', x: P.x, y: P.y, label: 'Old Arch', via: 'exit' }] };
     }
     // the Bastion and Willowmere are joined by the Old Arch
     const BA = root.AVBastion, arch = BA && (here.map === BA.id && !goal.targets.some(t => t.map === BA.id) ? { x: BA.ARRIVE.x, y: 27, label: 'Way home' }

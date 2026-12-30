@@ -7,11 +7,11 @@ const ROOT = path.join(__dirname, '..'), html = fs.readFileSync(path.join(ROOT, 
 for (const [, f] of html.matchAll(/src="js\/(\w+)\.js/g)) if (!['game', 'explore', 'render', 'battle3d', 'world3d', 'audio'].includes(f)) try { require(path.join(ROOT, 'js', f + '.js')); } catch {}
 const B = AVBastion, W = AVWorld, E = AVEngine, J = AVJournal;
 const state = (keys = {}) => ({ ws: { keys, gone: {}, visited: [] }, quests: {}, progress: {}, universeProgress: { unlocked: {}, essence: {} }, shopSeed: 1, roster: [{ level: 3 }], heroId: 'h', settings: {} });
-const letter = { 'beat:unbound:letter': 1, 'beat:unbound:origin': 1 };
+const formed = { 'beat:rift': 1 }, P = AVUniverseProgression;
 
 // ---- the order of things
 const s = state(); assert(!B.open(s)); assert.equal(B.goal(s), null);
-Object.assign(s.ws.keys, letter); assert(B.open(s)); assert.match(B.goal(s).step, /Old Arch/); assert.equal(B.marker(s, 'town:0').label, 'Old Arch');
+Object.assign(s.ws.keys, { 'beat:unbound:letter': 1 }); assert(!B.open(s), 'the letter alone does not open it'); Object.assign(s.ws.keys, formed); assert(B.open(s)); assert.match(B.goal(s).step, /Old Arch/); assert.equal(B.marker(s, 'town:0').label, 'Old Arch');
 B.remember(s, 'met'); assert.match(B.goal(s).step, /Boggrin/); assert.equal(B.marker(s, B.id), null, 'people carry their own signs');
 const first = B.visit(s, 'boggrin'); assert.match(first.join(' '), /Boggrin Azureflame/); assert.match(B.goal(s).step, /Domminus/); assert(!B.ready(s));
 assert.match(B.visit(s, 'domminus').join(' '), /hadn’t told you/); assert(B.ready(s)); assert.equal(B.marker(s, B.id).label, 'Empty chair');
@@ -40,12 +40,19 @@ for (const [id, wants] of [[B.id, null], ['town:0', ['arch']]]) {
   const near = o => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has(W.key(o.x + a, o.y + b)));
   for (const o of m.objs.filter(o => o.act === 'bastion' && (!wants || wants.includes(o.part)))) if (o.part !== 'table') assert(near(o), `${o.name} can be reached`);
   if (id === B.id) { assert(m.objs.filter(o => o.part === 'table').some(near)); for (const n of m.npcs) assert(near(n), n.name || n.key); for (const o of [...m.objs, ...m.npcs]) assert(W.get(m, o.x, o.y) !== W.K.VOID, `${o.name || o.key} stands on the island`);
-    assert.equal(m.objs.filter(o => o.key === 'f_chair').length, 13); assert.equal(m.objs.filter(o => o.key === 'lm_portal').length, 5); }
+    assert.equal(m.objs.filter(o => o.key === 'f_chair').length, 13); assert.equal(m.objs.filter(o => o.key === 'lm_portal').length, 6); assert(near(m.objs.find(o => o.act === 'universePortal')), 'the way to the universes can be reached'); }
+  else { // the arch ends the main street, and its opening is walked through; the way inside belongs to the portal
+    for (let y = 9; y < B.ARCH.y; y++) for (const x of [15, 16]) assert(y === 13 || seen.has(W.key(x, y)), `the street is open at ${x},${y}`);
+    assert.equal([...seen].filter(k => +k.split(',')[1] >= B.ARCH.y).length, 2, 'nobody gets round the back of it');
+    const portal = m.objs.find(o => o.uid === P.PORTAL.uid); assert.deepEqual([portal.x, portal.y, portal.block], [B.ARCH.x, B.ARCH.y, false]); assert(!m.objs.some(o => o.act === 'universePortal'));
+    for (const x of [15, 16]) { assert(seen.has(W.key(x, B.ARCH.y)) && B.ARCH.y === m.h - 1); const w = m.warps[W.key(x, B.ARCH.y)]; assert.deepEqual([w.to, w.uid], [B.id, P.PORTAL.uid]); }
+    assert.deepEqual(Object.keys(m.warps).filter(k => m.warps[k].uid).length, 2); }
 }
 assert.equal(B.worlds.flatMap(w => w.rangers).length, 10);
 
 // ---- the way there and back
-const toArch = J.route(B.goal(state({ ...letter })), { map: 'town:0', x: 15, y: 20 }); assert.equal(toArch.label, 'Old Arch');
+const toArch = J.route(B.goal(state({ ...formed })), { map: 'town:0', x: 15, y: 20 }); assert.equal(toArch.label, 'Old Arch');
+const beyond = { where: 'Konoha', targets: [{ map: AVShinobi.id, x: 1, y: 1 }] }, inHall = J.route(beyond, { map: B.id, x: 17, y: 20 }, s); assert.deepEqual([inHall.x, inHall.y], [B.RIFT.x, B.RIFT.y], 'inside, the road to the universes leads to their rift');
 assert.equal(J.route({ targets: [{ map: 'world', x: 1, y: 1 }] }, { map: B.id, x: 17, y: 20 }).label, 'Way home'); assert(J.worldSpot(B.id));
 
 // ---- Xia: only she says her name. Everything a player could read is checked, in every script and in the rest of this one.

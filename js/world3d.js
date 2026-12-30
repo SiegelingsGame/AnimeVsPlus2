@@ -591,9 +591,11 @@
       };
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
-      const Models = root.AVBastionModels, modelled = m.modelled && Models; this.modelFlames = [];
+      const Models = root.AVBastionModels, modelled = m.modelled && Models; this.modelFlames = []; this.modelRifts = []; this.tallModels = [];
+      // softer and less blue than a lit street, so wood and stone keep their colours
       if (modelled) { S.add(Models.island(plaza)); S.environment = this.environment ||= Models.reflections(this.renderer);
-        this.hemi.color.set('#aeb4cf'); this.hemi.groundColor.set('#5b4a4c'); this.hemi.intensity = 0.62; sun.color.set('#cdd6f2'); sun.intensity = 0.62; } // softer and less blue than a lit street, so wood and stone keep their colours else groundSet(plaza, cob);
+        this.hemi.color.set('#aeb4cf'); this.hemi.groundColor.set('#5b4a4c'); this.hemi.intensity = 0.62; sun.color.set('#cdd6f2'); sun.intensity = 0.62; }
+      else groundSet(plaza, cob);
       groundSet(grass, gr);
       // a town with its own paving (js/town_layouts.js): plaza, second surface and boardwalk each get their pattern
       const pave = kind => [0, 1, 2, 3].map(i => { const t = canvasTex(PX, PX, (g, w, h) => Art.paving(g, w, h, Art.pavingFor(m, kind), i)); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy()); return t; });
@@ -637,11 +639,13 @@
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
         if (x >= m.w && this.seaEast) continue;
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
+        if (m.southRoad && y >= m.h && x >= m.southRoad[0] && x <= m.southRoad[1]) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
       if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (m.southRoad) for (let y = m.h; y < m.h + 14; y++) for (const x of [15, 16]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
@@ -1357,9 +1361,9 @@
     /** Something came back to the map (js/explore.js syncObj). */
     addObject(o) {
       if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
-        const mesh = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
-        if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5, 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
-        return;
+        const mesh = o.model && root.AVBastionModels ? this.addModel(root.AVBastionModels, o) : this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5 + (o.dx || 0), 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
+        return mesh;
       }
       const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
       if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
@@ -1573,8 +1577,10 @@
     }
     /** A detailed model (js/bastion_models.js) standing on an object's tile. */
     addModel(Models, o) {
-      const group = Models.make(o.model, o.look); group.position.set(o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5 + (o.dz || 0)); group.rotation.y = o.turn || 0;
-      this.modelFlames.push(...group.userData.flames); this.scene.add(group);
+      const group = Models.make(o.model, o.look); group.position.set(o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5 + (o.dz || 0)); group.rotation.y = o.turn || 0; if (o.size) group.scale.setScalar(o.size);
+      this.modelFlames.push(...group.userData.flames); if (group.userData.rift) this.modelRifts.push(group); this.scene.add(group);
+      if (o.size) { group.traverse(x => { if (x.isMesh && !x.material.uniforms) { x.material = x.material.clone(); x.material.transparent = true; x.userData.shared = false; x.geometry = x.geometry.clone(); } }); this.tallModels.push(group); } // big enough to hide the hero: it fades by itself
+      return group;
       if (o.light) { const pl = new THREE.PointLight(col(o.light), this.L.lampI, 6.5, 1.5); pl.position.set(group.position.x, 1.35, group.position.z + 0.7); this.scene.add(pl); }
     }
     /** A town landmark built from the part list in js/town_props.js. */
@@ -1713,6 +1719,7 @@
     }
     placeActor(id, key, px, py, dir, moving, t, dance) {
       const a = this.actor(id, key);
+      if (this.modelRifts?.length) { const by = this.modelRifts.some(g => { const back = g.position.z - py - 0.5; return back > -0.6 && back < 4 && Math.abs(px + 0.5 - g.position.x) < 2.6; }); a.mesh.renderOrder = by ? 9 : 0; a.shadow.renderOrder = by ? 8 : 0; } // close behind an open rift: drawn over it
       if (a.lpc) {
         // LPC characters: their own walk / idle frame for the direction they face
         const L = window.AVLpc, fr = L.frame(a.lpc, dance?.clip || (moving ? 'move' : 'idle'), dir || 'down', dance?.at || 0, t); // a film may ask for another clip, `at` 0 to 1 through it
@@ -2048,7 +2055,11 @@
       const riftKey = root.AVRiftArt?.KEY; if (this.riftFrame !== ex.riftFrame) { this.riftFrame = ex.riftFrame; for (const k of [riftKey, riftKey + '|f']) sprCache.get(k)?.redraw(); } // portals shimmer
       this.flames?.forEach((f, i) => { const s = 1 + Math.sin(now / 110 + i * 2) * 0.12; f.scale.set(2 - s, s, 2 - s); });
       this.orbits?.forEach((o, i) => { const a = now / 4200 * o.speed + i * 2; o.mesh.position.x = Math.cos(a) * o.r; o.mesh.position.z = Math.sin(a) * o.r; });
-      if (this.modelFlames?.length) root.AVBastionModels.tick(now, this.modelFlames);
+      for (const g of this.tallModels || []) { // out of the way once the camera is almost on top of it
+        const near = THREE.MathUtils.smoothstep(this.camera.position.z - g.position.z, 3, 5.5); g.visible = near > 0.02; g.userData.fade = near;
+        g.traverse(x => { if (x.isMesh && !x.material.uniforms) { x.material.opacity = near; x.castShadow = near > 0.5 && x.receiveShadow; } });
+      }
+      if (this.modelFlames?.length || this.modelRifts?.length) root.AVBastionModels.tick(now, this.modelFlames, this.modelRifts);
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
@@ -2090,7 +2101,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null; this.modelFlames = null; this.environment?.dispose(); this.environment = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null; this.modelFlames = null; this.modelRifts = null; this.tallModels = null; this.environment?.dispose(); this.environment = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }

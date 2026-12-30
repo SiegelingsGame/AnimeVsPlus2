@@ -1,17 +1,17 @@
 /* The Bastion: where the Phoenix Rangers live, and the way to the five worlds (docs/UNBOUND_STORY.md). Pure data and rules, no drawing.
- * Reached through the Old Arch in Willowmere once the hero has read their sister's letter.
+ * Reached through the Old Arch in Willowmere. It is only an arch until the portal opens in it (PORTAL in js/universe_progression.js).
  * XIA IS SEEN BY NOBODY BUT THE HERO. No other line in the game may name her, answer her or notice her, and nothing she says is
  * a lie (tools/test_bastion.js checks the first part). Don't explain her in code that a player can see.
  * What has happened is kept as `bastion:<part>` in state.ws.keys. Godot: one scene, a Resource per person, and the flags in the save. */
 (function (root) {
   'use strict';
-  const V = root.AVVS;
+  const V = root.AVVS, P = root.AVUniverseProgression;
   const id = 'bastion:hall', name = 'The Bastion', universe = 'Unbound';
-  const ARCH = { x: 11, y: 13, back: { to: 'town:0', x: 11, y: 14, dir: 'down' } }; // in Willowmere
-  const ARRIVE = { to: id, x: 17, y: 23, dir: 'up' }, CHAIR = { x: 20, y: 15 };
+  const ARCH = { x: P.PORTAL.x, y: P.PORTAL.y, back: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } }; // in Willowmere
+  const ARRIVE = { to: id, x: 17, y: 23, dir: 'up' }, CHAIR = { x: 20, y: 15 }, RIFT = { x: 22, y: 23 }; // RIFT: the way to the universes that were here before the five worlds
   const seen = (state, part) => !!state.ws.keys['bastion:' + part];
   const remember = (state, part) => { state.ws.keys['bastion:' + part] = 1; };
-  const open = state => !!root.AVUnbound?.seen(state, 'letter');
+  const open = state => P.portalFormed(state);
 
   /* The five worlds, in the order their arches stand. `rangers`: who went through. A world gets a `warp` when it is built. */
   const worlds = [
@@ -104,28 +104,35 @@
     domminus: ['The rifts are stiff. I’ll work on them from here. When one opens far enough for a person, you’ll see it.'], gift: ['potion', 2] };
   const ready = state => seen(state, 'boggrin') && seen(state, 'domminus');
   const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look, 'It isn’t open far enough for a person yet.'];
-  const archLines = ['An arch with no wall on either side. Through it you can see the back of a bush.'];
-  const archAsk = { lines: ['A lamp is burning on the other side of the arch. This morning there was only a bush.'], go: 'Step through', stay: 'Not now' };
+  const archLines = ['An old stone arch, where the street leaves town. The ivy is holding most of it up.', 'The road goes on past it. Nobody in Willowmere can tell you where to.'];
 
   /** What to do next, as a goal to follow (js/journal.js). Null before the arch opens and once the hero has promised to go. */
   function goal(state) {
     if (!open(state) || seen(state, 'promised')) return null;
     const at = (o, label, map = id) => [{ map, x: o.x, y: o.y, label }];
-    const [step, targets] = !seen(state, 'met') ? ['Step through the Old Arch in Willowmere', at(ARCH, 'Old Arch', 'town:0')]
+    const [step, targets] = !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
       : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
       : ['Look at the empty chair', at(CHAIR, 'Empty chair')];
     return { id: 'bastion', name: 'The empty chair', where: name, kind: 'side', ready: false, step, targets };
   }
+  const archSign = { x: ARCH.x, y: ARCH.y, dx: 0.5, lift: 2.2, label: 'Old Arch' };
   /** The sign over the next thing to look at on this map. People carry their own signs. */
   function marker(state, mapId) {
     const t = goal(state)?.targets[0];
+    if (t?.map === 'town:0') return mapId === t.map ? { ...archSign, kind: 'questClue' } : null;
     return t && t.map === mapId && !Object.values(people).some(p => p.name === t.label) ? { x: t.x, y: t.y, kind: 'questClue', label: t.label, action: 'Look' } : null;
   }
 
-  /** The Old Arch, added to Willowmere after everything else has its place. */
-  function decorateHome(m) {
-    m.objs = m.objs.filter(o => o.x !== ARCH.x || o.y !== ARCH.y && o.y !== ARCH.back.y);
-    m.objs.push({ x: ARCH.x, y: ARCH.y, key: 'lm_gate', name: 'Old Arch', scale: 1.5, block: true, act: 'bastion', part: 'arch', model: 'arch', look: { ivy: true } });
+  /** The Old Arch in the last row of Willowmere: the main street runs through it and on, but the map ends there, so nobody gets behind it.
+   *  A low wall joins it to the trees. Its two feet block; the opening between them can be stood in. The portal
+   *  appears in it as an object of its own (`uid`), and only then do the warps under it work (js/explore.js enterTile). `size` scales a model. */
+  function decorateHome(m, key) {
+    const { x, y } = ARCH, see = { name: 'Old Arch', act: 'bastion', part: 'arch' }, at = { dx: 0.5, size: 1.5 };
+    m.objs.push({ x, y, key: 'lm_gate', scale: 1.5, block: false, model: 'arch', look: { ivy: true }, ...see, ...at });
+    for (const w of [x - 4, x - 3, x - 2, x + 3, x + 4, x + 5]) m.objs.push({ x: w, y, key: 'map_outskirts_c', scale: 1, block: true, model: 'lowwall', look: { n: w % 3 } });
+    for (const foot of [x - 1, x + 2]) m.objs.push({ x: foot, y, key: 'none', scale: 1, block: true, model: 'none', ...see });
+    m.objs.push({ x, y, key: 'lm_portal', scale: 1.7, block: false, light: '#b47bff', model: 'rift', look: { light: '#b47bff' }, uid: P.PORTAL.uid, wide: P.PORTAL.wide, note: 'To the Bastion', ...see, ...at });
+    for (let i = 0; i < P.PORTAL.wide; i++) m.warps[key(x + i, y)] = { ...ARRIVE, uid: P.PORTAL.uid };
   }
   let map = null;
   /** `model`, `look`, `turn`, `dx` and `dz` say which 3D model stands there (js/bastion_models.js); `key` is the plain picture for a
@@ -140,6 +147,7 @@
     const path = (ax, ay, bx, by) => { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let i = 0; i <= n; i++) { const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n); for (let d = -1; d <= 1; d++) { set(m, x + d, y, K.PLAZA); set(m, x, y + d, K.PLAZA); } } };
     disk(17, 16, 13.4, 5.6); disk(17, 25, 3.6, 2.9); path(17, 20, 17, 25);
     for (const w of worlds) { disk(w.x, w.y + 0.6, 2.7, 2.2); path(w.x, w.y + 1, Math.round(17 + (w.x - 17) * 0.75), 14); }
+    disk(RIFT.x, RIFT.y + 0.6, 2.7, 2.2); path(18, 23, RIFT.x, RIFT.y + 1);
     for (let y = 14; y <= 18; y++) for (let x = 28; x <= 33; x++) set(m, x, y, K.PLAZA); // the east wing, where the old wall stands at the drop
     const put = (x, y, key, scale = 1, data = {}) => m.objs.push({ x, y, key, scale, block: true, ...data });
     const see = (part, label) => ({ act: 'bastion', part, name: label });
@@ -147,6 +155,7 @@
       put(w.x, w.y, 'lm_portal', 1.7, { ...see('rift:' + w.key, w.name), landmark: true, light: w.light, model: 'arch', look: { light: w.light } });
       put(w.x - 2, w.y + 1, 'tp_starlamp', 1.2, { model: 'lantern', look: { light: w.light } });
     }
+    put(RIFT.x, RIFT.y, 'lm_portal', 1.7, { act: 'universePortal', name: 'Universe Rift', light: '#b47bff', model: 'arch', look: { light: '#b47bff' } });
     put(17, 27, 'lm_gate', 1.1, { ...see('home', 'Way home'), light: '#ffd9a0', model: 'home', look: { light: '#ffd9a0' } });
     // one long table over six tiles; a cushion in each Ranger's colour. `turn` is in radians, `dx` and `dz` in tiles.
     const cushions = ['#26335a', '#45305c', '#23484a', '#5a2730', '#6e5026', '#37482a'];
@@ -170,5 +179,5 @@
     return map = m;
   }
 
-  root.AVBastion = { id, name, ARCH, ARRIVE, CHAIR, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, archAsk, goal, marker, decorateHome, build };
+  root.AVBastion = { id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,7 +10,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-    const hook = `window.baTest = { start(keys) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 5 })); S.gold = 5000; Object.assign(S.ws.keys, keys); S.world = { map: 'town:0', x: 11, y: 14, dir: 'up' }; save(); enterWorld(true); }, state: () => S, goal: () => J.followed(S, VIEW.state())?.name }`;
+    const hook = `window.baTest = { start(keys, cutscenes = 'all') { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 6 })); S.gold = 5000; S.settings.cutscenes = cutscenes; if (!keys['beat:rift']) S.roster[0].level = 5; Object.assign(S.ws.keys, keys); S.world = { map: 'town:0', x: 15, y: 26, dir: 'down' }; save(); enterWorld(true); }, state: () => S, goal: () => J.followed(S, VIEW.state())?.name }`;
     await page.route('**/js/game.js*', r => { const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8'), body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `${hook}; titleScreen();\n})();`); assert.notEqual(body, src); return r.fulfill({ contentType: 'text/javascript', body }); });
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.AVBastion && document.querySelector('[data-m="new"]'));
     const shot = n => SHOTS ? page.screenshot({ path: path.join(SHOTS, `bastion_${width}_${n}.png`) }) : null;
@@ -23,9 +23,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const arch = await page.evaluate(() => AVBastion.ARCH);
 
     await page.evaluate(k => baTest.start(k), done); await page.waitForFunction(() => window.__AVX); await settle(); if (await says()) await read();
-    await at(arch.x, arch.y); await speech(); assert.match((await says()).lines[0], /no wall/, 'before the letter it is only an arch'); await read();
-    await page.evaluate(k => baTest.start(k), { ...done, 'beat:unbound:letter': 1 }); await settle(); if (await says()) await read(); await shot('arch');
-    await at(arch.x, arch.y); await speech(); await pick('Step through');
+    await shot('before');
+    const rifts = () => page.evaluate(() => __AVX.v3.modelRifts.length), stroll = (x, y) => page.evaluate(([x, y]) => __AVX.walkTo(x, y), [x, y]);
+    await at(arch.x - 1, arch.y, [0, -1]); await speech(); assert.match((await says()).lines[0], /leaves town/, 'at first it is only an arch'); await read(); assert.equal(await rifts(), 0);
+    await stroll(arch.x, arch.y); await page.waitForFunction(y => __AVX.p.y === y && !__AVX.p.mv, arch.y); assert(await page.evaluate(([x, y]) => __AVX.blocked(x, y + 1), [arch.x, arch.y]), 'the town ends there'); assert.equal(await page.evaluate(() => __AVX.map.id), 'town:0', 'and standing in it does nothing');
+    await page.evaluate(k => baTest.start(k), { ...done, 'beat:rift': 1 }); await settle(); if (await says()) await read(); await shot('arch');
+    assert.equal(await rifts(), 1, 'the portal stands in the arch'); await stroll(arch.x + 1, arch.y);
     await page.waitForFunction(() => __AVX.map.id === 'bastion:hall'); await speech(); await page.waitForTimeout(2500); await shot('xia');
     assert.equal((await says()).name, 'Xia'); await read(); await page.waitForTimeout(600); await shot('hall');
     assert.equal(await page.evaluate(() => baTest.goal()), 'The empty chair');
@@ -48,8 +51,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await at(chair.x, chair.y, [1, 0]); await speech(); await page.waitForTimeout(700); await shot('chair'); await pick('I’ll find them');
     await speech(); assert.equal((await says()).name, 'Boggrin'); await read(); await speech(); assert.equal((await says()).name, 'Domminus'); await read();
     assert(await page.evaluate(() => baTest.state().ws.keys['bastion:promised'] && baTest.state().items.potion === 3)); assert.notEqual(await page.evaluate(() => baTest.goal()), 'The empty chair');
+    await at(...await page.evaluate(() => [AVBastion.RIFT.x, AVBastion.RIFT.y])); await page.waitForSelector('#portal-universe'); assert(await page.locator('#portal-universe option').count() >= 27, 'every universe is still there'); await page.click('#close-portal');
     await at(17, 27, [0, -1]); await page.waitForFunction(() => __AVX.map.id === 'town:0'); await settle(); if (await says()) await read();
-    await at(arch.x, arch.y); await page.waitForFunction(() => __AVX.map.id === 'bastion:hall'); await settle(); assert.equal(await says(), null, 'nothing repeats');
+    await at(arch.x, arch.y, [0, -1]); await page.waitForFunction(() => __AVX.map.id === 'bastion:hall'); await settle(); assert.equal(await says(), null, 'nothing repeats');
     await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX?.map.id === 'bastion:hall'); // a save made there opens there
     assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'arch, Xia, both shops, the chair, home and back');
   })); } finally { await browser.close(); }

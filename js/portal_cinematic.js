@@ -54,7 +54,7 @@
       this.day = { sky: S.background.clone(), fog: S.fog.color.clone(), sun: v3.sun.intensity, hemi: v3.hemi.intensity, night: v3.post.uniforms.night.value }; this.dark = new T.Color('#1b0f3a');
     }
     /** The portal's own cut-out, once it is on the map. */
-    portal(mesh) { this.gate = mesh; const s = mesh.scale.x, art = root.AVRiftArt; this.gateTall = s * art.HEIGHT; this.gateWide = s * art.WIDTH; }
+    portal(mesh) { this.gate = mesh; const s = mesh.scale.x, art = root.AVRiftArt, m = mesh.userData.rift; this.gateTall = s * (m ? 2 : art.HEIGHT); this.gateWide = s * (m ? 1.36 : art.WIDTH); } // a model fills the arch
     update(f, t) {
       const { energy, quake, rift, portal, dark, burst } = f, v3 = this.v3, S = v3.scene, D = this.day, flick = 0.9 + Math.sin(t / 47) * 0.06 + Math.sin(t / 19) * 0.04;
       S.background.copy(D.sky).lerp(this.dark, dark); S.fog.color.copy(D.fog).lerp(this.dark, dark); v3.sun.intensity = D.sun * (1 - 0.72 * dark); v3.hemi.intensity = D.hemi * (1 - 0.4 * dark); v3.post.uniforms.night.value = lerp(D.night, 0.95, dark);

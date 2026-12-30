@@ -4365,7 +4365,8 @@
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     if (WQS.universeOf(map.id)) return [];
     const local = willowmereMarkers(map);
-    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Rift' }];
+    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, ...BA.marker(S, map.id) ? [] : [{ ...BA.archSign, kind: 'side' }]];
+    if (map.id === BA.id) return [...local, { ...BA.RIFT, lift: 2.7, kind: 'side', label: 'Universe Rift' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
     if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
@@ -4748,7 +4749,7 @@
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
         body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
         : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
-      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
+      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'The Bastion, through Willowmere’s Old Arch', state: 'active', progress: 'Explore',
         status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
     ].filter(Boolean);
     for (const a of Arcs.list(S).filter(a => a.started)) main.push(questRow('personal:' + a.id, {
@@ -4787,7 +4788,7 @@
           body: CD.titles[cls].map((t, i) => n >= CD.NEEDS[i] ? `<p class="small">🎖️ <b>${esc(t.n)}</b> · ${esc(TR.titleDesc(t))}</p>` : '').join('') });
       }), 'Golden replies in quest scenes belong to certain classes. Each one earns a deed.')
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
-      + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
+      + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Go through Willowmere’s Old Arch and take the Universe Rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
     on('[data-personal]', 'click', b => arcPanel(b.dataset.personal, b), t);
     on('[data-memory]', 'click', b => showMemory(scenes.find(m => m.id === b.dataset.memory), b, null, true), t);
@@ -4869,7 +4870,7 @@
     quietly();
   }
   function portalCinematic(inTown) {
-    const scene = P.PORTAL_SCENE, spot = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid);
+    const scene = P.PORTAL_SCENE, gate = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { x: gate.x + (gate.dx || 0), y: gate.y };
     const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
     setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
     const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
@@ -5916,8 +5917,7 @@
     const [part, key] = o.part.split(':');
     if (part === 'arch') {
       if (!BA.open(S)) return exp.say(o.name, BA.archLines);
-      if (BA.seen(S, 'met')) return exp.warpTo({ ...BA.ARRIVE });
-      return exp.choose(o.name, BA.archAsk.lines, [{ label: BA.archAsk.go, next: () => exp.warpTo({ ...BA.ARRIVE }) }, { label: BA.archAsk.stay, next: () => {} }]);
+      return exp.warpTo({ ...BA.ARRIVE });
     }
     if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
     if (part === 'rift') return exp.say(o.name, BA.riftLines(BA.worlds.find(w => w.key === key)));
@@ -6470,7 +6470,7 @@
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe Rift</h3></div>
-        <p>Travel from Willowmere to a boss domain. Win to earn the universe trait.</p></section>
+        <p>Go through Willowmere’s Old Arch and travel to a boss domain. Win to earn the universe trait.</p></section>
     </div>`;
   }
 
@@ -6603,7 +6603,7 @@
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
         gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
-        gCard('🌀', 'Universe Rift', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
+        gCard('🌀', 'Universe Rift', `The Bastion · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('first trait equips at once', 'up')], 'Created fighters learn and equip their first boss trait immediately.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend matching Essence to equip another unlocked trait. Created fighters can switch freely between Unbound and any traits they’ve learned in Gear.'),
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
@@ -8604,7 +8604,7 @@
         if (fighter.cls !== 'SUMMONER') grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
       }
       if (crossed(D.TRAIN_UNLOCK)) grant(D.TRAIN_UNLOCK, 'Move training and equipment changes unlocked');
-      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Willowmere’s Universe Rift opened');
+      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'A rift opened in Willowmere’s Old Arch');
       if (crossed(P.EQUIP_LEVEL)) grant(P.EQUIP_LEVEL, 'Universe trait equipment unlocked');
       if (fighter.id === S.heroId && crossed(P.MODES.dungeon.level)) grant(P.MODES.dungeon.level, 'Dungeons opened at Willowmere’s rift');
       for (const move of levelUp?.learned || []) grant(move.learnedAt, `${move.name} learned`);

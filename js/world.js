@@ -1449,16 +1449,19 @@
     if (ri) return townCache[ri] = layoutTown(ri, root.AVTownLayouts[ri]);
     const T = TOWNS[ri];
     const biome = REGION_IDS[ri];
-    const m = makeMap(`town:${ri}`, 32, 26, { biome, name: T.name, kind: 'town', theme: T.theme });
+    const m = makeMap(`town:${ri}`, 32, 30, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
     m.region = ri;
     m.exitNorth = true;
+    m.southRoad = [10, 21]; // the main street runs on past the Old Arch, out of reach; no trees between these columns there
     const rnd = mulberry(900 + ri);
     m.tiles.fill(K.GROUND);
-    for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor(rnd() * 4);
+    const HOMES = 26, soil = mulberry(971); // the rows with houses; below them the main street runs on to the Old Arch
+    for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor((i < m.w * HOMES ? rnd : soil)() * 4);
     // streets
     const paint = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(m, x, y, K.PLAZA); };
-    paint(15, 9, 16, 25);           // main street
+    const arch = P.PORTAL;
+    paint(15, 9, 16, arch.y);       // main street, through the Old Arch in the last row
     paint(2, 9, 29, 10);            // upper avenue
     paint(15, 0, 16, 9); // Straight, visible road to Willowmere's north gate.
     paint(2, 18, 29, 18);           // lower avenue
@@ -1469,7 +1472,7 @@
     const gateLane = x => x === 15 || x === 16;
     for (let x = 0; x < m.w; x++) if (!gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
     for (let y = 2; y < m.h; y++) for (const x of [0, 31]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < 31; x++) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
+    for (let x = 1; x < 31; x++) if (Math.abs(x - 15.5) > 5) m.objs.push({ x, y: m.h - 1, key: border[x % 2], scale: 2, block: true });
     for (const x of [15, 16]) m.warps[key(x, 0)] = { to: 'world', town: ri };
     // buildings
     // The former Item Shop footprint covered the north road and hid the exit.
@@ -1492,9 +1495,6 @@
     prop(13, 21, 't_signpost', true, 1, readable('signpost')); prop(9, 21, 't_mailbox', true, 1, readable('mailbox'));
     prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
     prop(18, 2, 't_lamp', false, 1.3);
-    const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
-    set(m, portal.returnX, portal.returnY, K.PLAZA);
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
     prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false);
@@ -1506,9 +1506,19 @@
       if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
       else if (rnd() < 0.05) prop(x, y, OW_DECO[biome].trees[0], true, 2);
     }
+    // the last stretch: trees in pairs and lamps along the street, and rough grass behind them
+    for (const x of [13, 18]) prop(x, 24, border[0], true, 2);
+    for (const x of [14, 17]) prop(x, 25, 't_lamp');
+    const taken = new Set(m.objs.map(o => key(o.x, o.y)));
+    for (let y = HOMES - 2; y < m.h - 1; y++) for (let x = 1; x < 31; x++) {
+      if (get(m, x, y) !== K.GROUND || taken.has(key(x, y)) || Math.abs(x - 15.5) < (y < HOMES ? 3 : 5)) continue; // open ground by the arch
+      const wood = 0.03 + 0.05 * Math.max(0, Math.abs(x - 15.5) - 6), roll = soil(); // thicker away from the street
+      if (roll < wood) prop(x, y, border[Math.floor(soil() * 2)], true, 2);
+      else if (roll < wood + 0.1) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(soil() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
+    }
     addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
     addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
-    root.AVBastion?.decorateHome(m);
+    root.AVBastion?.decorateHome(m, key);
     m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);
     townCache[ri] = m;

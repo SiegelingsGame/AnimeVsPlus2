@@ -22,7 +22,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
         },
         level: n => { S.roster[0].level = n; }, again: () => enterWorld(true), leave: () => titleScreen(),
         state: () => { const ex = VIEW?.p ? VIEW : null, cover = document.querySelector('.cine:not(.gone)'), now = cover && AVFilm.run.now; return { on: !!cover, ...now, map: ex?.map.id, p: ex && [ex.p.x, ex.p.y],
-          there: !!ex?.objs.some(o => o.act === 'universePortal'), solid: !!ex && ex.map.id === 'town:0' && ex.blocked(20, 13), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
+          there: !!ex?.objs.some(o => o.uid === AVUniverseProgression.PORTAL.uid), solid: !!ex && ex.map.id === 'town:0' && !!ex.portal && !ex.blocked(ex.portal.x, ex.portal.y) && ex.blocked(ex.portal.x - 1, ex.portal.y), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
       };\n})();`);
       assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });

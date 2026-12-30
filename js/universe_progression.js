@@ -6,7 +6,8 @@
   const BOSS_LEVEL = 10;
   const EQUIP_LEVEL = 20;
   const ESSENCE_COST = 40;
-  const PORTAL = { uid: 'willowmere-universe-portal', x: 20, y: 13, returnX: 20, returnY: 14 };
+  // In Willowmere: inside the Old Arch, where the main street leaves town (js/bastion.js). It is two tiles wide, and you come back out on the street.
+  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 29, wide: 2, returnX: 15, returnY: 28 };
   // Floor levels follow the party: a run snapshots the highest fighter level when it starts (run.level).
   //   floor level = clamp(level + offset + step × perFloor, min + step, cap)
   // `level` is the fighter level that opens the mode (and the floor base for old runs without run.level).
@@ -121,18 +122,18 @@
    * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
    * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
   const PORTAL_SCENE = {
-    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Rift', sub: 'The way is open', away: 'It stands open in Willowmere',
+    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way is open', away: 'It stands open in Willowmere',
     energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
-    crowd: [['Pip', 19, 14, 0], ['Guard Holt', 18, 13, 300], ['Old Wren', 18, 11, 500], ['Farmer Bram', 17, 14, 200], ['Scout Tessa', 21, 15, 400], ['Broker Elwin', 22, 16, 900],
-      ['Maren', 17, 16, 600], ['Spiritkeeper Neri', 22, 12, 700], ['Quartermaster Reed', 17, 12, 800], ['hero', 19, 16, 0]],
+    crowd: [['Pip', 14, 27, 0], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 18, 28, 400], ['Broker Elwin', 20, 28, 900],
+      ['Maren', 17, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 26, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
       [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
       [6500, 9600, [-0.3, 1.6, 7.8], [0.3, 1.3, 6.6], [0, 1.1, 0], [0, 1.5, 0], 36],
       [9600, 13000, [0.6, 1.1, 7.6], [0, 1.7, 6], [0, 1.7, 0], [0, 1.75, 0], 38],
-      [13000, 15800, [0, 1.9, 5.8], [-0.6, 2.6, 7.2], [0, 1.5, 0], [0, 1.1, 0], 38],
+      [13000, 15800, [0, 1.9, 6.4], [-0.6, 2.6, 7.8], [0, 1.9, 0], [0, 1.6, 0], 38],
       [15800, 19400, [-1.6, 4.4, 8.6], [-3.4, 7.2, 12.6], [0, 1.1, 0], [0, 0.8, 0], 38]],
-    captions: [[500, 2900, '', 'Willowmere'], [3300, 6000, 'Pip', 'The air is glowing! Come and look!'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
+    captions: [[500, 2900, '', 'Willowmere'], [3300, 6000, 'Pip', 'The Old Arch is glowing! Come and look!'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
       [10300, 12800, 'Old Wren', 'That’s no storm. The sky is tearing open.'], [15400, 18900, 'Guard Holt', 'It’s a door. And it waited until somebody was strong enough to use it.']],
     sounds: [[1600, 'summon'], [3900, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
       [13100, 'whoosh'], [13300, 'thunder'], [14100, 'levelup']],

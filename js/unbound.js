@@ -46,7 +46,7 @@
   const clearedRegion = (state, ri) => { const r = root.AVData.REGIONS[ri]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
 
   // Once the letter is read and the Universe Rift is there, the cord shows the way.
-  const pull = ['The cord on your wrist goes tight. It’s pulling toward the Universe Rift.', 'Two tugs. She’s there.'];
+  const pull = ['The cord on your wrist goes tight. It’s pulling toward Willowmere’s Old Arch, and somewhere past it.', 'Two tugs. She’s there.'];
   const riftFormed = state => root.AVUniverseProgression.portalFormed(state);
   const pullDue = state => seen(state, 'letter') && riftFormed(state) && !seen(state, 'pull') && !answer(state);
 
@@ -140,7 +140,7 @@
       : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? seen(state, 'table') ? 'She’s waiting past the Orrery in Starfall Sanctum. Get up and try again.' : 'She was at Aurelion’s table, and the cord is pulling again. Follow it to the Orrery in Starfall Sanctum.'
       : sent ? 'She answered. Whatever is behind the six regions, she’s near it.'
       : !riftFormed(state) ? `Get strong enough to follow her. A way between worlds opens at level ${root.AVUniverseProgression.PORTAL_LEVEL}.`
-      : left.length ? `Follow the postmarks through the Universe Rift: ${left.join(', ')}.` : returnLine;
+      : left.length ? `Follow the postmarks through the Universe Rift, past the Old Arch: ${left.join(', ')}.` : returnLine;
     return { notes, status, read, home: isHome(state), progress: isHome(state) ? 'Found' : read ? `${postmarks.length - left.length} / ${postmarks.length}` : 'Letter',
       trail: read && (riftFormed(state) || found.length) ? { found: universes.length - more, total: universes.length } : null };
   }
