@@ -28,11 +28,11 @@
       document.documentElement.dataset.homeTown = town;
       var picture = document.createElement('link');
       picture.rel = 'preload'; picture.as = 'image';
-      picture.href = 'assets/title-town' + (town ? '-' + town : '') + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-tall' : '-wide') + '.webp?v=1';
+      picture.href = 'assets/title-town' + (town ? '-' + town : '') + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-tall' : '-wide') + '.webp?v=2';
       document.head.appendChild(picture);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=widebattle1">
+  <link rel="stylesheet" href="css/style.css?v=stills2">
   <link rel="stylesheet" href="css/abyss-events.css?v=abyssroute2">
   <link rel="stylesheet" href="css/battle-hud.css?v=widebattle1">
   <link rel="stylesheet" href="css/capture-results.css?v=1">
