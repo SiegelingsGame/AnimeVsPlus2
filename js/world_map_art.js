@@ -171,6 +171,15 @@
       lodge(5, 15, 10, 5, '#a8402f', '#2d5a49'); lodge(27, 14, 10, 5, '#d8a24a', '#b8402f');
       for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px('#7a5233', x + 1, 17, 1, 11); px('#b8402f', x + 1, 20, 1, 1); } px(INK, 15, 14, 14, 4); px('#f6fbff', 16, 14, 12, 1); px('#7a5233', 16, 16, 12, 1); px('#ffb04a', 21, 18, 2, 3); px('#ffe9a8', 21, 19, 1, 1);
     },
+    3: px => { // Neon Harbor: lit blocks with signs, the blue crane over the quay, a boat in the bay, and the gate's lights
+      px('#5d6488', 1, 20, 29, 9); px('#4a5074', 5, 27, 27, 3); px('#2a62a8', 27, 14, 14, 14); px('#8d6a53', 26, 19, 4, 8); for (const [x, y, c] of [[31, 17, '#ff5fa8'], [36, 20, '#5feaff'], [32, 26, '#ffc35a'], [38, 25, '#ff5fa8']]) px(c, x, y, 3, 1);
+      const block = (x, y, wide, wall, face, line, door) => { px(INK, x, y, wide, wall + 1); px(face, x + 1, y + 1, wide - 2, wall - 1); px(line, x + 1, y + 1, wide - 2, 1); for (let b = y + 3; b < y + wall - 3; b += 3) for (let a = x + 2; a < x + wide - 2; a += 3) px((a + b) % 4 ? '#ffd98a' : '#7fe6ff', a, b, 1, 2); px(door, x + (wide >> 1) - 1, y + wall - 3, 2, 3); };
+      block(2, 6, 9, 15, '#6b5a86', '#ff5fa8', '#c8405f'); block(11, 1, 9, 19, '#33648a', '#5feaff', '#5a3f9f'); block(19, 7, 8, 13, '#5a4f86', '#b48aff', '#5a3f9f');
+      px(INK, 8, 4, 4, 9); px('#ff5fa8', 9, 5, 2, 7); px('#fff', 9, 6, 2, 1); px('#fff', 9, 9, 2, 1); px(INK, 15, -1, 1, 2);
+      for (const x of [28, 35]) { px(INK, x, 5, 4, 17); px('#4f86dc', x + 1, 6, 2, 15); } px(INK, 25, 3, 17, 4); px('#6fa6f5', 26, 4, 15, 2); px(INK, 31, 1, 3, 3); px('#ff5566', 32, 1, 1, 1); px(INK, 38, 7, 1, 4); px(INK, 36, 11, 6, 5); px('#c8573a', 37, 12, 4, 3);
+      block(3, 17, 9, 9, '#9a6250', '#ffc35a', '#2f7f92'); px(INK, 31, 22, 10, 5); px('#eef2fa', 35, 21, 4, 3); px('#2f9aa6', 32, 24, 8, 2);
+      for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px(x < 20 ? '#ff5fa8' : '#5feaff', x + 1, 17, 1, 11); } px(INK, 15, 14, 14, 4); px('#ff5fa8', 16, 15, 12, 2); px('#ffe0f0', 18, 15, 8, 1); for (const x of [20, 22]) px('#ffc35a', x, 18, 1, 1);
+    },
   };
   /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {

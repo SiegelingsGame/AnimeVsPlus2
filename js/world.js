@@ -174,9 +174,15 @@
     // Town architecture: each main town past Willowmere builds its own way (js/town_layouts.js names the theme per building).
     townAdobe:       { wall: ['#dba568', '#c99355'], beam: '#8d5a30', roof: ['#d08a4a', '#bd7a3e', '#e2a162'], door: '#3f6f78', window: '#ffcf7a', trim: '#9a5f33', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
     townAdobeWhite:  { wall: ['#f0dfc0', '#e0cca6'], beam: '#9b6a3c', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffcf7a', trim: '#b98450', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
-    townHarborPink:  { wall: ['#4a3f62', '#3f3555'], beam: '#241d36', roof: ['#33304d', '#2b2842', '#3d3a5a'], door: '#17142a', window: '#ffd27a', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'neon', 'tank'] } },
-    townHarborRust:  { wall: ['#7a5046', '#69433a'], beam: '#33211d', roof: ['#3c4358', '#343a4e', '#495069'], door: '#1c1f30', window: '#8ff0ff', trim: '#2f7f92', form: { wall: 'brick', roof: 'flat', extras: ['pipes', 'neon'] } },
-    townHarborGlass: { wall: ['#1e4a63', '#193f56'], beam: '#0f2536', roof: ['#20374b', '#1a2e40', '#2b475f'], door: '#0b1622', window: '#7ff6ff', trim: '#43e6f5', form: { wall: 'glass', roof: 'flat', extras: ['neon', 'antenna'] } },
+    // Neon Harbor: cottage.neon is its house style (light/second tube colours, wall skin, the sign's mark, what stands on the flat roof)
+    harborInn:     { wall: ['#6b5a86', '#5d4d76'], beam: '#33294a', roof: ['#4a4166', '#3f3759', '#564c76'], door: '#c8405f', window: '#ffd98a', trim: '#ff5fa8', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#ff5fa8', second: '#ffc35a', skin: 'tile', mark: 'moon', roof: 'tank', balcony: true, lanterns: true }, porch: 'canopy' } },
+    harborShop:    { wall: ['#9a6250', '#885444'], beam: '#46302c', roof: ['#4c5470', '#424a64', '#586180'], door: '#2f7f92', window: '#ffe0a0', trim: '#5feaff', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#5feaff', second: '#7dffb8', skin: 'brick', mark: 'cup', roof: 'coolers' }, porch: 'canopy', awning: ['#2f9aa6', '#eef2fa'] } },
+    harborArcana:  { wall: ['#33648a', '#2b5677'], beam: '#1b3a54', roof: ['#2c4a68', '#264059', '#365878'], door: '#5a3f9f', window: '#b9f4ff', trim: '#b48aff', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#b48aff', second: '#5feaff', skin: 'glass', mark: 'star', roof: 'mast' }, porch: 'canopy' } },
+    harborClub:    { wall: ['#3f3766', '#363058'], beam: '#221d3e', roof: ['#322c54', '#2a2548', '#3b3463'], door: '#ff4f9a', window: '#ff9ad0', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#ff4f9a', second: '#5feaff', skin: 'panel', mark: 'bars', roof: 'bars', equal: true }, porch: 'canopy' } },
+    harborDojo:    { wall: ['#a86a58', '#955c4b'], beam: '#4a322d', roof: ['#4c5470', '#424a64', '#586180'], door: '#b8402f', window: '#ffe0a0', trim: '#ff6a5a', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#ff6a5a', second: '#ffc35a', skin: 'brick', mark: 'fist', roof: 'yard', lanterns: true }, porch: 'canopy' } },
+    harborGuild:   { wall: ['#5a6c94', '#4e5f85'], beam: '#2c3853', roof: ['#3e4a6a', '#35405d', '#4a5779'], door: '#f0b93e', window: '#ffe0a0', trim: '#ffc35a', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#ffc35a', second: '#5feaff', skin: 'panel', mark: 'anchor', roof: 'mast', balcony: true }, porch: 'canopy' } },
+    harborSook:    { wall: ['#94745e', '#836552'], beam: '#46352c', roof: ['#565e78', '#4b536c', '#626b88'], door: '#4d7a63', window: '#ffd98a', trim: '#7dffb8', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#7dffb8', second: '#ffc35a', skin: 'brick', mark: 'wave', roof: 'aerials' }, porch: 'canopy' } },
+    harborImani:   { wall: ['#2f9aa6', '#28858f'], beam: '#1c5a63', roof: ['#c8405f', '#ae3551', '#d85a76'], door: '#f0b93e', window: '#ffe0a0', trim: '#eef2fa', form: { wall: 'concrete', roof: 'flat', extras: ['neon', 'tank'] }, cottage: { neon: { light: '#7dffb8', second: '#ff8a5a', skin: 'crate', mark: 'fish', roof: 'finds' }, porch: 'canopy' } },
     townGothic:      { wall: ['#57506a', '#4a4459'], beam: '#26222f', roof: ['#3f2f5c', '#34264d', '#54417a'], door: '#1d1a24', window: '#ffb347', trim: '#1a1720', form: { wall: 'stone', roof: 'pitched', extras: ['chimney', 'lanterns'] } },
     townGothicMoss:  { wall: ['#4e5553', '#424846'], beam: '#23282a', roof: ['#3a5146', '#2f443a', '#4c6757'], door: '#231c1a', window: '#ffc062', trim: '#1b1f20', form: { wall: 'stone', roof: 'pitched', extras: ['chimney'] } },
     townSanctum:     { wall: ['#f0f0fc', '#dcddf2'], beam: '#9d95cf', roof: ['#4a5fc9', '#3a4db0', '#6a7fe0'], door: '#3a2f6b', window: '#ffe9a8', trim: '#c7a955', form: { wall: 'stone', roof: 'eaves', extras: ['crystal'] } },
@@ -966,12 +972,13 @@
     return shaped;
   }
 
-  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js).
+  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js, js/harbor_props.js).
    *  wood: the trees the houses take the place of, [x0, y0, x1, y1] from the gate. Their tiles stay closed, so no path changes.
    *  solid: open tiles the houses need, one by one or as a block (built: [x0, y0, x1, y1]), which also clears tall grass. paved: the ground before the gate. The next town is one more row and one more model. */
   const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] },
     1: { key: 'ss_town', wood: [-7, -5, 3, -1], solid: [[-5, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1]], paved: [-1, -1, 1, 1] },
-    2: { key: 'rh_town', wood: [-7, -5, 2, -1], built: [-6, -4, 2, -1], solid: [], paved: [-1, 0, 1, 1] } };
+    2: { key: 'rh_town', wood: [-7, -5, 2, -1], built: [-6, -4, 2, -1], solid: [], paved: [-1, 0, 1, 1] },
+    3: { key: 'nh_town', wood: [-7, -5, 3, -1], built: [-6, -4, 3, -1], solid: [], paved: [-1, 0, 1, 1] } };
   function standTown(m, ri) {
     const site = TOWN_SITES[ri], [tx, ty] = m.pois[ri].town, icons = TOWN_LM[REGION_IDS[ri]];
     const inWood = o => o.x >= tx + site.wood[0] && o.x <= tx + site.wood[2] && o.y >= ty + site.wood[1] && o.y <= ty + site.wood[3];
@@ -1403,7 +1410,7 @@
   ];
   const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER, h: K.GROUND };
   const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
-  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
+  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', noodle: 'Noodle Stall', records: 'Record Stall', vending: 'Vending Machines', winch: 'Old Winch', step: 'Moss’s Step', radios: 'Sook’s Radios', salvage: 'Imani’s Finds', speaker: 'Club Speakers', trawler: 'Moored Trawler', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
   /** Townspeople, animals and the gatekeeper, shared by every main town. */
   function addTownsfolk(m, ri, people, animals, gate) {
     const T = TOWNS[ri];

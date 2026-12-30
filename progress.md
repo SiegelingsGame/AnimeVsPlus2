@@ -1,3 +1,9 @@
+Latest request (2026-12-30, Neon Harbor)
+- **Implementation** — Neon Harbor got the same treatment as Willowmere, Sunscar and Rimehold: layout in `js/town_layouts.js` (32 by 28; the freight quest's marks stay at 20,13 and 26,10), props and map model in `js/harbor_props.js`, flat-roofed houses through `cottage.neon` (`neonRoof`), a city round the town (`surround: 'skyline'`, `addSkyline`), a drawn place on the map and conversations for its eight people. Its own follow camera is gone; it follows like every rebuilt town.
+- **Fix** — a flat roof between the party and the camera fades by its back edge (`flat` in `fillsView`), so the Guild no longer covers the quay on a phone.
+- **Verification** — `tools/test_willowmere.js` now holds Neon Harbor to the street rules (nowhere one tile wide, nothing before a door). No physical phone test.
+- **Notes for next change** — every tile a person can stand on needs an open 2 by 2 square, and a house's `x, y, w, d` must differ from every other town's (`test_towns.js`).
+
 Latest request (2026-12-30, story-battle places and the Road Ambush)
 - **Implementation** — The 30 story battles stand at built places instead of icons (`js/quest_places.js`, placed by `standSites` in `js/world.js`, sizes in `PLACE_SIZE`): in the 3D world, the 2D fallback, on the map sheet and in the goal's pin. The Road Ambush springs three tiles out (`springAmbush` in `js/game.js`, `spring` step in `js/scene_player.js`, scene `stage:0:0`). Plants in front of a place step aside. "You are here" no longer covers the goal. In front of anything to enter, the 3D camera leans in (`entranceAhead`, `leanIn`, `WORLD_HUD.placeCamera`).
 - **Verification** — `tools/test_quest_places.js` (every ring reachable, no icons left) and `tools/test_quest_places_browser.cjs` (the ambush on a phone and a desktop size, pictures). No physical phone test.
