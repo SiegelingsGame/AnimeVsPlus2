@@ -7,6 +7,7 @@
 - The Phoenix Rangers are in the game openly, and their backstories are who they are.
 - Your sister was one of them. They forgot her.
 - You meet a few Rangers first. The others went into the five worlds to search for her, two to each, and none have come back. The ones you meet must stay and guard the Bastion, so you go.
+- The Ranger you meet is Xia. She has been dead a long time and was never really there. Nobody ever interacts with her, and no Ranger ever has a line about her. She persists in Unbound.
 - Each world also has its own party members to find. They are worked out as each world is built.
 
 Everything else here is a proposal built on the owner's campaign notes and the story already in the game.
@@ -44,11 +45,35 @@ Class is the closest fit among the game's ten. The last column is the trace she 
 
 Dark parts of these histories are told gently: what it did to them, not how it was done.
 
+## Xia
+
+Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Rangers and sends you after them. She is warm, dry and always there when you come home. Only you can see her.
+
+**Rules for every scene she is in**
+1. Nobody else speaks to her, looks at her, answers her or steps around her.
+2. No Ranger ever says a line about her, before or after you know. Not even Cora.
+3. She never touches or moves anything, opens a door, takes an item or joins a fight.
+4. She never lies. What she says is true both ways: "They don't really talk to me."
+5. She exists only in Unbound. She can't follow you through a rift, and says so: "I stay here."
+
+**Clues a player can catch**
+- Boggrin sets out plates and there isn't one for her. You assume he forgot.
+- When you repeat something she told you, Domminus asks how you knew.
+- She knows the Bastion as it used to be, and points you to a door that has been bricked up.
+- She never appears in your party, the character list or a group picture.
+- You find Cora, and she has Xia's face. Cora says nothing about it.
+
+**How you learn it:** nobody tells you. After Cora is home, a path opens behind the Bastion to an old stone, worn almost smooth, with Xia's name on it and flowers that have been dead for years. Xia is standing beside it. "I wondered when you'd come back here."
+
+**Afterwards** she stays. You can still talk to her at the Bastion, and the Rangers still walk past.
+
+**Why you can see her:** you both fell out of the world and it closed behind you. She is the only one there who remembers your sister, because the dead weren't remade. She gives hints from the start, but you don't know why she knows until you find the stone.
+
 ## Who is where
 
 | Place | Rangers | What finding them could look like |
 |---|---|---|
-| **The Bastion** (Unbound) | Boggrin, Domminus | They hold the rifts shut from this side. If they leave, the world has no guard. |
+| **The Bastion** (Unbound) | Boggrin, Domminus, and Xia, whom only you can see | Boggrin and Domminus hold the rifts shut from this side. If they leave, the world has no guard. |
 | **Anchors** | Amnus, Raiz | Amnus has taken in a crew that lost its home, as he did. Raiz won't leave until someone calls him a real adventurer. |
 | **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. |
@@ -64,9 +89,10 @@ Each Ranger you find joins you and brings back one piece of her. The five worlds
 | When | What happens |
 |---|---|
 | Willowmere | People call this place "home". Ask what the world is called and they stop, puzzled. The map has a blank where its name should be. |
-| The Bastion | Boggrin and Domminus show you the extra chair. One leg has the mark of a tied cord. Ten Rangers went looking for its owner and none returned. The two of them can't leave, so you offer to go. |
+| The Bastion | Xia meets you at the gate and tells you ten Rangers went looking for someone and none returned. Inside, Boggrin and Domminus are holding the rifts shut and can't leave. There is an extra chair at the table, and one leg has the mark of a tied cord. You offer to go. |
 | Five worlds | Find the two Rangers in each and gather that world's own party members. Every pair gives you one piece of her: how she fought, what she laughed at, who she waited for. |
 | About halfway | The pieces fit together. The person they lost is your sister. |
+| After Cora comes home | You find Xia's stone. |
 | Aurelion's table | She tells you she once had a team. She thinks they left her behind. |
 | The reunion | You bring her to the Bastion. She sits in the empty chair and gives two tugs on the cord. One by one, each Ranger remembers the thing they couldn't explain. |
 | The last line | Someone finally asks her what this world is called. She has always known, because she left before it was forgotten. She says the name, and it fills the blank on the map. |
@@ -83,10 +109,13 @@ Each Ranger you find joins you and brings back one piece of her. The five worlds
 
 - Your sister's name, if the Rangers are to say it aloud.
 - Permission from the players who created Rangers with the owner.
-- New art for all twelve.
+- What the owner's campaign says about Xia's life and death, so this doesn't contradict it.
+- New art for all twelve, and Xia, who should share Cora's face.
 - New names for people, gods and spells that come from Dungeons & Dragons. This outline leaves them out.
 - Details the notes disagree on, such as Cora's hair, and whether Domminus is a knight or a warlock.
 
 ## Godot
+
+When Xia is built, a test should read every line in the game and fail if anyone but her says her name.
 
 Scenes, clues and Rangers are plain data in the formats `js/site_scenes.js` and `js/companion_arcs.js` already use. "Which clues you have" is saved as ordinary story keys.
