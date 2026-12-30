@@ -13,7 +13,7 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
       const page = await context.newPage();
       await page.addInitScript(() => {
         localStorage.setItem('animevsInstallGuideDismissed.v1', '1');
-        const hide = () => { const V = window.AVWorld3D; if (V?.prototype?.placeActor && !V.prototype.placeActor.hidden) { const f = function () {}; f.hidden = true; V.prototype.placeActor = f; } };
+        const hide = () => { const V = window.AVWorld3D; if (V?.prototype?.placeActor && !V.prototype.placeActor.hidden) { const real = V.prototype.placeActor; const f = function (id, ...rest) { const r = real.call(this, id, ...rest); const a = this.actors?.get(id); if (a) a.seen = false; return r; }; f.hidden = true; V.prototype.placeActor = f; } };
         const t = setInterval(hide, 5); setTimeout(() => clearInterval(t), 60000);
       });
       await page.goto(URL, { waitUntil: 'domcontentloaded' });
