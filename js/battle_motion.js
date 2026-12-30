@@ -21,8 +21,8 @@
   const TUNE = {
     reach: 5.7, melee: 0.95, safe: 4.6, run: 8.5, jog: 3.4, longestRun: 1100, crouch: 0.4,
     leanBefore: 430, leanAfter: 330,
-    // where cover stands: a loose ring, so there is always some on either side and the middle stays open for the brawl
-    cover: [[-3.5, -1.4], [-3.1, 2.4], [-0.8, -3.5], [0.9, 3.5], [3.4, 1.4], [3.1, -2.4]]
+    // where cover stands: a few loose things, unevenly spread. Not enough for everyone, so the field stays open and reads as a place
+    cover: [[-3.9, -1.2], [3.7, 1.9], [0.9, -4.1], [-1.9, 3.9]], spread: 0.45
   };
   const RANGED = ['RANGER', 'MAGE', 'HEALER', 'SUMMONER', 'TACTICIAN'];
   const HURT = e => e.amount > 0 && !['heal', 'stat'].includes(e.kind);
@@ -41,10 +41,18 @@
       const bulk = Math.max(...parts.map(([shape, d]) => shape === 'ball' ? d * 2 : shape === 'box' ? Math.min(d[0], d[1]) : shape === 'cyl' ? Math.min(Math.max(d[0], d[1]) * 2, d[2]) : Math.min(d[0] * 2, d[1])));
       if (s < 0.6 || box.max.y * s < 0.75 || bulk * s < 0.55) { geos.forEach(g => g.dispose()); continue; }
       for (const g of geos) { const a = g.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] = Math.pow(a[i], 1.6); g.translate(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2); } // same colour depth as the ring of scenery
-      out.push({ geos, s, r: clamp(w * s / 2, 0.65, 0.98) });
+      out.push({ geos, s, from: list.indexOf(parts), r: clamp(w * s / 2, 0.65, 0.98) });
     }
     return out;
   }
+
+  /** How far a piece of cover reaches from its middle in direction `d`: long things like a car are an ellipse. */
+  function edge(c, d) {
+    if (!c.half) return c.r;
+    const n = Math.hypot(d.x, d.z) || 1, cos = Math.cos(c.yaw), sin = Math.sin(c.yaw), along = (d.x * cos - d.z * sin) / n, across = (d.x * sin + d.z * cos) / n;
+    return 1 / Math.hypot(along / c.half[0], across / c.half[1]);
+  }
+  const clearOf = (c, v) => { const d = v.clone().sub(c.at); return d.length() > edge(c, d) + 0.15; };
 
   /** A small tiling pixel texture, drawn over white so the material's colour shows through. */
   function pixels(paint) {
@@ -55,10 +63,16 @@
   class MovingBattle extends Base {
     initialize(canvas, B) { this.dynamic = !off && !this.o.preview; super.initialize(canvas, B); }
 
+    /** City maps fight in the street (js/battle_city.js) instead of a field. */
+    buildLandscape(S, P, rnd) {
+      if (!this.o.city || this.o.preview || !root.AVBattleCity) return super.buildLandscape(S, P, rnd);
+      this.city = root.AVBattleCity.build(THREE, S, { night: this.biome === 'storm' || !!P.dark, rnd }); this.landscape = { site: 'city', biome: this.biome };
+    }
     // ------------------------------------------------------------ cover, from the map's own scenery
     build() {
       super.build(); this.cover = [];
       if (!this.dynamic) return;
+      if (this.city) { this.cover = this.city.cover; return; } // a street brings its own (js/battle_city.js)
       // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
       const gone = new THREE.Matrix4().makeScale(0, 0, 0);
       (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
@@ -73,8 +87,10 @@
         : site === 'town' || site === 'castle' ? ['wall', 'crates'] : site === 'cave' ? ['spire', 'rock'] : forest ? ['log', 'rock', 'bush'] : ['rock', 'spire'];
       const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
       const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
-      const own = this.dressing ? setPieces(this.biome, site) : [];
-      TUNE.cover.forEach(([x, z], i) => {
+      const own = this.dressing ? setPieces(this.biome, site) : [], jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
+      TUNE.cover.forEach(([px, pz], i) => {
+        if (own.length && i >= own.length) return; // each thing once
+        const x = px + jog(), z = pz + jog();
         const g = new THREE.Group(), piece = own.length ? own[i % own.length] : null, kind = piece ? 'piece' : kinds[i % kinds.length];
         const add = (geo, m, px, py, pz, s, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); if (s) o.scale.set(...s); o.rotation.set(0, ry, rz); g.add(o); };
         const lump = new THREE.DodecahedronGeometry(1, 0);
@@ -89,9 +105,12 @@
         else { add(new THREE.BoxGeometry(0.95, 0.95, 0.95), crate, 0, 0.47, -0.3, null, 0.2); add(new THREE.BoxGeometry(0.7, 0.06, 0.7), cut, 0, 0.97, -0.3, null, 0.2); add(new THREE.CylinderGeometry(0.34, 0.34, 0.85, 9), wood, 0.05, 0.42, 0.62); add(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 9), cap, 0.05, 0.6, 0.62); }
         const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
         sh.scale.setScalar(1.6); sh.position.y = 0.012; g.add(sh);
-        g.position.set(x, 0, z); g.rotation.y = -Math.atan2(z, x); // broad side to the middle
+        g.position.set(x, 0, z); g.rotation.y = -Math.atan2(z, x) + jog(); // broad side more or less to the middle
+        const twin = piece && this.dressing.pieces && this.dressing.pieces[piece.from]; // it moved in from the ring: don't show it twice
+        if (twin) { twin.gone = true; for (const t of twin.mats) t._mesh.visible = false; }
         this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: piece ? piece.r : 0.92, g });
       });
+      if (own.length) for (let i = this.dressing.pieces.length; i--;) if (this.dressing.pieces[i].gone) this.dressing.pieces.splice(i, 1);
     }
     makeUnits() {
       super.makeUnits();
@@ -115,13 +134,14 @@
     }
     behind(x, c) {
       const foes = this.foesOf(x), threat = foes.reduce((a, f) => a.add(f.home), V3(0, 0, 0)).multiplyScalar(1 / Math.max(1, foes.length));
-      return this.inside(c.at.clone().addScaledVector(c.at.clone().sub(threat).setY(0).normalize(), c.r + 0.3));
+      return this.inside(this.off(c, c.at.clone().sub(threat).setY(0).normalize(), 0.3));
     }
+    off(c, d, gap) { return c.at.clone().addScaledVector(d, edge(c, d) + gap); }
     /** A step out to the side of the cover: the side nearer to where they already are, or the open one. */
     beside(x, c, toward) {
       const from = this.behind(x, c), d = from.clone().sub(c.at).setY(0).normalize(), side = V3(-d.z, 0, d.x);
       if (side.dot(toward.home.clone().sub(c.at)) < 0) side.negate();
-      return this.inside(from.addScaledVector(side, c.r + 0.2));
+      return this.inside(from.addScaledVector(side, edge(c, side) + 0.2));
     }
     freeCover(x, minGap) {
       const taken = [...this.units.values()].filter(o => o !== x && !o.u.dead).map(o => o.move.cover);
@@ -132,7 +152,7 @@
     toeToToe(x, T, at = T.home) {
       const d = x.home.clone().sub(at).setY(0).normalize(), g = this.gap(x, T);
       const spot = a => at.clone().addScaledVector(d.clone().applyAxisAngle(UP, a), g);
-      const clear = v => v.length() <= TUNE.reach && this.cover.every(c => v.distanceTo(c.at) > c.r + 0.15) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.9);
+      const clear = v => v.length() <= TUNE.reach && this.cover.every(c => clearOf(c, v)) && this.standing().every(o => o === x || o === T || o.home.distanceTo(v) > 0.9);
       return [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1].map(spot).find(clear) || spot(0);
     }
 
@@ -144,10 +164,10 @@
         const d = to.clone().sub(a), len = d.length() || 1; d.divideScalar(len);
         const rel = c.at.clone().sub(a), along = rel.dot(d), side = rel.addScaledVector(d, -along);
         return { c, along, len, side, miss: side.length() };
-      }).filter(h => h.along > 0.4 && h.along < h.len - 0.4 && h.miss < h.c.r + 0.1).sort((p, q) => p.along - q.along);
+      }).filter(h => h.along > 0.4 && h.along < h.len - 0.4 && h.miss < edge(h.c, h.miss > 0.05 ? h.side : V3(-(to.z - a.z), 0, to.x - a.x)) + 0.1).sort((p, q) => p.along - q.along);
       for (const h of hit) {
         const away = h.miss > 0.05 ? h.side.clone().normalize().negate() : V3(-(to.z - a.z), 0, to.x - a.x).normalize();
-        pts.push(this.inside(h.c.at.clone().addScaledVector(away, h.c.r + 0.45)));
+        pts.push(this.inside(this.off(h.c, away, 0.45)));
       }
       pts.push(to.clone()); return pts;
     }
@@ -182,7 +202,7 @@
       if (foe && foe.home.distanceTo(x.home) < this.gap(x, foe) + 0.9) {
         const d = x.home.clone().sub(foe.home).setY(0).applyAxisAngle(UP, (Math.random() < 0.5 ? -1 : 1) * between(0.35, 0.8)).normalize();
         const to = foe.home.clone().addScaledVector(d, this.gap(x, foe));
-        if (!mine && to.length() < TUNE.reach && this.cover.every(c => c.at.distanceTo(to) > c.r + 0.15)) this.walk(x, to, TUNE.jog, { face: true });
+        if (!mine && to.length() < TUNE.reach && this.cover.every(c => clearOf(c, to))) this.walk(x, to, TUNE.jog, { face: true });
         m.next = now + between(1000, 2300); return;
       }
       if (m.cover && (mine || Math.random() < 0.6)) { m.crouchTo = m.crouchTo ? 0 : 1; m.next = now + between(800, 1900); return; }
@@ -254,8 +274,11 @@
         for (const x of all) for (const o of all) if (x !== o && !x.move.path && !this.motion.get(x.u.uid)) { const d = x.home.clone().sub(o.home), g = 1.1 - d.length(); if (g > 0) this.inside(x.home.addScaledVector(d.length() ? d.normalize() : V3(0, 0, 1), g * Math.min(1, dt * 5))); }
         // summons keep their place beside their fighter
         for (const x of this.units.values()) if (x.pet) { x.petOff ||= x.pet.at.clone().sub(x.home); x.pet.at.lerp(x.home.clone().add(x.petOff), Math.min(1, dt * 5)); }
-        for (const c of this.cover) c.g.visible = c.at.distanceTo(this.camera.position) > 3.4;
+        // cover never stands in the lens, or across a close-up's view of its subject
+        const cam = this.camera.position, to = this.pose ? this.pose.look.clone().sub(cam).setY(0) : V3(0, 0, 0), len = to.length() || 1, low = cam.y < 3.4 && len < 9; to.divideScalar(len);
+        for (const c of this.cover) { const d = c.at.clone().sub(cam).setY(0), along = d.dot(to), side = d.addScaledVector(to, -along).length(); c.g.visible = c.at.distanceTo(cam) > 3.4 && !(low && along > 0 && along < len - 0.3 && side < edge(c, d) + 0.35); }
       }
+      if (this.city && this.pose) this.city.look(this.camera, this.pose.look, dt);
       super.frame(now, dt);
     }
     updateUnit(x, now, t) {

@@ -7809,14 +7809,16 @@
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
     // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
     const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(state, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
-    return {biome,site,place};
+    // a fight on a city map stands in a street (js/battle_city.js)
+    const city = !place && AJ.scenes.get(spec?.mapId || state.world.map)?.look === 'city';
+    return {biome,site,place,city};
   }
 
   function buildBattleLayout() {
     setView(null);
     const B = BT.B;
     const spec = BT.spec;
-    const {biome,site,place} = battlePlace(spec,S);
+    const {biome,site,place,city} = battlePlace(spec,S);
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
@@ -7864,7 +7866,7 @@
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
     if (R.Battle3D && R.Battle3D.supported()) {
-      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
+      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
       catch (e) {
         console.warn('3D battle unavailable', e);
         // A canvas that acquired WebGL cannot be reused by the 2D fallback.

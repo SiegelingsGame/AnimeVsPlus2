@@ -793,6 +793,7 @@ pixelforge/       PixelForge: procedural attack-effect and cutscene generator (e
 assets/pfx/       PixelForge battle sheets (elements, enhancers, traits), baked by tools/build_pfx.js
 assets/lpc/       LPC class sprite sheets + CREDITS.csv, composed by tools/build_lpc.js
 js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
+js/battle_city.js the street crossing where fights on city maps take place, by day or night
 js/battle_motion.js  fighters that run, take cover and close in during 3D battles (cosmetic; add ?stillbattle to the URL to turn off)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects

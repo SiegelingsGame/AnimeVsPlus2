@@ -141,5 +141,5 @@
       for (const v of views) { const along = x * v.x + z * v.z; v.mesh.visible = !(v.reach ? along > v.r * 0.6 && along / d > v.reach : along > v.r - 2 && along / d > 0.3); }
     };
   }
-  root.AVBattlePlaces = { tools: { box, cyl, ball, cone, each, mix, LIT }, WALLS, biome, paint, deco, floor, build };
+  root.AVBattlePlaces = { tools: { box, cyl, ball, cone, each, mix, LIT, mold }, WALLS, biome, paint, deco, floor, build };
 })(window);
