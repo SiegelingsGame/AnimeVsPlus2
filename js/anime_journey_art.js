@@ -239,3 +239,64 @@
     },
   });
 })(window);
+
+// The dark opening and broken outer corona are legible against both asphalt and snow.
+for (const [id,rim,halo,core] of [
+  ['blue','#a5ffff','#1577ff','#191048'],['red','#ffbccd','#f41446','#390721'],['fire','#fff4a1','#ff611e','#510e28']
+]) globalThis.AVCustom.registerSpecies('survey_'+id,{
+  size:32,frames:{idle:1},sideOnly:true,
+  draw(g) {
+    function ellipse(rx,ry,color) {
+      g.fillStyle=color;
+      for(let y=-ry;y<=ry;y++){
+        const w=Math.round(rx*Math.sqrt(1-y*y/(ry*ry)));
+        g.fillRect(16-w,16+y,2*w+1,1);
+      }
+    }
+    ellipse(10,14,halo); ellipse(9,13,rim); ellipse(8,12,halo); ellipse(7,11,core); ellipse(5,9,'#090921');
+    for(let i=0;i<19;i++){
+      const a=i*2.4, r=i%3===0?0.55:1;
+      g.fillStyle=i%2?rim:halo;
+      g.fillRect(Math.round(16+12*r*Math.cos(a)),Math.round(16+15*r*Math.sin(a)),1,i%4===0?3:1);
+    }
+    g.fillStyle=rim; g.fillRect(9,29,15,1); g.fillRect(11,30,10,1);
+  }
+});
+
+// District silhouettes. Keep the base at the bottom so the same art sits on a 3D tile.
+(function(root){
+  const register=(name,paint)=>root.AVCustom.registerSpecies('survey_'+name,{
+    size:48,frames:{idle:1},sideOnly:true,outline:false,
+    draw(g){paint((c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);});}
+  });
+  register('skyline',r=>{
+    for(const [x,y,w,lit] of [[1,15,14,'#f7be94'],[14,4,18,'#78e2ff'],[31,12,16,'#ffa2d1']]){
+      r('#121329',x,y,w,48-y); r('#292b50',x+1,y+1,w-5,46-y);
+      r('#444968',x+3,y-2,w-6,2); r(lit,x+1,y+1,w-4,1);
+      for(let j=y+4;j<46;j+=4) for(let i=x+2;i<x+w-3;i+=4)
+        r((i*3+j*7)%13<5?lit:'#46517c',i,j,2,2);
+    }
+    r('#ff5f9e',32,23,5,19); for(let i=25;i<42;i+=4) r('#fff0ab',33,i,3,2);
+    r('#fa667f',23,0,1,3);
+  });
+  register('colossus',r=>{
+    r('#302539',3,33,42,15); r('#846341',6,30,36,15);
+    for(const [x,y,w,h] of [[12,7,24,25],[8,10,32,12],[16,27,16,9],[4,32,9,8],[35,32,9,8]]) r('#b59562',x,y,w,h);
+    r('#685039',12,18,24,6); r('#e4c385',22,16,4,11);
+    for(const x of [14,28]){r('#ffda60',x,20,6,2);r('#fffcd2',x+2,20,2,2);}
+    r('#544033',18,29,12,2); r('#443546',8,7,32,4);
+    for(let x=9;x<40;x+=7) r('#d2ac5e',x,x===23?0:3,3,8);
+    r('#ecd59f',5,35,7,2);r('#ecd59f',36,35,7,2);r('#604744',3,44,42,3);
+  });
+  for(const [name,roof,lit] of [['spire','#57417e','#73fff2'],['citadel','#842847','#ffbb39']]){
+    register(name,r=>{
+      for(const [x,y] of [[1,14],[32,11],[16,1]]){
+        r('#151328',x+1,y+15,13,33-y);
+        r('#39344d',x+2,y+15,8,33-y);
+        for(let i=0;i<8;i++)r(roof,x+7-i,y+i*2,i*2+1,2);
+        r('#71617a',x,y+16,15,2);
+        for(let j=y+21;j<46;j+=9){r(lit,x+5,j,2,5);r(lit,x+9,j,2,5);}
+      }
+    });
+  }
+})(globalThis);

@@ -11,6 +11,7 @@ Read these first, in this order:
    - current systems and known pre-existing failures;
    - how the owner likes to work.
 3. [`progress.md`](progress.md): the newest-first log of each request, with implementation and verification notes.
+4. Continuing the bigger portal worlds: [`docs/CODEX_HANDOFF.md`](docs/CODEX_HANDOFF.md).
 
 ## Musts
 - Pure modules (`js/engine.js`, `js/data.js`, `js/traits.js`, the generator parts of `js/world.js`) never touch the DOM, canvas, audio or `localStorage`.

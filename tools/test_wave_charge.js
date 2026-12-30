@@ -76,16 +76,16 @@ function fixture(cap) {
   assert.equal(move(u).ap, u.moves.enhancer.ap);
   assert.equal(move(u).atCap, true);
 }
-{
+for (const slot of ['basic', 'special', 'ultimate']) {
   const { B, u, foe, move, turn, focus } = fixture(500);
-  // Mastered Wave moved to Special, with another enhancer in its original slot.
+  // Mastered Wave moved to an alternate slot, leaving Enhancer empty.
   const wave = u.moves.enhancer;
   delete u.moves.enhancer;
-  u.moves.special = wave;
+  u.moves[slot] = wave;
   u.stamina = 20;
   turn(u);
   E.seed(1);
-  const res = E.act(B,u,'special',foe.uid);
+  const res = E.act(B,u,slot,foe.uid);
   assert.deepEqual(res.waveSpent, {from:500,to:250}, 'a cast reports the spend immediately, in any slot');
   assert.equal(E.movePower(B,u,wave).ap,250);
   assert.match(B.log.at(-1).text,/500 → 250 AP/);

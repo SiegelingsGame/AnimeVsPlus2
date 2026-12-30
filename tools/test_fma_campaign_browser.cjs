@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Fullmetal Alchemist campaign: the Universe Portal teleports to Central City, every map draws in 2D
+// The Fullmetal Alchemist campaign: the Universe Rift teleports to Central City, every map draws in 2D
 // and 3D without errors (including the Egypt props in the Xerxes desert), each fight builds its foe with its
 // stand-in sprite, the train east stays shut until Lust is beaten, and the Truth boss battle starts.
 // Screenshots go to output/fma-*.png.
@@ -26,11 +26,12 @@ const AREAS = ['centralcity', 'xerxes', 'truthgate'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.fma = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.fma = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'State Alchemist', cls: 'MAGE', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);
@@ -117,7 +118,7 @@ const AREAS = ['centralcity', 'xerxes', 'truthgate'];
     const truth = foes.find(f => f.key === 'truth');
     assert.ok(truth.boss, 'Truth is the boss');
     assert.equal(truth.enemy, 'Truth');
-    assert.equal(truth.sprite, 'en_Seraph Sentinel', 'Truth uses its stand-in sprite');
+    assert.equal(truth.sprite, 'cd_Truth', 'Truth uses its own sprite');
     await page.evaluate(() => fma.battle('truthgate', 'truth'));
     await page.waitForTimeout(2500);
     await page.screenshot({ path: path.join(OUT, 'fma-truth-battle.png') });

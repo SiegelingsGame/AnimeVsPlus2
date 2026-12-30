@@ -19,7 +19,7 @@ const yy = AJ.campaigns.find(c => c.universe === 'YuYu Hakusho');
 assert(yy, 'YuYu Hakusho has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'YuYu Hakusho').length, 1, 'one YuYu Hakusho campaign');
 assert.strictEqual(yy.start, 'sarayashiki', 'the campaign starts in Sarayashiki');
-assert(AJ.scenes.get(AJ.id('sarayashiki')).portal, 'Sarayashiki has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('sarayashiki')).portal, 'Sarayashiki has the Willowmere Rift');
 assert(drawable(yy.icon), `campaign icon ${yy.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

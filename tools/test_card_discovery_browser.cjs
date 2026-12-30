@@ -39,7 +39,8 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
       await page.evaluate(() => { window.AVIntro = null; });
       await page.click('[data-m="new"]'); await page.click('#premade-path');
       await page.waitForSelector('[data-preset-uni="Chainsawman"]');
-      return page.evaluate(() => document.querySelector('[data-preset-uni="Chainsawman"] small').textContent.trim());
+      // the count is a pill and the rest a small line on the tile now, so read the whole sentence from its label
+      return page.evaluate(() => document.querySelector('[data-preset-uni="Chainsawman"]').getAttribute('aria-label'));
     };
     const fighters = async () => {
       await page.click('[data-preset-uni="Chainsawman"]');
@@ -59,7 +60,7 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
     await page.goto(URL, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.clear());
     const before = await openPicker();
-    check(/^4 fighters · 22 to find$/.test(before), `fresh Chainsaw Man note is "4 fighters · 22 to find", got "${before}"`);
+    check(/^Chainsaw Man, 4 fighters, 22 to find$/.test(before), `fresh Chainsaw Man note is "Chainsaw Man, 4 fighters, 22 to find", got "${before}"`);
     const list = await fighters();
     check(list.length === 4 && !list.some(n => n.name === 'Denji'), `fresh picker lists 4 fighters without Denji: ${list.map(n => n.name)}`);
 
@@ -78,7 +79,7 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
 
     // 3. After a reload the fighter is selectable and marked as found.
     const after = await openPicker();
-    check(/^5 fighters · 21 to find$/.test(after), `Chainsaw Man note after the find is "5 fighters · 21 to find", got "${after}"`);
+    check(/^Chainsaw Man, 5 fighters, 21 to find$/.test(after), `Chainsaw Man note after the find is "Chainsaw Man, 5 fighters, 21 to find", got "${after}"`);
     const listAfter = await fighters();
     const denji = listAfter.find(n => n.name === 'Denji');
     check(listAfter.length === 5 && denji && denji.found, `Denji is selectable and tagged Found: ${JSON.stringify(listAfter)}`);

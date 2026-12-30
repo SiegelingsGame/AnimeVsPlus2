@@ -30,7 +30,7 @@ assert(campaign, 'My Hero Academia has a campaign');
 assert.equal(campaign.start, 'uahigh');
 const scenes = [...AJ.scenes.entries()].filter(([, s]) => s.campaign === campaign);
 assert.deepEqual(scenes.map(([, s]) => s.key), ['uahigh', 'herostreets', 'nomufactory'], 'campus, streets, factory');
-assert(scenes[0][1].portal && scenes[0][1].medic, 'the campus has the Willowmere Portal and a medic');
+assert(scenes[0][1].portal && scenes[0][1].medic, 'the campus has the Willowmere Rift and a medic');
 assert(hasArt(campaign.icon), 'campaign icon exists');
 
 let checks = 0;

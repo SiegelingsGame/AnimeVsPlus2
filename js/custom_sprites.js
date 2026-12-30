@@ -22,7 +22,7 @@
   // The atlas, for re-dressing NPCs (monsters need nothing).
   const SHEET = new Image();
   SHEET.onload = () => { ready = true; for (const key of [...canvases.keys()]) if (key.includes('~')) paintVariant(key); waiters.splice(0).forEach(f => { try { f(); } catch (e) { /* ignore */ } }); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
 
   // ── helpers ──────────────────────────────────────────────────────────────
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -292,12 +292,27 @@
   }
   /** Draw an atlas key as an animated species everywhere (world, battles, icons) without touching saves or data. */
   function alias(key, id) { ALIAS[key] = id; META.pokemonAnimationFor[key] = id; }
+  /** How many times larger than an ordinary foe a species stands (its spec's `bulk`), in the world and in battle. */
+  const bulkOf = key => EXTRA[key]?.bulk || 1;
+  // Pixels are read back on a scratch canvas kept in memory (willReadFrequently). Reading a canvas the GPU draws
+  // makes the browser finish every queued frame first: the 2D map froze each time an animal showed a new frame.
+  // Godot: not needed; frames are baked into SpriteFrames once.
+  // A fresh one each time, so every species draws on a context in its default state.
+  function scratchCanvas(size) { const c = makeCanvas(size); return { c, g: c.getContext('2d', { willReadFrequently: true }) }; }
   function paintExtra(key) {
     const [id, st, d, i] = key.split('|'), S = EXTRA[id], size = S.size || 16;
-    const c = makeCanvas(size), g = c.getContext('2d');
-    if (d === 'l') { g.translate(size, 0); g.scale(-1, 1); }
-    S.draw(g, st, +i, S.frames[st], d === 'l' ? 'r' : d);
-    if (S.outline !== false) outline(c, S.outline || '#1c1622');
+    const c = makeCanvas(size);
+    if (S.outline === false) {   // nothing to read back: draw straight into the canvas (the rift redraws it every step)
+      const g = c.getContext('2d');
+      if (d === 'l') { g.translate(size, 0); g.scale(-1, 1); }
+      S.draw(g, st, +i, S.frames[st], d === 'l' ? 'r' : d);
+    } else {
+      const { c: w, g } = scratchCanvas(size);
+      if (d === 'l') { g.translate(size, 0); g.scale(-1, 1); }
+      S.draw(g, st, +i, S.frames[st], d === 'l' ? 'r' : d);
+      outline(w, S.outline || '#1c1622');
+      c.getContext('2d').drawImage(w, 0, 0);
+    }
     canvases.set(key, c);
     return c;
   }
@@ -347,5 +362,5 @@
 
   // js/animated_cast.js replaces npcVariant with its role variants (the palette re-dress stays for anything else)
   root.AVCustom = { has, source, baseOf, isReady, whenReady, dataUrl, npcVariant, variantLook, label, MONSTERS, SPECIES: Object.keys(SPECIES), ANIMALS,
-    registerSpecies, alias, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
+    registerSpecies, alias, bulkOf, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
 })(window);

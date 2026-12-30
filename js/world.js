@@ -6,6 +6,9 @@
   'use strict';
   const D = root.AVData;
   const P = root.AVUniverseProgression;
+  // The shape of the open world (js/world_geography.js). Node tools that load this file alone still get it.
+  if (!root.AVWorldGeography && typeof module === 'object' && typeof require === 'function') require('./world_geography.js');
+  const GEO = root.AVWorldGeography;
 
   // Tile kinds
   const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11, FOREST: 12 };
@@ -20,10 +23,11 @@
     const rnd = mulberry(seed); const perm = []; for (let i = 0; i < 512; i++) perm.push(rnd());
     const h = (x, y) => perm[((x * 73856093) ^ (y * 19349663)) & 511];
     const sm = t => t * t * (3 - 2 * t);
+    let X = NaN, Y = NaN, a = 0, b = 0, c = 0, d = 0;   // the last cell's corners: scans stay in one cell for `scale` tiles
     return (x, y) => {
       x /= scale; y /= scale;
       const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
-      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      if (xi !== X || yi !== Y) { X = xi; Y = yi; a = h(xi, yi); b = h(xi + 1, yi); c = h(xi, yi + 1); d = h(xi + 1, yi + 1); }
       return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
     };
   }
@@ -52,8 +56,8 @@
     { name: 'Willowmere', theme: 'timber', lines: [
       ['Farmer Bram', 'npc_farmer', "I used to send a cart north before breakfast. These days I check the road before I hitch the horse.", 'Bandits on the road again. Gorran\'s lot camp past the boar den.'],
       ['Old Wren', 'npc_oldwoman', "Sit by the well long enough and you’ll know every family by the sound of their bucket.", 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
-      ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
-      ['Guard Holt', 'npc_guard', "Morning. If you’re headed north, tell me which road you’re taking. I keep a tally until travelers come home.", "The track toward the Ember Wastes runs east through the Pocket Dimension. Carry water."],
+      ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal, but your next turn comes with full stamina! Neat, huh?'],
+      ['Guard Holt', 'npc_guard', "Morning. If you’re headed north, tell me which road you’re taking. I keep a tally until travelers come home.", "Sunscar and the Ember Wastes are west of here. Carry water."],
       ['Maren', 'npc_girl', "If you see a wagon with a blue cloth on the handle, send it my way. I’ve been waiting on that delivery all morning.", "The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home."],
     ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },
     { name: 'Sunscar', theme: 'sandstone', lines: [
@@ -66,21 +70,21 @@
     { name: 'Rimehold', theme: 'log', lines: [
       ['Fisher Tove', 'npc_fisherman', "Hear that little cracking sound? It means the lake is shifting. Fish from the shore today.", 'The White Queen intimidates. Your ATK and DEF get halved for a few turns. Block it out.'],
       ['Old Brynja', 'npc_oldwoman', "Come inside if you lose feeling in your fingers. I always keep broth on.", 'Ice freezes on every third strike. A frozen foe loses its turn.'],
-      ['Guard Sten', 'npc_guard', "Check the red trail cords when the snow starts coming down sideways.", "Stormspire is south of here. First you’ll see the power lines, then you’ll hear them."],
+      ['Guard Sten', 'npc_guard', "Check the red trail cords when the snow starts coming down sideways.", "Stormspire is west of here. First you’ll see the power lines, then you’ll hear them."],
       ['Liv', 'npc_child', "I gave the snowman Sten’s scarf. He didn’t notice until I gave it his eyebrows.", 'I built a snowman! It\'s not an enemy. Probably.'],
       ['Scholar Arvid', 'npc_scholar', "I’ve been charting where the yetis bed down. They choose the south side of the rocks, same as we do.", 'Fire melts the yetis. Crit hits deal two and a half times damage.'],
     ], animals: ['npc_dog', 'npc_dog', 'npc_sheep'] },
     { name: 'Neon Harbor', theme: 'neon', lines: [
       ['Dockhand Raz', 'npc_fisherman', "The blue crane sticks when it rains. Give its operator a wide berth if you’re walking the quay.", 'Director Null strikes before you can blink. Petrified Fear, they call it.'],
       ['Vendor Kiko', 'npc_merchant', "The lights on my stall run off a dock battery. If they go out, just ask for me by name.", 'Gravity pins targets so they can\'t block. Great against mechs.'],
-      ['Guard Juno', 'npc_guard', "It’s easy to take a wrong turn under the flyover. The old lanes are painted at ankle height.", "West is the Abyssal Hollow. Check your supplies while you can still see the harbor lights."],
+      ['Guard Juno', 'npc_guard', "It’s easy to take a wrong turn under the flyover. The old lanes are painted at ankle height.", "The Abyssal Hollow is a long way south. Check your supplies while you can still see the harbor lights."],
       ['Old Moss', 'npc_oldman', "Before they paved the harbor, the tide used to come right up to my front step.", 'Psychic moves slip through barriers. Dark moves slip through everything.'],
       ['Tam', 'npc_boy', "Pulse Club is down the lower lane. You can hear the bass from the steps when the door opens.", 'Neon looks better at night. It\'s always night here.'],
     ], animals: ['npc_cat', 'npc_cat'] },
     { name: 'Gloamhaven', theme: 'gothic', lines: [
       ['Gravekeeper Ode', 'npc_oldman', "I leave the little lanterns burning for the families who come after work.", 'Morrigan regenerates once. Kill her twice. Simple, really.'],
       ['Sister Vale', 'npc_librarian', "The white ribbons mark graves whose families still live in town. Please leave them where they are.", 'Life moves drain vitality — the dead hate that.'],
-      ['Guard Morne', 'npc_guard', "Wind coming down from the rift sounds like a cart that never quite arrives.", 'Beyond the western ridge, the sky tears open. The Celestial Rift.'],
+      ['Guard Morne', 'npc_guard', "Wind coming down from the rift sounds like a cart that never quite arrives.", 'Far to the north, the sky tears open. The Celestial Rift.'],
       ['Ashling', 'npc_girl', "Can you hear the bells from here? I used to think each one was somebody knocking underground.", 'Poison hurts whoever attacks while poisoned. So... don\'t?'],
       ['Old Hester', 'npc_oldwoman', "Come up to the high path after rain. The low stones get slick long before they look wet.", 'Resolve once you\'ve focused. Heal, hit harder, but your guard drops.'],
     ], animals: ['npc_cat'] },
@@ -128,6 +132,26 @@
     reachGym:    { wall: ['#e4e1da', '#cfcbc2'], beam: '#6b5a48', roof: ['#b9822f', '#9c6b25', '#d39d42'], door: '#3f3125', window: '#fff0c2', trim: '#7a5a2e', form: { wall: 'stone', roof: 'eaves', extras: ['emblem', 'sign'] } },
     riftLodge:   { wall: ['#7d5639', '#6a482f'], beam: '#4a321f', roof: ['#2f6a6a', '#255858', '#3e8282'], door: '#3a2616', window: '#9ff3ff', trim: '#2c1d12', form: { wall: 'log', roof: 'pitched', extras: ['crystal', 'chimney'] } },
     riftHall:    { wall: ['#dfe6f2', '#c9d2e2'], beam: '#6f84a8', roof: ['#3a5f9c', '#2f4f86', '#5179ba'], door: '#2a3558', window: '#a8f6ff', trim: '#5a6f96', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] } },
+    // The Lamp Road (js/areas_demon_slayer.js): long low houses of dark plank on a stone skirt, a drawn-down roof, paper slats and a rail of lamps.
+    nightlantern:     { wall: ['#59453f', '#4a3935'], beam: '#2b2428', roof: ['#3f4a63', '#343e55', '#56637f'], door: '#7a8ea6', window: '#ffce8a', trim: '#2b2f3f', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail'] } },
+    nightlanternTall: { wall: ['#4c4048', '#3f353d'], beam: '#262129', roof: ['#33405e', '#2a3550', '#4b5a7c'], door: '#93a6bd', window: '#ffdca0', trim: '#23273a', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail', 'chimney'] } },
+    nightlanternRust: { wall: ['#6b4a3c', '#5a3d32'], beam: '#33252a', roof: ['#6e4540', '#5c3935', '#8a5b52'], door: '#4f5c74', window: '#ffc070', trim: '#2f2a35', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail', 'chimney'] } },
+    // The Late Round (js/areas_one_piece.js): lime-washed boat-builders' houses on short piles, portholes, striped sailcloth for a roof, a rope rail and pennants.
+    saltbright:     { wall: ['#fdf4e2', '#f1e3c9'], beam: '#8a6848', roof: ['#f27a64', '#fff4e0', '#ffa694'], door: '#1f7f86', window: '#9fe2ee', trim: '#e2604e', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
+    saltbrightTeal: { wall: ['#f6f4e6', '#e5e4d0'], beam: '#7c6450', roof: ['#2fa3a8', '#f4fbf2', '#66c8c6'], door: '#d9583f', window: '#ffe7a6', trim: '#22858c', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
+    saltbrightYolk: { wall: ['#fff6e6', '#f3e4c4'], beam: '#86603f', roof: ['#f2b53c', '#fff6dc', '#ffd273'], door: '#3b5f9c', window: '#a9e4ec', trim: '#d08f22', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
+    // Town architecture: each main town past Willowmere builds its own way (js/town_layouts.js names the theme per building).
+    townAdobe:       { wall: ['#dba568', '#c99355'], beam: '#8d5a30', roof: ['#d08a4a', '#bd7a3e', '#e2a162'], door: '#3f6f78', window: '#ffcf7a', trim: '#9a5f33', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
+    townAdobeWhite:  { wall: ['#f0dfc0', '#e0cca6'], beam: '#9b6a3c', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffcf7a', trim: '#b98450', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
+    townLonghouse:   { wall: ['#8a5a36', '#734a2b'], beam: '#4a2f18', roof: ['#eef6ff', '#d4e4f3', '#ffffff'], door: '#3e6a8a', window: '#ffdf8f', trim: '#3e2614', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] } },
+    townLonghouseRed:{ wall: ['#9a4a38', '#823b2c'], beam: '#4a2118', roof: ['#e6f1fb', '#cbdeef', '#fbfeff'], door: '#3a2418', window: '#ffdf8f', trim: '#f1e8da', form: { wall: 'log', roof: 'pitched', extras: ['chimney', 'lanterns'] } },
+    townHarborPink:  { wall: ['#4a3f62', '#3f3555'], beam: '#241d36', roof: ['#33304d', '#2b2842', '#3d3a5a'], door: '#17142a', window: '#ffd27a', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'neon', 'tank'] } },
+    townHarborRust:  { wall: ['#7a5046', '#69433a'], beam: '#33211d', roof: ['#3c4358', '#343a4e', '#495069'], door: '#1c1f30', window: '#8ff0ff', trim: '#2f7f92', form: { wall: 'brick', roof: 'flat', extras: ['pipes', 'neon'] } },
+    townHarborGlass: { wall: ['#1e4a63', '#193f56'], beam: '#0f2536', roof: ['#20374b', '#1a2e40', '#2b475f'], door: '#0b1622', window: '#7ff6ff', trim: '#43e6f5', form: { wall: 'glass', roof: 'flat', extras: ['neon', 'antenna'] } },
+    townGothic:      { wall: ['#57506a', '#4a4459'], beam: '#26222f', roof: ['#3f2f5c', '#34264d', '#54417a'], door: '#1d1a24', window: '#ffb347', trim: '#1a1720', form: { wall: 'stone', roof: 'pitched', extras: ['chimney', 'lanterns'] } },
+    townGothicMoss:  { wall: ['#4e5553', '#424846'], beam: '#23282a', roof: ['#3a5146', '#2f443a', '#4c6757'], door: '#231c1a', window: '#ffc062', trim: '#1b1f20', form: { wall: 'stone', roof: 'pitched', extras: ['chimney'] } },
+    townSanctum:     { wall: ['#f0f0fc', '#dcddf2'], beam: '#9d95cf', roof: ['#4a5fc9', '#3a4db0', '#6a7fe0'], door: '#3a2f6b', window: '#ffe9a8', trim: '#c7a955', form: { wall: 'stone', roof: 'eaves', extras: ['crystal'] } },
+    townObservatory: { wall: ['#f6f4ff', '#e2e1f6'], beam: '#c7a955', roof: ['#e0b94f', '#c79f3d', '#f6dc86'], door: '#2c377e', window: '#9fd8ff', trim: '#c7a955', form: { wall: 'stone', roof: 'dome', extras: ['emblem'] } },
   };
 
   // ==========================================================================
@@ -228,7 +252,7 @@
     rift: { trees: ['map_rift_a', 'map_rift_c'], small: [['map_rift_b', 1, 1], ['map_rift_d', 1, 0], ['map_rift_e', 1, 1]] },
     cave: { trees: ['o_boulder', 'o_rubble'], small: [['o_rubble', 1, 1], ['t_mushroom', 1, 0], ['o_bone', 1, 0]] },
   };
-  const LIGHT_KEYS = { map_ember_e: '#ff8a3a', map_storm_a: '#ffe08a', map_storm_d: '#3be8ff', map_abyss_e: '#ffb347', map_rift_c: '#c9b6ff', map_rift_b: '#9fd0ff', map_frost_c: '#bfe8ff', t_lamp: '#ffe08a', t_torch: '#ff9a3a', t_lantern: '#ff7a5a', f_candle: '#ffcf6a', f_fireplace: '#ff8a3a', f_lamp: '#ffe9a8', f_forge: '#ff6a2a', lm_campfire: '#ff8a3a', lm_portal: '#c77dff', lm_lighthouse: '#fff2a8', o_sconce: '#ffb04a', o_crystal: '#9fe8ff', o_diamond: '#e0f4ff', o_xp: '#ffd36b', o_heart: '#ff7aa8', o_pumpkin: '#ff9a3a' };
+  const LIGHT_KEYS = { map_ember_e: '#ff8a3a', map_storm_a: '#ffe08a', map_storm_d: '#3be8ff', map_abyss_e: '#ffb347', map_rift_c: '#c9b6ff', map_rift_b: '#9fd0ff', map_frost_c: '#bfe8ff', t_lamp: '#ffe08a', t_torch: '#ff9a3a', t_lantern: '#ff7a5a', f_candle: '#ffcf6a', f_fireplace: '#ff8a3a', f_lamp: '#ffe9a8', f_forge: '#ff6a2a', lm_campfire: '#ff8a3a', lm_portal: '#c77dff', lm_lighthouse: '#fff2a8', o_sconce: '#ffb04a', o_crystal: '#9fe8ff', o_diamond: '#e0f4ff', o_xp: '#ffd36b', o_heart: '#ff7aa8', o_pumpkin: '#ff9a3a', tp_starlamp: '#c9a45a', tp_noodle: '#ff7ab0', tp_stall_grave: '#ffb347', tp_buoy: '#ffe08a' };
 
   // ---- emoji legend (from rpg_class.py) ----
   const GROUND_EMOJI = { '🟩': 'outskirts', '🟨': 'ember', '⬜': 'frost', '🟪': 'rift', '◼️': 'storm', '🟫': null };
@@ -458,25 +482,28 @@
   }
 
   /** A* / Dijkstra on tiles. cost(i) -> number|Infinity. Returns path indices from a source to the first goal. */
+  let dist = new Float64Array(0), prev = new Int32Array(0);   // shared by every search; only the tiles touched are reset
   function dijkstra(m, sources, isGoal, cost, limit = 60000) {
-    const W = m.w, N = m.w * m.h;
-    const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
-    const heap = [];
-    const push = (i, d) => { heap.push([d, i]); let n = heap.length - 1; while (n > 0) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < heap.length && heap[l][0] < heap[s2][0]) s2 = l; if (r < heap.length && heap[r][0] < heap[s2][0]) s2 = r; if (s2 === n) break; [heap[s2], heap[n]] = [heap[n], heap[s2]]; n = s2; } } return top; };
-    for (const s2 of sources) { dist[s2] = 0; push(s2, 0); }
+    const W = m.w, N = m.w * m.h, touched = [];
+    if (dist.length < N) { dist = new Float64Array(N).fill(Infinity); prev = new Int32Array(N).fill(-1); }
+    const finish = path => { for (const i of touched) { dist[i] = Infinity; prev[i] = -1; } return path; };
+    const heapD = [], heapI = [];
+    const swap = (a, b) => { const d = heapD[a], i = heapI[a]; heapD[a] = heapD[b]; heapI[a] = heapI[b]; heapD[b] = d; heapI[b] = i; };
+    const push = (i, d) => { let n = heapD.push(d) - 1; heapI.push(i); while (n > 0) { const p = (n - 1) >> 1; if (heapD[p] <= heapD[n]) break; swap(p, n); n = p; } };
+    const drop = () => { const d = heapD.pop(), i = heapI.pop(), size = heapD.length; if (!size) return; heapD[0] = d; heapI[0] = i; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < size && heapD[l] < heapD[s2]) s2 = l; if (r < size && heapD[r] < heapD[s2]) s2 = r; if (s2 === n) break; swap(s2, n); n = s2; } };
+    for (const s2 of sources) { dist[s2] = 0; touched.push(s2); push(s2, 0); }
     let seen = 0;
-    while (heap.length && seen++ < limit) {
-      const [d, i] = pop(); if (d > dist[i]) continue;
-      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return path.reverse(); }
+    while (heapD.length && seen++ < limit) {
+      const d = heapD[0], i = heapI[0]; drop(); if (d > dist[i]) continue;
+      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return finish(path.reverse()); }
       const x = i % W, y = (i - x) / W;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
         const j = ny * W + nx, c = cost(j); if (c === Infinity) continue;
-        const nd = d + c; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); }
+        const nd = d + c; if (nd < dist[j]) { if (dist[j] === Infinity) touched.push(j); dist[j] = nd; prev[j] = i; push(j, nd); }
       }
     }
-    return null;
+    return finish(null);
   }
   const walkable = (m, i) => !BLOCKING.has(m.tiles[i]) && !m.bmask[i];
 
@@ -539,9 +566,18 @@
   const S = 5;                 // tiles per emoji cell
   const CELLS = 11;            // emoji cells per side of a Discord map
   const AREA_TILES = S * CELLS;
-  let OVERWORLD = null;
-  function overworld() {
-    if (OVERWORLD) return OVERWORLD;
+  let OVERWORLD = null, building = null;
+  /** The whole world, built on first use. That takes a second or so on a phone, so the menus build it ahead with prepare(). */
+  function overworld() { while (!OVERWORLD) prepare(); return OVERWORLD; }
+  /** Do the next slice of the build. True once the world is ready. The slices never change what is built.
+   *  Godot: the same steps with `await get_tree().process_frame`, or a WorkerThreadPool task. */
+  function prepare() {
+    if (OVERWORLD) return true;
+    building ||= buildOverworld();
+    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; } } catch (error) { building = null; throw error; }
+    return !!OVERWORLD;
+  }
+  function* buildOverworld() {
     const cols = 5, rows = 6;
     const m = makeMap('world', cols * AREA_TILES, rows * AREA_TILES, { encounters: true, name: 'World' });
     m.kind = 'world';
@@ -569,6 +605,7 @@
       return { e: g.grid[r][c], ak, areaId: keys.indexOf(ak), region: AREAS[ak].region, base: AREAS[ak].biome, so, dirtIsRoad: so !== '🟫', r, c };
     };
     realize(m, cols * CELLS, rows * CELLS, cellAt, rnd, { cityTime: m.cityTime, doorTo: null });
+    yield;
     // cave doors (doorTo depends on area) — realise them separately
     for (const [ak, [caveId, lock]] of Object.entries(CAVE_DOORS)) {
       const g = G[ak]; const A2 = AREAS[ak];
@@ -583,7 +620,8 @@
     // seal borders between areas that are not linked, and locked links except at their gate
     const forbidden = new Uint8Array(m.w * m.h);
     const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
-    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; sealed.add(i); boulders.delete(i); if (rnd() < 0.15) boulders.set(i, { x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealed = new Set(), boulders = new Map();   // applied once after the loop: filtering the list for every tile was slow
     m.gates = []; m.routes = []; m.passages = [];
     const routeTiles = new Set();
     for (const k of keys) {
@@ -620,7 +658,8 @@
         }
       }
     }
-    m.objs = m.objs.filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
+    m.objs = [...m.objs.filter(o => o.keep || !sealed.has(o.y * m.w + o.x)), ...boulders.values()].filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
+    yield;
     // towns and story battles at their Discord-map cells
     const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
@@ -675,6 +714,7 @@
     }
     const skipRoads = new Set([keys.indexOf('city'), keys.indexOf('boss_room_1')]);
     layRoads(m, nodes.filter((n, a) => !skipRoads.has(a)));
+    yield;
     // every warp, story site, merchant, treasure and Discord path cell must be reachable
     const targets = [];
     for (const p of m.pois) { const [x, y] = p.town; targets.push({ x, y }, p.outside); }
@@ -684,6 +724,7 @@
     for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
     for (let cy = 0; cy < rows * CELLS; cy++) for (let cx = 0; cx < cols * CELLS; cx++) { const inf = cellAt(cx, cy); if (inf && PASSABLE_EMOJI.has(inf.e)) targets.push({ x: cx * S + 2, y: cy * S + 2 }); }
     m.carved = ensureReachable(m, m.spawn, targets, forbidden, arrivals);
+    yield;
     pruneDoors(m);
     finishTrees(m);
     scatter(m, rnd, () => true);
@@ -695,9 +736,9 @@
     m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
     // Base biome of the area under (x, y) (ignores patches like meadow/coast); drives area music.
     m.areaBiomeAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? null : AREAS[keys[a]].biome; };
-    m.willowmereSites = willowmereWorldSites(m);
-    OVERWORLD = expandCardinal(m);
-    return OVERWORLD;
+    m.willowmereSites = REGION_IDS.flatMap((_, ri) => willowmereWorldSites(m, ri));
+    yield;
+    return yield* expandCardinal(m);
   }
 
   const WORLD_OFFSET = 110;
@@ -729,7 +770,7 @@
   ];
 
   /** Keep the original 5×6 adventure grid intact, then attach four smaller area grids. */
-  function expandCardinal(core) {
+  function* expandCardinal(core) {
     const ox = WORLD_OFFSET, oy = WORLD_OFFSET, m = makeMap('world', 495, 550, { encounters: true, name: 'World' });
     m.kind = 'world'; m.cityTime = core.cityTime;
     m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.outskirts);
@@ -792,6 +833,7 @@
     m.areaAt = (x, y) => areaNames[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || '';
     const areaBiomes = Object.keys(AREAS).map(k => AREAS[k].biome);
     m.areaBiomeAt = (x, y) => areaBiomes[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || null;
+    yield;
     const field = noise2(1401, 24), patches = noise2(3901, 7), shore = noise2(5309, 11), rnd = mulberry(77431);
     const cells = [];
     for (const region of CARDINAL_REGIONS) for (let row = 0; row < region.rows; row++) for (let col = 0; col < region.cols; col++) {
@@ -816,9 +858,10 @@
     const bendX = noise2(8123, 19), bendY = noise2(9681, 19);
     for (const c of cells) for (let y = c.top; y < c.top + AREA_TILES; y++) for (let x = c.left; x < c.left + AREA_TILES; x++) {
       const wx = x + Math.round((bendX(x, y) - 0.5) * 22), wy = y + Math.round((bendY(x, y) - 0.5) * 22);
-      const neighbor = cellAt.get(key(Math.floor(wx / AREA_TILES) * AREA_TILES, Math.floor(wy / AREA_TILES) * AREA_TILES));
+      const lx = Math.floor(wx / AREA_TILES) * AREA_TILES, ly = Math.floor(wy / AREA_TILES) * AREA_TILES; if (lx === c.left && ly === c.top) continue; const neighbor = cellAt.get(key(lx, ly));
       if (neighbor && neighbor !== c) m.tileBiome[idx(m, x, y)] = BI[neighbor.biome];
     }
+    yield;
     // Let the original coast, snow and wasteland continue across the seam.
     const coreEdge = m.tiles.slice(), seamNoise = noise2(11217, 5);
     for (const c of cells) for (let y = c.top; y < c.top + AREA_TILES; y++) for (let x = c.left; x < c.left + AREA_TILES; x++) {
@@ -849,6 +892,7 @@
     for (const c of cells) for (const [dx, dy] of [[AREA_TILES, 0], [0, AREA_TILES]]) {
       const next = cellAt.get(key(c.left + dx, c.top + dy));
       if (!next) continue;
+      if (dx && c.n % 2 === 0) yield;
       const wiggle = Math.round((field(c.cx + dx / 2, c.cy + dy / 2) - 0.5) * 20);
       const via = dx ? [c.left + AREA_TILES, c.cy + wiggle] : [c.cx + wiggle, c.top + AREA_TILES];
       trail(c, next, via);
@@ -858,6 +902,7 @@
       [[247, 467], m.pois[4].outside], [[82, 247], m.pois[1].outside],
     ];
     for (const [start, goal] of joins) {
+      yield;
       const path = dijkstra(m, [idx(m, ...start)], i => i === idx(m, goal.x, goal.y), i => {
         if (m.tiles[i] === K.VOID || m.bmask[i] || keep[i]) return Infinity;
         return BLOCKING.has(m.tiles[i]) ? 12 : 1;
@@ -866,6 +911,7 @@
       for (const i of path) { const x = i % m.w, y = (i - x) / m.w; road(x, y); }
     }
     m.objs = m.objs.filter(o => o.keep || m.tiles[idx(m, o.x, o.y)] !== K.ROAD);
+    yield;
     for (const c of cells) populateCardinalArea(m, c, rnd, road);
     // Wildlife and dig spots for the four outer areas (the core grid got its own in scatter()).
     const outer = (x, y) => x < ox || y < oy || x >= ox + core.w || y >= oy + core.h;
@@ -883,7 +929,9 @@
       if (point.world) m.willowmereSites.push({ id, index, ...point.world });
     });
     pruneDoors(m);
-    return m;
+    // Last: quest sites, ids and the random sequence above are settled, so the land can be reshaped around them.
+    yield;
+    return yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1056,12 +1104,14 @@
     });
   }
 
-  function willowmereWorldSites(m) {
+  /** Overworld sites for one region's quests, by walking distance from its town gate. Region 0 must keep giving
+   *  Willowmere's quests the same tiles, because players carry those quests in their saves. */
+  function willowmereWorldSites(m, ri) {
     const content = root.AVWillowmere;
     if (!content) return [];
     const occupied = new Set([...m.objs, ...m.npcs, ...m.ladders].map(p => key(p.x, p.y)));
-    const reserved = [...m.sideQuests[0].points];
-    const { x, y } = m.pois[0].outside;
+    const reserved = [...m.sideQuests[ri].points];
+    const { x, y } = m.pois[ri].outside;
     const queue = [{ x, y, distance: 0 }], seen = new Set([key(x, y)]);
     const candidates = [];
     for (const point of queue) {
@@ -1071,7 +1121,7 @@
       if (distance >= 46) continue;
       for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) {
         const nx = x + dx, ny = y + dy, loc = key(nx, ny);
-        if (seen.has(loc) || !inb(m, nx, ny) || m.regionAt(nx, ny) !== 0 ||
+        if (seen.has(loc) || !inb(m, nx, ny) || m.regionAt(nx, ny) !== ri ||
             !walkable(m, idx(m, nx, ny)) || m.warps[loc] || m.triggers[loc] || occupied.has(loc)) continue;
         seen.add(loc);
         queue.push({ x: nx, y: ny, distance: distance + 1 });
@@ -1079,6 +1129,11 @@
     }
     const sites = [];
     for (const [id, quest] of content.entries) quest.objectives.forEach((objective, index) => {
+      if ((content.givers[quest.giver].region || 0) !== ri) return;
+      if (objective.at) {
+        const { x, y } = sites.find(s => s.id === objective.at[0] && s.index === objective.at[1]);
+        sites.push({ id, index, x, y }); return;
+      }
       if (objective.distance == null) return;
       const point = candidates.reduce((best, candidate) => {
         const offset = Math.abs(candidate.distance - objective.distance);
@@ -1086,7 +1141,7 @@
         const separated = reserved.every(p => Math.abs(p.x - candidate.x) + Math.abs(p.y - candidate.y) >= 4);
         return separated ? candidate : best;
       }, null);
-      if (!point) throw new Error(`No Willowmere world site for ${id} objective ${index}`);
+      if (!point) throw new Error(`No world site for ${id} objective ${index}`);
       reserved.push(point);
       sites.push({ id, index, x: point.x, y: point.y });
     });
@@ -1110,7 +1165,7 @@
       if ((content.givers[quest.giver].map || 'town:0') !== m.id) continue;
       if (quest.start) m.willowmereSites.push({ id, index: -1, x: quest.start.x, y: quest.start.y });
       quest.objectives.forEach((point, index) => {
-        if (point.distance == null && !point.world) m.willowmereSites.push({ id, index, x: point.x, y: point.y });
+        if (point.x != null) m.willowmereSites.push({ id, index, x: point.x, y: point.y });
       });
     }
   }
@@ -1120,8 +1175,7 @@
     const W = m.w, N = W * m.h, reach = new Uint8Array(N), ob = new Uint8Array(N);
     for (const o of m.objs) if (o.block) ob[o.y * W + o.x] = 1;
     const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
-    const q = [m.spawn.y * W + m.spawn.x]; reach[q[0]] = 1;
-    while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && pass(j)) { reach[j] = 1; q.push(j); } } }
+    const steps = GEO.flood(W, m.h, [m.spawn.y * W + m.spawn.x], pass); for (let i = 0; i < N; i++) if (steps[i] >= 0) reach[i] = 1;
     for (const b of m.buildings) {
       if (b.noDoor) continue;
       const below = (b.door.y + 1) * W + b.door.x;
@@ -1139,6 +1193,10 @@
       if (edge) { o.act = o.fruit ? 'fruit' : 'tree'; o.uid = `t:${m.id}:${o.x}:${o.y}`; o.search = true; }
     }
   }
+
+  /** A tree that is only scenery: towns, portal worlds and deep woods. finishTrees gives the others something to do. */
+  const TREE_ART = new Set(['map_outskirts_a', 'map_outskirts_e', 'map_frost_a']);
+  const sceneryTree = o => !o.act && !!(o.tree || TREE_ART.has(o.key));
 
   function placeRivals(m, points) {
     const R = D.REGIONS;
@@ -1255,17 +1313,146 @@
     { type: 'house', name: 'House', x: 3, y: 20, w: 5, d: 3, sign: null, house: 0 },
     { type: 'house', name: 'House', x: 24, y: 20, w: 5, d: 3, sign: null, house: 1 },
   ];
-  const CLUB = { type: 'club', name: 'Pulse Club', x: 12, y: 19, w: 7, d: 3, doorX: 17, sign: 'fx_ELECTRIC' };
+  const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER };
+  const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
+  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', clockWest: 'West Clock', clockEast: 'East Clock' };
+  /** Townspeople, animals and the gatekeeper, shared by every main town. */
+  function addTownsfolk(m, ri, people, animals, gate) {
+    const T = TOWNS[ri];
+    T.lines.forEach(([name, spr, ...lines], i) => {
+      const [x, y] = people[i % people.length];
+      m.npcs.push({ id: `t${ri}n${i}`, x, y, home: { x, y }, key: spr, name, lines, wander: name.startsWith('Guard') ? 0 : 2 });
+    });
+    m.npcs.push({ id: `t${ri}gate`, ...gate, home: { ...gate }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`, GATE_LINES[ri]], wander: 0 });
+    T.animals.forEach((k, i) => { const [x, y] = animals[i]; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [ANIMAL_LINES[k] || '...'], wander: 3, animal: true }); });
+  }
+  /** A waystone: `arrive` is the tile a traveler steps out on. */
+  function addWaystone(m, { x, y, arrive }) {
+    m.waystone = { x, y, arrive: { x: arrive[0], y: arrive[1] } };
+    m.objs.push({ x, y, key: 'tp_waystone', scale: 1.625, block: true, act: 'waystone', name: 'Waystone', light: '#7ef0d0' });
+  }
+  /** Build a main town from its drawn layout (js/town_layouts.js). */
+  function layoutTown(ri, L) {
+    const T = TOWNS[ri], biome = REGION_IDS[ri];
+    const m = makeMap(`town:${ri}`, L.grid[0].length, L.grid.length, { biome, name: T.name, kind: 'town', theme: T.theme });
+    m.biomeAt = () => biome;
+    m.region = ri; m.exitNorth = false; m.paving = L.paving;
+    if (ri === 3) m.music = D.MUSIC.biome.storm;
+    const rnd = mulberry(900 + ri), border = OW_DECO[biome].trees;
+    L.grid.forEach((row, y) => [...row].forEach((c, x) => {
+      set(m, x, y, TOWN_TILES[c]);
+      m.variant[idx(m, x, y)] = Math.floor(rnd() * 4);
+      if (c === 'T') m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: (y === 1 || y === 24) && x % 4 < 2 ? LIGHT_KEYS[border[(x + y) % 2]] : undefined });
+    }));
+    for (const x of [15, 16]) m.warps[key(x, 25)] = { to: 'world', town: ri };
+    const used = new Set(m.objs.map(o => key(o.x, o.y)));
+    const names = Object.fromEntries([...BUILDINGS, CLUB].map(b => [b.type, b]));
+    for (const plan of L.buildings) {
+      const b = { name: names[plan.type].name, sign: names[plan.type].sign, ...plan };
+      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
+      m.buildings.push({ ...b, door, wallH: b.type === 'house' ? 22 : 28 });
+      m.warps[key(door.x, door.y)] = { to: `int:${ri}:${b.type}${b.house ?? ''}`, x: 7, y: 10, dir: 'up', building: b.type };
+      for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
+      for (let y = door.y + 1; get(m, door.x, y) === K.GROUND; y++) set(m, door.x, y, K.PLAZA);
+    }
+    const prop = (x, y, k, scale = 1, block = 1, extra = {}) => { m.objs.push({ x, y, key: k, scale, block: !!block, light: LIGHT_KEYS[k], ...extra }); used.add(key(x, y)); };
+    const readable = id => id ? { act: 'examine', examine: `${ri}:${id}`, name: EXAMINE_NAMES[id] } : {};
+    const mark = L.landmark;
+    mark.blocks.forEach(([x, y], i) => prop(x, y, i ? 'none' : mark.key, i ? 1 : mark.scale, 1, { ...readable(mark.examine), name: mark.name, ...(i ? {} : { dx: mark.dx, light: mark.light }) }));
+    for (const [x, y, k, scale, block, examine] of L.props) prop(x, y, k, scale, block, readable(examine));
+    addWaystone(m, L.waystone); used.add(key(L.waystone.x, L.waystone.y));
+    // Loose scenery keeps clear of paving, doors, people, quest sites and the spot travelers arrive on.
+    const content = root.AVWillowmere, keep = new Set([...L.people, ...L.animals, L.waystone.arrive].map(([x, y]) => key(x, y)));
+    if (content) for (const [, quest] of content.entries) if (content.givers[quest.giver].map === m.id) for (const o of quest.objectives) if (o.x != null) keep.add(key(o.x, o.y));
+    const soft = (x, y) => get(m, x, y) === K.GROUND;
+    for (let y = 2; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
+      if (!L.scatter.length || !soft(x, y) || used.has(key(x, y)) || keep.has(key(x, y))) continue;
+      const roll = rnd(), pickOne = L.scatter[Math.floor(rnd() * L.scatter.length)];
+      if (roll < L.density && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => soft(x + dx, y + dy) && !used.has(key(x + dx, y + dy)))) prop(x, y, ...pickOne);
+    }
+    addTownsfolk(m, ri, L.people, L.animals, { x: 17, y: 24 });
+    m.spawn = { x: 15, y: 23 };
+    addQuestGivers(m);
+    return m;
+  }
+
+  /** Tiles of a map that can be walked to from its spawn: no blocking tiles, props, buildings or warps on the way. */
+  function reachable(m) {
+    const shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y)));
+    for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y));
+    const seen = new Set([key(m.spawn.x, m.spawn.y)]), queue = [m.spawn];
+    for (const { x, y } of queue) for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (!inb(m, nx, ny) || seen.has(k) || shut.has(k) || m.warps[k] || BLOCKING.has(get(m, nx, ny))) continue;
+      seen.add(k); queue.push({ x: nx, y: ny });
+    }
+    return seen;
+  }
+  /** Portal maps have parts that only a ferry or a stair joins, so a save there never goes back to the spawn. If someone or
+   *  something from a world quest now stands on the saved tile, the player takes the nearest free one. */
+  function stepAside(m, x, y) {
+    const taken = new Set([...m.npcs, ...m.objs.filter(o => o.block)].map(o => key(o.x, o.y)));
+    if (!taken.has(key(x, y))) return { x, y };
+    const free = (tx, ty) => inb(m, tx, ty) && !taken.has(key(tx, ty)) && !m.warps[key(tx, ty)] && !BLOCKING.has(get(m, tx, ty)) &&
+      !m.buildings.some(b => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.d);
+    for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) === r && free(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    }
+    return { x: m.spawn.x, y: m.spawn.y };
+  }
+  /** Where a saved position should load. Town layouts change between versions, so a spot that is now inside a wall,
+   *  a prop or the water moves to the nearest tile that can still walk to the gate. Other maps are left alone. */
+  function safeSpot(m, x, y) {
+    if (m.id === 'world') return safeWorldSpot(m, x, y);
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { x, y };
+    if (m.worldQuestsPlaced) return stepAside(m, x, y);
+    if (m.kind !== 'town') return { x, y };
+    const open = reachable(m);
+    if (open.has(key(x, y))) return { x, y };
+    const people = new Set(m.npcs.map(n => key(n.x, n.y)));
+    let best = m.spawn, close = Infinity;
+    for (const k of open) {
+      if (people.has(k)) continue;
+      const [tx, ty] = k.split(',').map(Number), distance = Math.abs(tx - x) + Math.abs(ty - y);
+      if (distance < close) { close = distance; best = { x: tx, y: ty }; }
+    }
+    return { x: best.x, y: best.y };
+  }
+
+  /** The open world was reshaped once, so an old saved position can be in new sea or rock. A spot that is still open and
+   *  still leads to a town or a ferry stays put; any other goes to the nearest one that does. */
+  function safeWorldSpot(m, x, y) {
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { x: m.spawn.x, y: m.spawn.y };
+    const w = m.w, h = m.h;
+    if (!m.safeTiles) {
+      const shut = new Uint8Array(w * h); for (const o of m.objs) if (o.block) shut[o.y * w + o.x] = 1;
+      m.safeTiles = GEO.flood(w, h, [m.spawn, ...m.passages.map(p => ({ x: p.x, y: p.y + 1 }))].map(p => p.y * w + p.x), i => !shut[i] && !m.bmask[i] && !BLOCKING.has(m.tiles[i]));
+    }
+    const ok = (a, b) => a >= 0 && b >= 0 && a < w && b < h && m.safeTiles[b * w + a] >= 0;
+    if (ok(x, y)) return { x, y };
+    const taken = (a, b) => !!m.warps[key(a, b)] || !!m.triggers[key(a, b)] || m.npcs.some(n => n.x === a && n.y === b);
+    const cx = Math.max(0, Math.min(w - 1, x)), cy = Math.max(0, Math.min(h - 1, y));
+    for (let r = 0, best = null, close = Infinity; r < Math.max(w, h); r++) {
+      if (r > close) return best;
+      for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : Math.max(1, 2 * r)) {
+        const d = Math.hypot(a, b); if (d < close && ok(cx + a, cy + b) && !taken(cx + a, cy + b)) { close = d; best = { x: cx + a, y: cy + b }; }
+      }
+    }
+    return { x: m.spawn.x, y: m.spawn.y };
+  }
+
+  const CLUB = { type: 'club', name: 'Pulse Club', sign: 'fx_ELECTRIC' };
   const townCache = {};
+  /** Main towns. Willowmere is laid out here; the others are drawn in js/town_layouts.js. */
   function town(ri) {
     if (townCache[ri]) return townCache[ri];
+    if (ri) return townCache[ri] = layoutTown(ri, root.AVTownLayouts[ri]);
     const T = TOWNS[ri];
     const biome = REGION_IDS[ri];
     const m = makeMap(`town:${ri}`, 32, 26, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
     m.region = ri;
-    if (ri === 3) m.music = D.MUSIC.biome.storm;
-    m.exitNorth = ri === 0;
+    m.exitNorth = true;
     const rnd = mulberry(900 + ri);
     m.tiles.fill(K.GROUND);
     for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor(rnd() * 4);
@@ -1273,51 +1460,44 @@
     const paint = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(m, x, y, K.PLAZA); };
     paint(15, 9, 16, 25);           // main street
     paint(2, 9, 29, 10);            // upper avenue
-    if (m.exitNorth) paint(15, 0, 16, 9); // Straight, visible road to Willowmere's north gate.
+    paint(15, 0, 16, 9); // Straight, visible road to Willowmere's north gate.
     paint(2, 18, 29, 18);           // lower avenue
     paint(12, 11, 19, 16);          // fountain plaza
     paint(3, 23, 28, 23);           // back lane
     // Keep a two-tile opening at the town's exit.
     const border = OW_DECO[biome].trees;
     const gateLane = x => x === 15 || x === 16;
-    for (let x = 0; x < m.w; x++) if (!m.exitNorth || !gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
+    for (let x = 0; x < m.w; x++) if (!gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
     for (let y = 2; y < m.h; y++) for (const x of [0, 31]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < 31; x++) if (m.exitNorth || !gateLane(x)) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
-    const exitY = m.exitNorth ? 0 : 25;
-    for (const x of [15, 16]) m.warps[key(x, exitY)] = { to: 'world', town: ri };
+    for (let x = 1; x < 31; x++) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
+    for (const x of [15, 16]) m.warps[key(x, 0)] = { to: 'world', town: ri };
     // buildings
     // The former Item Shop footprint covered the north road and hid the exit.
-    const townBuildings = m.exitNorth ? BUILDINGS.map(b => b.type === 'item' ? { ...b, x: 10, w: 5 } : b) : BUILDINGS;
-    for (const b of ri === 3 ? [...townBuildings, CLUB] : townBuildings) {
-      const door = { x: b.doorX ?? b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
+    const townBuildings = BUILDINGS.map(b => b.type === 'item' ? { ...b, x: 10, w: 5 } : b);
+    for (const b of townBuildings) {
+      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
       m.buildings.push({ ...b, door, theme: T.theme, wallH: b.type === 'house' ? 22 : 28 });
       m.warps[key(door.x, door.y)] = { to: `int:${ri}:${b.type}${b.house != null ? b.house : ''}`, x: 7, y: 10, dir: 'up', building: b.type };
       for (let y = door.y + 1; y <= (b.y < 9 ? 9 : b.y < 18 ? 18 : 23); y++) set(m, door.x, y, K.PLAZA);
     }
     // fountain + props
+    const readable = id => ({ act: 'examine', examine: `${ri}:${id}`, name: EXAMINE_NAMES[id] });
     const prop = (x, y, k, block = true, scale = 1, extra = {}) => m.objs.push({ x, y, key: k, scale, block, light: LIGHT_KEYS[k], ...extra });
-    prop(15, 13, 't_fountain', true, 2); prop(16, 13, 'none', true);
-    for (const [x, y] of [[14, 9], [17, 9], [14, 18], [17, 18], [2, 9], [29, 9], [2, 18], [29, 18], [14, 23], [ri === 3 ? 20 : 17, 23]]) prop(x, y - 1 < 2 ? y : y - 1, biome === 'abyss' ? 't_torch' : biome === 'storm' ? 'map_storm_a' : 't_lamp');
+    prop(15, 13, 't_fountain', true, 2, readable('landmark')); prop(16, 13, 'none', true, 1, readable('landmark'));
+    for (const [x, y] of [[14, 9], [17, 9], [14, 18], [17, 18], [2, 9], [29, 9], [2, 18], [29, 18], [14, 23], [17, 23]]) prop(x, y - 1 < 2 ? y : y - 1, 't_lamp');
     prop(12, 15, 't_bench'); prop(19, 15, 't_bench');
-    prop(11, 19, 't_stall'); prop(20, 19, 't_stall');
+    prop(11, 19, 't_stall', true, 1, readable('stall')); prop(20, 19, 't_stall', true, 1, readable('stall2'));
     prop(10, 6, 'f_barrel'); prop(10, 7, 'f_crate'); prop(21, 6, 'f_barrel'); prop(21, 7, 'f_sack');
     prop(9, 15, 'f_crate'); prop(22, 15, 'f_barrel');
-    prop(13, ri === 3 ? 23 : 21, 't_signpost'); prop(9, 21, 't_mailbox');
-    if (m.exitNorth) {
-      prop(13, 2, 't_signpost', false, 1.3);
-      prop(18, 2, 't_lamp', false, 1.3);
-      const portal = P.PORTAL;
-      prop(portal.x, portal.y, 'lm_portal', true, 1.6, { uid: portal.uid, act: 'universePortal', name: 'Universe Portal' });
-      set(m, portal.returnX, portal.returnY, K.PLAZA);
-      m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
-    }
-    prop(18, ri === 3 ? 22 : 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
-    if (biome === 'outskirts') { prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false); }
-    if (biome === 'storm') { prop(10, 21, 'map_storm_b'); prop(21, 21, 'map_storm_e'); }
-    if (biome === 'frost') { prop(10, 21, 'map_frost_d'); prop(21, 21, 'map_frost_b'); }
-    if (biome === 'ember') { prop(10, 21, 'map_ember_a'); prop(21, 21, 't_cart'); }
-    if (biome === 'abyss') { prop(10, 21, 'map_abyss_a'); prop(21, 21, 'map_abyss_a'); }
-    if (biome === 'rift') { prop(10, 21, 'map_rift_b'); prop(21, 21, 'map_rift_c'); }
+    prop(13, 21, 't_signpost', true, 1, readable('signpost')); prop(9, 21, 't_mailbox', true, 1, readable('mailbox'));
+    prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
+    prop(18, 2, 't_lamp', false, 1.3);
+    const portal = P.PORTAL;
+    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
+    set(m, portal.returnX, portal.returnY, K.PLAZA);
+    m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
+    prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
+    prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false);
     // scattered greenery on remaining ground
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
@@ -1326,17 +1506,9 @@
       if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
       else if (rnd() < 0.05) prop(x, y, OW_DECO[biome].trees[0], true, 2);
     }
-    // NPCs
-    const spots = [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18], [25, 18], [20, 23]];
-    T.lines.forEach(([name, spr, ...lines], i) => {
-      const [x, y] = spots[i % spots.length];
-      m.npcs.push({ id: `t${ri}n${i}`, x, y, home: { x, y }, key: spr, name, lines, wander: name.startsWith('Guard') ? 0 : 2 });
-    });
-    // gate guard by the exit
-    const guardY = m.exitNorth ? 2 : 24;
-    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`, GATE_LINES[ri]], wander: 0 });
-    T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
-    m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
+    addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
+    addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
+    m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);
     townCache[ri] = m;
     return m;
@@ -1443,7 +1615,7 @@
     item: { icon: 'sign_item', blurb: 'Herbs, Hi-Potions, Spirit Orbs and Elixirs.' },
     arcana: { icon: 'ui_scroll', blurb: 'New moves to learn: basics, specials, ultimates and enhancers.' },
     dojo: { icon: 'fx_SWORD', blurb: 'Named arms for your fighters and affinity training.' },
-    guild: { icon: 'sign_guild', blurb: 'Manage your party, climb the Abyss Tower and open the Crown Rifts.' },
+    guild: { icon: 'sign_guild', blurb: 'Join for 1000 gold. Members manage the party, climb the Abyss Tower, open the Crown Rifts and trade gold for gems.' },
     club: { icon: 'fx_ELECTRIC', blurb: 'Dance floor and city music.' },
     house: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
     owhouse: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
@@ -1492,6 +1664,7 @@
       ['o_pillar', 2, 2], ['o_pillar', 11, 2], ['o_rubble', 2, 7], ['o_rubble', 11, 8], ['f_bookshelf', 3, 1, 1, 1], ['f_bookshelf', 10, 1, 1, 1], ['f_candle', 3, 5, 0], ['f_candle', 10, 5, 0], ['f_chest', 11, 7]] },
   };
   const COUNTER = { inn: true, item: true, arcana: true, guild: true, dojo: false, general: true, outfitter: true, healer: true };
+  // Houses out on the road. Every house in a main town has its own resident in js/town_life.js.
   const HOUSE_LINES = [
     ['You look like an adventurer. Mind the tall grass — monsters love it.', 'Roads are safe. Monsters rarely cross a well-trodden path.'],
     ['When I was young I blitzed everything. Now my knees blitz me.', 'Bosses have tactics. Read them before you charge in.'],
@@ -1563,8 +1736,9 @@
     } else {
       const lines = kindRaw === 'ruin' ? ['These archives survived the collapse. The deeper chambers may still hold secrets.']
         : (v ? VILLAGE_HOME_LINES[v.id] : HOUSE_LINES)[kindRaw === 'house0' ? 0 : 1];
-      const name = v ? v.residents[Number(kindRaw.at(-1))] : def.keeper[1];
-      m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: def.keeper[0], name, lines, wander: 1 });
+      const local = !v && !fromWorld && root.AVTownLife?.residents[id];
+      const name = v ? v.residents[Number(kindRaw.at(-1))] : local ? local.name : def.keeper[1];
+      m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: local ? local.sprite : def.keeper[0], name, lines: local ? local.lines : lines, wander: 1 });
     }
     m.spawn = { x: 7, y: 10 };
     if (id === 'int:0:inn') ladder(m, 11, 8, 'Inn Cellar', 'cave:inn_cellar', 3, 9, 'right', 'down');
@@ -1619,14 +1793,30 @@
     }
     const map = getBaseMap(id);
     const region = services?.records.get(id);
-    return region ? services.decorate(region, map, tools) : map;
+    const m = region ? services.decorate(region, map, tools) : map;
+    // World quests go on last, once everything else on the map has its place.
+    if (root.AVWorldQuests) root.AVWorldQuests.place(m, reachable);
+    if (m.kind === 'journey') { root.AVWorldAreas?.finish(m); trimJourneys(id); }
+    return m;
   }
+  /** Portal maps are cheap to build again, so only the last few are kept. The map being walked is held by the explorer, and the
+   *  one asked for last is never dropped. Godot: free a region scene once it is this many regions behind. */
+  const JOURNEY_MAPS_KEPT = 12;
+  function trimJourneys(asked) {
+    for (const id of animeJourneyMaps.keys()) { if (animeJourneyMaps.size <= JOURNEY_MAPS_KEPT) return; if (id !== asked && id !== heldMap) animeJourneyMaps.delete(id); }
+  }
+  let heldMap = null;
+  /** The explorer says which map it is on, so that map keeps being the same object. */
+  const holdMap = id => { heldMap = id; };
 
   function getBaseMap(id) {
+    if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
+    if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
-      if (!animeJourneyMaps.has(id)) animeJourneyMaps.set(id, journeys.build(id, { K, makeMap, get, set, key, idx }));
-      return animeJourneyMaps.get(id);
+      const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });
+      animeJourneyMaps.delete(id); animeJourneyMaps.set(id, map); // newest last
+      return map;
     }
     const digital = root.AVDigital;
     if (digital && (id === digital.id || id === digital.caveId)) {
@@ -1686,5 +1876,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { sceneryTree, VILLAGES, OW_DECO, K, BLOCKING, getMap, prepare, holdMap, JOURNEY_MAPS_KEPT, journeyMapsHeld: () => animeJourneyMaps.size, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

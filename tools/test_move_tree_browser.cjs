@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
   try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   // the install-as-app guide opens over phone browser tabs and would catch the taps
@@ -12,7 +12,7 @@ const path = require('node:path');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
+  await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; }); // skip the opening music video
   await page.locator('[data-m="new"]').click();
   await page.locator('#create-path').click();
   await page.locator('#look-class').click();
@@ -20,6 +20,10 @@ const path = require('node:path');
   for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
   await page.locator('#go').click();
   const level = async xp => {
+    // Edit the save from the title screen: a running game saves on its own and could write over the edit.
+    await page.locator('.xmenu, #confirm-path, [data-tab="party"]').first().waitFor();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('[data-m="cont"]').waitFor();
     await page.evaluate(xp => {
       const key = 'animevs_adventure_save_v1';
       const state = JSON.parse(localStorage.getItem(key));
@@ -29,11 +33,13 @@ const path = require('node:path');
       localStorage.setItem(key, JSON.stringify(state));
     }, xp);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('[data-m="cont"]').click();
+    await page.locator('[data-m="cont"]').click(); await page.click('#create-path');
     await page.locator('.xmenu').click();
-    await page.locator('[data-tab="moves"]').click();
+    await page.locator('[data-tab="party"]').click();
+    await page.locator('[data-open-char]').first().click();
+    await page.locator('[data-manage-move="basic"]').click();
   };
-  // The Moves tab shows one level-up choice at a time (#hub-level-choice): pick an option, then confirm.
+  // Party shows one level-up choice at a time (#hub-level-choice): pick an option, then confirm.
   const panel = page.locator('#hub-level-choice');
   const heading = async () => (await panel.locator('h3').textContent()).trim();
   const options = async () => JSON.parse(await panel.getAttribute('data-choice-options'));

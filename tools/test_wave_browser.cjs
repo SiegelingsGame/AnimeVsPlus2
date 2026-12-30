@@ -52,7 +52,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
           const ap = el.querySelector('.ah-ap').getBoundingClientRect();
           return name.bottom - parseFloat(getComputedStyle(el.querySelector('.ah-name')).paddingBottom) <= ap.top + 1 && ap.bottom <= el.getBoundingClientRect().bottom;
         }), 'the move name and AP must fit as separate rows');
-        return wave.locator('.ah-ap b').evaluate(el => getComputedStyle(el).color);
+        // The shared enhancer theme keeps digits ivory and changes the burst fill at MAX.
+        return wave.locator('.ah-ap-ico').evaluate(el => getComputedStyle(el).fill);
       };
       const maxColor = await read(cap,true);
       if (process.env.WAVE_SCREENSHOTS) await page.screenshot({

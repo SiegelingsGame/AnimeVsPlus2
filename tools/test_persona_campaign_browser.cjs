@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Persona campaign: the Universe Portal teleports to Iwatodai, every map draws in 2D and 3D
+// The Persona campaign: the Universe Rift teleports to Iwatodai, every map draws in 2D and 3D
 // without errors, Tartarus has its shifting stairs, each fight builds its foe, the Tartarus and summit
 // gates stay shut until their guards are beaten, and the Nyx boss battle starts. Screenshots go to output/persona-*.png.
 const assert = require('node:assert/strict');
@@ -25,11 +25,12 @@ const AREAS = ['iwatodai', 'tartarus', 'summit'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.persona = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.persona = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Transfer Student', cls: 'SWORDSMAN', element: 'DARK', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

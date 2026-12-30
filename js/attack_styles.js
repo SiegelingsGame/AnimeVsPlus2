@@ -4,7 +4,8 @@
  * hand-authored designs), the move's element and the fighter's class — never by the element alone, which made
  * every ranged move the same 'spellcast'.
  *
- * Weapon families: blade, dagger, blunt, hands (melee) · bow, crossbow, sling, boomerang (ranged) · staff (casters).
+ * Weapon families: blade, dagger, blunt, hands (melee; spears and tridents fight as blades and are thrown like javelins) ·
+ * bow, crossbow, sling, boomerang, gun (ranged) · staff (casters, the floating spell book too).
  *
  *   PHYSICAL / SWORD /     melee with the weapon. Ranged weapons strike with it too (a bow is swung, a crossbow
  *   BLEED / DRACONIC       rammed) instead of firing; BLEED and DRACONIC glow in the weapon (imbued).
@@ -12,7 +13,10 @@
  *                          weapons; casters overload instead — blink in and detonate at point blank.
  *   RANGED                 the weapon flies: arrows, bolts, sling stones, thrown daggers and boomerangs; swords
  *                          and maces are hurled and recalled (the only time a melee weapon is thrown); fists throw a rock.
- *   GUN                    a pistol is drawn, aimed and fired (crossbows, the designs' gun stand-in, fire it themselves).
+ *   GUN                    every fighter puts its own weapon away, draws a pistol (two with a two-weapon set), aims and
+ *                          fires, then holsters it and takes its weapon back (gunPose picks the empty-handed aim frames).
+ *                          A fighter holding pistols (Pistol, Twin pistols) fires them in its own attack clip instead,
+ *                          and so does Sword & pistol (its shot ends the combo; Ranged moves fire it too).
  *   TIME                   time stops — the camera freezes and the fighter teleports behind the target to strike.
  *   GRAVITY                melee (imbued) for melee wielders; ranged for casters and ranged weapons. The target
  *                          is crushed flat for a moment (battle3d).
@@ -45,8 +49,13 @@
  *   st.overload    a caster's point-blank detonation (RECKLESS)
  *   st.timeStop    freeze the camera for the attack (TIME)
  *   st.prop        null, or 'gun' — a weapon drawn just for this attack
+ *   st.holster     the held weapon is put away while the prop is out (the sprite plays gunPose's empty-handed aim)
+ *   st.guns        pistols drawn: 1, or 2 for a fighter holding two weapons (they fire in turn)
+ *   st.shots       bullets fired: 1 / 2 / 3 per pistol for basic / special / ultimate
  *   st.combo       null, or the signature combo id (see COMBOS) battle3d plays for this weapon + element
  *   st.hits        strikes in a melee flurry (the swing clip replays once per hit)
+ *   st.swings      times the swing clip plays (hits, except that one two-weapon swing holds two of them)
+ *   st.spins       the swing clip turns the body itself (two weapons held forward), so 'whirl' need not flip the sprite
  *   st.flavor      the class personality id (CLASS_FLAVOR), st.aura an optional aura colour override
  *   st.sfx         'swing' | 'arrow' | 'gun' | 'cast'
  *
@@ -167,23 +176,29 @@
   const THROWN = {
     arming: hurl('sword', 1.05, 18, 0.6), katana: hurl('katana', 1.15, 18, 0.5), scimitar: hurl('scimitar', 1.05, 18, 0.6),
     rapier: hurl('rapier', 1.1, 16, 0.45), glowsword: hurl('glowsword', 1.1, 18, 0.55), longsword: hurl('longsword', 1.3, 14, 0.7),
-    longsword_alt: hurl('scythe', 1.3, 14, 0.7), mace: hurl('mace', 1.1, 12, 1.1), club: hurl('club', 1.15, 11, 1.2)
+    longsword_alt: hurl('scythe', 1.3, 14, 0.7), mace: hurl('mace', 1.1, 12, 1.1), club: hurl('club', 1.15, 11, 1.2),
+    // polearms fly point first, like a javelin, and come back to the hand
+    spear: hurl('spear', 1.35, 0, 0.3), trident: hurl('trident', 1.35, 0, 0.3),
+    // the axe spins end over end and is called back to the hand
+    axe: hurl('axe', 1.15, 14, 0.9)
   };
 
   const FAMILY = {
-    bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger',
+    bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger', pistol: 'gun',
     arming: 'blade', katana: 'blade', rapier: 'blade', scimitar: 'blade', glowsword: 'blade', longsword: 'blade', longsword_alt: 'blade',
-    mace: 'blunt', club: 'blunt',
+    spear: 'blade', trident: 'blade', gunsword: 'blade', tome: 'staff',
+    mace: 'blunt', club: 'blunt', axe: 'blunt',
     staff: 'staff', crystal: 'staff', diamond: 'staff', gnarled: 'staff', loop: 'staff', s: 'staff', simple: 'staff', wand: 'staff'
   };
-  const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang'];
-  const HEAVY = ['mace', 'club', 'longsword', 'longsword_alt'];
+  const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang', 'gun'];
+  const HEAVY = ['mace', 'club', 'axe', 'longsword', 'longsword_alt'];
 
   // Melee approach per weapon: quick blades charge or blink, heavy weapons rush or leap.
   const MELEE = {
     katana: ['charge', 0.9], rapier: ['charge', 0.85], arming: ['lunge', 0.95], scimitar: ['lunge', 0.95], glowsword: ['blink', 0.9],
-    longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2],
+    longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2], axe: ['leap', 1.15],
     dagger: ['blink', 0.8], boomerang: ['lunge', 1], bow: ['lunge', 1], crossbow: ['charge', 1], slingshot: ['lunge', 1],
+    spear: ['charge', 0.95], trident: ['lunge', 1], gunsword: ['lunge', 0.95],
     wand: ['lunge', 0.9], hands: ['charge', 0.9]
   };
   // the clip that reads as a hit with the weapon: a bow or sling is swung overhead (the cast pose), a crossbow
@@ -191,7 +206,12 @@
   const STRIKE_CLIP = { bow: 'cast', sling: 'cast' };
 
   const RANGED_MOVES = ['hover', 'channel', 'recoil', 'step'], MELEE_MOVES = ['lunge', 'charge', 'leap', 'blink'];
-  const GUN = { melee: false, clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun', force: true };
+  // where a held pistol's shot lands in its attack clip (tools/build_lpc_kit.js GUNPLAY: the shot frame of the Pistol's 11
+  // frames, the last of Twin pistols' four alternating shots in 12)
+  const GUN_FIRE = [7.5 / 11, 9.5 / 12];
+  // Sword & pistol (tools/build_lpc_kit.js GUNSWORD): the shot in its 11-frame cut-cut-shoot clip
+  const GUNSWORD_FIRE = 8.5 / 11;
+  const GUN = { melee: false, clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun', holster: true, force: true };
 
   function isMelee(element) { return MELEE_ELEMENTS.includes(element); }
 
@@ -213,7 +233,7 @@
   /** The shield in the sprite's off hand ('round' | 'heater' | 'scutum'), or null. */
   function shieldOf(key) {
     const id = sheetIdOf(key);
-    return (id && root.AVLpcShield && root.AVLpcShield[id]) || null;
+    return (id && ((root.AVLpcShield && root.AVLpcShield[id]) || (root.AVLpc.sheet(id) || {}).shield)) || null;
   }
 
   /** The descriptor for a known weapon (`name` in `family`) attacking with `el` as class `cls`. */
@@ -223,7 +243,11 @@
     const strikeClip = STRIKE_CLIP[family] || 'attack';
     const strike = extra => Object.assign({ melee: true, clip: strikeClip, move: approach, pace, sfx: 'swing' }, extra);
 
-    if (el === 'GUN') return name === 'crossbow' ? { melee: false, clip: 'attack', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet } : GUN;
+    // every weapon, bows and crossbows too, is put away for a drawn pistol (owner: a gun attack swaps the weapon sprite);
+    // a fighter already holding pistols fires them in its own attack (arm out, shot, recoil; twin pistols in turn)
+    if (el === 'GUN') return family === 'gun' || name === 'gunsword' ? Object.assign(decide(family, name, 'RANGED', cls), { force: true }) : GUN;
+    // Sword & pistol: its ranged moves are the pistol's shot at the end of its combo
+    if (el === 'RANGED' && name === 'gunsword') return { melee: false, clip: 'attack', move: 'recoil', release: GUNSWORD_FIRE, pace: 0.95, sfx: 'gun', projectile: P.bullet };
     if (el === 'TIME') return strike({ move: 'warp', imbue: true, timeStop: true, pace: 1.15, force: true });
     if (el === 'RECKLESS') {
       if (caster) return strike({ move: 'blink', overload: true, catalyst: { at: 'tip' }, release: 0.62, pace: 1.1, force: true });
@@ -236,6 +260,8 @@
         case 'crossbow': return { melee: false, clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'arrow', projectile: P.bolt };
         case 'sling': return { melee: false, clip: 'attack', move: 'step', release: 0.6, pace: 1, sfx: 'arrow', projectile: P.stone };
         case 'boomerang': return { melee: false, clip: 'attack', move: 'step', release: 0.5, pace: 1.05, sfx: 'swing', projectile: P.boomerang };
+        // a held pistol (sprite builder): it fires its own bullet from the shoot pose, arm out
+        case 'gun': return { melee: false, clip: 'attack', move: 'recoil', release: GUN_FIRE[0], pace: 0.95, sfx: 'gun', projectile: P.bullet };
         case 'dagger': return { melee: false, clip: 'attack', move: 'recoil', release: 0.52, pace: 0.85, sfx: 'swing', projectile: P.dagger };
         case 'blade': case 'blunt': return { melee: false, clip: 'attack', move: 'step', release: 0.55, pace: 1.1, sfx: 'swing', projectile: THROWN[name] };
         case 'staff': return { melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' } };
@@ -295,12 +321,24 @@
     if (held && cls === 'TANK' && base.melee && !base.force && element === 'PHYSICAL') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true });
     // a Fighter carrying a shield leads a physical Special with a shield bash
     if (held && cls === 'FIGHTER' && shieldOf(key) && base.melee && !base.combo && element === 'PHYSICAL' && type === 'special') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true, hits: 1 });
-    if (held && cls === 'RANGER' && type === 'special' && base.projectile) base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
+    if (held && cls === 'RANGER' && type === 'special' && base.projectile && FAMILY[held.name] !== 'gun') base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
     // the fighter's chosen Ultimate finisher replaces the approach of a melee Ultimate
     if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
       base = Object.assign({}, base, { move: prefs.finisher, force: true, combo: prefs.finisher === 'iai' ? 'iai' : base.combo });
     }
+    // two weapons: the swing clip already holds a strike from each hand, so it lands one more hit without an extra replay
+    // (it only shows; damage is the engine's)
+    if (sh && sh.dual && base.melee && !base.bash) base = Object.assign({}, base, { swings: base.hits || 1, hits: (base.hits || 1) + 1, pace: (base.pace || 1) * 1.2 });
+    // both weapons held forward: every melee swing is a whirlwind (one clip, however many hits), rushing in unless the attack
+    // has an approach of its own
+    if (sh && sh.spins && base.melee && !base.bash) base = Object.assign({}, base, { swings: 1, spins: true }, base.force ? {} : { move: 'whirl', force: true });
+    // twin pistols: the bullet that shows leaves with the last of their shots
+    if (sh && sh.dual && FAMILY[held.name] === 'gun' && base.clip === 'attack' && base.sfx === 'gun' && !base.combo) base = Object.assign({}, base, { release: GUN_FIRE[1] });
+    // a firing style picked in the sprite builder (rapid fire, the pistol first) says where its last shot leaves
+    if (sh && sh.fire != null && base.clip === 'attack' && base.sfx === 'gun' && !base.combo) base = Object.assign({}, base, { release: sh.fire });
     const melee = !!base.melee;
+    // a drawn pistol: two of them, fired in turn, for a fighter that holds two weapons; more shots on bigger moves
+    const guns = base.prop === 'gun' ? (sh && sh.dual ? 2 : 1) : 0;
     // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane, unless
     // the attack has its own signature motion (spins, time warp, the gun stance)
     const designed = !base.force && sh && sh.move && (melee ? MELEE_MOVES : RANGED_MOVES).includes(sh.move) ? sh.move : null;
@@ -317,8 +355,13 @@
       overload: !!base.overload,
       timeStop: !!base.timeStop,
       prop: base.prop || null,
+      holster: !!(base.holster && held),
+      guns,
+      shots: guns * (GUN_SHOTS[type] || 1),
       combo: base.combo || null,
       hits: base.hits || 1,
+      swings: base.swings || base.hits || 1,
+      spins: !!base.spins,
       bash: !!base.bash,
       // fired into the air (volleys, an Ultimate arrow rain, a meteor call): the body aims upward
       aimUp: base.combo === 'volley' || base.combo === 'meteor' || (cls === 'RANGER' && type === 'ultimate' && !!base.projectile),
@@ -327,6 +370,41 @@
       aura: prefs.aura || null,
       sfx: base.sfx || (melee ? 'swing' : 'cast')
     };
+  }
+
+  /*
+   * The gun stance (presentation data). While a pistol is out the fighter's own weapon is put away: the sprite plays
+   * empty-handed frames instead of its weapon clips. Every LPC fighter sheet carries a 'gun' clip, the LPC shoot row
+   * stacked without its weapon and shield (tools/build_lpc.js, tools/build_lpc_cast.py, js/lpc_custom.js). A sheet
+   * without one falls back to its spellcast row, which LPC also draws without weapons. `draw` is the path from standing
+   * to the aim (reversed to put it away), `aim` the frame held for one pistol and for two.
+   * Godot: an 'aim' SpriteFrames animation per sheet, or hide the weapon layer while the Gun prop scene is shown.
+   */
+  const GUN_SHOTS = { basic: 1, special: 2, ultimate: 3 };
+  const GUN_POSE = {
+    // shoot row: 11 holds the front arm out at the shoulder (a second pistol is drawn just under the first)
+    gun: { draw: [0, 2, 3], aim: [11, 11] },
+    cast: { draw: [0, 1, 2, 3], aim: [4, 4] },
+    drawPart: 0.16, awayPart: 0.14
+  };
+  /**
+   * The empty-handed frame while a pistol is out. `record` is the AVLpcData sheet, `guns` 1 or 2, `k` 0..1 across the
+   * time the pistol is out (draw, aim, put away). Returns { clip, progress } for AVLpc.frame, or null when the sheet has
+   * no empty-handed frames (then it keeps its own weapon in view). Pass the sheet `id` where its picture may be loading.
+   */
+  function gunPose(record, guns, k, id) {
+    if (!record || !record.clips) return null;
+    // `id` (the sheet id) lets an older cached picture without the gun row fall back to the spellcast row
+    const L = root.AVLpc, gunRow = record.clips.gun && (!id || !L || !L.holds || L.holds(id, 'gun'));
+    const clip = gunRow ? 'gun' : record.clips.cast && record.clips.cast.anim === 'spellcast' ? 'cast' : null;
+    if (!clip) return null;
+    const pose = GUN_POSE[clip], n = record.clips[clip].right.n, aim = pose.aim[guns > 1 ? 1 : 0];
+    if (aim >= n) return null;
+    const path = pose.draw.concat(aim), d = GUN_POSE.drawPart, a = GUN_POSE.awayPart;
+    k = Math.max(0, Math.min(1, k));
+    const step = k < d ? Math.floor(k / d * path.length) : k > 1 - a ? Math.floor((1 - k) / a * path.length) : path.length - 1;
+    const i = path[Math.max(0, Math.min(path.length - 1, step))];
+    return { clip, progress: (i + 0.5) / n, frame: i };
   }
 
   /*
@@ -403,6 +481,19 @@
         px(g, 2, C - 1, 17, 3, '#6a4a2a'); px(g, 1, C - 2, 2, 5, '#c9a227');
         px(g, 18, C - 5, 9, 10, '#8b939e'); px(g, 19, C - 4, 7, 4, '#c5ccd6');
         px(g, 22, C - 8, 2, 3, '#aab2bd'); px(g, 22, C + 5, 2, 3, '#aab2bd'); px(g, 27, C - 1, 3, 2, '#aab2bd'); break;
+      case 'axe':
+        px(g, 2, C - 1, 20, 3, '#5a3820'); px(g, 2, C - 1, 20, 1, '#8a5a34');                  // haft
+        px(g, 17, C - 3, 5, 6, '#4f5868'); px(g, 18, C - 2, 3, 4, '#8d98aa');                   // eye
+        for (let i = 0; i < 6; i++) px(g, 16 - i * 0.4 | 0, C + 3 + i, 6 + i, 1, i > 3 ? '#c9d3df' : '#8d98aa'); // the blade, flaring down
+        px(g, 13, C + 9, 12, 1, '#f4f8fc'); px(g, 22, C - 1, 2, 3, '#5a3820'); break;
+      case 'spear':
+        px(g, 1, C - 1, 22, 2, '#6a4426'); px(g, 1, C - 1, 22, 1, '#8a5a34');            // shaft
+        for (let i = 0; i < 9; i++) { const h = i < 3 ? 1 + i : Math.max(1, Math.round((9 - i) * 0.7)); px(g, 22 + i, C - h, 1, 2 * h, i > 5 ? '#f4f8fc' : '#aab2bd'); }
+        px(g, 21, C - 2, 2, 4, '#3a3f48'); break;
+      case 'trident':
+        px(g, 1, C - 1, 20, 2, '#6a4426'); px(g, 1, C - 1, 20, 1, '#8a5a34');
+        px(g, 20, C - 6, 2, 12, '#8b939e'); px(g, 22, C - 6, 7, 2, '#aab2bd'); px(g, 22, C + 4, 7, 2, '#aab2bd'); px(g, 22, C - 1, 9, 2, '#c5ccd6');
+        px(g, 28, C - 6, 2, 2, '#f4f8fc'); px(g, 28, C + 4, 2, 2, '#f4f8fc'); px(g, 30, C - 1, 2, 2, '#ffffff'); break;
       case 'club':
         for (let x = 3; x < 29; x++) { const h = 3 + Math.round((x - 3) / 26 * 6); px(g, x, C - Math.ceil(h / 2), 1, h, x % 7 === 0 ? '#6a4524' : '#8a5c32'); px(g, x, C - Math.ceil(h / 2), 1, 1, '#b07a46'); } break;
       case 'gun':
@@ -479,5 +570,5 @@
     return c;
   }
 
-  root.AVAttackStyle = { of, heldOf, shieldOf, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, ELEMENT_COMBOS, CLASS_FLAVOR };
+  root.AVAttackStyle = { of, heldOf, shieldOf, gunPose, GUN_POSE, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, ELEMENT_COMBOS, CLASS_FLAVOR };
 })(typeof window !== 'undefined' ? window : globalThis);

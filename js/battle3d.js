@@ -41,13 +41,17 @@
   const REACTION_DUR = { flatten: 950, freeze: 950, jolt: 600, launch: 900, slide: 750, levitate: 1300, slow: 1300, whiteout: 600, dim: 900, slump: 1100 };
   // Plain weapon damage: when the weapon's own missile flies, it replaces the generic streak for these.
   const WEAPON_ELEMENTS = ['RANGED', 'GUN', 'PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED'];
+  // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
+  // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
+  // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held just under the first so both read at a glance.
+  const GUN_ANCHOR = { aim: [0.45, 0.57], muzzle: [0.62, 0.6], aim2: [0.37, 0.44], muzzle2: [0.54, 0.47] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   const texCache = new Map();
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return t; }
   /** Billboard texture for a sprite key. mode: '' | 'f' (flipped) | 'w' (white flash) | 'fw'. */
@@ -71,10 +75,16 @@
     };
     if (sheetReady) draw(); else waiters.push(draw);
     if (root.AVCustom && root.AVCustom.baseOf(key) && !root.AVCustom.isReady()) root.AVCustom.whenReady(draw);
+    if (texCache.size >= (LOW_END ? 96 : 256)) {
+      const oldest = texCache.keys().next().value;
+      const ot = texCache.get(oldest);
+      ot?.dispose();
+      if (ot?.image && typeof ot.image.getContext === 'function') ot.image.width = ot.image.height = 0;
+      texCache.delete(oldest);
+    }
     texCache.set(k, t);
     return t;
   }
-  const lpcTexCache = new WeakMap();
   // Battle movement styles for LPC class sprites (set per subclass/speciality in tools/lpc_designs.js).
   // Melee: lunge (arc in), charge (fast low rush), leap (high jump onto the target), blink (vanish, reappear, strike).
   // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
@@ -148,11 +158,11 @@
     if (side) { off.x += -dir.z * side; off.z += dir.x * side; }
     return { off, lift, alpha, spin, turn };
   }
-  function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     paint(c.getContext('2d'), w, h);
     const t = nearest(new THREE.CanvasTexture(c));
+    t._ownedCanvas = true;
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
     return t;
   }
@@ -160,9 +170,8 @@
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const col = c => new THREE.Color(c);
 
-  function supported() {
-    try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
-  }
+  // One answer for the whole game (js/world3d.js), so asking never leaves a spare WebGL context behind.
+  const supported = () => !!root.AVWorld3D?.supported();
 
   // ------------------------------------------------------------------ arena layout (world units: 1 = one tile)
   const PARTY = [[-3.2, 0], [-4.7, -2.3], [-4.7, 2.3]];
@@ -184,10 +193,37 @@
   class Battle3D {
     constructor(canvas, B, opts) {
       this.B = B; this.o = opts; this.canvas = canvas;
-      this.biome = R.BIOMES[opts.biome] ? opts.biome : 'outskirts';
+      this.place = opts.place || null; // where an expansion area's fight stands (js/battle_places.js)
+      this.biome = this.place ? root.AVBattlePlaces.biome(this.place) : R.BIOMES[opts.biome] ? opts.biome : 'outskirts';
       this.P = R.BIOMES[this.biome];
       this.box = canvas.parentElement;
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+      this._lpcTex = new Map();
+      root.AVWorld3D?.releaseParked?.();
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: LOW_END ? 'default' : 'high-performance' });
+      try { this.initialize(canvas, B); }
+      catch (error) { this.destroy(); throw error; }
+    }
+    lpcTex(c) {
+      let t = this._lpcTex.get(c);
+      if (!t) { t = nearest(new THREE.CanvasTexture(c)); this._lpcTex.set(c, t); }
+      return t;
+    }
+    initialize(canvas, B) {
+      this._lost = e => {
+        e.preventDefault();
+        this.pause(true, 'context');
+        this.o.onFrame?.(false);
+        // Keep the scene graph and turn state. Three uploads these resources
+        // again on the first uncovered frame after restoration.
+        this.releaseResources();
+      };
+      this._restored = () => {
+        this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
+        this.resize();
+        this.pause(false, 'context');
+      };
+      canvas.addEventListener('webglcontextlost', this._lost);
+      canvas.addEventListener('webglcontextrestored', this._restored);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -202,7 +238,7 @@
       this.box.appendChild(this.ov); this.og = this.ov.getContext('2d');
       this.build();
       this.makeUnits();
-      this.preloadFx();
+      if (!this.o.preview) this.preloadFx();
       // camera director state
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
       this.shots = []; this.shot = null; this.blendFrom = null;
@@ -216,22 +252,25 @@
       this._move = e => { const u = this.pickAt(e); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
       this._leave = () => this.hoverUnit(null);
       canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move); canvas.addEventListener('mouseleave', this._leave);
-      this._resize = () => this.resize();
+      this._resize = () => {
+        if (this.covers?.size) this.resizePending = true;
+        else this.resize();
+      };
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver) { this._ro = new ResizeObserver(this._resize); this._ro.observe(this.box); }
       this.resize();
-      this._dead = false;
+      this._dead = false; this.started = true;
       this.loop();
     }
 
     // ------------------------------------------------------------ world
     build() {
       const S = this.scene, P = this.P, rnd = rng(hash(this.biome + (this.o.site || 'wild')));
-      const dark = DARK.includes(this.biome);
+      const place = this.place, dark = DARK.includes(this.biome) || !!P.dark;
       const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
       S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
       // sky dome with a vertical gradient (top → horizon → below)
-      const skyG = new THREE.SphereGeometry(200, 32, 16);
+      const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
       const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
       const cols = []; const pos = skyG.attributes.position;
       for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
@@ -242,19 +281,19 @@
       glow.minFilter = THREE.LinearFilter; glow.magFilter = THREE.LinearFilter;
       const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, fog: false, depthWrite: false, transparent: true }));
       sun.position.set(-80, 55, -110); sun.scale.set(60, 60, 1); S.add(sun);
-      if (dark) { // stars
+      if (dark && !P.inside) { // stars
         const g = new THREE.BufferGeometry(), p = [];
         for (let i = 0; i < 500; i++) { const a = rnd() * Math.PI * 2, e = 0.05 + rnd() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180); }
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
       }
-      // mountain rings (far ones fade into the fog: atmospheric depth)
+      // mountain rings (far ones fade into the fog: atmospheric depth; skipped in lightweight modal previews to save 3x 1024x128 canvases)
       const ridgeTex = (seed, jag) => canvasTex(1024, 128, (g, w, h) => {
         const r = rng(seed); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, h);
         let y = h * 0.5; for (let x = 0; x <= w; x += 8) { y = clamp(y + (r() - 0.5) * jag, h * 0.08, h * 0.9); g.lineTo(x, y); if (r() < 0.25) g.lineTo(x + 4, y - r() * jag * 0.8); }
         g.lineTo(w, h); g.closePath(); g.fill();
       }, [3, 1]);
-      [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]].forEach(([rad, hgt, shadeK, jag], i) => {
+      (P.inside || this.o.preview ? [] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(P.sky[1]), 1 - shadeK) }));
         m.position.y = hgt / 2 - 10 - i * 2; m.rotation.y = rnd() * 6; S.add(m);
       });
@@ -262,13 +301,17 @@
       const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshBasicMaterial({ color: col(P.sky[1]).multiplyScalar(dark ? 0.45 : 0.92), transparent: true, opacity: 0.92 }));
       sea.rotation.x = -Math.PI / 2; sea.position.y = -14; S.add(sea);
       // lights
-      S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
-      const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL);
+      if (place) { // the light of the area's own hour, a little brighter than on the map so every fighter reads
+        const h = place.light; S.add(new THREE.HemisphereLight(col(h.hemiS), col(h.hemiG), h.hemiI + (dark ? 0.3 : 0.06)));
+        const sunP = new THREE.DirectionalLight(col(h.sun), h.sunI + (dark ? 0.1 : -0.12)); sunP.position.set(-8, 14, -6); S.add(sunP);
+      } else S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
+      if (!place) { const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL); }
       this.buildLandscape(S, P, rnd);
       // drifting particles
-      const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || ['#ffffff', 1];
+      const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);
       const pg = new THREE.BufferGeometry(), pp = [];
-      for (let k = 0; k < 160; k++) pp.push((rnd() - 0.5) * 34, rnd() * 14 - 2, (rnd() - 0.5) * 34);
+      const partCount = this.o.preview ? 36 : LOW_END ? 96 : 160;
+      for (let k = 0; k < partCount; k++) pp.push((rnd() - 0.5) * 34, rnd() * 14 - 2, (rnd() - 0.5) * 34);
       pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
       this.parts = new THREE.Points(pg, new THREE.PointsMaterial({ color: col(PC[0]), size: 0.09, transparent: true, opacity: 0.85 }));
       this.partFall = PC[1]; S.add(this.parts);
@@ -291,9 +334,11 @@
           g.fillStyle = i % 3 ? '#ffffff1f' : '#00000024';
           g.fillRect(rnd() * w | 0, rnd() * h | 0, 1, 2);
         }
+        if (this.place) root.AVBattlePlaces.floor(g, this.place, rnd);
       }, [22, 22]);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshLambertMaterial({ map: ground, side: THREE.DoubleSide }));
       floor.rotation.x = -Math.PI / 2; floor.position.y = -0.035; floor.receiveShadow = true; S.add(floor);
+      if (this.place) { this.placeLook = root.AVBattlePlaces.build(THREE, S, this.place, rnd, { spriteTex }); this.landscape = { site, biome: this.biome, place: this.place.id, hour: this.place.hour }; return; }
       if (site === 'town' || site === 'castle') {
         const road = new THREE.Mesh(new THREE.PlaneGeometry(site === 'castle' ? 7 : 5, 150), new THREE.MeshLambertMaterial({ color: P.path[0], transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
         road.rotation.x = -Math.PI / 2; road.position.y = -0.018; S.add(road);
@@ -307,7 +352,7 @@
     buildWilderness(S, P, rnd) {
       const forest = ['outskirts', 'grove', 'meadow', 'marsh', 'coast', 'highlands', 'frost'].includes(this.biome);
       const fullCount = forest ? this.biome === 'grove' ? 720 : this.biome === 'outskirts' ? 500 : this.biome === 'coast' ? 170 : 350 : 100;
-      const count = this.o.preview ? Math.round(fullCount * 0.35) : fullCount;
+      const count = this.o.preview ? (LOW_END ? Math.min(28, Math.round(fullCount * 0.12)) : Math.round(fullCount * 0.35)) : fullCount;
       const trunk = new THREE.InstancedMesh(forest ? new THREE.CylinderGeometry(0.28, 0.42, 1, 6) : new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: forest ? 0x705438 : 0xffffff }), count);
       const crown = forest ? new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), count) : null;
       const palette = this.biome === 'frost' || this.biome === 'highlands' ? ['#d4e9e8', '#a9c8c6', '#e6f2ef', '#8daead'] : this.biome === 'marsh' ? ['#416f60', '#517e63', '#63886b', '#355b58'] : this.biome === 'grove' ? ['#285b39', '#327246', '#498858', '#204f38'] : ['#568b3e', '#689946', '#427937', '#79a54c'];
@@ -430,8 +475,8 @@
       const party = this.B.units.filter(u => u.side === 'party'), foes = this.B.units.filter(u => u.side === 'enemy');
       const add = (u, [x, z]) => {
         const g = new THREE.Group(); g.position.set(x, 0, z);
-        const s = u.isBoss ? 2.5 : 1.75;
         const key = this.o.spriteFor(u);
+        const s = (u.isBoss ? 2.5 : 1.75) * (root.AVCustom?.bulkOf(key) || 1);
         const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(key), alphaTest: 0.5, transparent: true }));
         spr.center.set(0.5, 0); spr.scale.set(s, s, 1); spr.userData.uid = u.uid;
         if (root.AVLpc) root.AVLpc.preload(key);
@@ -466,15 +511,19 @@
       // HD-2D: render a fixed number of pixels tall (Graphics setting: Sharp 720, Balanced 540, Retro 400)
       // and scale up with nearest-neighbour. Sharp may use the screen's extra density on phones.
       // Godot: SubViewport at this height with nearest stretch (viewport stretch mode).
-      const target = this.o.renderHeight || 400, maxRatio = Math.min(2, root.devicePixelRatio || 1);
+      const target = this.o.preview
+        ? Math.min(this.o.renderHeight || (LOW_END ? 220 : 320), Math.max(160, Math.round(h * (LOW_END ? 1.25 : 1.5))))
+        : (this.o.renderHeight || 400);
+      const maxRatio = this.o.preview && LOW_END ? 1.25 : Math.min(2, root.devicePixelRatio || 1);
       this.renderer.setPixelRatio(clamp(target / h, 0.3, Math.max(1, maxRatio)));
       this.renderer.setSize(w, h, false);
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
-      const dpr = Math.min(2, root.devicePixelRatio || 1);
+      const dpr = this.o.preview && LOW_END ? 1 : Math.min(2, root.devicePixelRatio || 1);
       this.ov.width = Math.round(w * dpr); this.ov.height = Math.round(h * dpr);
       this.ov.style.width = w + 'px'; this.ov.style.height = h + 'px';
       this.W = w; this.H = h; this.dpr = dpr;
       this.camera.aspect = w / h; this.applyView();
+      this.o.onResize?.();
     }
     /** Keep the action centred in the area not covered by the HUD. */
     applyView() {
@@ -504,6 +553,17 @@
       if (!this.inspectUid) {
         if (this.shot?.name === 'inspect') this.play(this.orbitShot());
       } else this.play(this.inspectShot(this.inspectIndex++));
+    }
+
+    /** Where a fighter stands on screen, in page pixels: the middle, the top of the head and the feet. The battle HUD
+     *  floats the fighter's scan bubbles around it. Godot: Camera3D.unproject_position on the fighter's node. */
+    screenAnchor(uid) {
+      const x = this.U(uid); if (!x || !x.g.visible || x.u.dead) return null;
+      const r = this.canvas.getBoundingClientRect();
+      const at = v => { const p = v.project(this.camera); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, z: p.z }; };
+      const feet = at(x.g.position.clone()), head = at(x.g.position.clone().add(V3(0, x.size, 0)));
+      if (feet.z > 1) return null;
+      return { x: (feet.x + head.x) / 2, head: head.y, feet: feet.y };
     }
 
     // ------------------------------------------------------------ camera director
@@ -697,7 +757,8 @@
             this.play(shot, melee ? start : projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
-          sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + lead + (melee ? 0 : dur * 0.18));
+          // drawn pistols play their own shot sounds (gunDraw)
+          if (!W.shots) sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + lead + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
@@ -851,15 +912,14 @@
       // the fighter's own aura colour (Character Studio) recolours glows, flares and trails, not the element's hits
       const glow = (style && style.aura) || elColor;
       const out = { style, thrown, melee, dur, hit, projStart, ownMissile: thrown && WEAPON_ELEMENTS.includes(element), noElementProj: false, volley: 0, origin: null, reaction: null };
-      if (style && style.prop) {
-        // the pistol: out of the holster at the start, kicked by the shot, put away after the hit
-        this.addFx({ kind: 'prop', canvas: root.AVAttackStyle.projectile(style.prop), at: actor, to: target, t0: start, dur: hit - start + 320, fire: projStart, size: 0.78 });
-        this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
-      }
+      // the pistol (two with a two-weapon set): the fighter's own weapon goes away, the gun comes out, fires and is put away
+      const gun = style && style.prop ? this.gunDraw(style, A, actor, target, start, hit, projStart) : null;
+      if (gun) out.shots = gun.times;
       // the weapon's own missile; an elemental move sets it alight and its element rides along
       // equipped arms tint a thrown weapon and give it a trail
       const arm = A && A.u.arm, armColor = arm && ARM_GLOW[arm.k];
-      if (thrown) {
+      if (thrown && gun) this.gunShots(style, gun, actor, target, element, hit, projStart, outcome);
+      else if (thrown) {
         const travel = Math.max(160, hit - projStart);
         // a shot aimed into the sky lobs high and comes down on the target
         const proj = style.aimUp ? Object.assign({}, style.projectile, { arc: 2.4 }) : style.projectile;
@@ -933,6 +993,52 @@
         }
       }
       return out;
+    }
+
+    /**
+     * A GUN move's pistols (js/attack_styles.js st.prop / guns / shots). The held weapon is put away (A.holster: the frame
+     * loop plays AVAttackStyle.gunPose's empty-handed aim instead of the weapon clips), one or two pistols come out, fire
+     * in turn and go back. The last shot leaves at `projStart` and lands on the hit; earlier ones go a beat before it.
+     * Returns { times, hands } for the shots and the bullets. Godot: a Gun scene per hand shown between draw and holster
+     * signals, the fighter's weapon layer hidden (or its 'aim' SpriteFrames) meanwhile.
+     */
+    gunDraw(style, A, actor, target, start, hit, projStart) {
+      const AS = root.AVAttackStyle, guns = Math.max(1, style.guns || 1), n = Math.max(1, style.shots || 1);
+      const gap = n > 1 ? clamp((projStart - start - 220) / (n - 1), 55, 125) : 0, away = hit + 320;
+      const times = [], hands = [], fires = [[], []];
+      for (let i = 0; i < n; i++) {
+        // two pistols alternate, and the main hand always fires the last (landing) shot
+        const t = projStart - (n - 1 - i) * gap, h = guns > 1 ? (n - 1 - i) % 2 : 0;
+        times.push(t); hands.push(h); fires[h].push(t);
+      }
+      if (A && style.holster) A.holster = { from: start, to: away, guns };
+      const now0 = performance.now();
+      for (let h = 0; h < guns; h++) {
+        const t0 = start + h * 60;
+        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.64 : 0.7 };
+        this.addFx(prop);
+        // the second pistol sits a little behind the first, a shade darker
+        if (h && prop.mesh) { prop.mesh.renderOrder = 6; prop.mesh.material.color.set(0xc4c8d0); }
+      }
+      times.forEach((t, i) => {
+        this.addFx({ kind: 'flare', canvas: AS.projectile('flare'), at: actor, to: target, anchor: hands[i] ? 'muzzle2' : 'muzzle', color: '#ffd27a', t0: t - 20, dur: 160, size: hands[i] ? 0.5 : 0.55 });
+        sfx('gun', t - now0);
+      });
+      return { times, hands };
+    }
+    /** The bullets of a GUN move: one per shot from the hand that fired it; only the last one can miss or glance off. */
+    gunShots(style, gun, actor, target, element, hit, projStart, outcome) {
+      const travel = Math.max(160, hit - projStart), EF = this.elFx(element), last = gun.times.length - 1;
+      gun.times.forEach((t, i) => {
+        const shot = this.weaponShot(style.projectile, actor, target, t, travel, gun.hands[i] ? 'muzzle2' : 'muzzle', null, { miss: i === last && outcome === 'miss' });
+        // earlier shots chip the target just before the landing one
+        if (shot && i < last && outcome === 'hit') {
+          if (EF && EF.hit) this.fxSheet(EF.hit, { at: target, from: actor, t0: t + travel, size: 0.6 });
+          else this.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: t + travel, dur: 260, size: 0.9 });
+        }
+      });
+      if (outcome === 'miss') this.stuck(style.projectile, actor, target, projStart + travel);
+      if (outcome === 'block') this.bounce(style.projectile, actor, target, projStart + travel);
     }
 
     // ------------------------------------------------------------ misses, blocks, shields, knockouts
@@ -1437,12 +1543,21 @@
     }
     /**
      * Where a weapon is in a fighter's hands, in world space: 'hand' (grip, chest height, toward the target),
-     * 'blade' (along the swing), 'tip' (the head of a staff thrust at the foe) or 'muzzle' (a pistol held out at arm's length).
+     * 'blade' (along the swing), 'tip' (the head of a staff thrust at the foe) or 'muzzle' (a pistol held out at arm's length;
+     * 'aim2'/'muzzle2' for the second of two pistols).
      */
     handPos(uid, toUid, anchor) {
       const x = this.U(uid); if (!x) return V3(0, 1, 0);
       const base = x.g.position.clone(), T = toUid && this.U(toUid);
       const d = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).sub(base).setY(0).normalize();
+      // the gun stance is measured on the sprite's own aim frames, so it is placed across the screen (toward the side the
+      // fighter faces), not toward the target in depth: a foe far up the screen would lift the pistol over the face
+      const gun = GUN_ANCHOR[anchor];
+      if (gun) {
+        const right = V3(1, 0, 0).applyQuaternion(this.camera.quaternion).setY(0).normalize();
+        const ahead = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).project(this.camera).x >= base.clone().project(this.camera).x ? 1 : -1;
+        return base.add(right.multiplyScalar(ahead * gun[0] * x.size)).add(V3(0, x.size * gun[1], 0));
+      }
       const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5], body: [0, 0.5] })[anchor] || [0.34, 0.5];
       return base.add(d.multiplyScalar(reach * x.size)).add(V3(0, x.size * h, 0));
     }
@@ -1450,7 +1565,7 @@
       if (f.kind === 'flash') { if (!REDUCED()) this.fx.push(f); return; }
       if (f.kind === 'custom' && f.ground) {
         // a flat effect on the floor (rune circles, shadow puddles)
-        f.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0,
+        f.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: f.map || this.lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0,
           blending: f.additive ? THREE.AdditiveBlending : THREE.NormalBlending, color: col(f.color || '#ffffff'), side: THREE.DoubleSide }));
         f.mesh.rotation.x = -Math.PI / 2; f.disposeGeo = true;
         f.mesh.visible = false; this.scene.add(f.mesh); this.fx.push(f); return;
@@ -1465,10 +1580,10 @@
         if (pooled) {
           const mat = pooled.material, blend = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
           if (mat.blending !== blend || mat.depthTest !== !over) { mat.blending = blend; mat.depthTest = !over; mat.needsUpdate = true; }
-          mat.map = f.map || lpcTex(f.canvas); mat.opacity = 0; mat.rotation = 0; mat.color.set(0xffffff);
+          mat.map = f.map || this.lpcTex(f.canvas); mat.opacity = 0; mat.rotation = 0; mat.color.set(0xffffff);
           pooled.center.set(0.5, 0.5); pooled.scale.set(1, 1, 1); pooled.renderOrder = 0; pooled.position.set(0, -50, 0);
           f.mesh = pooled;
-        } else f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
+        } else f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || this.lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
           side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
         f.pooled = f.kind === 'custom';
         if (f.kind === 'flare' || f.kind === 'imbue' || (f.kind === 'custom' && f.color)) f.mesh.material.color.set(col(f.color));
@@ -1488,8 +1603,15 @@
     }
 
     // ------------------------------------------------------------ per-frame
+    pause(covered, owner) {
+      R.pauseArena(this, covered, owner);
+      if (!this._dead && !this.covers.size && this.resizePending) {
+        this.resizePending = false;
+        this.resize();
+      }
+    }
     loop() {
-      if (this._dead) return;
+      if (this._dead || this.covers?.size) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       try { this.frame(now, dt); } catch (e) { console.error(e); }
@@ -1532,8 +1654,9 @@
       });
       for (const f of this.fx) this.updateFx(f, now);
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
-      this.renderer.render(this.scene, cam);
+      this.placeLook?.(cam); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
+      this.o.onFrame?.(true);
     }
     /** A fighter's summon, standing beside them from its first call to the end of the battle.
      *  Driven by the engine's `summon` anim only. Godot: a Sprite3D child of the fighter, shown on the first summon signal. */
@@ -1552,7 +1675,7 @@
         const centre = foes.reduce((acc, o) => acc.add(o.home), V3(0, 0, 0)).multiplyScalar(1 / Math.max(1, foes.length));
         const d = centre.clone().sub(x.home).setY(0).normalize(), side = V3(-d.z, 0, d.x);
         const out = x.home.z > 0.1 ? 1 : x.home.z < -0.1 ? -1 : 1;
-        const size = x.size * ((L && L.scale) || 0.62);
+        const size = x.size * ((L && L.scale) || 0.62) * (root.AVRosterPetScale?.(key) || 1);
         const at = x.home.clone().add(side.multiplyScalar(out * x.size * 0.5)).add(d.clone().multiplyScalar(-x.size * 0.45));
         x.pet = { spr, sh, key, size, at, face: centre, t0, act: 0 };
       }
@@ -1589,7 +1712,7 @@
         const tgt = m.to && this.U(m.to) ? this.U(m.to).home : null;
         if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
           const mv = moveOffset(m.kind, moveStyleOf(x, m.style), k, tgt.clone().sub(x.home));
-          off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+          off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn && !(m.style && m.style.spins && m.style.move === 'whirl'); if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
           // shots into the sky (volleys, arrow rain, meteor calls): lean back and aim the weapon upward from the
           // draw to just after the release, easing in and out (pivots on the waist like a spin)
           const up = m.style && m.style.aimUp && aimUpAmount(k, m.style.release);
@@ -1674,21 +1797,28 @@
         // Godot: swap to the unarmed SpriteFrames animation (or hide the weapon layer) between the throw and catch signals.
         const eh = x.emptyHand, emptyHanded = eh && now >= eh.from && now < eh.to && ['idle', 'attack', 'cast', 'move'].includes(clip) && root.AVLpc.sheet(lpcId).clips.cast;
         if (eh && now >= eh.to) x.emptyHand = null;
+        // a drawn pistol: the weapon is put away and the fighter aims from empty hands (AVAttackStyle.gunPose)
+        // Godot: play the 'aim' SpriteFrames (or hide the weapon layer) between the gun's draw and holster signals.
+        const hs = x.holster;
+        if (hs && now >= hs.to) x.holster = null;
+        const aim = !emptyHanded && hs && now >= hs.from && now < hs.to && ['idle', 'attack', 'cast', 'move'].includes(clip)
+          ? root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), hs.guns, (now - hs.from) / (hs.to - hs.from), lpcId) : null;
         if (emptyHanded) { clip = 'cast'; progress = Math.min(0.999, 0.45 + 0.55 * clamp((now - eh.from) / (eh.to - eh.from), 0, 1)); }
+        else if (aim) { clip = aim.clip; progress = aim.progress; }
         // each style walks in on the move clip and lands its swing in its own window of the motion
         else if (clip === 'attack' || clip === 'cast') {
           const win = SWING_WINDOW[moveStyleOf(x, m && m.style)];
           if (win && progress < win[0] && m.kind === 'dash' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
           else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);
           // a flurry replays the swing once per strike (Fighter combos, rapier flurries, claw swipes)
-          const hits = m && m.style && m.style.hits;
+          const hits = m && m.style && m.style.swings;
           if (hits > 1 && clip !== 'move' && progress > 0) progress = progress >= 1 ? 0.999 : (progress * hits) % 1;
         }
         const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');
         if (fk !== x.frameKey) {
           const c = root.AVLpc.canvas(fr, flash);
           if (c) {
-            x.spr.material.map = lpcTex(c); x.frameKey = fk; x.mode = '';
+            x.spr.material.map = this.lpcTex(c); x.frameKey = fk; x.mode = '';
             // scale so the character (not the padded frame) is as tall as an atlas sprite; pivot on the feet
             const k = x.size * fr.f / root.AVLpc.BODY_PX;
             x.spr.scale.set(k, k, 1); x.spr.center.set(0.5, (fr.f - fr.feet) / fr.f);
@@ -1741,12 +1871,14 @@
         if (frame && m.material.map !== frame) m.material.map = frame;
       }
       if (f.kind === 'prop') {
-        // drawn in ~160ms, held on the target, kicked up by the shot, then put away over the last 15%
-        const hand = this.handPos(f.at, f.to, 'grip'), since = now - f.fire;
-        const kick = since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0;
-        const sa = this.handPos(f.at, f.to, 'hand').project(this.camera), sb = this.chest(f.to).project(this.camera);
-        let rot = Math.atan2(sb.y - sa.y, sb.x - sa.x), flip = false;
+        // drawn in ~160ms, held on the target, kicked up by each shot, then put away over the last 15%
+        const hand = this.handPos(f.at, f.to, f.hand ? 'aim2' : 'aim');
+        const kick = Math.max(0, ...(f.fires || [f.fire]).map(t => { const since = now - t; return since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0; }));
+        const sa = hand.clone().project(this.camera), sb = this.chest(f.to).project(this.camera);
+        let rot = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect), flip = false;
         if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; }
+        // the arm is drawn level, so the pistol only tips toward a foe up or down the screen
+        rot = clamp(rot, -0.22, 0.22);
         m.material.rotation = rot + (flip ? -1 : 1) * 0.55 * kick;
         const s = f.size * Math.min(1, (now - f.t0) / 160);
         m.scale.set(flip ? -s : s, s, 1);
@@ -1843,9 +1975,19 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue; // quietUid: the HUD's bubbles show this fighter's name and bars
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
+        const count = root.AVEngine.digivolutionCountdown(this.B, u);
+        if (count) {
+          const y = Math.max(12 * d, sy - (u.uid === this.quietUid ? 9 : 25) * d);
+          g.fillStyle = '#2a0f4a';
+          g.fillRect(sx - 17 * d, y - 10 * d, 34 * d, 15 * d);
+          g.font = `800 ${Math.round(11 * d)}px system-ui, sans-serif`;
+          g.fillStyle = '#ffe066';
+          g.fillText(`⚡ ${count}`, sx, y + d);
+        }
+        if (u.uid === this.quietUid) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
         g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
         g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);
@@ -1917,13 +2059,57 @@
       this.bars = lerp(this.bars || 0, cine ? 1 : 0, 0.12);
       if (this.bars > 0.01) { const bh = H * 0.06 * this.bars; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     }
+    /** Dispose all active effect sprites and textures immediately (used when switching preview choices). */
+    clearFx() {
+      for (const f of this.fx || []) {
+        if (!f.mesh) continue;
+        this.scene?.remove(f.mesh);
+        if (f.pooled && this.spritePool && this.spritePool.length < 240) this.spritePool.push(f.mesh);
+        else { f.mesh.material?.dispose?.(); if (f.tex) f.tex.dispose(); if (f.kind === 'pillar' || f.disposeGeo) f.mesh.geometry?.dispose?.(); }
+      }
+      if (this.fx) this.fx.length = 0;
+    }
+    releaseResources() {
+      this.clearFx();
+      const resources = new Set();
+      const collect = o => {
+        if (o.isInstancedMesh) resources.add(o);
+        resources.add(o.geometry);
+        resources.add(o.shadow?.map);
+        for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
+          resources.add(material);
+          for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+        }
+      };
+      this.scene?.traverse(collect);
+      this.spritePool?.forEach(collect);
+      for (const resource of resources) {
+        resource?.dispose?.();
+        if (resource?._ownedCanvas && resource.image && typeof resource.image.getContext === 'function') {
+          resource.image.width = resource.image.height = 0;
+        }
+      }
+      if (this._lpcTex) {
+        for (const t of this._lpcTex.values()) if (!resources.has(t)) t.dispose();
+        this._lpcTex.clear();
+      }
+      for (const texture of texCache.values()) {
+        if (!resources.has(texture)) texture.dispose();
+        if (sheetReady && texture.image && typeof texture.image.getContext === 'function') texture.image.width = texture.image.height = 0;
+      }
+      if (sheetReady) texCache.clear();
+    }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      this.renderer.dispose();
-      if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
+      this.canvas.removeEventListener('webglcontextlost', this._lost);
+      this.canvas.removeEventListener('webglcontextrestored', this._restored);
+      this.releaseResources();
+      this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
+      if (this.ov) { this.ov.remove(); this.ov.width = this.ov.height = 0; }
+      this.canvas.width = this.canvas.height = 0;
+      root.AVLpc?.trimCache?.(LOW_END ? 32 : 128);
     }
   }
   Battle3D.supported = supported;

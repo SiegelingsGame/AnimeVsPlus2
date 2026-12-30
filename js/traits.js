@@ -15,7 +15,7 @@
   const TRAITS = {
     'Unbound': {
       name: 'Unbound',
-      desc: `Your Basic is free above ${root.AVData.UNBOUND.staminaThreshold} ST and costs ${root.AVData.COST.basic} ST at or below it. At level ${root.AVData.UNBOUND.traitLevel}, visit Willowmere’s portal to earn a universe trait.`,
+      desc: `Your Basic is free above ${root.AVData.UNBOUND.staminaThreshold} stamina (ST) and costs ${root.AVData.COST.basic} ST at or below it. At level ${root.AVData.UNBOUND.traitLevel}, visit Willowmere’s rift to earn a universe trait.`,
     },
     'My Hero Academia': {
       name: 'Quirk Awakening · Plus Ultra',
@@ -60,11 +60,34 @@
       resolve(B, u, H) { const g = Math.round((u.tr.links || 0) * root.AVData.SIEGELING.resolveAp * u.tier * lvlScale(u)); u.apBuff += g; H.log(B, `🔗 Notch Surge! ${u.name} converts ${u.tr.links || 0} Links into +${g} AP.`, 'resolve'); },
     },
     'Digimon': {
-      name: 'Digivolve · Mega Digivolution',
-      desc: 'On Resolve gain 50% ATK & DEF. Resolve within the first 3 rounds to Mega Digivolve instead: double ATK & DEF and extra HP.',
+      name: 'Digivolve',
+      desc: 'Each new form gets a fresh window. First Focus through round 3 triggers Resolve during Focus. Rounds 1–2 double HP, ATK, DEF and SPD. Round 2 also skips one form when possible. Later Focus unlocks manual Resolve.',
       resolve(B, u, H) {
-        if (B.round <= 3) { u.atk *= 2; u.def *= 2; const g = 100 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🦖 MEGA DIGIVOLUTION! ${u.name} doubles ATK & DEF.`, 'resolve'); }
-        else { u.atk = Math.round(u.atk * 1.5); u.def = Math.round(u.def * 1.5); H.log(B, `🦖 ${u.name} digivolves! +50% ATK & DEF.`, 'resolve'); }
+        const rule = root.AVData.DIGIVOLUTION;
+        const current = u.tr.digivolvedForm || u.card || u.name;
+        const next = Object.hasOwn(rule.next, current) ? rule.next[current] : null;
+        const round = u.tr.digiFocusRound;
+        const form = (round === rule.skipFocusRound && rule.next[next]) || next;
+        if (round > 0 && round <= rule.doubleFocusRound) {
+          const hp = u.hp;
+          u.maxHp *= 2;
+          H.heal(B, u, hp);
+          u.atk *= 2;
+          u.def *= 2;
+          u.spd *= 2;
+          H.log(B, `🦖 ${u.name} doubles HP, ATK, DEF and SPD!`, 'resolve');
+        }
+        u.tr.digiResolved = true;
+        if (form) {
+          H.log(B, `🦖 ${u.name} Digivolves into ${form}!`, 'resolve');
+          u.tr.digivolvedForm = form;
+          u.name = form;
+          if (rule.next[form]) {
+            u.tr.digiStartRound = B.round + 1;
+            u.tr.digiFocusRound = 0;
+            u.tr.digiResolved = false;
+          }
+        }
       },
     },
     'Naruto': {
@@ -127,8 +150,8 @@
     },
     '7ds': {
       name: 'Increase Power Level · Power of Friendship',
-      desc: 'Whenever a foe focuses, gain 10% ATK & DEF and 60 ST.',
-      oppFocus(B, u, H) { u.atk = Math.round(u.atk * 1.1); u.def = Math.round(u.def * 1.1); u.stamina = Math.min(100, u.stamina + 60); H.log(B, `⬆️ ${u.name}'s power level rises!`, 'eff'); },
+      desc: 'Whenever a foe focuses, gain 10% ATK & DEF, recover 60 ST (cap 100), and refill your unlocked summon.',
+      oppFocus(B, u, H) { H.refreshSummon(u); u.atk = Math.round(u.atk * 1.1); u.def = Math.round(u.def * 1.1); u.stamina = Math.min(100, u.stamina + 60); H.log(B, `⬆️ ${u.name}'s power level rises!`, 'eff'); },
     },
     'One Punch Man': {
       name: 'Heroes & Monsters',
@@ -146,14 +169,35 @@
     },
     'Souls': {
       name: 'Combo Recognition · Second Phase',
-      desc: 'When a foe focuses, gain ATK. On Resolve: Basic hits like your Special and Special like your Ultimate. Below 40% HP, attacks add a Basic follow-up.',
+      desc: `Gain ATK when a foe focuses. While resolved, Basic copies Special (${root.AVData.COST.basic} ST), Special copies Ultimate (${root.AVData.COST.special} ST), and Ultimate stays unchanged. Each attack adds one free original Basic. Before Resolve, hits below 40% HP add a Basic.`,
       oppFocus(B, u) { u.atk += 8 * u.tier + B.round; },
-      resolve(B, u, H) { u.tr.originalBasic ||= u.moves.basic; if (u.moves.basic && u.moves.special) u.moves.basic = { ...u.moves.basic, ap: u.moves.special.ap }; if (u.moves.special && u.moves.ultimate) u.moves.special = { ...u.moves.special, ap: u.moves.ultimate.ap }; H.log(B, `🔥 SECOND PHASE!`, 'resolve'); },
-      afterHit(B, u, H, x) { if (!x.follow && u.hp < u.maxHp * 0.4 && u.moves.basic && !x.t.dead) { H.log(B, `⚔️ Phase 3 follow-up!`, 'eff'); const basic = x.el === 'DRACONIC' ? (u.tr.originalBasic || u.moves.basic) : u.moves.basic; H.strikeWith(B, u, x.t, basic, basic.ap, { follow: true }); } },
+      resolve(B, u, H) {
+        // Snapshot the battle loadout after gear and Arm overrides, before either swap.
+        const original = u.tr.phaseMoves = u.moves;
+        u.moves = { ...original };
+        if (original.special?.element) u.moves.basic = { ...original.special, phaseSlot: 'basic' };
+        if (original.ultimate?.element) u.moves.special = { ...original.ultimate, phaseSlot: 'special' };
+        H.log(B, '🔥 SECOND PHASE!', 'resolve');
+      },
+      endResolve(B, u) {
+        if (u.tr.phaseMoves) u.moves = u.tr.phaseMoves;
+        delete u.tr.phaseMoves;
+      },
+      afterAttack(B, u, H, t) {
+        const basic = u.tr.phaseMoves?.basic;
+        if (!u.resolved || !basic?.element || t.dead) return;
+        H.log(B, `⚔️ Second Phase follow-up — ${basic.name}`, 'eff');
+        H.strikeWith(B, u, t, basic, basic.ap);
+      },
+      afterHit(B, u, H, x) {
+        if (u.resolved || x.follow || u.hp >= u.maxHp * 0.4 || !u.moves.basic || x.t.dead) return;
+        H.log(B, '⚔️ Phase 3 follow-up!', 'eff');
+        H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap, { follow: true });
+      },
     },
     'Death Note': {
       name: 'Scheduled Death · Shinigami Eyes',
-      desc: 'Your first Focus after round 25 kills every non-boss foe (bosses lose half their HP). Blocking sacrifices HP to push the clock forward.',
+      desc: 'Your first Focus in round 25 or later kills every non-boss foe (bosses lose half their HP). Blocking sacrifices HP to push the clock forward.',
       focus(B, u, H) { if (B.round >= 25 && !u.tr.noted) { u.tr.noted = 1; H.log(B, `📓 SCHEDULED DEATH.`, 'boss'); for (const f of H.foesOf(B, u)) { if (f.isBoss) H.dealRaw(B, u, f, f.hp * 0.5, 'crit'); else H.kill(B, f); } } },
       block(B, u, H) { const s = Math.round(u.hp * 0.2); u.hp = Math.max(1, u.hp - s); B.round += 2 + Math.floor(u.tier / 3); H.log(B, `👁️ Shinigami Eyes: -${H.fmt(s)} HP, the clock jumps to round ${B.round}.`, 'eff'); },
     },
@@ -177,7 +221,7 @@
     },
     'One Piece': {
       name: 'Haki',
-      desc: 'Observation (all): take 15% less damage. Armament (tier 4+): Focus gains are doubled. Conqueror\'s (tier 8+): foes lose AP at battle start.',
+      desc: 'Observation (all): take 15% less damage. Armament (tier 4+): normal Focus grants an extra 5% ATK and DEF. Conqueror\'s (tier 8+): foes lose AP at battle start.',
       dmgIn(B, u, H, x) { return x.dmg * 0.85; },
       focus(B, u) { if (u.tier >= 4) { u.atk += Math.round(u.atk * 0.05); u.def += Math.round(u.def * 0.05); } },
       battleStart(B, u, H) { if (u.tier >= 8) { for (const f of H.foesOf(B, u)) f.apBuff -= 15 * u.tier; H.log(B, `👑 Conqueror's Haki! Foes lose AP.`, 'boss'); } },
@@ -214,7 +258,7 @@
     },
     'Full Metal Alchemist': {
       name: 'Equivalent Exchange · Philosopher\'s Stone',
-      desc: 'Half of every attack\'s stamina cost is stored and adds to your AP. After Resolve, you lifesteal a share of damage.',
+      desc: 'Store half the ST cost of each hit. Gain AP equal to half that store × tier. Resolve costs 5 HP per stored point (minimum 1 HP left), then hits heal you for a share of damage.',
       attackAp(B, u, H, ap) { return ap + (u.tr.ee || 0) * u.tier * 0.5; },
       afterHit(B, u, H, x) { u.tr.ee = (u.tr.ee || 0) + (x.cost || 0) * 0.5; if (u.resolved) { const h = H.heal(B, u, x.dealt * Math.min(0.5, u.focusCount * u.tier / 100)); if (h) H.log(B, `⚗️ ${u.name} transmutes ${H.fmt(h)} HP.`, 'heal'); } },
       resolve(B, u, H) { const cost = Math.round((u.tr.ee || 0) * 5); u.hp = Math.max(1, u.hp - cost); H.log(B, `⚗️ Philosopher's Stone: -${H.fmt(cost)} HP`, 'dot'); },

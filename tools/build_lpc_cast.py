@@ -169,7 +169,11 @@ def material(ref):
     rec = r if r.get('material') else r.get('color_1') or {}
     return rec.get('material')
 SHEETS = build_specs(lambda m: [k for k, v in palettes(m)['all'].items() if isinstance(v, list)], supports, material)
-FIGHTER_CLIPS = {'idle': ('idle', 'udlr', 2, True), 'move': ('walk', 'udlr', 10, True), 'attack': (None, 'lr', 12, False), 'cast': ('spellcast', 'lr', 10, False), 'ko': ('hurt', 'lr', 8, False)}
+# gun: the shoot motion without weapons or shields, for a GUN move's drawn pistol (js/attack_styles.js gunPose). Its rows
+# go below every design's other rows, so the rows that were there before keep their place.
+FIGHTER_CLIPS = {'idle': ('idle', 'udlr', 2, True), 'move': ('walk', 'udlr', 10, True), 'attack': (None, 'lr', 12, False), 'cast': ('spellcast', 'lr', 10, False), 'ko': ('hurt', 'lr', 8, False), 'gun': ('shoot', 'lr', 16, False)}
+BARE = ('gun',)
+def unarmed(items): return [it for it in items if not re.match(r'^(weapon|shield)_', Path(it[0]).stem)]
 TOWN_CLIPS = {'idle': ('idle', 'udlr', 2, True), 'move': ('walk', 'udlr', 10, True)}
 DIRS = {'u': 'up', 'd': 'down', 'l': 'left', 'r': 'right'}
 
@@ -183,7 +187,7 @@ for sheet in SHEETS:
         for name, (anim, dirs, fps, loop) in clips.items():
             anim = anim or v.get('attack', 'slash')
             p = []
-            layers = layers_for(v['items'], v['body'], anim, p)
+            layers = layers_for(unarmed(v['items']) if name in BARE else v['items'], v['body'], anim, p)
             problems.extend(f"{v['id']}/{name}: {x}" for x in p)
             if not layers: continue
             # every piece should appear in the walk, or the design silently loses a piece
@@ -221,9 +225,11 @@ OUT.mkdir(parents=True, exist_ok=True)
 records, credits = {}, {}
 for sheet in plan:
     rows, recs = [], []
-    for v in sheet['variants']:
-        rec = {'img': f"assets/lpc/cast/{sheet['file']}.png", 'cls': v.get('cls', 'NPC'), 'weapon': v.get('weapon', 'none'), 'label': v['label'], 'move': v.get('move'), 'clips': {}}
+    for v, late in [(v, late) for late in (False, True) for v in sheet['variants']]:
+        if not late: rec = {'img': f"assets/lpc/cast/{sheet['file']}.png", 'cls': v.get('cls', 'NPC'), 'weapon': v.get('weapon', 'none'), 'label': v['label'], 'move': v.get('move'), 'clips': {}}
+        else: rec = next(r for i, r in recs if i == v['id'])
         for name, c in v['clips'].items():
+            if (name in BARE) != late: continue
             layers = c['layers']
             body = next((l for l in layers if l['def']['file'].startswith('body/body')), layers[0])
             bw = load(body['rel'], body['recolor']).shape[1] // F
@@ -239,7 +245,7 @@ for sheet in plan:
                 cr = credit_for(l['def'], l['rel'])
                 credits[l['rel']] = (l['def']['file'], cr)
             rec['clips'][name] = entry
-        recs.append((v['id'], rec))
+        if not late: recs.append((v['id'], rec))
     W = max(len(r) for r in rows) * F
     img = Image.new('RGBA', (W, len(rows) * F))
     for y, r in enumerate(rows):

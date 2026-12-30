@@ -56,7 +56,7 @@
     if (u.shock > 0) add('shock', '🌩️', `Shock +${fmt(u.shock)}`, 'Electric charge adds attack power. A non-Electric move discharges it to 0.', 'buff', u.shock);
     if (u.reap > 0) add('reap', '☠️', `Reap +${fmt(u.reap)}`, 'Damage reaped adds attack power to your Death moves.', 'buff', u.reap);
     if (u.waterBuff > 0) add('water', '💧', `Water +${fmt(u.waterBuff)}`, 'Water attack power bonus.', 'buff', u.waterBuff);
-    if (u.healRate && u.healStore > 0) add('healing', '❤️‍🩹', `Healing ${fmt(u.healStore)}`, 'Stored damage available for healing.', 'buff', u.healStore);
+    if (u.healRate && u.healStore > 0) add('healing', '❤️‍🩹', `Healing ${fmt(u.healStore)}`, 'Heals you at your next Focus. A Blitz doesn’t heal.', 'buff', u.healStore);
     if (u.enraged) add('enraged', '😤', 'Enraged', 'Enrage bonuses are active.', 'buff');
     if (tr.sub) add('substitution', '🪵', 'Substitution', 'The trait can replace an incoming hit.', 'buff');
     if (tr.cursed) add('cursed', '🌀', 'Cursed Crit', 'The trait’s critical strike is ready.', 'buff');

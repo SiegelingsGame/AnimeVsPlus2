@@ -1,0 +1,42 @@
+{
+  "gatewatch": {
+    "hint": "Survey the northwest court, then cross east for two more beacons.",
+    "note": "Eight gates share four roads. The outer east gate leads to Fernlight. Take the south road for Rust Yard."
+  },
+  "rustyard": {
+    "hint": "Follow the west lane north, then sweep the top street east.",
+    "note": "The tracks run past the last crossing. Two beacons sit in short dead ends beyond it."
+  },
+  "fernlight": {
+    "hint": "Check the southern tip before circling east around the trees.",
+    "note": "The clearing looks narrow from here. The trail curls all the way back to the northwest through a gap in the canopy."
+  },
+  "coldwell": {
+    "hint": "Trace the western shore north. Turn east at the top of the bend.",
+    "note": "Both gates sit on the south bank. The eastern spit ends in open water, well short of the far shore."
+  },
+  "pipeworks": {
+    "hint": "Find the southern beacon east of the divide to unlock the Hive passage.",
+    "note": "A wall splits the bottom corridor. From the plaza gate, wind north through the bends before turning back south."
+  },
+  "hive": {
+    "hint": "Check the two western chambers, then climb to the northern hall.",
+    "note": "The Hive rings like glass underfoot. The passage to Pipeworks is in the southwest room, behind a seal set on the other side."
+  },
+  "emberworks": {
+    "hint": "Follow the west fork to the beacon at the upper bend.",
+    "note": "Three paths meet at the north gate. The Barracks shortcut needs both the western beacon here and the Tower seal."
+  },
+  "sandglass": {
+    "hint": "Cross the middle island and follow the narrow western spans north.",
+    "note": "The islands cast no shadows. The beacon on the northwest island faces the Barracks gate across the gap."
+  },
+  "tower": {
+    "hint": "Start at the southeast pad of the top floor. Zigzag down six floors.",
+    "note": "Each landing has a return pad close by. On the lowest floor, check the east wall before taking the pad back to the top."
+  },
+  "barracks": {
+    "hint": "Take the western rooms north, then turn east into the upper hall.",
+    "note": "The bunks on the east side are empty. All six beacons lie along the western route and in the hall above it."
+  }
+}

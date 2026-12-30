@@ -116,6 +116,41 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
+  /* The cinematic that plays, wherever the hero is, once they reach PORTAL_LEVEL (drawn by js/portal_cinematic.js).
+   * Times in ms, places in tiles of `map`. crowd: [name or 'hero', x, y, delay]. captions: [from, until, speaker, words].
+   * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
+   * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
+  const PORTAL_SCENE = {
+    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Rift', sub: 'The way is open', away: 'It stands open in Willowmere',
+    energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
+    crowd: [['Pip', 19, 14, 0], ['Guard Holt', 18, 13, 300], ['Old Wren', 18, 11, 500], ['Farmer Bram', 17, 14, 200], ['Scout Tessa', 21, 15, 400], ['Broker Elwin', 22, 16, 900],
+      ['Maren', 17, 16, 600], ['Spiritkeeper Neri', 22, 12, 700], ['Quartermaster Reed', 17, 12, 800], ['hero', 19, 16, 0]],
+    shots: [
+      [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
+      [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
+      [6500, 9600, [-0.3, 1.6, 7.8], [0.3, 1.3, 6.6], [0, 1.1, 0], [0, 1.5, 0], 36],
+      [9600, 13000, [0.6, 1.1, 7.6], [0, 1.7, 6], [0, 1.7, 0], [0, 1.75, 0], 38],
+      [13000, 15800, [0, 1.9, 5.8], [-0.6, 2.6, 7.2], [0, 1.5, 0], [0, 1.1, 0], 38],
+      [15800, 19400, [-1.6, 4.4, 8.6], [-3.4, 7.2, 12.6], [0, 1.1, 0], [0, 0.8, 0], 38]],
+    captions: [[500, 2900, '', 'Willowmere'], [3300, 6000, 'Pip', 'The air is glowing! Come and look!'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
+      [10300, 12800, 'Old Wren', 'That’s no storm. The sky is tearing open.'], [15400, 18900, 'Guard Holt', 'It’s a door. And it waited until somebody was strong enough to use it.']],
+    sounds: [[1600, 'summon'], [3900, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
+      [13100, 'whoosh'], [13300, 'thunder'], [14100, 'levelup']],
+  };
+  /** What the spot looks like `t` ms in, each 0 to 1: gathering `energy`, the `quake`, the `rift` in space, the `portal` it leaves,
+   *  how `dark` the sky is. `burst` counts up from 0 when the rift gives way: the blast is over at 1. */
+  function riftAt(t) {
+    const S = PORTAL_SCENE, part = ([from, to]) => Math.max(0, Math.min(1, (t - from) / (to - from))), portal = part(S.portal), rift = part(S.rift);
+    return { energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
+      dark: Math.max(part([S.energy[1] - 2500, S.rift[0]]), 0) * (1 - 0.6 * part([S.portal[0], S.portal[1] + 2000])), burst: Math.max(0, t - S.portal[0]) / 900 };
+  }
+  /** The portal stands in the town once its cinematic has begun. */
+  const portalFormed = state => portalOpen(state) && !!state.ws?.keys?.[PORTAL_SCENE.key];
+  /** Willowmere's portal is not there at all until the hero reaches PORTAL_LEVEL. `state` is the save. */
+  function portalOpen(state) {
+    const hero = state.roster?.find(c => c.id === state.heroId);
+    return !hero || hero.level >= PORTAL_LEVEL; // rule tests use saves without a hero
+  }
   function canEnter(progress, universe, kind, level) {
     const mode = MODES[kind], entry = byName.get(universe);
     if (!mode || !entry?.towers[kind]?.length) return false;
@@ -177,5 +212,5 @@
   }
 
   root.AVUniverseProgression = { PORTAL_LEVEL, BOSS_LEVEL, EQUIP_LEVEL, ESSENCE_COST, PORTAL, MODES, entries, byName, byId,
-    restore, floorFor, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
+    restore, floorFor, portalOpen, PORTAL_SCENE, riftAt, portalFormed, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
 })(typeof window !== 'undefined' ? window : globalThis);

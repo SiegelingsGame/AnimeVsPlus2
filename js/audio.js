@@ -408,7 +408,9 @@
   const now = () => A.ctx.currentTime;
   const SFX = {
     click: t => tone(A.sfxBus, 'square', 880, t, 0.04, 0.05),
-    blip: t => tone(A.sfxBus, 'square', 1320, t, 0.03, 0.03),
+    blip: (t, step) => tone(A.sfxBus, 'square', 1320 * 2 ** (step / 6), t, 0.03, 0.03),
+    // Continue, New Game and Enter The World: two rising notes
+    start: t => { tone(A.sfxBus, 'square', mtof(79), t, 0.08, 0.06); tone(A.sfxBus, 'square', mtof(86), t + 0.08, 0.14, 0.06); },
     // menu highlight: a softer two-step blip for moving the selection between buttons
     select: t => { tone(A.sfxBus, 'triangle', 740, t, 0.035, 0.05, { rel: 0.02 }); tone(A.sfxBus, 'square', 1180, t + 0.03, 0.04, 0.022, { rel: 0.02 }); },
     talk: t => { tone(A.sfxBus, 'square', 660, t, 0.05, 0.05); tone(A.sfxBus, 'square', 990, t + 0.05, 0.06, 0.05); },
@@ -457,10 +459,10 @@
     scratchFwd: t => { noise(A.sfxBus, t, 0.14, 0.24, { type: 'bandpass', freq: 420, sweep: 3000, q: 2.4 }); tone(A.sfxBus, 'sawtooth', 160, t, 0.12, 0.05, { slide: 620 }); },
     levelup: t => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(A.sfxBus, 'square', mtof(n), t + i * 0.055, 0.12, 0.06)),
   };
-  /** Play a named sound effect, optionally after `delayMs`. */
-  function sfx(name, delayMs = 0) {
+  /** Play a named sound effect, optionally after `delayMs`. `step` raises effects that take one by whole tones. */
+  function sfx(name, delayMs = 0, step = 0) {
     if (!A.ctx || A.prefs.mode === 'off' || !SFX[name]) return;
-    SFX[name](now() + Math.max(0, delayMs) / 1000 + 0.005);
+    SFX[name](now() + Math.max(0, delayMs) / 1000 + 0.005, step);
   }
 
   /** Footstep for the tile walked onto. kind: 'grass' | 'tall' | 'stone' | 'wood' | 'sand' | 'snow' | 'cave' | 'floor' */

@@ -1,3 +1,730 @@
+## 2026-12-29 — Abyss progression and FAB checkout
+
+Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
+
+Souls · Second Phase
+- Resolve copies equipped attacks at destination costs, preserves the original Ultimate and adds one free original Basic per attack. Almighty Will restores the loadout.
+- Checked tools/test_souls.js, Draconic, simulation and Chromium Continue → seeded encounter → Resolve at 390×844. The unrelated test_universe_select.js settings fixture omits mobileMenu.
+
+Latest request (2026-12-29, named sprites: Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen)
+- **Implementation** — The owner asked for Fullmetal Alchemist, Fairy Tail and JJK next. `tools/named_looks.js` adds all 36 FMA, 57 Fairy Tail and 60 JJK cards; Acnologia is a drawn black dragon (`tools/named_beasts.js`). The FMA, Fairy Tail and JJK campaign fights use their cards' own sprites (`cd_<card>`).
+- **Verification** — `build_named_sprites.js --check`, earlier sheets unchanged, the three campaign tests (updated to accept named sprites), `test_world_quests.js` (fixture regenerated for those campaign maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+
+Latest request (2026-12-29, named sprites: Death Note and Hitman Reborn)
+- **Implementation** — The owner asked to carry the named sprites on to Death Note and Hitman Reborn. `tools/named_looks.js` adds all 26 Death Note cards and Hitman Reborn's one card (Tsunayoshi Sawada); Death Notes are the floating book, and Ryuk, Rem, Sidoh and the Shinigami King get drawn wings (black and white ramps). The Death Note campaign's 8 fights and its guides (L, Soichiro Yagami) use their own sprites.
+- **Verification** — `build_named_sprites.js --check`, the earlier 89 sheets rebuilt byte-identical, `test_death_note_campaign.js`, `test_gun_attacks.js`, `test_world_quests.js` (fixture regenerated for the three Death Note maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — more baked LPC sheets, nothing new to port.
+
+Latest request (2026-12-29, named character sprites: God of War and League of Legends)
+- **Implementation** — The owner asked for sprites for every named character in each universe, built from the create-a-character parts where possible and drawn from lore where not, starting with God of War and League. `tools/named_looks.js` holds 89 looks (87 cards plus Athena and Hephaestus); `tools/build_named_sprites.js` bakes them with `js/lpc_custom.js` on `tools/node_canvas.js` into `assets/lpc/named/` + `js/lpc_named_data.js` (`cd_<card>`). Pair cards share a frame, the Valkyries get drawn wings, and `tools/named_beasts.js` draws Garm, Hecarim, Baron Nashor and Aurelion Sol. God of War portal fights and guides now use them.
+- **Verification** — `node tools/build_named_sprites.js --check`, `test_god_of_war_campaign.js`, `test_anime_journeys.js`, `test_gun_attacks.js` (263 fighter sheets), `test_world_quests.js` (fixture regenerated for the three God of War maps only), all other `tools/test_*.js` and `simulate.js 1 20`; `test_universe_select.js` fails here and on main. New `tools/test_named_sprites_browser.cjs` plus browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — baked LPC sheets like the others (`docs/GODOT_PORT.md`).
+- **Notes for next change** — no axe in the kit, so Kratos uses the mace & round shield.
+
+Abyss Arms and crossings
+- Miasma replaces the Special in party and combat. Crossings use themed weighted events with independent draws and preserve receipts.
+
+Abyss descent
+- Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.
+
+Sprite families · first pass
+- Increase battle scale and detail. Check all 420 frames for clipping in both directions.
+- Add original creature frames, Scout Tessa and three dedicated animal summons. Track unresolved roster art separately. Keep the 2D battle clear of the action panel.
+- Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
+Digivolution countdown and chains
+- Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
+
+Latest request (2026-12-29, Kratos carries the axe)
+- **Implementation** — The owner said yes to switching Kratos to the new Axe. `tools/named_looks.js` KRATOS (the God Of War card and the Kratos And Atreus / Kratos and Loki pairs) now uses `weapon=axe` in place of the mace & round shield stand-in; the Guardian Shield is left out because the builder has no axe-and-shield set. War Kratos keeps the Blades of Chaos. Three sheets rebuilt with `node tools/build_named_sprites.js --only=<card>`.
+- **Verification** — `build_named_sprites.js --check`, every `tools/test_*.js` (only `test_universe_select.js` fails, on main too), contact sheet and frame pictures in `shots/kratos-axe/`.
+- **Godot impact** — none: baked sheets only.
+
+Latest request (2026-12-29, Axe and Twin axes)
+- **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.
+- **Verification** — `test_lpc_kit.js` (new axe checks: no mace head left, edges drawn), `test_gun_attacks.js`, older kit PNGs byte-identical, frame pictures via `tools/kit_frames.js`.
+- **Godot impact** — baked kit rows only, like the spear and trident.
+
+Latest request (2026-12-29, weapon styles, boxing and kicks, polearms, spell book, sword & pistol)
+- **Implementation** — The owner asked for a gun-and-sword weapon, an alternate wielding style for every weapon, a boxing first attack with a kung fu kicking alternate, spears and tridents with animations, and a floating book. Weapons carry `alt` (tools/lpc_kit.js `styles`), built into `AVLpcKit.styles[weapon]` and picked by `look.grip` in a Style row. `tools/build_lpc_kit.js` adds `FIGHT.box`, `KICK`, `HOLD.reverse`/`HOLD.twirl` (single weapon drawn on the `dual` body frames), `GUNSWORD`, `polearm()` and `tomeArt()`. `js/attack_styles.js` has the spear/trident/gunsword/tome families, javelin missiles and `record.fire` for firing styles.
+- **Verification** — `test_lpc_kit.js` (10675 checks), `test_gun_attacks.js`, older kit PNGs byte-identical, five browser tests on GitHub's Chromium, frame pictures via `tools/kit_frames.js`. No physical phone test.
+- **Godot impact** — baked attack rows plus style data (`docs/GODOT_PORT.md`).
+- **Notes for next change** — a style with `body` borrows that motion's sheets (lpc_custom `stack`); `walk: true` hides the weapon's `own` layers in walk. Kicks start from walk 5-7 (walk 1-3 leave the hips bare).
+
+Latest request (2026-12-29, pistol attacks that read as shooting)
+- **Implementation** — The owner said the Pistol and Twin pistols attacks did not look like shooting (they played the slingshot's bow draw). `GUNPLAY` in `tools/build_lpc_kit.js` builds two new kit attack motions from poses every outfit has: `shoot_pistol` (holstered, draw, arm held straight out, a shot with a muzzle flash and the arm and pistol kicking back, then lowered) and `shoot_twin` (both arms out, a pistol in each hand, four shots alternating far and near). `js/attack_styles.js` fires the bullet on the shot frame (`GUN_FIRE`), and a GUN move by a pistol holder plays this attack instead of drawing a prop. Sprite builder names: Aim and fire, Alternating fire.
+- **Verification** — `test_lpc_kit.js` (9074 checks), `test_gun_attacks.js`, every older kit PNG byte-identical; frame sheets checked for all 17 tops on both bodies; browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — Baked attack rows like the others; only `GUN_FIRE` timing is new (in `docs/GODOT_PORT.md`).
+
+Party, Map and quick controls
+- Keep the map inside pause. Open Gear from the fighter card and edit Style inside Sprite. Godot should retain the fighter ID across subviews and reuse map rendering while paused.
+- Open learned moves from a fighter’s equipped rows. The old Moves tab gives way to Map beside World. Quick Options writes the same AutoBattle setting as combat.
+- Render the merchant wallet from current values and refresh mounted currency counters on save. Keep prices and save format unchanged.
+- Chromium checks cover Party navigation, move progression, merchants, Map, AutoBattle and the arcade style.
+- Godot impact — use the existing map and party scenes and update balance labels on a currency change signal.
+
+Settings → Clear data (2026-12-28)
+- A 🗑️ Clear data pill beside the mute chip on Settings asks first (Keep my data has the focus), then removes every `animevs…` key on this device and reloads to a fresh title. Other keys on the origin stay. Account reset has a slot in `AVDeviceData.scopes`.
+- Checked `tools/test_device_data.js`, `tools/test_clear_data_browser.cjs` (eight sizes plus the clear itself), menu navigation, arcade style and title tests on GitHub's Chromium. No physical phone.
+- Godot impact — deleting the user:// files after a ConfirmationDialog. No rules or save-shape changes.
+
+Move readability
+- Raise Arm grid labels above the art and wrap long names. Separate power and stamina in Moves and shops. Preserve vector proportions with responsive right-side artwork.
+- Checked Gear, Protections, Equipped and Learned in Chromium at 320×568, 375×667, 390×844 and 844×390. Checked Dojo, Arcana, Choose Hero and battle using test fixtures.
+- Godot impact — keep label controls above aspect-preserving textures and size pages from the wrapped rows.
+
+Original arcade controls
+- The main glass opens the existing fighter choices or resumes the saved adventure in either orientation.
+- Keep both picker lists inside the deck footprint. At 390×844 the stage stays 267 px tall after opening skins and returning.
+- Godot impact — overlay scrollable lists on the player without changing its minimum size.
+
+Enhancer artwork
+- Show enhancer mechanics with gauges, transfers and swaps on dark instrument panels. Brace trades attack for move power and Rage trades defense for move power.
+- Godot impact — cache one scene per enhancer type. No gameplay, card or save changes.
+
+Element artwork
+- Distinguish all 25 move elements by shape across draft, Party, shops and combat. Preserve enhancer art and existing state colors.
+- Godot impact — stretch one layered illustration across each move button. No changes to rules or saves.
+
+Connected FAB trays (2026-12-28)
+- Fit Full Scan between the top of the hand and the dock. Check card restoration, Build and Moves, and horizontal overflow.
+- Align Abyss Menu, Guide, Party, move details, Pacts and the shared full Fighter Scan with both flanks. Preserve the raised FAB, scroll room, fighter bubbles and standalone menus.
+- Checked the title-to-Abyss battle route at 390×844, 844×390, 375×667 and 1366×768. Also ran the Adventure fighter bubbles fixture and arcade style tests. Simulated insets only, no physical phone.
+- Godot impact — attach panels to the top edge of the dock buttons. No state or rules changes.
+
+Abyss Party, crossings and Seven Deadly Sins (2026-12-28)
+- Party uses Choose Hero details and preserves the fighter and map. A banked crossing stays at its diamond through reload until Continue. Foe Focus refreshes unlocked 7ds summons. Corrected Haki, Scheduled Death and Equivalent Exchange text.
+- Checked Party, saved crossings, layer transition, foe and ally Focus, arcade style, simulation and Node tests. test_universe_select.js also fails on untouched main over mobileMenu. No physical phone.
+- Godot impact — share the inspector, migrate Abyss runs to v4, and reuse summon refresh.
+
+Arcade rotation (2026-12-28)
+- Follow the fixed layout viewport and cancel obsolete room swaps. Restore focused buttons and avoid restarting music.
+- WebKit reproduced a wrong-room switch on main with a stale viewport event. Check Continue and Create in one session. Physical iPhone verification remains open.
+
+Pacts dock (2026-12-28)
+- Choose Hero → Pacts now shares the Abyss dock. Inspect shows requirements and Bind uses the existing purchase handler.
+- Checked the arcade style, pure Pact suite and Chromium at 390×844, 844×390, 375×667 and 1366×768. No physical device test.
+- Godot impact — reuse the navigation dock with a gem badge. No rules or save changes.
+
+Latest request (2026-12-26, guns in the weapon selection): the owner did not see guns among the sprite builder's weapons.
+- **Implementation** — `Pistol` and `Twin pistols` in `tools/lpc_kit.js`; `pistolArt()` in `tools/build_lpc_kit.js` draws a pixel pistol in the fist on the shoot frames and holstered on the hip elsewhere (twin: a second one in the belt), placed by the slingshot's frames. Family `gun` in `js/attack_styles.js`: ranged moves fire bullets; Gun moves draw one or two pistols as before.
+- **Verification** — `test_lpc_kit.js`; `test_sprite_builder_browser.cjs` checks both choices and their styles. Kit rebuilt: every existing kit PNG came out byte for byte. No physical phone test.
+- **Godot impact** — Two more kit options with ordinary layer sheets; nothing new to port.
+
+Latest request (Abyssal Pacts visual polish)
+- Added the gold gem badge, arcade back button, dashed locks, gold affordable seals and mint bound action. No rule or save changes.
+- Verification — 100 scripted routes and purchase checks. Godot impact — mirror button styles and seal states on existing controls.
+Latest request (2026-12-28, merge Abyssal Pacts into the 8-layer 100-floor Abyss)
+- **Implementation** — Merged main's Abyssal Pacts, crossings, gem wallet and v3 run save into the 8-layer descent. Layer 1 still shows 12 floors. Crossings sit between every non-final floor, including after layer awards, so claiming Floor 12 or Floor 94 stays on that boss until the diamond is rolled. Final Layer bosses remain on 95, 96, 98 and 100, with full-heal boons on 97 and 99. An older 18-floor run cannot resume on the new map; the gem wallet is kept.
+- **Godot impact** — Pact, crossing and gem rules stay in pure `js/abyss.js` and `ABYSS` data. Run save is `v: 3` on `animevs_abyss_run_v1`. Adventure save v24 unchanged.
+
+Latest request (2026-12-28, 8-Layer 94-stop Abyss, growing eldritch horrors, progressive token-centered darkness, Floor 12 & Floor 94 twist cutscenes, and 6-floor Final Layer Boss Gauntlet 95–100)
+- **Implementation** — Expanded The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_intro.js`, `js/abyss_view.js`, `js/game.js`, `css/style.css`, `index.html?v=abyss8layers1`) from 18 stops into a 100-floor multi-layer descent while keeping the twists spoiler-free until reached (`AVAbyss.visibleTotal`: `12 → 94 → 100`):
+  - **Layer 1 (Floors 1–12) & Floor 12 Twist**: Layer 1 presents as 12 floors across Ruin Shaft (1–4), Crystal Cavern (5–8), and Rift Core (9–12). Defeating the Floor 12 Boss opens the **Completion Awards** screen (`layerClearScreen`: trophy, gold bounty, full party heal, permanent party ATK/DEF/HP surge, and 4-choice bonus cache), then launches the new **`playLayerReveal`** cutscene revealing that was only Layer 1 of **8 layers (94 numbered stops)**.
+  - **8 Layers (94 stops) with Distinct Art, Growing Eldritch Monsters & Progressive Darkness**: Defined all 8 layers in `ABYSS.layers` (*Upper Chasm*, *Sunken Ossuary*, *Crimson Crucible*, *Astral Frost-Sea*, *Whispering Mire*, *Eclipse Clockwork*, *The Drowned Horizon*, *The Unseeing Maw*), each with unique color palettes, animated chasm props, per-stop landmarks (`paintStopLandmark`), species-distinct eldritch monsters scaling from `1.0×` to `2.88×` (`paintEldritchHorror`), and progressive token-centered darkness (`darknessAt`/`lightRadiusAt`, `paintDarknessOverlay`, `.is-in-dark`) culminating in Layer 8 pitch-blackness where nothing outside your token location is visible. Added a compact cleared-layer switcher pill (`.abyss-layer-pill`) and layer-tinted backdrop once Layer 1 is cleared.
+  - **Boss Fight Mechanics on Every 12th Floor + 94, 95, 98 & 100**: Defined `ABYSS.bossFloors` & `ABYSS.bossProfiles` across all 12 boss floors (`12, 24, 36, 48, 60, 72, 84, 94, 95, 96, 98, 100`) using non-repeating database boss cards, rolled boss gear, scaling `hpMult`, and real `D.MECHANICS` tactics wired through `buildEncounter` in `js/game.js` so `preBattle` displays full Boss Tactics.
+  - **Floor 94 Fake-Out Ending & Hidden Final Layer (Floors 95–100)**: Defeating Floor 94 awards grand "Abyss Conquered!" completion rewards, then plays **`playFinaleReveal`** unveiling the hidden **Final Layer (`The True Core`, Floors 95–100)** — a boss gauntlet on Floors `95, 96, 98`, and the 6-mechanic True Final Boss (**The Abyssal Singularity**) on **Floor 100**, with midpoint **Full Heal & Distinct Random Mythic Boon Sanctuaries** (`ABYSS.boons`, `rollBoon`/`claimBoon`, `boonScreen`) on **Floors 97 & 99**.
+- **Verification** — Passed `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `tools/test_abyss_browser.cjs` (including Layer 1 12-stop veil, Floor 12 Boss tactics, Floor 12 Awards → 8-Layer cutscene → Layer 2, Layer 8 pitch-black darkness check, Floor 94 Awards → Final Layer cutscene → 6-stop Final Layer, Floor 99 Heal & Boon → Floor 100 6-tactic True Final Boss, iPhone SE, Landscape, and Desktop 1440×860 with `0px` scroll overflow and `0` errors), `tools/test_abyss_cabinet_browser.cjs` (added `CHROMIUM_PATH` support), and `tools/test_arcade_style_browser.cjs`. Visually inspected mobile Playwright screenshots across Floor 12 Awards, Layer 2, Layer 5, Layer 8 darkness, Final Layer, and Floor 99 Boon. Physical phone testing remains open.
+- **Godot impact** — Pure & data-driven (`ABYSS.layers`, `finaleLayer`, `bossProfiles`, `boons` in `js/data.js`; 100-floor planning, darkness/light curves, layer rewards, and boons in pure `js/abyss.js`); chasm art, growing eldritch monsters, radial darkness mask, and two new cutscenes are web presentation (`js/abyss_intro.js`, `js/abyss_view.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). Abyss run save bumped to `v: 2` (restores v1 cleanly); adventure save v24 unchanged.
+Latest request (2026-12-27, smooth portrait-to-landscape arcade rotation on phones)
+- **Implementation** — Fixed iOS Safari / Home Screen PWA rotation getting stuck in `.portrait-lounge` and made rotation between the portrait diorama and landscape arcade seamless (`js/game.js`, `css/style.css`, `index.html?v=arcaderot2`):
+  - **Multi-signal rotation detection (`js/game.js`):** Replaced the single `matchMedia('(orientation: landscape)')` listener with a unified watcher across `matchMedia`, `window resize`, `orientationchange`, `visualViewport.resize`, and `screen.orientation` (cleaned up on view exit via `setView({ destroy })`), using `isLandscapeViewport()` plus short rAF/timeout settle polling so iOS Safari firing `matchMedia`/`orientationchange` ahead of `innerWidth` never drops the rotation.
+  - **Smooth crossfade & background preload (`js/game.js`, `css/style.css`):** Quietly preloads the opposite orientation's backdrop once the current room paints, dims the outgoing room (`.is-rotating`), powers on the rotated room's cabinet and CRT screens immediately (`instantPower: true`, no 560ms dark reboot or white power-on flash), and crossfades in over 260ms (`.rotate-in`, disabled under reduced motion / calm FX).
+- **Verification** — Updated and passed `tools/test_portrait_arcade_browser.cjs` (including simulated iOS delayed-`innerWidth` `orientationchange` race and landscape stage refit checks), `tools/test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`. Visually inspected the post-rotation iPhone 13 landscape screenshot. Physical iPhone Safari verification remains open for the owner.
+- **Godot impact** — Presentation-only (`js/game.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). Save v24 unchanged.
+- **Notes for next change** — Keep rotation teardown in `setView({ destroy })`. iOS can report orientation before the viewport size flips, so remount with the watcher’s chosen `opts.mode`, not a fresh `innerWidth` read. `tools/test_portrait_arcade_browser.cjs` covers the delayed `orientationchange` case.
+
+Latest request (2026-12-27, merge and deploy Abyssal Pacts)
+- Implementation — preserved the portrait arcade and enhancer targeting while merging the crossings and 25 pacts.
+- Verification — four Chromium sizes, migration and 100 scripted routes. No physical phone testing.
+- Notes for next change — keep the v1 storage key when loading Abyss v3.
+
+Latest request (Abyssal Pacts)
+- Replaced the draft perk grid with a zoomable five-path seal, 25 upgrades and explicit binding. Preserved six earlier purchase IDs and the midpoint rolls.
+- Verified the four Chromium layouts, one-use lethal-hit recovery, 100 routes, migration, simulator and Node suite except the known mobileMenu assertion. No physical phone.
+- Godot impact — port radial controls, v3 snapshot and the Deathless hook.
+
+Latest request (Abyss crossings and permanent Roots)
+- Added 17 seeded quick events between 18 floors, a six-perk tree at draft, separate versioned local gems and a battle result checkpoint. V1 saves retain the intended next stop.
+- Tested 100 scripted routes, four Chromium sizes, cabinet resume, arcade styling and reward recovery. Mobile stability passed with a temporary null-safe wait at line 207. The universe settings test also fails on unchanged main over mobileMenu. No physical device check.
+- Godot impact — pure seeded rules and JSON, with a modal and smaller map markers to port.
+
+Latest request (2026-12-27, portrait vertical arcade diorama + Settings Simple swap-back)
+- **Implementation** — Built the vertical **Portrait Arcade Diorama** (Layout 2) for upright phones (`assets/arcade-aisle-portrait.webp`, `1152×864`, `js/arcade.js`, `js/game.js`, `js/data.js`, `css/style.css`, `?v=portraitarcade3`):
+  - **Portrait diorama stage (`ROOMS.portrait` in `js/arcade.js`, `.portrait-lounge` in `css/style.css`):** Full-viewport no-scroll vertical stack with safe-area-aware header, upper living `1152×864` illustrated arcade diorama (angled live `ANIME VS+` town/saved-game cabinet with the `Ⅱ PAUSED` screen & party members projected into its lower `.cab-party-panel` bay, weathered `VS TURBO II` Out-of-Order Abyss cabinet with falling sign & floor drop, 4 tappable swaying hanging lamps, night skyline street, `OPEN` sign, back-row pixel-pop screens, running/peeking alley cat, and 2 stacked Theatre CRT TVs with channel zapping & `Theatre ▸`), 3 crisp full-width paper-arcade menu cards (`CONTINUE` / `NEW GAME` / `SETTINGS` or `CREATE YOUR VS FIGHTER` / `SELECT A PREMADE` / `SETTINGS`) with CRT push-in (`AVArcade.enter`) and Back pull-back (`AVArcade.leave`), and a full-width directly-playable `ANIME VS+ BOOMBOX` in `.portrait-av-bay` (no side bars).
+  - **Settings swap-back (`mobileMenu` in `js/data.js`, `arcadeRoomMode()` in `js/game.js`):** Updated the existing 2-option `Menu style` setting (`Arcade` = arcade room in both landscape and portrait; `Simple` = classic card-and-boombox menu in both orientations). Rotating a phone swaps cleanly between the 2-TV portrait diorama and 3-TV landscape aisle.
+  - **Tests:** Added `tools/test_portrait_arcade_browser.cjs` and updated portrait assertions in `tools/test_arcade_pullback_browser.cjs` and `tools/test_continue_arcade_browser.cjs`.
+- **Verification** — Passed `node tools/simulate.js 1 20`, `tools/test_portrait_arcade_browser.cjs` (`390×844`, `402×817` with 59px/21px safe areas, `375×667`, `320×568`, TV zapping, direct boombox, Abyss cabinet, rotation, and `Arcade` ⇄ `Simple` swap-back), `tools/test_arcade_style_browser.cjs`, `tools/test_arcade_pullback_browser.cjs`, `tools/test_arcade_sign_browser.cjs`, `tools/test_continue_arcade_browser.cjs`, and `tools/test_abyss_cabinet_browser.cjs`. `tools/test_arcade_aisle_browser.cjs` passed all desktop aisle/lamp/back-row checks and timed out on pre-existing landscape `box.inert = true` at `.bb-skin-key`. Visually inspected live Playwright screenshots on iPhone 13, iPhone SE, `320×568`, and landscape. Not tested on a physical phone.
+- **Godot impact** — Presentation-only (`assets/arcade-aisle-portrait.webp`, `js/arcade.js`, `js/game.js`, `css/style.css`, backdrop key & copy in `js/data.js`; updated `docs/GODOT_PORT.md`). Save v24 unchanged.
+
+Latest request (2026-12-28, Drain and all enhancers can target enemies or allies)
+- **Implementation** — Updated all 22 enhancers in `js/data.js`, `js/engine.js`, and `js/game.js` (`?v=enhany1` in `index.html`) so `DRAIN` and every other enhancer can target enemies or allies:
+  - **Pure data (`js/data.js`):** Switched `ATK`, `DEF`, `STAM`, `HLT`, `CREATION`, `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, and `STANCE` to `target: 'all'` (any living fighter: self, ally, or foe) and `DRAIN`, `FLOG`, `WITHER`, `CONFUSE`, `FEAR`, `WAVE`, `BLAST`, `DESTRUCTION`, `SOULCHAIN`, and `GAMBLE` (alongside `LIFE`) to `target: 'any'` (any other living fighter: foe or ally). Updated `DRAIN` (`armLabel: 'Steal Stamina'`), `CONFUSE`, `FEAR`, and target-neutral descriptions.
+  - **Pure engine & AI (`js/engine.js`):** Supported `target: 'all'` in `actInner()` and `doSummon()` with dynamic `anim.side` based on the actual target's side; updated `RAGE`, `BRACE`, `BZRK`, `CRYSTAL`, `GROWTH`, and `STANCE` to affect the chosen target `t`; updated `DRAIN` to steal stamina from foes or allies; and expanded `enhancerPlan` `DRAIN` to urgently deny a foe's incoming Ultimate (`{ uid, urgent: true }`), push hurt allies into Focus, or steal stamina from foes/allies to reach Ultimate.
+  - **Battle UI & guide (`js/game.js`):** Updated `chooseAction`, `unitHtml`, `promptHtml`, `targetUids`, Studio preview targeting, and Codex/Guide/Glossary labels for `'all'` and `'any'` (keeping `BT.practice` auto-targeting self on `'all'` so Sakura's Battle Tutorial `HLT` lesson stays 1-tap).
+- **Verification** — Passed `tools/test_element_rules.js` (all 22 enhancers target `'all'`/`'any'`, `DRAIN` on ally & foe, `RAGE`/`STANCE` on ally & foe, `FLOG` on ally), `tools/test_ai.js` (5 `DRAIN` cases including urgent foe Ultimate denial), `tools/test_move_trees.js`, `tools/test_early_summoner.js`, `tools/test_combat_tutorial.js`, `tools/test_tactician.js`, `tools/test_wave_charge.js`, `tools/test_draconic.js`, `tools/test_abyss.js`, `tools/simulate.js 1 20`, `tools/test_wave_browser.cjs`, `tools/test_move_arms_browser.cjs`, `tools/test_arcade_style_browser.cjs`, and live 2v1 battle targeting check.
+- **Godot impact** — Rules and data in `js/data.js` and `js/engine.js` (documented in `docs/GODOT_PORT.md`); UI targeting is presentation-only (`js/game.js`). Save v24 unchanged.
+
+Latest request (2026-12-28, mobile Abyss Choose Hero landscape space & dedicated move/item detail page)
+- **Implementation** — Reworked Abyss Choose Hero (`js/abyss_view.js`, `css/style.css`, `index.html?v=abyssdetail1`) to eliminate wasted landscape space and make long trait/move/item rules completely readable on mobile and desktop:
+  - **Landscape layout fix (`css/style.css`):** Scoped `.abyss-p-sheet .abyss-trait-bar` in the `@media (orientation: landscape) and (max-height: 520px)` party-sheet rule so it no longer forces `.draft-kit` into a cramped 2-column grid, removed `#abyss-build-tip`, stretched `.draft-kit` to fill 100% of `.abyss-build-panels`, added horizontal `safe-area-inset` padding on `.abyss-shell`, and scoped the Arm sheen to `.abyss-move-chip.is-arm::after`.
+  - **Dedicated Move/Item Detail Page (`js/abyss_view.js`, `css/style.css`):** Clicking any move, title, arm (including `.draft-effect`), summon, or trait plays `previewCast` and opens `.draft-detail` filling the exact `.draft-kit` move area space (`position: absolute; inset: 0`, zero layout shift) showing full element/enhancer/title/summon/trait descriptions and a generous full-width `← Return to Moves & Gear` button (`40–44px` tall; Escape also returns). Guarded `previewCast` against negative rAF delta / negative ellipse radii.
+- **Verification** — Updated and passed `node tools/test_abyss_browser.cjs` (portrait `390×844`, SE portrait `375×667`, landscape `844×390`, desktop `1440×860`, zero page errors), `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, and `node tools/test_arcade_style_browser.cjs`. Visually inspected Playwright screenshots across iPhone 13 portrait/landscape, iPhone SE portrait/landscape, and Desktop 1440×860 (`0px` page overflow and `0px` detail-body scroll overflow even on the 284-char One Punch Man trait and Siegelings `Notch Link · Reaction Chain`). Physical phone testing remains open.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). Pure modules and save v24 unchanged.
+
+Latest request (2026-12-27, Summary return) - Merge, deploy and check mobile compatibility.
+- Implementation - Paint the loading card and stream distant terrain after battle on phones.
+- Verification - Four reward recovery cases and arcade styling passed in Chromium. Physical crash unconfirmed.
+
+Latest request (2026-12-28, mobile crash investigation & memory hardening on post-battle subclass selection)
+- **Implementation** — Investigated mobile crashes after winning a random encounter and picking an ally's Lv 3 subclass (e.g. Kaede → Blood Knight) and fixed the GPU/canvas backing-store leaks and preview memory spikes along `Overworld → Battle3D → Cutscene → Level-up Battle3D preview → Overworld`:
+  - **Bounded LPC frame-canvas cache (`js/lpc_sprites.js`):** Converted `canvases` into a bounded LRU cache (`96` on small touch screens, `256` on desktop) and added `AVLpc.trimCache(limit)` that zeroes evicted `<canvas>` backing stores (`width = height = 0`) so 192×192 subclass attack frames cannot accumulate unbounded iOS IOSurface memory.
+  - **Battle3D resource disposal & lightweight mobile preview (`js/battle3d.js`):** Moved `lpcTexCache` onto each `Battle3D` instance (`this._lpcTex`) so every uploaded LPC/FX frame texture disposes on teardown; cleared `texCache` and zeroed owned `canvasTex` backing canvases in `releaseResources()`; added `clearFx()`; called `AVLpc.trimCache()` on `destroy()`; and made `preview: true` genuinely lightweight on mobile (skip `preloadFx()` and 3× `1024×128` ridge canvases, trim trees/particles/sky segments, cap preview `renderHeight` to `<= 220` and overlay DPR to `1`, and use `powerPreference: 'default'` on low-end mobile).
+  - **World3D & Cutscene canvas cleanup (`js/world3d.js`, `js/cutscene.js`):** Zeroed evicted `sprCache` canvases in `rememberSprite()` and cleared `sprCache` inside `World3D.releaseParked()`; released `PixelForge` frame buffers (`res = null`) and zeroed the cutscene `<canvas>` on teardown.
+  - **Level-up choice hardening (`js/game.js`):** Removed the `webglcontextlost` fallback listener before intentional `preview.destroy()`, cleared active FX/motion when switching options, paused preview on `visibilitychange`, and guarded `#confirm-path` against touch double-taps. Bumped `?v=mobmem1` in `index.html`.
+- **Verification** — Passed `node tools/simulate.js 1 20`, `tools/test_mobile_stability_browser.cjs` (`peak one renderer`), `tools/test_reward_recovery_browser.cjs` (all 4 mobile cases including subclass preview + context loss + recovery), `tools/test_arcade_style_browser.cjs`, and a dedicated Kaede Lv 2 → Lv 3 Blood Knight wild-encounter mobile test (preview framebuffer `215×219`, 1× DPR overlay, rapid cycling, double-tap guard, `peakGL: 1`, 0 errors). Physical iPhone Safari testing remains open.
+- **Godot impact** — Presentation/web memory management only (`js/lpc_sprites.js`, `js/battle3d.js`, `js/world3d.js`, `js/cutscene.js`, `js/game.js`; updated `docs/GODOT_PORT.md`). No save, data, or engine rule changes.
+
+Latest request (2026-12-28, mobile landscape title buttons & full-screen mobile Abyss intro)
+- **Implementation** — Updated mobile landscape `.lp-menu` rules (`@media (orientation: landscape) and (max-height: 520px)` in `css/style.css`) so only the `.lead` button (`ADVENTURE`) stays horizontal (`1.55fr`) while all secondary buttons (`ABYSS`, `HOW TO PLAY`, `SETTINGS`, `THEATRE`, `SOUND`) stack icon-above-label cleanly in equal `1fr` columns using direct-child `> span` sizing. Hid `.cine.abyss-intro .cine-bar` on mobile/touch viewports (`@media (max-width: 900px), (pointer: coarse)`) so the Abyss intro canvas fills 100% of the phone screen edge to edge with captions positioned clear of `Skip ▸▸`. Integrated with `origin/main` (PR #184 `.lp-adventure`, save v24) and bumped `css/style.css?v=mobfix2` in `index.html`.
+- **Verification** — Passed Playwright overflow and full-screen checks across iPhone 16 Pro landscape (`874×381`, 59 px safe areas), iPhone 13 landscape (`844×390`, 47 px safe areas), iPhone SE landscape (`667×375`) with and without a save, plus Abyss intro full-bleed checks on iPhone 13 portrait (`390×844`), iPhone SE portrait (`375×667`), and iPhone 13 landscape (`844×390`). Passed full `gamedeploy` preflight (all Node tests, `simulate.js 1 20`, `tools/test_arcade_style_browser.cjs`) and `tools/test_abyss_browser.cjs`. Visually inspected screenshots; not tested on a physical phone.
+- **Godot impact** — Presentation-only (`css/style.css`); landscape mobile title menu keeps only the lead button horizontal and mobile Abyss intro runs without letterbox bars (updated `docs/GODOT_PORT.md`). No save or engine changes.
+
+Latest request (2026-12-28, life steal should take life straight from the opponent)
+- Implementation: `ENHANCERS.LIFE` (target 'any', from #182) steals flat AP + 9% of the target's current HP, tuned in `D.LIFE_STEAL`; a foe loses it through `dealRaw` and never more than it has left, an ally keeps 1 HP. `enhancerPlan` LIFE steals from a foe only when the caster is missing at least the heal and drain + heal beats its best hit. The owner chose to keep the Life bosses harder: `LIFE_STEAL_HARD` in `tools/test_world_areas.js` (simmerdown/lid, thousandstep/teacher) and a 50% floor for an armed party against Zagred in `tools/test_black_clover_campaign.js`.
+- Verification: `tools/test_element_rules.js` (foe drain past shields, crit, full-HP cap, finishing drain, ally keeps 1 HP, LIFE hits and Double Strike heal 40% each), `tools/test_ai.js` (three LIFE cases), every other node test and `simulate.js 1 20`.
+- Godot impact: rules and data only.
+- Notes for next change: stealing whenever hurt (the #182 AI rule) made Marco and Muichiro much harder; the heal-aware rule is what keeps the looser checks passing.
+
+Latest request (2026-12-27, the desktop arcade room on sideways phones)
+- Implementation: `arcadeRoomFits()` in `js/game.js` replaces `isDesktopLounge()`: a coarse pointer gets the room when the window is wider than tall; otherwise the old `>= 900×640` rule holds. It also decides the backdrop preload and the Back pull-back. A `matchMedia('(orientation: landscape)')` listener re-renders Create Your Fighter when the device turns. CSS under `@media (pointer: coarse)` insets the room by the side safe areas and gives Back a bigger pill plus an `::after` tap area; the header clip keeps a tab under Back so the tap area isn't cut.
+- Verification: scratch-branch workflow pictures on 667×375, 844×390 (with and without a notch), 932×430, 800×360 and 1180×820, upright 390×844 and desktop 1366×768; tap Create zoom and Back; rotation. Arcade aisle, style, sign, Abyss cabinet and pull-back browser tests on GitHub Actions; menu navigation sideways checks updated (Back tap rows, the three cards, wait for the zoom).
+- Godot impact: presentation only. Pick the ArcadeRoom scene for landscape windows too.
+- Notes for next change: the room's toys are tiny on phones on purpose; the menu-navigation test checks only Back and the three cards there. Two live rooms on software WebGL starve each other, so phone checks in the pull-back test run after the desktop page closes.
+Latest request (2026-12-27, early-battle scaling & Level 1 Summoner elemental familiar)
+- **Implementation** — Added pure data tables `EARLY_BATTLE` and `SUMMONER_FAMILIAR` in `js/data.js` and pure engine rules `earlyBattleScale`/`applyEarlyScale`, `starterSummon`, and `summonLevelUnlocked` in `js/engine.js`:
+  - **Early-battle scaling (`EARLY_BATTLE`)**: in `newBattle` (right after `applyLevelGap`), non-boss foes at levels 1–4 scale down in HP (`0.45→0.78`), ATK/DEF (`0.80→0.95`), AP (`0.85→0.97`), opening Shield (`0.25→0.85`), and opening Parry/Barrier caps (`0/1/1/2`) while the party averages ≤ 4, plus `-16%` HP per extra foe when outnumbered (`perExtraFoeHp`). Bosses, Lv 5+ fights, and `meta.noEarlyScale` are untouched. Solo Lv 1 Road Ambush dropped from 6–17 rounds (0% win on Reckless Monstrosity) to 1.9–4.0 rounds (100% win across all 10 classes).
+  - **Level 1 Summoner elemental summon (`SUMMONER_FAMILIAR`)**: Summoners unlock summoning from Level 1 (`summonLevelUnlocked`) and receive an innate elemental familiar in `makeUnit` whenever no pet is equipped (`power: 65`, `attack: true`, matching `u.element`). `summonTarget`, `doSummon`, and `petDesc` honor `attack: true` so `LIFE` (which overlaps `ELEMENTS` and `ENHANCERS`) and every other element strike as elemental damage with full affinities and element effects. Updated `js/game.js` (`activePet`, Party/Gear cards, summon Unequip, `unlockChick` keeping a Summoner's familiar active while adding Chick to owned summons, battle HUD damage-type label + targeting affinity preview, Studio preview element) and bumped `?v=early1` in `index.html`. Added `tools/test_early_summoner.js`.
+  - **LIFE enhancer always steals HP (`ENHANCERS.LIFE`)**: switched `ENHANCERS.LIFE` from giving HP to an ally (`target: 'ally'`) to `target: 'any'` ("Steal HP"), always stealing `flat AP + 9%` of the target's current HP to heal the caster — whether used on a foe (`dealRaw`) or an ally (leaving allies with at least 1 HP). Updated `enhancerPlan`, targeting UI/previews (`js/game.js`, `js/training_room.js`), `tools/test_element_rules.js`, and `tools/test_ai.js`. Bumped `?v=early2` in `index.html`.
+- **Verification** — Passed `node tools/test_early_summoner.js`, `tools/test_class_timing.js`, `tools/test_combat_tutorial.js`, `tools/test_affinity.js`, `tools/test_ai.js`, `tools/test_tactician.js`, `tools/test_turn_order.js`, `tools/test_move_trees.js`, `tools/test_element_rules.js`, `tools/test_draconic.js`, `tools/test_wave_charge.js`, `tools/test_abyss.js`, `tools/test_site_scenes.js`, and `node tools/simulate.js 1 20 1`. Verified in headless Chrome (Playwright) on iPhone 13 (`390×844`) and iPhone SE (`375×667`) with screenshots for Level 1 LIFE and PSYCHIC Summoners in Road Ambush (scaled 473 HP, 0 Parries, live 3D familiar spawn, elemental hit/drain/weakness, free turn kept, 0px scroll in Party & Gear), plus Lv 4 reward summary, premade Chick, and Gear equip/unequip checks. `test_arcade_style_browser.cjs` and `test_premade_start_browser.cjs` timed out clicking the landing page under CPU-only SwiftShader WebGL load on this VM (0 page errors). Not tested on a physical phone.
+- **Notes for next change** — `applyEarlyScale` runs in `newBattle` right after `applyLevelGap` for non-boss foes ≤ Lv 4 while party average ≤ 4; pass `{ noEarlyScale: true }` in `meta` for raw-HP Lv 1–4 fixtures. `ELEMENTS.LIFE` and `ENHANCERS.LIFE` share the `'LIFE'` key: elemental attack summons set `attack: true` so `summonTarget`/`doSummon`/`petDesc` route them to `strike()`, while `ENHANCERS.LIFE` uses `target: 'any'` and always steals HP.
+- **Godot impact** — Pure & data-driven (`EARLY_BATTLE` and `SUMMONER_FAMILIAR` in `js/data.js`, `applyEarlyScale`/`starterSummon`/`summonLevelUnlocked` in `js/engine.js`); UI changes are presentation-only (documented in `docs/GODOT_PORT.md`). Save v23 unchanged.
+
+Latest request (2026-12-27, out-of-order sign falls flat and goes into the Abyss)
+- Implementation: The VS Turbo II sign now tumbles off the glass and lies flat on the carpet in front of the cabinet (`drop-notice` ends on the resting transform, which is also the base style), and it stays there. The second press calls `suckSign` from `floorDrop`: the sign lifts, hovers while the floor cracks, then spirals into the opening and is gone by 1 s, before the camera falls at 1.03 s.
+- Verification: `tools/test_arcade_sign_browser.cjs` (resting spot and flatness, staying put, pull-in seeked frame by frame, reduced motion) plus the Abyss cabinet, aisle and paper-arcade browser tests, run on GitHub Actions.
+- Godot impact: presentation only. A Tween on the sign sprite.
+
+Latest request (2026-12-27, pull back out on Back)
+- Implementation: Back from Create, Choose and Settings on desktop plays the CRT push-in in reverse (`AVArcade.leave`). The old menu shrinks onto the cabinet glass over 1.8 s, then fades into the attract picture; the room is live in `#app` from the start. `AVArcade.freeze` keeps canvas pictures before the old view is torn down.
+- Verification: `tools/test_arcade_pullback_browser.cjs` (frame sizes shrink, room returns to its fitted transform, click, Enter and resize skips, Back during the push-in, reduced motion, phones) plus the aisle, paper-arcade and menu-navigation browser tests, run on GitHub Actions.
+- Godot impact: presentation only. Play the viewport camera tween backwards.
+
+Latest request (2026-12-27, landing loading gate & desktop CRT white pop-in screen loading)
+- **Implementation** — Added a brief first-load paper-arcade loading gate (`.boot-gating` / `.lp-gate`, timings in `TITLE_SCREEN.gate` in `js/data.js`) on the landing page that holds the menu band and location pill while the live 3D town preview builds its first frames, starts the party's walk immediately on live frame 2 (`immediateWalk`), and defers `warmWorld()` until the gate opens (skipped on subsequent returns to Title). On desktop Create Your Fighter (`fighterStartScreen`, `mountArcadeLounge`, `js/arcade.js`, `css/style.css`), preloaded `assets/arcade-aisle.png` after the title gate clears, gated the room container (`data-aisle-bg="loading" -> "ready"`) until the backdrop image decodes and paints first, and deferred all 5 CRT screens (live `ANIME VS+` town attract, 3 Theatre CRT TVs, and `VS TURBO II` Out-of-Order glass) to load in last with a staggered classic white CRT horizontal scan-line → vertical phosphor flash pop-in (`data-crt-power="off" -> "on"`, `.crt-power-beam`, `START_CARDS.lounge.powerOnMs`; instant under reduced motion). Bumped `?v=gate1` on `css/style.css`, `js/data.js`, `js/arcade.js`, and `js/game.js`.
+- **Verification** — Passed `node tools/simulate.js 1 20`, `tools/test_title_never_empty_browser.cjs` (all 9 cases), `tools/test_arcade_aisle_browser.cjs` (with new `data-aisle-bg` and `data-crt-power` checks), `tools/test_abyss_cabinet_browser.cjs`, `tools/test_arcade_style_browser.cjs`, and a custom Playwright check verifying zero CRT screens/videos/WebGL load while `arcade-aisle.png` is delayed. Visually inspected landing gate screenshots (iPhone 13 & desktop) and desktop CRT off / white beam / lit screenshots. Not tested on a physical phone.
+- **Godot impact** — Timings and labels live in `js/data.js` (`TITLE_SCREEN.gate`, `START_CARDS.lounge.powerOnMs`); the loading gate and white CRT beam are presentation-only (`js/game.js`, `js/arcade.js`, `css/style.css`; updated `docs/GODOT_PORT.md`). No save version change.
+
+Latest request (2026-12-27, Select A Universe main-character costume sprites)
+- **Implementation** — Baked the 16 main-character LPC costumes from `tools/lpc_kit.js` (`sets`) for universes without custom card sprites (`Death Note`, `Fairy Tail`, `Fate`, `Full Metal Alchemist`, `God Of War`, `Jujutsu Kaisen`, `League Of Legends`, `One Punch Man`, `Overlord`, `Persona`, `Solo Leveling`, `Soul Eater`, `Souls`, `That Time I Got Reincarnated as a Slime`, `The Eminence in Shadow`, `YuYu Hakusho`) into `assets/lpc/universe_faces.png` (128×2688, 26.7 KB) + `js/lpc_universe_data.js` via `tools/build_universe_faces.js`. Updated `UNIVERSE_SELECT` in `js/data.js` to use `uni_*` for those 16 worlds while keeping existing custom sprites (`cd_*`, `pk_Pikachu`, `sg_draco`, `rec_kaede`) for all 14 worlds that have them (`7ds`, `Attack On Titan`, `Black Clover`, `Bleach`, `Chainsawman`, `Demon Slayer`, `Digimon`, `Dragon Ball Z`, `My Hero Academia`, `Naruto`, `One Piece`, `Pokemon`, `Siegelings`, `Unbound`) and `sc_hitman` for `Katekyo Hitman Reborn` (no `sets` entry). Excluded `UNI_` from `AVLpc.allKeys()` in `js/lpc_sprites.js`, loaded `js/lpc_universe_data.js?v=uniface1` in `index.html`, and bumped `?v=uniface1` on `js/data.js` and `js/lpc_sprites.js`.
+- **Verification** — Passed `node tools/build_universe_faces.js --check`, `node tools/test_universe_select.js`, `node tools/test_lpc_kit.js` (8256 checks), `node tools/test_gun_attacks.js`, `node tools/simulate.js 1 20`, and `node tools/test_arcade_style_browser.cjs`. Visually inspected Select A Universe screenshots on desktop (`1280×1080`), iPhone 13 (`390×844`), and iPhone SE (`375×667`). Mobile checks in `test_menu_navigation_browser.cjs` passed; desktop lounge checks in that test have pre-existing failures from PR #173's arcade aisle redesign. Not tested on a physical phone.
+- **Godot impact** — `UNIVERSE_SELECT` remains plain data (`js/data.js`); `assets/lpc/universe_faces.png` imports directly as an `AtlasTexture` / `SpriteFrames` under the same `uni_*` keys with no runtime composition needed (documented in `docs/GODOT_PORT.md`). No save version change.
+
+Latest request (2026-12-27, ability previews)
+- Implementation: Replayable casts and summon art on the card. Element and Arm labels read together.
+- Verification: Desktop non-selected card, 390, 375 and 320 pixel phone layouts inspected.
+
+Latest request (2026-12-27, hero build cards)
+- Implementation: One colored panel with combat AP, highlighted Arm slots, summon and trait. Defensive Arms add a shield to the sprite.
+- Verification: Inspected 1366, 390, 375 and 320 pixel layouts and added a browser assertion for the Arm indicator.
+
+Latest request (2026-12-27, Unified 18-stop Abyss path with predetermined & "?" mystery stops, 4 new specialty stops, PC 3-champion Choose Hero, living chasm backdrop & FAB dock)
+- **Implementation** — Reworked The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_view.js`, `css/style.css`, `js/game.js`) into a clean **18-stop unified path** (6 equal stops per stratum) integrated with PR #168's zoomed scrollable map, stratum mist veil, Quit Run confirmation modal, always-play intro cutscene, and PR #173's hidden arcade cabinet entry (`previewSeed`, `← Arcade` header return):
+  - **Music & Living Abyss backdrop**: added `MUSIC.slots.abyssDescent` (`assets/music/shadows_in_the_vents.mp3`) started on Abyss open and resumed after Abyss battles; added `paintAbyssBackdrop`/`startAbyssBackdrop` painting a low-glare animated Abyss chasm backdrop behind every `.abyss-shell` screen (obsidian cliffs, pulsing cyan/pink crystals, floating shards, drifting nebula plumes, twinkling stars, rising embers, blinking cavern eyes, soft rim lightning; ~30fps, calm-safe).
+  - **Signature FAB dock & 11-stop Guide**: Left Flank **Menu** tray (Sound, Music/Boombox, Speed, Auto, Effects, Foe Cards, two-tab **Abyss Guide** covering all 11 stops and rules, Title/Arcade return saving run, and Quit Run confirmation modal), Middle HP-ringed **PARTY** FAB (slimmed-down 1–3 fighter Abyss party sheet), and Right Flank **Fight / Roll Stop / Continue** CTA.
+  - **PC Choose Hero 3-champion showcase (`>= 960×600`)**: shows all 3 rolled champions side by side in calm lavender-cream cards (`max-width: 1420px`) with in-place selection and cross-card gear/move inspection; mobile keeps the single-card + bottom 3-option draft strip.
+  - **18-stop unified path & 4 new specialty stops**: Floors 1, 6, 12, and 18 Boss are guaranteed predetermined combat stops; remaining 14 stops mix ~40% predetermined medallions and ~60% glowing `?` mystery medallions that spin a live arcade roulette overlay (`rollMysteryFloor`) when stepped on. Added **Summon Shrine (`summon`)**, **Item Found (`find`)**, **Trial Mini-Game (`minigame`: Crystal Stop & Rift Shells)**, and **Abyssal Altar (`shrine`)**. Bumped `?v=abyssfab8` across `index.html`.
+- **Verification** — Updated and passed `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, `node tools/simulate.js 1 20`, `node tools/test_arcade_style_browser.cjs`, and `gamedeploy` preflight against `origin/main` (58/59 Node tests, pre-existing `test_world_areas.js` timeout on main). Visually inspected iPhone 13, iPhone SE, `1440×860`, and `1920×1000` screenshots. Not tested on a physical phone.
+- **Notes for next change** — `ABYSS.level.perRoom` is `0.75` (rounded in `foeLevel`) for smooth 18-floor scaling (Lv 4–19). `floorSpot()` bands each stratum's 6 stops cleanly inside `0–34%`, `34–68%`, and `68–100%`. Keep `.abyss-shell` without `position: relative` so it inherits `.setup-shell`'s `position: fixed; inset: 0;`.
+- **Godot impact** — All stop tables, weights, mini-game rewards, `MUSIC.slots.abyssDescent`, and guide copy live in `js/data.js`; unified 18-stop generation, `planRevealed`/`revealFloor`, threshold reveal, and stop settlement stay pure in `js/abyss.js`; living backdrop, desktop 3-column draft, FAB dock/trays, roulette overlay, and mini-game widgets are presentation-only (`js/abyss_view.js`, `css/style.css`; updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-27, arcade night and floor drop)
+- Implementation: Animated the skyline and pedestrians, revised the running paws, added five cat perches and a floor opening before the Abyss intro.
+- Verification: Inspected street and perch frames and exercised the cabinet launch and reduced-motion resume.
+
+Latest request (2026-12-27, suspended fixtures)
+- Implementation: Replaced moving glow overlays with four complete suspended lights and a ceiling insert. Independent brackets anchor the idle swing and tap impulse.
+- Verification: Checked both swing extremes in Chromium and measured zero movement at all four pivots.
+
+Latest request (2026-12-27, arcade controls and back row)
+- Verification: Desktop aisle, reduced motion, stereo, Abyss and paper arcade browser checks passed.
+- Implementation: Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
+
+Latest request (2026-12-27, hidden Abyss cabinet)
+- First press drops the sign, relights the marquee and previews the floor map and descent. The next press starts or resumes The Abyss. Back returns to fighter selection.
+- The preview draws anonymous floor markers without generating a party or writing a save. Use the same seed when starting a fresh descent.
+- Godot impact — reuse the map texture and cutscene in the second cabinet viewport.
+
+Latest request (2026-12-27, CRT menu zoom and animated arcade)
+- Show the selected menu in the tube for 570 ms before a 1.8 s push in. Added animated fixtures, neon and CRT glows, the crossing cat, and hidden reactions.
+- Verified the three routes, back navigation and reduced motion. Keep both projected layers tied to the same corners so the bezel stays aligned.
+- Godot impact — viewport camera tween and ambient animation tracks only.
+
+Latest request (2026-12-27, illustrated desktop arcade aisle)
+- Placed the town, combat, failed CRT, three video screens, menu and boombox on the illustrated cabinets and cart. The phone layout stays separate.
+- Verified desktop interactions at 1366×768 and inspected 900×640. Keep panel coordinates in the artwork’s design space.
+- Godot impact — project interactive viewport textures onto the painted surfaces.
+
+Latest request (2026-12-27, desktop arcade storefront)
+- Implementation: Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.
+- Verification: Checked at 1366×768 and 900×640, including return to town, color bars, white shutdown line, channel change and navigation. Paper-arcade browser tests passed.
+- Notes for next change: Skip the intro before testing the deck. The sparring canvas needs clearing between frames.
+- Godot impact — presentation only. See docs/GODOT_PORT.md.
+
+Latest request (2026-12-27, Abyss zoomed scrollable chasm map, stratum threshold reveal, Full map toggle & Quit Run)
+- **Implementation** — Turned The Abyss floor map (`js/abyss_view.js`, `css/style.css`, `js/abyss.js`, `js/data.js`) into a dynamic, scrollable descent camera with gated stratum reveals and a safe Quit Run flow:
+  - **Pure threshold rules** (`js/abyss.js`): added `revealedZoneIdx(run)`, `revealedDepth(run)`, and `isFloorRevealed(run, depth)`. Clearing Floor 4 unveils Crystal Cavern (Floors 5–8); clearing Floor 8 unveils Rift Core (Floors 9–12). Added `ABYSS.mapView` (`zoomTall: 2.25`, `zoomWide: 2.15`) and quit/zoom strings in `js/data.js`.
+  - **Zoomed scrollable chasm + dynamic descent** (`js/abyss_view.js`, `css/style.css`): map opens zoomed in (`.is-zoomed`) on the active stratum inside `.abyss-viewport` (touch scroll + mouse drag-to-pan with click suppression; horizontal scroll in landscape) with cubic-eased `scrollCameraTo` panning downward as you advance floors, DPR capping (`<= 2800px` max canvas edge) to keep zoomed art crisp without mobile GPU bloat, and a floating **Full map** / **Zoom in** toggle (`#abyss-zoom`). Live `w > h * 1.15` orientation detection keeps canvas and DOM paths synced across device rotations.
+  - **Abyssal Mist Veil**: Layer 13 in `paintAbyssCanvas` drapes rolling dark shadow clouds, wisp ribbons, and a locked-threshold plaque (`LOCKED · CLEAR FLOOR 4/8 TO REVEAL ...`) over unrevealed strata, dissolving smoothly when a threshold is crossed, while unrevealed medallions stay hidden and non-interactive (`.is-veiled`).
+  - **Quit Run & always-play cutscene**: added **Quit run** (`#abyss-quit`) in the map footer opening a centered paper-arcade confirmation modal (`.abyss-quit-modal`) right over the blurred chasm map showing champion, floor, gold, **Keep going**, and **Quit run** (clears `animevs_abyss_run_v1` only; adventure save untouched). Updated `AVAbyssView.open` so clicking **The Abyss** always plays `AVAbyssIntro.play` (with resume captions when returning to an active run). Bumped `css/style.css?v=abyss24`, `js/data.js?v=abyss10`, `js/abyss.js?v=abyss4`, `js/abyss_intro.js?v=abyss2`, `js/abyss_view.js?v=abyss25`.
+- **Verification** — Visually inspected Playwright screenshots across Floor 1 zoomed, Floor 1 Full map, Floor 5 post-threshold Crystal Cavern reveal, landscape rotated view, and centered Quit Run modal (`0px` page overflow, `0` page errors). Ran `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `node tools/test_abyss_browser.cjs`, and `node tools/test_arcade_style_browser.cjs`. Not tested on a physical phone.
+- **Notes for next change** — `paintAbyssCanvas` computes `wide = w > h * 1.15` directly from the live canvas box so portrait↔landscape rotation never leaves a stale orientation cached; `scrollCameraTo` re-centers on window resize.
+- **Godot impact** — Threshold rules (`revealedZoneIdx`, `revealedDepth`, `isFloorRevealed`) and `ABYSS.mapView` stay pure/data-driven; zoom camera, mist-veil curtain, toggle, and quit modal are web presentation (documented in `docs/GODOT_PORT.md`). No save version change.
+
+Latest request (2026-12-27, PC full retro arcade room with 2 arcades — one Out of Order — 3 CRT TVs & background AV-rack boombox)
+- **Implementation** — Reworked the desktop (`>= 900×640`, non-coarse pointer) Create Your Fighter retro arcade room (`arcade-room`, `arcade-av-rack`, and `mountArcadeLounge` in `js/game.js`, labels in `START_CARDS.lounge` in `js/data.js`, styling in `css/style.css`) so the boombox lives naturally inside the background arcade scenery rather than beside the foreground buttons:
+  - **Left column**: **2 upright arcade cabinets** (`.arcade-pair`: live **ANIME VS+** running `startAttract()` 3D town gameplay beside a weathered **VS TURBO II** cabinet marked **OUT OF ORDER** with flickering marquee, cracked dark CRT `NO SIGNAL`, caution tape, crooked hand-taped sign, bent joystick, dead coin slot, and blinking amber `SVC` LED) above the 3 bright foreground paper-arcade cards (`1 · Build`, `2 · Choose`, `3 · Tune`).
+  - **Right column (`.arcade-av-rack`)**: one continuous full-height dark arcade AV rack from ceiling to cosmic carpet holding **3 independent retro CRT TVs** (`VS-TRON` + `VHS HI-FI` VCR deck, `VS-PVM`, and `TRINI-90` cycling 3 distinct muted `AVIntro.clips` Theatre videos with staggered offsets, per-TV channel zapping, static bursts, and poster-backed fade-in), an RCA-wired `.av-shelf` with beat-reactive LED strip, and the `.fighter-boombox.in-room` recessed inside the dark lower `.av-stereo-bay` cubby alongside retro VHS/cassette tape spines (`ARCADE MIX`, `BOSS VHS`, `OST 94`), wearing ambient dark-room lighting at rest that brightens smoothly on hover/focus/play while `--room-bb-trim`, `--kick`, and `--bass` tint and pulse the rack LED and ceiling neon. Phones never mount `.arcade-room` or request `assets/video/`; leaving tears down WebGL and all 3 video streams via `setView`. Bumped `css/style.css?v=crt4`, `js/data.js?v=crt4`, and `js/game.js?v=crt4`.
+- **Verification** — Visually inspected Playwright screenshots across `1920×960`, `1440×820`, `1280×720`, iPhone 13 (`390×844`), and iPhone SE (`375×667`). Ran `gamedeploy` preflight against `origin/main`, `node tools/simulate.js 1 20`, `node tools/test_menu_navigation_browser.cjs` (21/21, verifying 2 cabinets, 3 CRT TVs, 3 distinct channels, per-TV channel zapping, and AV-rack boombox containment), and `node tools/test_arcade_style_browser.cjs`. Not tested on a physical phone.
+- **Notes for next change** — `.fighter-boombox.in-room` caps its width to `calc(var(--deck-h) * 1.44)` inside `.av-stereo-bay` so the circular discs and speaker cones never overflow the shelf on 1920px+ monitors. `mountArcadeLounge` skips clips already shown on the other two TVs (`pickDistinct`) and paints `.webp` posters behind each `.crt-tube` until `seeked`+`playing`.
+- **Godot impact** — Presentation-only (`js/game.js`, `css/style.css`) plus static strings (`START_CARDS.lounge` in `js/data.js`); maps to a desktop-only full-rect `ArcadeRoom` scene (1 live `SubViewport` cabinet + 1 out-of-order cabinet prop + 3 `VideoStreamPlayer` CRTs sharing a scanline `CanvasItem` shader over the recessed Boombox bay). Pure engine rules and saves untouched.
+
+Latest request (2026-12-27, PR #167) — Merge and deploy terrain streaming.
+- Implementation — Release the directional loading and incremental painting changes together.
+- Verification — Compare both live renderer scripts with the merge and check their stream2 cache tags.
+
+Original prompt: Review the load between sections it still stutters on mobile load more sections around or research gaming techniques
+
+2026-12-27 · Stream terrain ahead of the camera
+- Implementation — Extend the six-tile margin by eight tiles along the dominant movement axis. Give terrain painting a 3 ms target per travel frame. Keep unfinished meshes private and use the original catch-up rate after long jumps.
+- Verification — Compared 635378c with this branch using test_world_streaming_browser.cjs. On the same 256-tile route at 390×844 and 375×667, p95 CPU time for active terrain preparation fell from 31.5 ms on both to 3.6 and 3.7 ms. Steps over 5 ms fell from 48 to 12 each. Peak resident sections changed from 15 to 18 and 19 to 19. The player tile stayed loaded. The rock test passed both orientations and the arcade style check passed. The landscape map reopen timing check failed under concurrent load. The unchanged world map suite passed all three layouts in isolation.
+- Limits — This measures syncChunks in Chromium, excluding GPU time. Worst steps were 23.9 and 21.7 ms. Profile sharp turns and shoreline travel on physical iPhone Safari. Initial views still load synchronously.
+- Godot impact — Prepare batches before publishing terrain and rock data together. No changes to saves or game balance.
+
+Latest request (2026-12-26, PR #166) — Merge and deploy mobile battle stability.
+- Implementation — Integrated #159 and #163 and preserved the updated stylesheet cache tag.
+- Verification — Check saved wins, level 4 Summary, cave recovery and live script tags. Physical iPhone testing remains open.
+
+Original prompt: I unlocked resolved and the game crashed at the summary screen are these necessary branches to fix the recent crashes?
+
+2026-12-26 · Consolidate mobile stability changes from #155 and #156 after #162
+- Save adventure rewards before victory playback, release finished canvases and suspend covered scenes. Keep the world available during graphics recovery. Fix the Options keyboard issue from review.
+- Chromium checks at 390×844 and 375×667 covered level 3 → 4, Summary, one saved win, Chick, Summoning, Resolve and return to the world. The paper-arcade and mobile stability checks passed. A separate auto-battle script timed out waiting for results. Its canvas checks now run with deterministic victories.
+- Physical iPhone Safari remains unverified. Test a real level 4 win, switch apps and return during Summary.
+- Godot impact — Save before films and suspend covered viewports. No save migration.
+
+Latest request (2026-12-26, Abyss intro animation, 3 starter choices, and run lock-in)
+- **Implementation** — Added `js/abyss_intro.js` (`AVAbyssIntro.play`): a 7.4 s full-screen `.cine` animated descent intro plunging through Ruin Shaft (sunbeams & scattering bats), Crystal Cavern (forked cyan lightning), Rift Core (colossal eldritch leviathan eyes snapping open under twin lightning), and the Abyss Rift summoning 3 glowing champion portals, complete with `AVAudio` cues, `Skip ▸▸`, and calm/reduced-motion support. Updated pure `js/abyss.js` and `js/data.js` (`ABYSS.choices = 3`) with `rollChoices(seed, 3)` (3 distinct starter builds), `selectChoice(run, index)`, lock-in on `begin(run)` (`locked: true`, `choices: null`), and `heroId` protection inside `takeRecruit`. Updated `js/abyss_view.js` & `css/style.css` with a bottom-docked 3-champion draft strip right above **Lock in & descend** (no rerolls), direct resume of active/draft runs (no reset loophole), and no Abandon button on the floor map. Bumped cache tags (`css/style.css?v=abyss22`, `js/data.js?v=abyss9`, `js/abyss.js?v=abyss3`, `js/abyss_intro.js?v=abyss1`, `js/abyss_view.js?v=abyss23`).
+- **Verification** — Recorded a full 15.1 s MP4 covering the intro animation → 3-champion draft → switching options → Lock In & Descend into Floor 1 (verified with `videoReview` and screenshots on iPhone 13, iPhone SE, and landscape, `0px` overflow, `0` page errors). Ran `node tools/test_abyss.js`, `node tools/simulate.js 1 20`, `tools/test_abyss_browser.cjs`, and `tools/test_arcade_style_browser.cjs`. No physical phone test.
+- **Notes for next change** — `AVAbyssIntro.play` honors `window.AVIntro === null` so browser tests skip it unless `{ force: true }` is passed. Saved runs without `locked` default to `phase !== 'build'` in `AVAbyss.restore`.
+- **Godot impact** — `rollChoices`, `selectChoice`, `ABYSS.choices`, and `heroId` lock-in stay pure and data-driven; `js/abyss_intro.js` is presentation-only (updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-26, upgrade The Abyss Your Build and Shop screens)
+- **Implementation** — Replaced the minimal `buildScreen()`, `shopScreen()`, and `lootScreen()` in `js/abyss_view.js` with full paper-arcade layouts that eliminate empty screen space and show full item mechanics. **Your Build** adds an animated Abyss summoning altar canvas (`paintBuildCanvas`, tinted to the hero's universe & element colors with rotating rune circle, crystal arcs, summon shockwave on reroll, and 84 px floating sprite), a 4-stat (`HP/ATK/DEF/SPD`) gauge strip, interactive Starting Gear rows (Title/Arm/Summon with real summaries), a 2×2 Move Deck + Universe Trait bar, and an interactive inspect ticker (`#abyss-build-tip`). **Shop** and **Loot** add an illustrated merchant/cache banner with striped awning, pixel gold badge, active fighter selector, real effect lines on every row (`itemDetails`), a live full-description + `REPLACES → NEW` comparison panel (`#abyss-compare`), and a dedicated `Buy · Ng` / `Take` footer CTA. Clamped `Math.max(0, ...)` on animation timers to prevent negative-radius `arc()` errors on the first rAF frame.
+- **Verification** — Captured and visually verified iPhone 13 (`390×844`), iPhone SE (`375×667`), and 2-column landscape (`844×390`) screenshots of both Choose Hero and Shop (`0px` overflow, `0` page errors). Ran `node tools/test_abyss.js`, `tools/test_abyss_browser.cjs` (extended with build + shop assertions), and `tools/test_arcade_style_browser.cjs`. No physical phone test.
+- **Notes for next change** — `.abyss-stage-card.abyss-fighter` keeps a single `<b>` for the hero name (stat values use `<strong>`) so `.abyss-fighter b` stays unique. `.abyss-shell .arc-head` reserves `padding-right: 56px` so header pills clear `#mute-chip` in both portrait and landscape.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`, `css/style.css`); pure rules (`js/abyss.js`) and `js/data.js` untouched. Updated `docs/GODOT_PORT.md`.
+
+Latest request (2026-12-26, PC Create Your Fighter screen margins and boombox placement)
+- **Implementation** — Reworked the desktop (`>= 900×640`) `.fighter-start:not(.look-choice)` grid in `css/style.css` so it expands up to `1840px` wide (replacing the `1180px` cap that left ~370px empty side margins on 1920px monitors) and pairs `1 · BUILD` and `2 · CHOOSE` as equal full-height hero cards on the left with `3 · TUNE` (Settings) above a bottom-anchored `.fighter-boombox` on the right (`bb-skin-list` scrolls cleanly at `>= 40px` rows). Scaled large desktop `.path-card` typography and art panels via container queries scoped to `.fighter-start:not(.look-choice)`. Mobile portrait, mobile landscape, and `Choose your look` are unchanged. Bumped `css/style.css?v=pcstart1`.
+- **Verification** — Verified with Playwright screenshots and layout metrics across `2560×1320`, `1920×960`, `1440×820`, `1280×720`, `1000×700`, `1440×620`, `390×844`, `375×667`, and `874×381`, plus boombox song-picker and skin-picker views. Ran `node tools/test_menu_navigation_browser.cjs` (20/20, including new `1920×960` and `1280×720` desktop layout checks), `node tools/test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`.
+- **Notes for next change** — On desktop (`>= 900×640`), `#settings-path` sits in column 2 row 2 above `.fighter-boombox` in column 2 row 3, so keyboard arrow order from `#premade-path` to `#settings-path` is `ArrowUp` then `ArrowRight`.
+- **Godot impact** — Presentation-only (`css/style.css`); maps to a 2-column `GridContainer` on desktop viewports with the boombox anchored in the bottom-right cell. Pure rules, data and saves untouched.
+
+Latest request (2026-12-27, PR #171) — Show the fighter scan as floating bubbles near the fighter, with a Full scan option (owner approved the mockup).
+- Implementation — `Battle3D.screenAnchor(uid)` projects the fighter; `orbitHtml` / `renderOrbit` / `placeOrbit` build and move `#ah-orbit` every frame; `BT.scanFull` opens the panel, `BT.orbitMoves` swaps stats for moves; `quietUid` hides the canvas name tag under the bubbles. The 2D fallback keeps the panel.
+- Verification — `tools/test_fighter_bubbles_browser.cjs` at 393x852, 375x667, 852x393 and the paper-arcade style test, in GitHub Actions.
+- Notes for next change — The ring's band is `.ah-spacer` minus any party card raised into it (both in `placeOrbit` and the test). Bubble taps go through the shared `[data-scan-key]` tooltip handler.
+
+Latest request (2026-12-27, PR #164) — Fighter Scan feels out of place in battle; restyle it to match the HUD.
+- Implementation — `css/battle-hud.css` fighter-scan block: opaque paper card, ink outline and shadow, ink kicker pill, Bebas name, plate-style HP bar (`.inspect-meter.low` set in `renderBattleInspection`), tinted stat tiles, chip effects, outlined move cards. The scan's term pop-up takes the same look only while a battle is open (`body:has(.battle.full.ahud) .scan-tooltip`).
+- Verification — GitHub Actions pictures at 393x852, 375x667, 852x393 (no scrolling, no page errors) and `tools/test_arcade_style_browser.cjs` passed.
+- Notes for next change — The guide and Codex still use the dark tooltip from style.css. Sideways, the scan starts at 56px under the title chips.
+
+Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
+- Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
+- Verification — Run the deployment preflight and compare live script tags with the merge.
+- Notes for next change — Test app switching during a preview on a physical iPhone.
+
+Original prompt: Game crashed on the scene where I got my second companion it also crashed when my son picked his subclass check those
+
+2026-12-26 · Mobile battle rewards and world recovery
+- Reproduced a missing previewStrike in subclass rewards followed by a second preview on an invalid canvas. Shared the studio helper, saved before cleanup, and released finished battle graphics before the report.
+- Verified Kaede and a level 3 subclass at Boar Den, Brakk at Viper Dunes, and the portrait and map fallbacks under forced WebGL loss in Chromium at 390x844 and 375x667. The enhancer and paper-arcade checks passed.
+- Godot impact — Free finished battle viewports before previews. No progression or save changes.
+- Follow up on physical iPhone Safari. The original device crash and partial black terrain were not reproduced directly.
+
+The Unbound campaign • companion and memory pass
+- **Implementation** — Nine interactive recruit cards, personal requests and council decisions. Six Aurelion memories, four milestones, class and trait reactions, world-specific door and mailbox callbacks. Keeps the existing campaigns, battle math and save shape.
+- **Verification** — Five Node suites. Chromium mobile emulation for Party, first viewing, both postmark layouts, loss and retry, reunion and text mode. Browser fixtures seed progress and settle battles. See docs/UNBOUND_CAMPAIGN.md for commands.
+- **Next check** — Time the late-save Orrery path on physical phones. A player arriving with both reveals unread can still see fourteen pages before the council. Both scenes have Skip and an exit before continuing.
+- **Godot impact** — Story Resources, battle settlement facts and a paused CanvasLayer. Preserve the world and recruit string keys alongside boolean flags. See docs/GODOT_PORT.md.
+Latest request (2026-12-26, PR #160) — Smooth pauses while moving through the 3D world.
+- **Implementation** — Queue terrain nearest first. Build and retire at most one chunk each per travel frame. Preserve the full initial view and existing rock and landmark cleanup.
+- **Verification** — An 80-tile camera sweep and return kept the player tile resident at 390×844 and 375×667. At 390×844 peak builds fell from five to one. Checked both screenshots and the world air browser suite.
+- **Notes for next change** — Profile a physical phone for memory and frame times during sharp turns. A single heavy chunk can still stall a frame.
+
+Optional Party conversations from #135
+- Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
+Latest request (2026-12-26, deep-chasm colossal eldritch creature shadow)
+- **Implementation** — Added Layer 3b in `paintAbyssCanvas` (`js/abyss_view.js`) behind the chasm cliff walls: every ~10.5s, a colossal shadowy eldritch leviathan (horned/crowned breathing mantle, 7 undulating sinuous tentacles, 5 glowing vertical-slit eyes that open, glance and blink, plus a star-dimming abyssal shadow veil) glides smoothly across the deep Crystal Cavern / Rift Core from alternating sides and gets dramatically rim-lit whenever a chasm lightning storm flashes. Disabled under `prefers-reduced-motion` / `[data-fx="calm"]`. Bumped `js/abyss_view.js?v=abyss19`.
+- **Verification** — Recorded an 8.4s live MP4 on iPhone 13 (`390×844`, 0 errors, 0px overflow), inspected 4 keyframes and verified with `videoReview`. Ran `node tools/test_abyss.js` and `node tools/test_abyss_browser.cjs`.
+- **Notes for next change** — `stormEnv` / `stormRift` is computed once at the top of `paintAbyssCanvas` so deep-chasm layers and foreground lightning stay synchronized.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`, maps to a deep `Parallax2D` shadowy `AnimatedSprite2D` + rim-light shader); pure rules and data untouched.
+
+Latest request (2026-12-26, lightning, background animations, creatures & particles on The Abyss map)
+- **Implementation** — Expanded `paintAbyssCanvas` in `js/abyss_view.js` with deterministic living-chasm animation layers behind the medallions: alternating forked chasm lightning storms (cyan spire-to-spire Crystal Cavern arcs and twin magenta-and-gold Boss Rift strikes with double-flicker flash and impact sparks), stratum wildlife (swooping cave bats with glowing eyes in Ruin Shaft, pulsing cyan/pink mana jelly-wisps and blinking cliff-crevice eyes in Crystal Cavern, orbiting Rift Core phantom eyes and 4-point star comets in Rift Core), rising torch embers, tumbling cliff pebbles, flowing mana waterfall droplets/mist, crystal resonance ripples, Boss Rift gravity shockwaves + inward-spiraling void motes, and an interactive cyan scout radar ping. All flashes and motion freeze cleanly under `prefers-reduced-motion` / `[data-fx="calm"]`. Bumped `js/abyss_view.js?v=abyss18`.
+- **Verification** — Recorded a 9.8s live Playwright MP4 on iPhone 13 (`390×844`) with 0 page errors and 0px overflow, inspected peak Crystal and Rift lightning frames and reviewed the clip with `videoReview`. Ran `node tools/test_abyss.js` and `node tools/test_abyss_browser.cjs`.
+- **Notes for next change** — `paintAbyssCanvas` takes `(canvas, cfg, timeSec, calm)` and reads mutable `cfg.scout` so scouting triggers the cyan canvas ping without restarting the animation loop.
+- **Godot impact** — Presentation-only (`js/abyss_view.js`); pure rules and data untouched. Maps to `Line2D` lightning + `GPUParticles2D` + `AnimatedSprite2D` wildlife in Godot.
+
+Latest request (2026-12-26, go crazy with visuals on The Abyss map)
+- **Implementation** — Replaced the plain clip-path backdrop and system emojis with an animated 3-stratum illustrated chasm canvas (`Ruin Shaft` with sunbeams, hanging vines and flame torches; `Crystal Cavern` with multi-spire glowing cyan/pink crystals and mana waterfall; `Rift Core` with starfield, floating obsidian shards and a crackling cosmic Abyss Rift behind the Boss), a curved stepping-stone trail that lights up mint-gold as floors are cleared and pulses pink toward the next floor, real pixel-art sprite medallions (actual seeded enemy/boss/recruit sprites via pure `AVAbyss.floorPreview`, striped-awning merchant shop, hearth fireplace, opening treasure chests), a bouncing hero pawn (`YOU`), party HP-bar HUD, and tap-to-scout intel ticker.
+- **Verification** — Second-grader visual grader loop improved the redesign from 8.5/10 to 9.5/10 on visuals and 10/10 on tapping clarity across iPhone 13, iPhone SE, landscape, mid-descent and Boss-scout views. Ran `node tools/simulate.js 1 20`, `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, and `node tools/test_arcade_style_browser.cjs`. No physical phone test.
+- **Notes for next change** — `paintAbyssCanvas` honors `prefers-reduced-motion` and `[data-fx="calm"]` and cancels its animation loop in `shell()` / `leave()`. Pure `AVAbyss.floorPreview(run, depth)` does not mutate `run`.
+- **Godot impact** — `floorPreview`, `zoneOf`, and `ABYSS.zones`/`ABYSS.sprites` are pure and data-driven; the chasm canvas and medallions are presentation (updated `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-25, Abyss map a second grader would play)
+- **Implementation** — The floor list is now a winding cave path of points. Floor 1 starts at the top and the Boss is at the bottom. Each point shows its room picture and name. The current point glows and says who is there. A hit floor is checked, and the header moves to the next floor.
+- **Verification** — A second-grader grader scored the map across four rounds: fun 4, 6, 7, then 8, and tapping 6, 8, 8, then 9. Abyss rule and browser checks passed on iPhone 13, iPhone SE and landscape. No physical phone test.
+- **Notes for next change** — On iPhone SE the "you are here" tag is hidden, because it covered the next floor. Room names stay. Recruit uses 🙋 so the point is easier to read than a handshake.
+- **Godot impact** — The zigzag point map is presentation. Run rules are unchanged.
+
+Latest request (2026-12-25, Abyss floor map as points)
+- **Implementation** — Each floor is a point on the Abyss map. Hit the current point to play that floor. A hit floor is marked, and the next point opens. The tile room is no longer walked.
+- **Verification** — Abyss browser check and phone screenshots of the point map. No physical phone test.
+- **Godot impact** — The map is a list of floor points. Room tile generation remains in the rules and is unused by the screen.
+
+Latest request (2026-12-25, The Abyss as an alternative to New Game)
+- **Implementation** — The Abyss is a title start, beside New Game, and is no longer opened from a Guild Hall. With no saved descent, the title goes straight to the random build. A saved descent offers Continue or a new run. New Game still starts the adventure.
+- **Verification** — Abyss rule and browser checks, plus title screenshots on phone portrait and landscape. No physical phone test.
+- **Notes for next change** — The adventure save is still separate. Starting The Abyss does not replace it.
+- **Godot impact** — Title choice only. The Abyss rules are unchanged.
+
+Latest request (2026-12-25, start The Abyss roguelike)
+- **Implementation** — The Abyss is a separate descent from the title and the Guild Hall. A seed rolls a card build. Twelve small rooms follow: fights, shops, rest, recruits and caches, with a boss last. Loot replaces the worn title, arm or summon, or upgrades a stat. The adventure save is not used. Abyss Tower is unchanged.
+- **Verification** — `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, the simulator (1–20) and the arcade style check passed. A first fight was played through to loot. Shop, rest, recruit, cache and the next room were opened from a saved run. Menu arrow order was updated. The menu safe-area checks failed in this Playwright build (`setSafeAreaInsetsOverride` missing), including checks unrelated to this change. No physical phone test.
+- **Notes for next change** — The run lives in `animevs_abyss_run_v1`. `abyssActive` stops that party being written into the adventure save. Room maps are rebuilt from the seed. Balance is a first pass: start level 5, foe HP multipliers in `ABYSS`.
+- **Godot impact** — Rules and `ABYSS` data port as they are. The room canvas and paper screens need a scene. See the Abyss line in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, gun attacks swap the weapon): whenever a character uses a gun attack it changes its weapon sprite briefly and plays the gun animation, for single and dual wielding.
+- **Implementation** — `js/attack_styles.js`: every weapon (bows and crossbows too) is put away for a GUN move; `guns` (2 with a two-weapon set), `shots` (1/2/3 per pistol), `gunPose()` with the frame table `GUN_POSE`. `js/battle3d.js` `gunDraw`/`gunShots`: the pistols come out, kick on each shot, fire in turn and go back; the sprite aims from empty hands meanwhile. Every LPC fighter sheet got a `gun` row (the shoot motion without weapon or shield): `tools/build_lpc.js` and `tools/build_lpc_cast.py` append it below the older rows, and `js/lpc_custom.js` composes it for custom looks. The training room and the 2D fallback do the same.
+- **Verification** — New `tools/test_gun_attacks.js` (every LPC sheet); `test_attack_fx_browser.cjs` and `test_sprite_builder_browser.cjs` extended. No physical phone test.
+- **Notes for next change** — The first version aimed class sheets from their spellcast row, which the owner saw as casting; the `gun` row replaced it. Sheets were rebuilt from the LPC generator at 505d947 (Dec 23); the older rows came out pixel for pixel.
+- **Godot impact** — Presentation only, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, pay to join the guild)
+- **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.
+- **Verification** — `tools/test_guild.js`, `tools/test_guild_browser.cjs` on iPhone 13 and iPhone SE, and the paper-arcade style check. No physical phone test.
+- **Notes for next change** — Membership is `ws.keys.guild`. The fee, rate and bundles are in `ECONOMY`.
+- **Godot impact** — Prices are data and membership is a save flag. The hall screens are part of the existing Guild menu work.
+
+Latest request (2026-12-26, weather, sparkles and names in 3D): what only the 2D map drew.
+- **Implementation** — `js/world3d_air.js` draws weather and pickup sparks in the shader; `WORLD_WEATHER` (`js/data.js`) tunes it. `nameTags()` in `js/explore.js` puts names and marks over people, shops, rivals, caves and fights.
+- **Verification** — New `test_world_air_browser.cjs`: weather by region, none indoors or with reduced motion, sparks, names that stay on screen. No physical phone test.
+- **Notes for next change** — A new land look needs a `WORLD_WEATHER` entry to have weather.
+- **Godot impact** — Particles and labels to rebuild, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, turn the 2D view off): it lags too much. Everything is 3D by default, with first person.
+- **Implementation** — One switch, `flatView: false` in `WORLD_HUD` (`js/data.js`). The view button, `V` and Options offer 3D and first person. Saves that say 2D open in 3D and are not rewritten. The 2D painter stays as the fallback without WebGL.
+- **First-person hint** — Near the survey hatch an eye floats over the spot, the view button glows, and the place card switches the view and looks at it (`WORLD_HUD.peek`, `hiddenNearby`, `peekAt`). It works for any ladder with a `discovery`.
+- **Verification** — New `test_view_modes_browser.cjs`: old and new saves, every way to switch, 3D takes all 452 maps, and no WebGL. Tests of the 2D painter turn the switch on themselves. No physical phone test.
+- **Godot impact** — One view less to port, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, move the maps by hand): pinch to zoom and drag, because players always try to.
+- **Implementation** — `js/map_hand.js` reads one or two fingers, double-taps and the wheel. The big map (`js/explore.js`) has a camera, `mapCam`; zooming passes from World to Region to Local, and + − ◎ do the same without gestures. The sea chart (`js/sea_chart_view.js`) uses the same hands. Two old bugs went with it: names of the open map stayed on the corner map after closing it, and the name of a tapped pin was wiped at once.
+- **Verification** — New `test_map_hand.js` (the sums) and `test_map_hand_browser.cjs` (real touches upright and sideways, and a mouse). No physical phone test.
+- **Notes for next change** — a tap on the open map no longer closes it: × or a tap beside it does. `MAP_ZOOM` holds the widths where the map changes scale.
+- **Godot impact** — A Camera2D with limits, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, more builds and faces)
+- **Implementation** — The sprite builder has six builds, five heights (a new step) and 20 faces, up from four. `bend()` in `js/lpc_custom.js` reshapes every layer from the tables in `tools/lpc_kit.js`. The zombie, robot, half-machine and young faces are drawn by `tools/build_lpc_kit.js`; the others are openly licensed LPC heads. Faces can bring a skin colour.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — Rows in the tables are rows of the 64 px frame. Check a new build in the bow, spear and cyclone attacks and when falling over.
+- **Godot impact** — Tables are data; the reshaping is presentation, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, something of the sister in every universe)
+- **Implementation** — `js/sister_scenes.js` has a scene for each of the 27 universes. `js/unbound.js` says which are open and points the goal at the one in the world you're in. `js/scene_player.js` gained `wake` and `fade` for a memory, drawn see-through. The reunion still needs only the four postmarks.
+- **Verification** — New `test_sister_scenes.js` (rules) and `test_sister_scenes_browser.cjs` (every scene twice, with lost and won fights). No physical phone test.
+- **Notes for next change** — A fight must be the last step of its branch, so the memory fades before it. The old four postmark texts became scenes.
+- **Godot impact** — Scenes are data; the see-through look is presentation, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, the reunion): finish the sister's story, after the offer to build it next.
+- **Implementation** — `js/reunion.js` holds both films, the fight, her lines and the island as data; `js/reunion_cinematic.js` draws them with the prologue's circle. `js/unbound.js` says when it is due and leads there. `js/game.js` adds the Orrery's door, the fight, the walk home and her place in Willowmere.
+- **Verification** — New `test_reunion.js` (rules, reading time, win rate) and `test_reunion_browser.cjs` (upright, sideways, cutscenes off; a loss, a win, afterwards). No physical phone test.
+- **Notes for next change** — the win is saved before the last film, so a reload there skips it; Quests can play it. Captions must stay up at least 1.2 s plus 26 ms a letter.
+Latest request (2026-12-26, class deeds)
+- **Implementation** — 55 quest scenes gained a reply that only one or two classes can give (`js/class_deeds.js`). Anybody in the party counts. A deed pays a gift once, catches foes off guard or settles the matter without a fight (five scenes), and earns the class a title at its first and fourth deed. Without the class the reply shows locked, so the player knows whom to bring. The Quests tab lists the deeds.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
+- **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
+- **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
+- **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
+- **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
+
+Latest request (2026-12-26, grade and improve the buttons over the world)
+- **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
+- **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.
+- **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
+- **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, a prologue for new games)
+- **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
+- **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.
+- **Notes for next change** — PR #135 marks its own opening with the same key, `beat:unbound:origin`, so its picture version is skipped after this film, but its first goal and Guard Holt's lines still need joining up. Without WebGL the siblings and words show in 2D, without the sky. The save version is unchanged.
+- **Godot impact** — Story, times and rules are pure data. The drawing needs redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, the quiet town stops and the universe quests)
+- **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
+- **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.
+- **Fix** — Number Two and the Apologetic Skeletons were invisible, because their sprites didn't exist.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — In `js/rift_scenes.js` f0, f1 and f2 are the foes of the fight. Their lines must suit every version the player's answers can make. Later rounds follow without a scene.
+- **Godot impact** — Scenes are data. The player is the same presentation file as before, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, faster 3D and first-person views)
+- **Implementation** — The sun's shadow map is drawn every other frame (`SHADOW_EVERY` in `js/world3d.js`) instead of every frame, and at once after a new map, a resize, a scripted shot or a view change. Static shadows don't move because the map is read with the matrix it was drawn with; a walking sprite's shadow is one frame behind. The corner map redraws ten times a second while walking (`tickMinimap`, `MINIMAP_MS` in `js/explore.js`), and at once when it is opened, on a new map or in another mode. This also helps the 2D view.
+- **Verification** — Headless Chromium, software graphics, Willowmere at 390×844: draw calls per frame 250 → about 180 in 3D and 220 → about 155 in first person; frames 25–40% faster in 3D and 10–20% in first person; script time per frame about 12 ms → 8 ms. Portal cinematic, towns (six towns in 2D and 3D), region services, portal lock and map reveal browser tests passed. No phone test.
+- **Found, not changed** — Willowmere's tree leaves are about 200,000 triangles, drawn twice a frame (picture and shadow) wherever the camera looks; Willowmere has 14 lamps, each lighting every pixel. Fewer leaf faces or a cap on lamps would be faster but change the look.
+- **Godot impact** — Presentation only. Godot updates shadows and the minimap its own way; nothing to port.
+
+Latest request (2026-12-25, the 2D map is very laggy)
+- **Cause** — Animal sprites (and landmark props) got their ink outline by reading their pixels back from a canvas the GPU draws, and the overworld's shore and wear tiles read their ground pictures back the same way. Each read made the browser finish every queued frame first, so the 2D map froze each time an animal showed a new frame or the camera reached new ground.
+- **Implementation** — `js/custom_sprites.js` paints and outlines on a scratch canvas kept in memory (`willReadFrequently`) and copies the result; `js/world_ground.js` gets a picture's pixels by painting it again into such a canvas; the scratch canvases in `js/world_landmarks.js` and `js/world_quest_props.js` say `willReadFrequently`. Pictures are the same (at most 2 pixels of a 16×16 frame differ by 1 colour step).
+- **Verification** — A headless Chromium profile at 390×844 (3x): in Willowmere the frame's script time fell from about 150–210 ms to 9–13 ms, and freezes of 0.7–2 s are gone; on the overworld at 1x it fell from 20–50 ms (worst frames 230–500 ms) to 12–14 ms (worst about 85 ms). All 46 Node tests, the map reveal, world quests, region services, towns and portal lock browser tests passed. Software graphics only, no phone.
+- **Notes for next change** — Never call `getImageData` on a canvas that is drawn to the screen or on one made without `willReadFrequently`.
+- **Godot impact** — Presentation only; Godot bakes these frames once. Nothing to port.
+
+Latest request (2026-12-25, quest markers that do something, and a better sprite builder)
+- **Implementation** — Quest stops outside town play a scene from `js/site_scenes.js` through `js/scene_player.js`. A won fight ticks the stop off in `endBattle` and `siteAftermath` plays the rest of the scene; a lost or cancelled one is kept in `quests[id].met`. The sprite builder has ten steps with picture options (`AVLpcCustom.still`). The kit gained headwear, hair, clothes, ready-coloured `pieces`, two-weapon sets and `grips` (combo or cyclone).
+- **Verification** — New `test_site_scenes.js`, `test_site_scenes_browser.cjs` and `test_sprite_builder_browser.cjs`, plus the style, menu, LPC, place chip, town and world quest tests and the simulator. The preflight result is in PR #139. No physical phone test.
+- **Notes for next change** — A new stop out in the world needs a scene or the data test fails. Gifts are paid at the end of a scene, so a scene that can fight cannot give one. After changing `tools/lpc_kit.js`, rebuild with `tools/build_lpc_kit.js` and an LPC checkout. Never name the characters behind the matching pieces in the game.
+- **Godot impact** — Scenes, parts and grips are data. The scene player, letterbox bars, shake and timed button need redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
+- **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
+- **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.
+- **Portal picture** — The owner liked the rift, so it is now the look of every portal (`lm_portal`) in 2D, 3D, icons and map pins. The Universe Portal is also larger.
+- **Verification** — The new `test_portal_scene_browser.cjs` (phone and landscape, in town and in the wild, skipping, cutscenes off), the campaign and town browser tests, the rule tests and the simulator. Results are in the pull request. No physical phone test.
+- **Notes for next change** — The crowd's tiles in `PORTAL_SCENE.crowd` must be open ground in `town:0`. Without WebGL it falls back to the 2D town, with sparks and shaking but no rift. The save version is unchanged.
+- **Godot impact** — Times, shots and lines are data, `riftAt` is pure. The drawing needs redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, a scene when the portal forms)
+- **Implementation** — The first time the hero is in Willowmere at level 6, the camera goes to the spot, light gathers, the portal tears open and Guard Holt speaks. It is in the town itself, in 2D, 3D and first person. Skippable, plays once (`beat:portal` in `ws.keys`).
+- **Verification** — The new `test_portal_scene_browser.cjs` (2D, 3D, first person, three ways to skip, cutscenes off), 12 other browser tests, the portal, towns and world quest rule tests and the simulator passed. No physical phone test.
+- **Notes for next change** — Saves that have already visited a universe, and players with cutscenes off, get the portal without the scene. The save version is unchanged.
+- **Godot impact** — Times, lines and shape are data and a pure function. See the portal scene line in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, portal at level 6, tool hints, premade start, first-play lag)
+- **Implementation** — The Universe Portal is hidden and closed until the main fighter is level 6 (`portalOpen`). Trees, animals, mounds, crystals, cracked walls and water name the tool they need (`toolNeed`). Premades start at level 5 (`PREMADE_LEVEL`). The overworld is built in slices during the menus, and 3D views share one renderer and its shaders.
+- **Verification** — All Node tests, the simulator (1–20) and 18 browser tests passed, with two new ones for the portal lock and the premade start. `test_loading_card_browser.cjs` now holds the early build back for the card and checks there is no wait after the tutorial.
+- **Notes for next change** — The sliced build gives the same world as before, tile for tile. Battles still make their own renderer, about 0.4 s on this machine at the first fight. Loading was measured with software graphics; no iPhone was tested.
+- **Godot impact** — Rules and data port as they are. Loading notes are in [the port notes](docs/GODOT_PORT.md). Saves are unchanged.
+
+Latest request (2026-12-25, sprite full screen)
+- **Implementation** — Tapping the stage or 🔍 in the sprite builder shows the sprite full screen, animated and drawn in whole pixels. Back or Escape returns to the same tab and choices. The small preview no longer stretches on tall desktop windows.
+- **Verification** — Menu navigation, arcade style and studio layout browser tests, plus screenshots at 390×844, 320×568, 667×375 and 1440×900. No physical phone test.
+- **Notes for next change** — The builder is hidden with `visibility`, not redrawn, while `.zoomed` is on. On phones a long weapon swing still runs past the screen edge, as it does in the small preview.
+- **Godot impact** — Presentation only. See the sprite builder line in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, new-player tutorial loop, PR #130)
+- **Implementation** — Five rounds of a designer agent and a blind new-player agent. Rebuilt the Battle Tutorial and walking lesson, corrected the Block advice, added help after an early loss, tappable status icons, better ground taps and the phone arena fix. Words are in `AVData.TUTORIAL`.
+- **Verification** — Last blind score 91/100 (first 60, target 95). The simulator, 200 seeded lessons and the lesson, loading card, studio, menu, towns and place chip browser tests passed. Win rates cover all 60 class and element starts at level 1.
+- **Notes for next change** — The owner paused the loop at 91 and wants no balance changes. Remaining points are in the deploy log. `test_loading_card_browser.cjs` takes about 5 minutes and `test_world_areas.js` about 4, so short time limits report false failures.
+- **Godot impact** — Rebuild the walking lesson and first-fight tip from the same data. Rules and saves are unchanged.
+
+Latest request (2026-12-24, short enhancer badges)
+- **Implementation** — Replaced the long effect line and generic Enhancer tag with one green badge, such as Flog: Steal Attack. Kept the AP star.
+- **Verification** — Checked all 22 arm labels, Move Arm browser tests, phone screenshots in both modes and the arcade style suite.
+- **Godot impact** — Render the type and armLabel together in the slot badge.
+
+Latest request (2026-12-24, enhancer Move Arm details)
+- **Implementation** — Show type, target and effect before equipping or dismantling. Use the selected fighter's enhancer AP for the badge and effect.
+- **Verification** — Move Arm lifecycle and paper-arcade tests passed. Checked Copy Technique and Crew Morale at 390×844 and 375×667 in Chromium.
+- **Godot impact** — Use the same wrapping effect label in both inventory modes. No combat or save changes.
+
+Latest request (2026-12-24, The Five Bells, PR #131)
+- **Implementation** — Added 14 Naruto maps to the existing Shinobi Lands, 60 placed encounters, 13 operations and five secrets. The 44 scenarios retain their original IDs. No new save fields.
+- **Verification** — Fresh and legacy rule checks passed, including two-way board rewards. See docs/research/SHINOBI.md for the route and roster. Light’s independent review reached 95/100. The final clean --quick preflight on 9575eed passed 45/45 and all three browser suites. Checks used emulation, including phone portrait, landscape and desktop. No physical-device or uninterrupted New Game run.
+- **Notes for next change** — When a gate unlocks from its far end, exclude that shortcut from prerequisite routing. Preserve the separate survey gate rules from #129.
+
+Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
+
+Follow-up — Give Solo Leveling an urban hub and contrasting rifts.
+
+- Reworked the native hub as Seoul Crossing. Added a metro district, neon city blocks, lighted rifts, lava, colossal statues and castle spires. First visits and field reports follow a missing night crew.
+- Kept survey IDs, travel requirements and routes. The standalone prototype remains available with the original labels. Browser coverage now includes the central crossing in both views.
+- Verified all 44 Node tests including isolated geography timing, the 1–20 simulator, arcade styling and the full 52-mark rescue in 2D. Checked all ten maps in 3D and both phone sizes in Playwright. Physical hardware remains untested.
+- Godot impact — Reuse the original grid with separate city and dungeon art, street lighting, portal colors and first-visit flags.
+
+Follow-up — Connect the Gatewatch survey to Hunter HQ.
+
+- The gate near the HQ desk leads to ten districts with 52 signals, field notes, multi-floor routing, return gates and a closing conversation. Shared gates display one label above the player. Save version unchanged.
+- Verified the generated terrain, all 44 Node tests, simulation (1, 20), arcade style and portrait browser runs. The 2D run collected all signals and reloaded a save. Check on physical hardware before release.
+- Combat remains separate. No survey activity grants battle rewards or clears.
+- Godot impact — Reuse the framed grids and arrival positions, persist survey flags and check locks in both directions.
+
+Follow-up — Make Gatewatch routes playable for review.
+
+- **Implementation** — The standalone field survey covers ten original maps, 52 beacons, field notes, compound gate conditions and directed jump pads. Tap destinations or use arrows, WASD and Space. Reload resets the session. No changes to adventure saves, live encounters or the hub.
+- **Verification** — Map tests and the arcade style test passed. The browser test completed all ten maps and 52 beacons at 390×844. Controls and layout passed at 375×667 and 1366×768 too. Standalone offline launch checked with touch input. No physical phone run.
+- **Remaining issues** — Beacons simulate progress. The survey does not include combat or travel into Hunter HQ.
+- **Godot impact** — Reuse the framed coordinates and route requirements. The browser survey itself is a review tool.
+
+Follow-up — Continue the short-route balance pass and prepare Gatewatch.
+
+- **Implementation** — Wins at least two levels below the listing now earn 150% of ordinary XP. At 200% a tank party hit the retry limit. The offline Gatewatch tool converts ten original planning grids to terrain and routes, separates arrivals from exits and closes the path around the Tower requirement.
+- **Verification** — All 43 Node tests and the simulator passed. The 11-seed shorter run dropped from 128 losses to 79 on Lamp Road and 32 to 20 on Late Round. Full-route boss medians stayed unchanged. See [the handoff](docs/CODEX_HANDOFF.md).
+- **Remaining issues** — The shorter route still has a three-round Moth Hollow fight. Gatewatch is an offline draft, with no live content or new opponents. No physical device test or deployment.
+- **Godot impact** — Use the area catch-up multiplier in data. Gatewatch coordinates already include the map rim.
+
+Latest request — Continue the portal handoff in research, build and independent evaluation roles.
+
+- **Implementation** — Added seeded automatic road runs and portrait review captures. Rebalanced both roads by phase, restored full area XP on wins two or more levels below the listing and moved the ship arrival clear of the wheel. No encounter keys, board rewards, save fields or controls changed.
+- **Review** — [Lamp Road 95, Late Round 96](docs/research/PORTAL_REVIEW.md). All 13 full-route boss phases had medians of four to seven rounds. See [levels and short route](docs/CODEX_HANDOFF.md).
+- **Verification** — Both area browser suites passed at 390×844, 375×667 and 844×390. Area places passed in both views with 25 posts. All 42 Node tests and the simulator passed across runs. Fixed the Windows module cache reset in the geography test and verified the ship fingerprint changes only for the spawn. The final tile was checked again in both views.
+- **Remaining issues** — The short route still produced repeated losses at Kilnbreath and Saltstair. Three early-ending fights remain in the handoff. No physical phone test. No new world, merge or deployment.
+- **Godot impact** — Import the optional phase attack scale and area XP rule. See the port notes.
+Latest request (2026-12-24, opening and menus) — Review the launch, title, menus and options, and build a better version. Keep the Vs Guide design, the arcade retro style and the boombox. Released in PR #128.
+- **Implementation** — The title is never empty: a still of the town covers loading and lost graphics, and sprite sheets try again. Settings and Theatre are on the title. A second pass brought the typing screen, Full details, the tutorial's end card and menu notices into the paper look, asks before a save is replaced, keeps the keyboard inside panels, drops the second half of a double tap, and gives every town its own still. Settings is a board of tap tiles. Select a Universe is a wall of 31 worlds. The start, look, builder, studio and fighter screens share one arcade backdrop. Arrow keys, Esc and Back work the same everywhere. Section 8 of [the plan](docs/research/MENU_VISION.md) lists the push-back, extras, measures and weak spots.
+- **Saves** — No change. Setting names, values and universe keys are the same.
+- **Verification** — New: `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. The first two fail on the released version. No physical phone run.
+- **Notes for next change** — Labels on `<html>` or `<body>` must not reuse a `data-` name that a list listens to: `data-town` there made every tap travel. If the title camera moves, capture the stills of all six towns again. A new playable universe needs a row in `UNIVERSE_SELECT`.
+- **Godot impact** — The words and choices are data tables. The screens need one Theme, one backdrop and one card scene; see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-24, One Piece islands) — Expand One Piece next, with travel by boat only.
+
+- **Implementation** — The Late Round: 12 new islands and 52 new fights (60 with the 8 that were there), a sea chart to sail by, a building kit, props, and battle places. Then the owner asked for series characters in every fight and boss: all made-up foes are gone from One Piece and from the live Demon Slayer areas. Verdicts on the plan are in [its One Piece section](docs/research/WORLD_EXPANSION_PLAN.md).
+- **Saves** — No new save fields. Existing maps, fights, quests, routes and board clears are as they were. Every live Demon Slayer fight keeps its key and place.
+- **Verification** — `node tools/test_world_areas.js`, `node tools/test_one_piece_areas_browser.cjs`, `node tools/test_world_areas_browser.cjs` and `node tools/test_area_places_browser.cjs`.
+- **Remaining issues** — The owner asked to deploy before a design review and to continue in Codex. No road walk since the foes changed. No physical phone test. The list is in [the handoff](docs/CODEX_HANDOFF.md).
+- **Notes for next change** — `node tools/area_try.js` tries foes, tactics or health without editing the data. Keep fight keys: saves store clears by them.
+- **Godot impact** — Data and rules port as they are; the chart, props, walls and house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-24, Theatre formats): "You should select the video then the format. Also in the opening screen if you rotate horizontal it should swap to the horizontal version and vice versa." Released in PR #126.
+- **Implementation** — `js/intro.js` lists each fight once; `openTheatre` in `js/game.js` has a format step. New Game swaps cuts on rotation at the same second. New 216×384 portrait stills. Cache tag `theatre2`.
+- **Verification** — `test_intro_browser.cjs` (rotation both ways, quick turns, every format), landing settings and arcade style tests pass in Chromium. No physical iPhone run.
+- **Remaining issues** — Swordsman vs Ranger has no portrait file, so Portrait is greyed out there.
+- **Notes for next change** — To add that cut, drop `swordsman-vs-ranger-portrait.mp4` and `.webp` in `assets/video/`, set `portrait: true`, and change the five-clip upright count in `test_intro_browser.cjs`.
+- **Godot impact** — Presentation only; see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-23, open items) — Fix the open items, add a map that reveals itself in the portal worlds, and sort out the conflict with PR #121. Released in PR #124.
+- **Implementation** — `js/map_memory.js` (pure) records what has been seen; `AVWorldMap.fog` paints blank paper over the rest, in the open world and all portal maps. In 3D, rock between the party and the camera sinks out of the view (222,250 and Old Whitetooth). PR #121 is merged into this branch; only notes and cache tags clashed.
+- **Saves** — v23 adds `ws.mapSeen`. Older saves keep the towns they visited and places where they already took something.
+- **Verification** — `tools/test_map_memory.js` and `tools/test_map_reveal_browser.cjs` are new; `tools/test_world_rock_browser.cjs` checks the view past rock and fails on the released version. All 41 Node and 53 browser tests pass. No physical phone run.
+- **Notes for next change** — New map pins must pass `visible` or `shown` in `drawMinimap`, or they give away unseen places.
+- **Godot impact** — Rules and save data port as they are. The paper cover and the rock bowl are web-only; see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-23, open world small fixes) — Fix the three faults left by PR #122: the dark line on snow, boulders cut at the foot, and the player badge shown in the wrong place on the World map. Released in PR #123.
+- **Implementation** — `paintWear` and `soilOver` (`js/world_ground.js`), `drawFeet` and `placeMapNames` (`js/explore.js`), `nudge` (`js/world_map_art.js`), pointer in `css/style.css`. Cache tag `land4` on those files.
+- **Verification** — New checks in `tools/test_world_rock_browser.cjs` and `tools/test_world_map_browser.cjs`; the boulder check fails on the released version. All 39 Node and 53 browser tests passed. No physical phone run.
+- **Notes for next change** — A boulder in front of the player is see-through, so skip it when comparing pixels.
+- **Godot impact** — Presentation only. Y-sorted sprites replace `drawFeet`; the pointer is a Polygon2D.
+
+Latest request (2026-12-23, world quests) — Give every universe behind the portal a quest that a fan of it would enjoy, at the quality of the towns work.
+
+- **Implementation** — 27 quests, one per universe, with new people, clues, remembered answers, fights in rounds, duels and a landmark that changes. The goal chip, map and Quests tab work inside portal worlds. Eighteen portal towns have their own paving. Content is `js/world_quest_data.js`; rules are `js/world_quests.js`.
+- **Saves** — Still v22. All 128 portal maps keep every tile, door, cache, fight and person they had. A save standing where a landmark or person now is loads one step aside.
+- **Verification** — Light scored it 82, then 96 of 100 ([review](docs/research/WORLD_QUESTS_STUDY.md), sections 10 and 12), and played all 27 quests in a browser. After merging the open world rebuild, 40/40 Node tests pass. `test_move_tree_browser.cjs` is flaky on main too.
+- **Remaining issues** — Quest fights ease off for one or two fighters, but League’s and Attack on Titan’s are still hard alone. No physical phone test. Names were checked only by web search, which proves little when it finds nothing.
+- **Notes for next change** — Read section 9 of the [study](docs/research/WORLD_QUESTS_STUDY.md) before adding people or names. Rerun `node tools/world_quest_balance.js` after changing a fight.
+- **Godot impact** — The data and rules port as they are. The landmarks need baking (2D) and rebuilding (3D); see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Released in PR #122.
+- **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
+- **Second pass** — Organic ground borders, shelved rock, a faster build behind a loading card, a World map without leader lines, the place chip instead of the town popup and ladder button, and a 3D camera that shows landmark tops. See section 12.
+- **Third pass** — Whole rock edges in 2D, no sky showing beside rock in 3D, every town in view named without losing useful pins, and land names that stay on their land. See section 15.
+- **Verification** — `tools/test_world_geography.js` (17 checks), `tools/test_world_map_browser.cjs`, `tools/test_world_rock_browser.cjs`, `tools/test_loading_card_browser.cjs` and `tools/test_place_chip_browser.cjs` are new. The seeded simulation matches main exactly. Sakura passed the third build at 96/100 (section 16). No physical phone run.
+- **Notes for next change** — Three small faults are open: see the deploy log entry for PR #122. Edit the tables in `js/world_geography.js`, never tiles. The whole overworld build is within about 0.13 s of main in Chromium; baking the arrays is the way out if phones feel it.
+- **Godot impact** — Geography, names and landmark parts are plain data. The painters and 3D chunks are listed in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
+- **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
+- **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.
+- **Notes for next change** — Check the opening map and both 3D gates with three long party names on a small phone. Keep the map bounds assertion after the opening transition.
+
+Latest request (2026-12-22, PR #120) — Continue the towns branch through the independent 95/100 review gate. Keep the FAB menus and battle system unchanged.
+
+- **Round 1 · 89/100.** Sasuke checked P1–P6, corrected revisited-site directions and out-of-order dialogue, and exercised all ten jobs and all six towns in both views. Sakura found inconsistent map markers, colliding labels, two obscured gate views, missed reactions and stale landmark text.
+- **Round 2 · 97/100.** Naruto ranked the six issues. Sasuke aligned the star and chip, refreshed the crown after waystone trips, separated town labels, lit the crane and bell, adjusted the entrance camera, restored single-job greetings and updated completed landmarks. Sakura replayed the routes on `ba166da`. [Study and review evidence](docs/research/TURN_BASED_RPG_STUDY.md#8-sakuras-review). P7–P13 remain deferred.
+- **Saves.** A v21 save generated on main at `2603e55` kept its party, items, gold, progress, completed Road Watch and partial Harbor freight job on v22. The blocked position moved to reachable ground. Following the freight job survived another reload.
+- **Verification.** 38/38 Node tests, 47/47 browser tests after retries and the separate boombox touch test passed. The towns fixture now measures the expanded map after its CSS transition. LPC movement and Move Arms failed during parallel loading and passed in isolation. The unseeded simulation completed. `node tools/simulate.js 1 20 120` matched main byte for byte. All 12 changed JS and CSS files have updated cache tags.
+- **Coverage.** Touch-enabled Chromium at 390×844, 375×667 and 844×390, including all 36 town and view combinations. The quest fixture jumps between sites and simulates five wins, then checks dialogue, choices, rewards and saved completion. No physical phone test.
+- **Remaining issues.** On portrait layouts the crown can cover part of the opening Road Ambush star. At 375 px the full-party HUD crowds the Harbor crane and Gloamhaven bell. Three stacked toasts obscure Bag and part of Menu on both portrait layouts on main and the branch. That existing behavior was left alone.
+- **Godot impact** — Reuse the four pure modules. Rebuild the town art, map labels, lighting and entrance camera as described in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-19, two failing browser tests): fix the Settings sound option and the My Hero Academia factory door that the browser tests have flagged since Dec 15.
+Implementation:
+- Sound: in iPhone SE landscape the Settings grid has 4 columns and each select has about 73px for its text; "Effects only" needed 79px. Renamed it "FX only" (matches "Music + FX"); `js/game.js`, cache tag fxonly1. Saved value is still `sfx`.
+- Factory door: the door did have a picture. `cave_door` (the regional service door) is drawn by the 2D Explorer itself and shown as `lm_cave` in 3D on maps with map sites, so `AVRender.has('cave_door')` is false by design. `test_mha_campaign_browser.cjs` now checks it that way and takes 2D/3D shots in front of the Nomu Factory service door.
+- Godot impact: none; one label and a test.
+Verification:
+- GitHub Actions (scratch branch): on main both tests still fail; on this branch 47 of 48 browser tests pass, including landing settings and MHA. `test_boombox_scratch_touch.cjs` could not run there (it requires `playwright` directly and ignores PLAYWRIGHT_MODULE). `test_anime_journeys.js` and `test_region_services.js` pass locally.
+
+Latest request (2026-12-18, portrait openings): "Add these portrait versions to the new game video selection and the theatre" (four vertical MP4s).
+Implementation:
+- Matched each upload to its wide opening by exact running time; re-encoded to the existing portrait spec (360×640, 30 fps, 24 kHz mono, faststart) with 192×108 WebP stills. Renamed `portrait.*` to `boss-fight-portrait.*`.
+- `js/intro.js`: a `portrait` list of five clips (`portrait: true`) with its own shuffle queue; upright screens draw from it without replacement. `js/game.js` Theatre shows a Portrait tag. Cache tag portraits1.
+- Godot impact: two clip lists by orientation; no save or gameplay change.
+Verification:
+- `test_intro_browser.cjs` (11 Theatre rows, five-clip upright shuffle) and the arcade style test passed in Actions on iPhone SE and 13; `test_landing_settings_browser.cjs` fails on the pre-existing Sound clip (also on main).
+Notes for next change: a new portrait cut is a new row in `portrait` in `js/intro.js` plus `<id>.mp4`/`.webp`; update the 11-row counts in `test_intro_browser.cjs` and `test_landing_settings_browser.cjs`.
+
+Latest request (2026-12-17, Ashkeeper’s Stores): Alex could not open the Ashkeeper’s Stores in Souls · Cemetery of Ash on iPhone.
+- Cause: field service doors (`cave_door`, `act: 'region_service_door'`) are passable so they never block a route, but they only opened from the next tile while facing them. Walking onto the door with the stick left the player standing on it, and then A, a tap on the door and the prompt all did nothing. Not caused by the Souls quests; the door was in the same place before PR #115.
+- `js/explore.js`: `nearbyService()` finds a service door or survey cache under or beside the player; the `.xladder` prompt shows **Enter {shop}** / **Search the Survey Cache**; A while standing on one uses it; tapping the door you stand on uses it.
+- Test: `tools/test_region_services_browser.cjs` walks onto the Cemetery of Ash door with the arrow key, checks the prompt and opens the shop by the prompt, the A button and a tap.
+- Godot impact: the interact prompt should also check the player's own tile for passable service objects.
+Follow-up (2026-12-17, owner): "Yeah the boss waits until the others are gone, kiln should be two scenes first Gwen then come back for soul. Try to follow the dark souls order and souls game order as much as possible for reused or revisited areas".
+Latest request (2026-12-17, Souls scenes): "I want the entire design to be the scenario you pop into the world and you are in it. Defeat everybody on the map and progress to the next scene" (no givers offering fights).
+Implementation:
+- `js/souls_journey.js` builds one scene map per Souls scenario (47 scenes incl. Firelink and the two atlases; places with several scenarios get `area_2`, `area_3`…). Every foe of the scenario is on the map; the last (`boss`) requires every other foe; the onward link is a `guardSet` over every fight ("Defeat every foe in X to open this road (N left)"). The Kiln comes twice in Dark Souls order: `kiln` is Gwyn (Dawn of Sunlight) after Archdragon Peak, then Ariandel and the Ringed City, then `cinder` returns to the Kiln for the Soul of Cinder, which opens the Lands Between. Revisited places follow game order: Farum Azula is Placidusax then Maliketh (`farum_2` opens the Erdtree); Yharnam ends on the Hunter's Dream after the Hunter's Nightmare. Yharnam is seven scenes. Raid scenes keep rematch bosses and the atlas return; rune gates now name a scene's `boss`.
+- `js/scenario_quests.js` drops givers, sprites and tiles: rows are `[id, area, voice, line, level]` and `at(area)` gives the scene key. `js/missions.js` points each quest at its scene.
+- `js/game.js`: arrival line once per scene (`onArrive`, new hook in `js/explore.js`), boss-waits message, clearing a scene marks the scenario done and pays its first-clear reward, quest log shows 📍 scene · region; `questGiver` removed. Save v21 migrates old Souls clears (`AVSoulsJourney.migrate`).
+- Godot impact: Souls scenes become data-built maps (same builder); one new map hook (`on_arrive`); save v21 migration for Souls clears.
+Verification:
+- All tools/test_*.js and simulate.js pass; test_souls_journey.js rewritten (every scenario a scene, boss last, clear-to-advance, rune gates, raid returns, migration); test_anime_journeys.js checks every foe and road is reachable on every scene. Browser tests updated for arrival, boss-last and road opening (run on GitHub Actions).
+Notes for next change: PR 116 was rebased on this (explore.js tag `servicedoor2` carries both changes). Grand Archives has no scenario and keeps its own foes.
+
+Latest request (2026-12-17, Souls quests): "Truly when you enter a universe there should be a point the point is the scenarios you go through them as quest in the universe. Use souls as a starting point. Reference dark souls, bloodborne and Elden ring lore to build out a mini verse based on that scenario mapping"
+
+- Added `js/scenario_quests.js`: all 45 Souls scenarios placed as quests in four story arcs (Dark Souls III Lothric 17, Bloodborne Yharnam 7, Elden Ring Lands Between 15, Shadow of the Erdtree 6), each with a giver from the games' lore in the area where it happens, a story line and a level.
+- `js/missions.js`: a universe with quests gets a quest-log board (`questBoard`): arcs are chapters, open side by side, each quest needs the previous one in its arc, `nextQuest` names what follows. Export misspellings fixed for the log (Byrgenwerth, Hoarah Loux, Remembrance).
+- `js/anime_journeys.js` `build()` places the givers (NPC `act: 'scenario_quest'`, map marker); `js/game.js` `questGiver` shows the giver's story, foes, tactics and the 🛡️ tip with Begin / Resume / Replay; the board shows 📍 place · giver instead of Start; results name the next giver.
+- Tests: new `tools/test_scenario_quests.js`; `test_anime_journeys.js` loads the quests so every giver must be reachable; the mission browser test talks to the Hollow Pilgrim, clears Cemetery of Ash, reads the quest log and visits Yharnam's hunters.
+- Godot impact: one more JSON Resource; `Missions.gd` reads arcs, the journey builder adds one NPC per quest. No save change (same `mission:` keys).
+
+Latest request (2026-12-17, Mission Boards): Use the Scenario/Raid export as storyboards for mini quests and raid fights in each universe.
+Implementation:
+- `tools/build_scenario_missions.py` turns `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json` into `js/scenario_data.js`: 775 missions and 24 raids in 24 portal universes, with enemies matched to cards, tactics mapped to boss mechanics, drops matched to arms, titles and summons, and no image URLs.
+- `js/missions.js` (pure) builds chapters, rounds, unlocks, levels and rewards. The Universe Portal has a Mission Board row and each service room has a Mission Captain. Mission rounds reuse preBattle/endBattle; a raid boss fights alone with a level, attack and defense boost.
+- Godot impact: one pure module, generated data and one board scene. Progress uses namespaced `ws.keys`; save version unchanged.
+Verification:
+- tools/test_scenario_missions.js (data, unlocks, every enemy builds, optional `--sim`), the other tools/test_*.js and simulate.js. tools/test_scenario_missions_browser.cjs covers the board, a two-round mission, a raid boss briefing and the service room NPC.
+- AI sim at mission level (40 runs): ordinary missions near 100%; raid bosses 20–100% (Ryuk 20%, Veldora 60%, the rest higher).
+Notes for next change: Houses/Halls, Crown Rift scenarios and the DEVASTATING BLOW and PROVOKED tactics are unused. Seven enemy names have no card and are skipped. codex/chainsaw-world-operations was not merged; its hand-written scenarios overlap with these boards.
+
+Latest request (2026-12-17, Chainsaw Man campaign): Build the Chainsaw Man portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Public Safety Tokyo HQ (portal, recovery, Denji, Power spar, Zombie Devil guards the van), Tokyo at Night (recovery, Aki, Eternity Devil, Katana Devil, Reze guards Hell’s door) and Hell (Power, Santa Claus, optional Darkness Devil, Gun Devil, Makima boss). Layouts reuse the Death Note maps; no new art.
+- Hell’s Contract Stall sells half-price Chainsaw Man Arms in elements Makima does not block, and the Gun Devil drops an ultimate Arm, per the owner’s rule that physical-proof bosses need Arms or other moves.
+- Regional services for all three maps in js/region_services.js (Pochita, Kobenis Car, Cosmo summons). The portal list shows “Chainsaw Man” for the `Chainsawman` card universe.
+- Godot impact: authored TileMaps, fight records and service rows only; no save migration.
+Verification:
+- All Node checks incl. test_chainsaw_man_campaign.js; AI-vs-AI boss sim against recent bosses (in the PR). Browser test run on GitHub Actions.
+Notes for next change: League of Legends is the last portal universe without a map.
+
 Latest request (2026-12-15, Wave): Ship per-fighter Wave decay and Focus recharge with the move's scaled AP as its cap.
 Implementation:
 - Halve Wave with each non-Focus owner turn; Focus restores one step. Use the same power for AI, preview and damage. The card shows gold MAX at full charge.
@@ -987,3 +1714,26 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 - Created fighters can equip Unbound and learned boss traits in Gear without spending Essence. The first boss trait still equips immediately. Additional boss traits cost 40 matching Essence to learn from level 20.
 - Save v19 records learned trait names per created fighter and preserves the boss trait equipped in an older save.
 - Verified Unbound and Solo Leveling on mobile, including Focus behavior, zero-Essence swaps, save reload, and the one-time cost for an additional trait. The battle simulation, paper-arcade browser suite, and Move Arms browser suite passed.
+
+Latest request (2026-12-23, bigger portal worlds) — The worlds behind the portal are far too small beside Souls. Expand them, Demon Slayer first.
+
+- **Implementation** — The Lamp Road: 11 new areas and 52 new fights for Demon Slayer (54 with the two that were there), and the shared system every later world will use. See the table in [the plan](docs/research/WORLD_EXPANSION_PLAN.md) for where the build differs from it. Also: near buildings fade when they would fill the lower 3D view, and Digimon's folder shows through the roof in front of it.
+- **Saves** — No save fields of its own (v23 comes from PR #124). A save made before this work (`tools/fixtures/save_before_areas.json`) loads where it stood, with its clears.
+- **Round 2** — Light's first review gave 72 of 95. Battle places, own boss pictures, a door in view of the arrival, a goal chip that leads in, tactics told first, half XP, a reordered road with short cuts, rock with ledges and growth, mill walls, and the small faults. Answers are under the review in the plan.
+- **Round 3** — Round 2 scored 94. The balance tools now use a fighter's real class tier, and Ichibei's Teacher uses Intimidation in place of Stagger, so slow parties can pass. The Lady of the Ninth Shutter took Stagger. The Wick-Eater, the One Below and Ichibei have a little less health. A boss's panel says when the party is hurt.
+- **Verification** — `node tools/test_world_areas.js`, `node tools/test_world_areas_browser.cjs` (three phone sizes, 2D and 3D) and `node tools/test_area_places_browser.cjs`.
+- **Remaining issues** — No physical phone test. Light has not reviewed round 3. Three live world quest fights are much harder for untrained fighters above level 6 than their study says: see the end of the plan.
+- **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
+- **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
+
+
+### Continue arcade
+
+Added the desktop Continue cabinet, party overlay and v24 adventure turn checkpoints. Tested browser save integrity, position restore, settings return, mid-fight reload and retreat. Fixed a delayed boombox lookup during cabinet zoom.
+
+Adventure selects creation or Continue from the local hero. Portrait phones use compact cards and landscape phones use the arcade. Abyss retains its separate entry and save.
+
+Original prompt: Expand the landscape mobile arcade through the safe zones and focus the boombox on tap.
+Removed horizontal insets and width cap on sideways touch screens. Tested the live player dialog, disc picker and return in Chromium touch emulation at 844x390 and 667x320 with a sparse asset checkout.
+Follow-up: Replaced the dialog with an in-scene camera zoom to the shelf. Verified disc picker, Back, outside tap and restored full room bounds in touch emulation.
+Mobile menu setting on current main dc7a12a plus local shelf zoom. Tested Simple, reload, Arcade, boombox and portrait at 667x320 and 844x390. Theatre uses a single mobile tile.

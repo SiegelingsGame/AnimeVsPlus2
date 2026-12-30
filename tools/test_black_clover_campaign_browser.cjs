@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Black Clover campaign: the Universe Portal teleports to the Clover Royal Capital, every map draws in 2D
+// The Black Clover campaign: the Universe Rift teleports to the Clover Royal Capital, every map draws in 2D
 // and 3D without errors, the travel points draw, and each fight builds its foe (Zagred's battle starts).
 // Zagred absorbs physical hits: the palace armory opens, sells only Move Arms in elements he takes damage from,
 // and beating Langris always drops his Ultimate as a Move Arm.
@@ -26,11 +26,12 @@ const AREAS = ['clovercapital', 'forsaken', 'shadowpalace'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.blackClover = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.blackClover = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Clover Knight', cls: 'MAGE', element: 'WIND', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

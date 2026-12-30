@@ -2,25 +2,26 @@
 /* God of War portal campaign (js/anime_journeys.js): The Aegean Shore -> The Mountain Path -> Mount Olympus.
  * Every area builds; every link, fight, guide, medic and portal can be reached on foot from the spawn;
  * link arrivals are walkable; guards and `requires` name real fights; every fight uses a real God of War card and a
- * sprite the renderers can draw (an atlas key, or a cls_* key the LPC class sprites resolve); Zeus is the boss, behind Poseidon;
+ * sprite the renderers can draw (an atlas key, a cls_* key the LPC class sprites resolve, or its own card art: a named LPC
+ * sheet from js/lpc_named_data.js); Zeus is the boss, behind Poseidon;
  * Ares and Cronos (who shrug off physical hits) stay optional, off the guarded route.
  * Also checks that every campaign is still paired with its own areas (the block is pushed onto shared tables).
  * Usage: node tools/test_god_of_war_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'lpc_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'lpc_data', 'lpc_named_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const lpcClasses = AVLpcData.byClass;
 const cards = new Map(AVVS.cards.map(c => [c.n, c]));
-const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length);
+const drawable = key => !!sprites[key] || (key.startsWith('cls_') && !!lpcClasses[key.slice(4)]?.length) || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[key]];
 
 const AREAS = ['aegean', 'mountainpath', 'olympus'];
 const se = AJ.campaigns.find(c => c.universe === 'God Of War');
 assert(se, 'God of War has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'God Of War').length, 1, 'one God of War campaign');
 assert.strictEqual(se.start, 'aegean', 'the campaign starts on the Aegean shore');
-assert(AJ.scenes.get(AJ.id('aegean')).portal, 'the Aegean shore has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('aegean')).portal, 'the Aegean shore has the Willowmere Rift');
 assert(drawable(se.icon), `campaign icon ${se.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)
@@ -75,6 +76,7 @@ for (const key of AREAS) {
     const card = cards.get(f.card);
     assert(card && card.u === 'God Of War', `${key}: fight ${f.key} uses a real God of War card (${f.card})`);
     assert(f.sprite && drawable(f.sprite), `${key}: fight ${f.key} names a drawable sprite (${f.sprite})`);
+    assert.strictEqual(f.sprite, 'cd_' + f.card, `${key}: fight ${f.key} shows its own card art`);
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${key}: ${f.key} requires a fight here (${f.requires})`);
     fightKeys.push(f.key);
     checks++;
@@ -92,14 +94,14 @@ assert.strictEqual(AJ.scenes.get(AJ.id('mountainpath')).links[1][6], 'hades', 'M
 const guards = new Set([...AREAS].flatMap(k => AJ.scenes.get(AJ.id(k)).links.map(l => l[6]).concat(AJ.scenes.get(AJ.id(k)).fights.map(f => f.requires))).filter(Boolean));
 for (const k of ['ares', 'cronos']) assert(!guards.has(k), `${k} is optional`);
 
-// every foe builds as a battle unit with its card and borrowed sprite
+// every foe builds as a battle unit with its card and its own sprite
 require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 for (const key of AREAS) for (const f of AJ.scenes.get(AJ.id(key)).fights) {
   const u = AVEngine.makeEnemy(f, f.level, { isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null } });
   assert(u.hp > 0 && u.moves.basic, `${f.key} builds a battle unit`);
   assert.strictEqual(u.name, f.card, `${f.key} battles with its card`);
-  assert.strictEqual(u.sprite, f.sprite, `${f.key} battles with its borrowed sprite`);
+  assert.strictEqual(u.sprite, f.sprite, `${f.key} battles with its own sprite`);
 }
 
 console.log(`God of War campaign OK: ${AREAS.length} areas, ${fightKeys.length} fights, ${checks} reach/link/fight checks`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Fate campaign: the Universe Portal teleports to Fuyuki City, every map draws in 2D and 3D without errors,
+// The Fate campaign: the Universe Rift teleports to Fuyuki City, every map draws in 2D and 3D without errors,
 // each fight builds its foe from its Fate card with a stand-in sprite, Gilgamesh is the boss with his portal-boss
 // tactics and extra HP, and his battle starts. Screenshots go to output/fate-*.png.
 const assert = require('node:assert/strict');
@@ -25,11 +25,12 @@ const AREAS = ['fuyuki', 'ryuudou', 'babylon'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.fate = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.fate = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Master', cls: 'FIGHTER', element: 'DARK', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

@@ -25,7 +25,7 @@ const se = AJ.campaigns.find(c => c.universe === U);
 assert(se, 'Slime has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === U).length, 1, 'one Slime campaign');
 assert.strictEqual(se.start, 'tempest', 'the campaign starts in Tempest');
-assert(AJ.scenes.get(AJ.id('tempest')).portal, 'Tempest has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('tempest')).portal, 'Tempest has the Willowmere Rift');
 assert.strictEqual(AJ.scenes.get(AJ.id('tempest')).guide[3], 'mon_slime_blue', 'Rimuru guides the party as a blue slime');
 assert(drawable(se.icon), `campaign icon ${se.icon} can be drawn`);
 

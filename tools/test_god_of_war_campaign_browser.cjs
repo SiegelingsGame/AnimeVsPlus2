@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The God of War campaign: the Universe Portal teleports to the Aegean Shore, every map draws in 2D and 3D
-// without errors, each fight builds its card foe with its stand-in sprite, the stair to Mount Olympus
+// The God of War campaign: the Universe Rift teleports to the Aegean Shore, every map draws in 2D and 3D
+// without errors, each fight builds its card foe with its own sprite, the stair to Mount Olympus
 // stays shut until Hades is beaten, and the Zeus boss battle starts. Screenshots go to output/god-of-war-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,11 +25,12 @@ const AREAS = ['aegean', 'mountainpath', 'olympus'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.godOfWar = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.godOfWar = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Spartan Recruit', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);
@@ -98,7 +99,7 @@ const AREAS = ['aegean', 'mountainpath', 'olympus'];
     assert.deepEqual(gate, { name: 'Climb the stair to Mount Olympus', guard: 'hades', open: false });
     console.log('The stair to Mount Olympus is guarded by Hades and shut on a new save.');
 
-    // 4. Each fight builds its card foe with its stand-in sprite; Zeus is the boss and his battle starts.
+    // 4. Each fight builds its card foe with its own sprite; Zeus is the boss and his battle starts.
     const foes = await page.evaluate(() => godOfWar.foes());
     assert.deepEqual(foes.map(f => f.key), ['spar', 'medusa', 'cronos', 'ares', 'hades', 'poseidon', 'zeus']);
     for (const f of foes) {

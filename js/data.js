@@ -21,6 +21,18 @@
   // plus (Speed + ST spent + tier) / 2). Resolve heals healMin–healMax of max HP + ½ × RESOLVE_STAMINA × tier.
   const FOCUS_RULES = { fortitudeShare: 0.1, fortitudeMin: 50, tierDiv: 20, statShare: 0.05 };
   // Resolve ATK gain = ATK × (atkBase + atkMissing × share of max HP missing before the heal): the more hurt, the harder it hits back.
+  const DIGIVOLUTION = {
+    freeFocusRound: 3, doubleFocusRound: 2, skipFocusRound: 2,
+    // Next available card in each line represented in the roster.
+    next: {
+      Agumon: 'Metal Greymon', Gabumon: 'Weregarurumon', Biyomon: 'Garudamon',
+      Gatomon: 'Magnadramon', Gomamon: 'Zudomon', Palmon: 'Lillymon',
+      Patamon: 'Magnaangemon', Tentomon: 'Megakabuterimon', Wendigomon: 'Cherubimon',
+      Kuramon: 'Tsumemon', Tsumemon: 'Keramon', Keramon: 'Chrysalimon',
+      Chrysalimon: 'Infermon', Infermon: 'Diaboromon', Diaboromon: 'Armageddemon',
+      Omnimon: 'Omnimon Merciful Mode',
+    },
+  };
   const RESOLVE_RULES = { healMin: 0.25, healMax: 0.34, atkBase: 0.1, atkMissing: 0.5, defLoss: 0.3 };
 
   // Engagement is the core of damage: base damage = move AP × engagement multiplier.
@@ -48,10 +60,25 @@
     maxGap: 30,         // gap is capped here
     minMult: 0.55,      // weakest a far-below foe can get
   };
+  // Early-battle scaling while the party is still unlocking abilities (levels 1–4, before Ultimate at SLOT_UNLOCK.ultimate).
+  // Applied once at battle start to non-boss foes at or below maxLevel so the first few fights stay snappy while learning moves.
+  // Godot: Array/Dictionary Resource keyed by rounded party average level.
+  const EARLY_BATTLE = {
+    maxLevel: 4,
+    byLevel: {
+      1: { hp: 0.45, atk: 0.80, def: 0.80, ap: 0.85, guardCap: 0, shield: 0.25 },
+      2: { hp: 0.56, atk: 0.86, def: 0.86, ap: 0.90, guardCap: 1, shield: 0.45 },
+      3: { hp: 0.68, atk: 0.91, def: 0.91, ap: 0.94, guardCap: 1, shield: 0.65 },
+      4: { hp: 0.78, atk: 0.95, def: 0.95, ap: 0.97, guardCap: 2, shield: 0.85 },
+    },
+    perExtraFoeHp: 0.16,
+    minHpMult: 0.35,
+  };
   // Portal zones (Pokémon, Digital World, Wall Maria, Crystalfront, Anime Journeys) and universe domain bosses
   // scale to the party's highest fighter: a foe is never below its authored level, and rises to
   // top + offset (+ bossOffset for bosses), capped at cap. See AVEngine.zoneLevel.
-  const ZONE_SCALE = { offset: -1, bossOffset: 2, cap: 100 };
+  // areaBand: expansion-area foes stop rising this many levels above their authored level. Set it to null to switch the band off.
+  const ZONE_SCALE = { areaCatchUpGap: 2, areaCatchUpRate: 1.5, offset: -1, bossOffset: 2, cap: 100, areaBand: { foe: 8, boss: 10 } };
   // Win spin: beating a card that doubles as a summon in its own zone (wild Pokémon, Digital World Digimon) spins a reel.
   // weights pick the outcome with the seeded RNG; a card you already own as a fighter rerolls 'fighter' to 'summon'.
   // Summons for cards without one in VS.pets are built from the card: power = summonBase + summonPerLevel × foe level.
@@ -68,6 +95,8 @@
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
+  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 brings the rift.
+  const PREMADE_LEVEL = 5;
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
   const MOVE_ARMS = {
@@ -95,6 +124,8 @@
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
     distillShare: 0.5,   // distilling a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
+    // Guild Hall (openGuild/guildTrade in js/game.js): guildFee in gold (paid once), gemTradeGold in gold per gem, gemTradePacks in gems.
+    guildFee: 1000, gemTradeGold: 40, gemTradePacks: [5, 10, 25, 50],
   };
   // ---------- Field work: wildlife, tools, digging ----------
   // size: 'small' = 🥅 Net, 'medium' = 🪤 Trap, 'large' = hunt only. drops = item ids (FIELD_ITEMS / AVWorld.ITEMS).
@@ -174,15 +205,16 @@
     boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
   };
   // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
+  // `use` ends the sentence "You need a <name> to ..." and `also` is another way to get it (AVEngine.toolNeed).
   // 'consumable' tools are counted (S.ws.tools[id] = number); their price also scales with the region. Godot: Resource table.
   const TOOLS = {
-    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, desc: 'Fish at any water.' },
-    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
-    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
-    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
-    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
-    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
-    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
+    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, use: 'fish here', desc: 'Fish at any water.' },
+    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, use: 'break this', also: 'the first 🪨 rock you inspect may hide one', desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
+    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, use: 'catch it', desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
+    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, use: 'chop it down', desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
+    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, use: 'dig here', desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
+    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, use: 'catch it', also: 'you can craft one from wood in the Bag', desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
+    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, use: 'break this wall', desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
   };
   // Field materials and finds (sellable). value = gold when sold at a shop. Godot: item Resources.
   const FIELD_ITEMS = {
@@ -237,7 +269,7 @@
   // ---------- Elements ----------
   // weak = takes 1.6x from these, resist = takes 0.45x from these.
   const ELEMENTS = {
-    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 ST deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
+    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 stamina (ST) deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
     FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of each of the target\'s turns, halving each time until a tick would be 5 or less. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
     ICE:      { emoji: '❄️', color: '#8fd8ff', desc: 'Every 3rd ice strike freezes the target (they lose a turn) and lowers their ATK & DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
     WATER:    { emoji: '💧', color: '#3d8bff', desc: 'Each strike raises all your Water AP. Every 3rd strike grants a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
@@ -479,32 +511,40 @@
   // Placeholder records in the VS+ database (no real name); never handed out as moves, renamed in old saves.
   const HIDDEN_ARMS = ['MOVE1', 'MOVE2', 'C1', 'C3', 'C4', 'MH5'];
 
+  // LIFE enhancer: drains flat AP + hpShare of the target's current HP (past shields and blocks) and heals `heal` of what it drains.
+  const LIFE_STEAL = { hpShare: 0.09, heal: 1 };
+
   // ---------- Enhancers (20 stamina) ----------
-  // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  // target: 'all' (any living fighter: self, ally or foe) | 'any' (any other living fighter: foe or ally).
+  // ap(level) returns AP for a move learned at that level.
+  // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
   const ENHANCERS = {
-    ATK:      { emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { emoji: '🌊', target: 'enemy', desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
+    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };
+  /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
+  const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
+    .replace(/all (your|their) moves gain that much AP/, `all $1 moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
   const ENHANCER_NAMES = {
     ATK: ['Battle Cry', 'Power Up', 'Warrior Spirit'], DEF: ['Iron Skin', 'Guard Up', 'Stone Wall'],
     STAM: ['Second Wind', 'Deep Breath', 'Adrenaline'], HLT: ['First Aid', 'Healing Light', 'Mend'],
@@ -560,9 +600,16 @@
     ROT: { key: 'rot', mult: 0.45, mageMult: 0.6, cap: 0.25 },
   };
 
+  // Maps that fill in as you walk (js/map_memory.js). cell: tiles per square of memory. sight: how far you see, in tiles.
+  // veil: how strongly the unseen part is covered, 0 to 1. kinds: which map kinds take part, and with which row.
+  const MAP_MEMORY = {
+    world: { cell: 5, sight: 16, veil: 0.8 },
+    portal: { cell: 2, sight: 9, veil: 1 },
+    kinds: { world: 'world', journey: 'portal', sanctuary: 'portal', expedition: 'portal' },
+  };
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
-  const ENCOUNTERS = { grace: 6, tall: 0.05625, ground: 0.028125, road: 0.010125, caveGrace: 12, caveChance: 0.04 };
+  const ENCOUNTERS = { grace: 27, tall: 0.028125, ground: 0.0140625, road: 0.0050625, caveGrace: 24, caveChance: 0.02 };
 
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
@@ -607,8 +654,38 @@
     ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
     SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
     MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
-    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons are available before Resolve, hit 50% harder, and get two charges per Focus. Protective summons grant more.' },
+    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Starts with an elemental summon from level 1. Summons act before Resolve, hit 50% harder, and get two charges per Focus.' },
     TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: TACTICIAN_STRATEGY.desc },
+  };
+  // Innate starter summon for Summoners when no other summon is equipped. Deals elemental damage matching the Summoner's element.
+  const SUMMONER_FAMILIAR = {
+    power: 65,
+    byElement: {
+      LIFE:     ['Vital Wisp', 'Vital Pulse'],
+      DARK:     ['Shade Familiar', 'Umbral Fang'],
+      LIGHT:    ['Dawn Wisp', 'Radiant Spark'],
+      DEATH:    ['Wraith Familiar', 'Soul Lash'],
+      PSYCHIC:  ['Astral Familiar', 'Mind Pulse'],
+      NATURE:   ['Grove Sprite', 'Thorn Burst'],
+      FIRE:     ['Ember Familiar', 'Cinder Burst'],
+      ICE:      ['Frost Familiar', 'Rime Shard'],
+      WATER:    ['Tide Familiar', 'Ripple Surge'],
+      EARTH:    ['Stone Familiar', 'Pebble Crash'],
+      ELECTRIC: ['Spark Familiar', 'Volt Jolt'],
+      WIND:     ['Gale Familiar', 'Breeze Slice'],
+      ENERGY:   ['Arcane Familiar', 'Spirit Bolt'],
+      TIME:     ['Echo Familiar', 'Chrono Pulse'],
+      GRAVITY:  ['Void Familiar', 'Gravity Pull'],
+      PHYSICAL: ['Iron Familiar', 'Spirit Strike'],
+      SWORD:    ['Blade Familiar', 'Spirit Slash'],
+      RANGED:   ['Hawk Familiar', 'Feather Shot'],
+      GUN:      ['Turret Familiar', 'Spirit Shot'],
+      POISON:   ['Venom Familiar', 'Toxic Spit'],
+      ROT:      ['Blight Familiar', 'Decay Touch'],
+      SLEEP:    ['Dream Familiar', 'Lullaby Pulse'],
+      BLEED:    ['Fang Familiar', 'Crimson Claw'],
+      RECKLESS: ['Fury Familiar', 'Wild Charge'],
+    },
   };
 
   // Class tier values by tier (from set_class_buffs).
@@ -662,13 +739,78 @@
     tiles: [
       { icon: '🃏', name: '{fighters}+ fighters', desc: 'Play a legend or build your own.' },
       { icon: '🌌', name: '{universes} universes', desc: 'Heroes and villains from your favourite anime.' },
-      { icon: '🗺️', name: 'A 3D world', desc: 'Towns, caves, secrets and huge bosses.' },
-      { icon: '👆', name: 'One-tap battles', desc: 'Tap a move. Watch it land. That’s it.' },
+      { icon: '🗺️', name: 'A 3D world', desc: 'Walk, talk and fight. Inns heal you. It saves as you walk.' },
+      { icon: '👆', name: 'One-tap battles', desc: 'Pick a move each turn. Get every foe to 0 HP to win.' },
       { icon: '✴️', name: 'Steal powers', desc: 'Beat a universe boss and take its power.' },
       { icon: '🐉', name: '{summons}+ summons', desc: 'Call in allies in the middle of a fight.' },
     ],
+    tryIt: 'Practice fight', // the Battle Tutorial, from here too
     cta: 'Let’s go!',
     more: 'Want the details?',
+  };
+
+  // On the fighter builder's 3D preview, and beside the universe on the premade picker.
+  const STUDIO_EASE = { studio: 'Pick what you like. You can learn the words later.', premade: 'Pick who you like' };
+  // The first lines of the Battle tab, before its tables.
+  const GUIDE_BATTLE_SHORT = [
+    'The fastest fighter goes first. On your turn, pick one move.',
+    'Moves cost stamina (ST). When you can’t pay for any, you Focus: you lose a turn and get your ST back.',
+    'Keep attacking: Block deals no damage. Save it for a hit that could beat you.',
+    'You win when every foe is at 0 HP. You lose when your whole party is.',
+  ];
+  // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
+  // real fight and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
+  // controls differ there is one text for `keys` and one for `touch`.
+  const TUTORIAL = {
+    now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
+    fight: {
+      fighter: '100 Seal Sakura Haruno', name: 'Sakura Haruno', summon: 'Magnemite Bud', title: 'The Will of Fire', // Sharpshooter and nothing else: no lesson is lost to a miss, and Blitz keeps its normal limit
+      dummy: { name: 'Training Dummy', hpMult: 1.96, tap: { name: 'Practice Tap', ap: 34 }, swing: { name: 'Big Swing', ap: 470 } },
+    },
+    meet: { small: 'Battle Tutorial', title: 'Meet {fighter}', button: 'Start',
+      text: 'You’re borrowing this strong fighter to practice. Get the dummy to 0 HP to win. If your own HP runs out, you lose.' },
+    blocked: '🛡️ Your Block cut that hit from {full} to {took}.',
+    // In level order, so what a new hero already has comes first. The stamina adds up: see `encounter`.
+    steps: [
+      { action: 'basic', name: 'Basic', title: 'Basic: your cheap attack', hint: 'Higher speed (💨) goes first: you. Moves cost stamina (ST), the blue number. The star number is power. Hits vary: some miss, some hit extra hard.',
+        done: 'Now the dummy’s turn.' },
+      { action: 'block', name: 'Block', title: 'Block: take less damage', hint: 'The dummy will swing hard. Block doubles your defense (DEF) until your next turn. But it deals no damage, so in real fights keep attacking. Block only a hit that could beat you, or one a boss warns you about.',
+        done: 'Here comes the big swing…' },
+      { action: 'focus', name: 'Focus', title: 'Focus: get your stamina back', hint: 'You had too little ST for any move, so you Focused. It takes a turn, but heals you and brings back 90 ST, with more ATK and DEF.',
+        done: 'Back to full strength.' },
+      { action: 'enhancer', name: 'Enhancer', title: 'Enhancer: your class’s extra', hint: 'Each class has its own. This one heals you. Yours may boost you or hit the foe.',
+        done: 'Healed.' },
+      { action: 'special', name: 'Special', title: 'Special: hit harder', hint: 'Stronger than Basic, for 30 ST. Tap an icon or number on your card to see what it means.',
+        done: 'The bar above the dummy is its HP.' },
+      { action: 'blitz', name: 'Blitz', title: 'Blitz: Focus early', hint: 'For 50 ST or less, after your first Focus. No healing, but a bigger boost to ATK and DEF. It ends your turn; you start the next at 90 ST.',
+        done: 'You’re stronger now.' },
+      { action: 'resolve', name: 'Resolve', title: 'Resolve: once per fight', hint: 'After a Focus. You heal, gain 60 ST and more ATK, but lose some DEF. It ends your turn and frees your summon.',
+        done: 'Your summon is ready.' },
+      { action: 'summon', name: 'Summon', title: 'Summon: a free attack', hint: 'Your summon attacks and you still get your turn. After your next Focus you can call it again.',
+        done: 'It’s still your turn.' },
+      { action: 'ultimate', name: 'Ultimate', title: 'Ultimate: finish it!', hint: 'Your biggest hit, for 80 ST.',
+        done: 'That’s the finishing blow!' },
+    ],
+    result: { won: 'You won!', wonText: 'The dummy is at 0 HP.', lost: 'Practice over', lostText: 'Try the lesson again whenever you like.',
+      ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
+      finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
+    skip: { label: 'Leave', small: 'Skip the lesson' },
+    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', tip: 'Keep attacking, even on low HP: Block deals no damage.',
+      // Only for what is on a card in this fight. Keys are the fighters' own fields.
+      guards: { shield: '🌐 Shield soaks up damage.', barrier: '💠 Barrier cancels a hit.', parry: '🔄 Parry sends part of a hit back to the attacker.' } },
+    // On the defeat page, while the party is level {until} or lower.
+    lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
+    // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.
+    world: {
+      welcome: { keys: 'Welcome to {place}, {name}! Press Space to go on.', touch: 'Welcome to {place}, {name}! Tap here to go on.' },
+      walk: { keys: '1 of 3 · Walk: WASD, arrow keys, or click the ground.', touch: '1 of 3 · Walk: use the stick, or tap the ground.' },
+      talk: { keys: '2 of 3 · Walk up to a person and press Space to talk.', touch: '2 of 3 · Walk up to a person and tap the pink A button to talk.' },
+      guide: ['Hurt after a fight? Use a Healing Herb from your 🎒 Bag, or pay {inn} gold at the Inn. If you lose, you wake up there with a fifth of your gold gone.',
+        'The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
+      go: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Click the small map to see it all.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Tap the small map to see it all.' },
+      letter: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then press Space.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then tap the pink A button.' }, // instead of `go` while the letter waits
+      wild: 'Wild fights can start as you walk out here. The dot by your gold warns you: yellow, then red.',
+    },
   };
 
   // Hand-written cards per Codex category. The guide also adds cards built from REGIONS, MECHANICS,
@@ -678,8 +820,10 @@
       { icon: '🕹️', name: 'Moving', desc: 'Move freely in any direction.', pills: [['👆 thumbstick: left half of the screen'], ['⌨️ WASD / arrows · Shift runs'], ['🖱️ tap to walk'], ['🅰️ Space · Enter · A: interact', 'info'], ['☰ Esc: menu', 'info']] },
       { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
       { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
-      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
-      { icon: '🚧', name: 'Sealed passes', desc: 'Each hub pass opens when that region\'s boss falls.', pills: [['beat the boss → next region', 'up']] },
+      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['3D'], ['1st person'], ['V to switch', 'info']] },
+      { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
+      { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
+      { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
       { icon: '🕳️', name: 'Caves', desc: 'Cave doors lead to large dark caverns.', pills: [['torch-lit'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
     ],
     towns: [
@@ -687,14 +831,14 @@
       { icon: '🧙', name: 'Secret merchants', tag: 'Hermit Wizard · Black Market', desc: 'Hidden in far corners and deep caves. They mostly take gems.', pills: [['XP tomes', 'up'], ['Arcane Ultimate Move Arms', 'up'], ['SOULCHAIN · GAMBLE', 'info'], ['mercenaries', 'info'], ['🎰 slot machine'], ['💎 gems', 'down']] },
     ],
     quests: [
-      { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss and opens the next pass.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
-      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
-      { icon: '📜', name: 'Town jobs', tag: 'Willowmere: 20 quests', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
+      { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
+      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, go to both markers and deal with what you find there, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
+      { icon: '📜', name: 'Town jobs', tag: 'every main town', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups, and people remember what you did. Someone marked … has a question for you.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
       { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['🦾 Move Arm', 'up']] },
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower, or from the guild gem trade at 40 gold a gem. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms · guild fee'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
@@ -709,18 +853,19 @@
       { icon: '🎖️', name: 'Title', desc: 'A passive that ticks every turn, or a rule such as Elemental Buff, Pierce or Sharpshooter.', pills: [['every turn', 'info'], ['rules', 'info']] },
       { icon: '🦾', name: 'Arm · defence', desc: 'Works from the start of every battle.', pills: [['🌐 Shield'], ['💠 Barrier'], ['🔄 Parry'], ['🩸 Siphon: heal on hit', 'up'], ['✴️ Ultimax: +AP, +ATK/DEF', 'up'], ['🔮 Mana: AP on Focus', 'up']] },
       { icon: '🗡️', name: 'Arm · attack', desc: 'A Basic, Special or Ultimate arm boosts that slot, or can be taught as a new move.', pills: [['up to +22% AP', 'up'], ['teach as a move (Gear tab)', 'info']] },
-      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks on ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: 2 charges, +50%', 'up']] },
+      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks Lv 4 / ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: from Lv 1, 2 charges, +50%', 'up']] },
       { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
-      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
+      { icon: '🏛️', name: 'Guild Hall', tag: '1000 gold to join', desc: 'Joining costs 1000 gold and opens party management, the Abyss Tower, the Crown Rifts and the gem trade, at 40 gold a gem.', pills: [['🪙 1000 gold', 'down'], ['💎 40 gold a gem', 'info']] },
+      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear. Guild members only.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
       { icon: '👑', name: 'Crown Rifts', tag: 'after Abyss floor 10', desc: 'The universe bosses with their card, tactics and gear.', pills: [['tactics', 'down'], ['their gear + legendary gear', 'up']] },
     ],
     grow: [
-      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
+      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage from Menu or a joined Guild Hall', 'info']] },
       { icon: '🦾', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['Move Arms', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
       { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
-      { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s portal opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['portal Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
+      { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s rift opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['rift Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
       { icon: '🩹', name: 'Earned affinities', desc: 'A critical hit from an element you have no affinity with may leave you weak to it. The Dojo can train it away.', pills: [['crit → maybe weak', 'down'], ['Dojo fixes it', 'up']] },
       { icon: '🌱', name: 'Stat seeds', tag: 'General Store', desc: 'Power, Guard and Life Seeds raise one fighter\'s stats for good.', pills: [['+ATK', 'up'], ['+DEF', 'up'], ['+HP', 'up']] },
     ],
@@ -852,6 +997,51 @@
       ],
     },
   ];
+
+  // ---------- Universe Mission Boards (js/missions.js, data from js/scenario_data.js) ----------
+  // Each portal universe's scenarios become chapters of `chapterSize` missions, ordered by the export's enemy level;
+  // a chapter opens when the one before it is cleared, and its raids close it. A mission is 1–3 rounds of at most
+  // `maxFoes` enemies (rounds = ceil(foes / 2)); a raid is the boss's escorts, then the boss alone with its tactics.
+  // Base level climbs levelStep per mission from levelMin (cap levelMax; raids + raidBonus), then follows the
+  // party like the rest of the world (E.zoneLevel). A raid boss fights `raidBoss.levels` above that with the atk/def
+  // multipliers (E.applyFormat), like the portal's 3v1 Empowered foe. hpMult by enemies in the round; first clears pay gold and the
+  // universe's own Essence, raids raidMult times as much plus a sure Move Arm from the boss.
+  const MISSIONS = {
+    chapterSize: 5, maxFoes: 6, levelMin: 6, levelStep: 0.8, levelMax: 40, raidBonus: 4,
+    hpMult: [0.7, 0.7, 0.5, 0.42], bossHp: 0.95, raidBossHp: 1.3, raidBoss: { levels: 1, atk: 1.08, def: 1.05 },
+    gold: { base: 80, perLevel: 8 }, essence: { base: 4, perChapter: 1 }, raidMult: 2, repeatShare: 0.25,
+    gearDrops: 1,
+    // Each universe's board is themed to its story: the board's name, the NPC who runs it, the words for a
+    // chapter, a mission and a raid, an emblem, and colours (header gradient from → to, accent for raids and tags).
+    // Universes not listed fall back to `defaultTheme`.
+    defaultTheme: { board: 'Mission Board', captain: 'Mission Captain', tagline: 'Missions and raids from across this world.', chapter: 'Chapter', mission: 'Mission', raid: 'Raid', emblem: '⚔️', colors: ['#2a1650', '#4b2a86', '#ff3d7f'] },
+    themes: {
+      '7ds': { board: 'Boar Hat Bounty Board', captain: 'Boar Hat Barkeep', tagline: 'Wanted posters for the Sins, pinned behind the Boar Hat bar.', chapter: 'Bounty Arc', mission: 'Bounty', raid: 'Holy War', emblem: '🐗', colors: ['#5a1414', '#a3341f', '#e8b230'] },
+      'Attack On Titan': { board: 'Survey Corps Expedition Orders', captain: 'Survey Corps Officer', tagline: 'Orders for the next expedition beyond the walls.', chapter: 'Expedition', mission: 'Sortie', raid: 'Titan Assault', emblem: '🪽', colors: ['#2f3b23', '#5c6b3a', '#c9a15a'] },
+      'Black Clover': { board: 'Magic Knights Mission Board', captain: 'Magic Knight Squire', tagline: 'Earn stars for your squad in the Clover Kingdom.', chapter: 'Squad Rank', mission: 'Mission', raid: 'Devil Raid', emblem: '🍀', colors: ['#111a14', '#24402c', '#7fd36b'] },
+      Bleach: { board: 'Gotei 13 Hell Butterfly Orders', captain: 'Gotei 13 Lieutenant', tagline: 'Orders arrive by Hell Butterfly from Soul Society.', chapter: 'Division Order', mission: 'Assignment', raid: 'Hollow Incursion', emblem: '🦋', colors: ['#121212', '#3b3b46', '#f08a24'] },
+      Chainsawman: { board: 'Public Safety Devil Hunt Files', captain: 'Public Safety Handler', tagline: 'Devil extermination contracts for Special Division 4.', chapter: 'Case File', mission: 'Hunt', raid: 'Devil Outbreak', emblem: '🪚', colors: ['#1c1515', '#5a1a1a', '#ff5a36'] },
+      'Death Note': { board: 'Task Force Case Files', captain: 'Task Force Liaison', tagline: 'Leads in the Kira investigation, sorted by the task force.', chapter: 'Case', mission: 'Lead', raid: 'Shinigami Encounter', emblem: '📓', colors: ['#0d0d0f', '#2a2a33', '#d22f3c'] },
+      'Demon Slayer': { board: 'Demon Slayer Corps Crow Orders', captain: 'Corps Kakushi', tagline: 'Your Kasugai crow calls out where the next demon hides.', chapter: 'Hunt', mission: 'Order', raid: 'Twelve Kizuki Raid', emblem: '🗡️', colors: ['#0f2a24', '#1f5a4a', '#e2574c'] },
+      'Dragon Ball Z': { board: 'Capsule Corp Battle Log', captain: 'Capsule Corp Scout', tagline: 'Power levels are rising. Gather the Z Fighters.', chapter: 'Saga', mission: 'Battle', raid: 'Saga Finale', emblem: '🐉', colors: ['#14305e', '#2b5fae', '#ff9a1f'] },
+      'Fairy Tail': { board: 'Fairy Tail Request Board', captain: 'Guild Barmaid', tagline: 'Pick a job request off the guild hall board.', chapter: 'Job Rank', mission: 'Request', raid: 'S-Class Quest', emblem: '🧚', colors: ['#1d2a55', '#3a4f9a', '#ff7a3d'] },
+      'Full Metal Alchemist': { board: 'State Alchemist Field Orders', captain: 'Central Command Liaison', tagline: 'Orders from Central for the dogs of the military.', chapter: 'Assignment', mission: 'Order', raid: 'Homunculus Raid', emblem: '⚗️', colors: ['#1b2440', '#34477a', '#d8342c'] },
+      'Jujutsu Kaisen': { board: 'Jujutsu High Assignment Board', captain: 'Auxiliary Manager', tagline: 'Curse exorcisms graded and assigned by Jujutsu High.', chapter: 'Grade', mission: 'Assignment', raid: 'Special Grade Raid', emblem: '⛩️', colors: ['#16102b', '#3a2370', '#8c5cff'] },
+      'League Of Legends': { board: 'Runeterra Contract Board', captain: 'Institute Summoner', tagline: 'Contracts posted across the regions of Runeterra.', chapter: 'Region', mission: 'Contract', raid: 'Baron Raid', emblem: '💠', colors: ['#0b1d2e', '#1d4466', '#c8aa6e'] },
+      'My Hero Academia': { board: 'Hero Agency Dispatch Board', captain: 'Agency Sidekick', tagline: 'Villain sightings dispatched to U.A. heroes in training.', chapter: 'Work Study', mission: 'Dispatch', raid: 'League of Villains Raid', emblem: '🦸', colors: ['#0f2f5c', '#1f5bb0', '#e23b3b'] },
+      Naruto: { board: 'Hokage Mission Desk', captain: 'Mission Desk Chunin', tagline: 'D to S rank missions handed out in the Hidden Leaf.', chapter: 'Rank', mission: 'Mission', raid: 'Akatsuki Raid', emblem: '🍃', colors: ['#2d3a1c', '#4f6b2a', '#ff8a1f'] },
+      'One Piece': { board: 'Wanted Poster Board', captain: 'Bounty Broker', tagline: 'Wanted posters pinned up in every port on the Grand Line.', chapter: 'Arc', mission: 'Bounty', raid: 'Emperor Raid', emblem: '🏴‍☠️', colors: ['#4a2d14', '#8a5a2b', '#e8c25a'] },
+      'One Punch Man': { board: 'Hero Association Threat Board', captain: 'Association Clerk', tagline: 'Monster sightings ranked from Wolf to Dragon.', chapter: 'Threat Level', mission: 'Call', raid: 'Dragon-level Threat', emblem: '👊', colors: ['#3a2a0a', '#8a6a14', '#e8342c'] },
+      Overlord: { board: 'Adventurers Guild Postings', captain: 'Guild Receptionist', tagline: 'Requests in E-Rantel, sorted by adventurer plate.', chapter: 'Plate Rank', mission: 'Request', raid: 'Floor Guardian Raid', emblem: '💀', colors: ['#1a1026', '#3d2457', '#d4af37'] },
+      Persona: { board: 'Velvet Room Requests', captain: 'Velvet Room Attendant', tagline: 'Requests from the room between dream and reality.', chapter: 'Moon', mission: 'Request', raid: 'Full Moon Shadow', emblem: '🗝️', colors: ['#0d1b4a', '#1c3a8f', '#4fc3ff'] },
+      Pokemon: { board: 'Pokémon League Challenge Board', captain: 'League Official', tagline: 'Trainer battles across Kanto, Johto, Hoenn and Sinnoh.', chapter: 'Badge', mission: 'Battle', raid: 'Champion Battle', emblem: '🔴', colors: ['#7a1414', '#c8282a', '#ffd23f'] },
+      'Solo Leveling': { board: 'Hunter Association Gate Board', captain: 'Association Gate Officer', tagline: 'Gates ranked E to S. Clear them before they break.', chapter: 'Gate Rank', mission: 'Gate', raid: 'Red Gate', emblem: '🌀', colors: ['#070b1f', '#1a2a66', '#5aa8ff'] },
+      'Soul Eater': { board: 'DWMA Extracurricular Board', captain: 'DWMA Instructor', tagline: "Collect kishin egg souls for Lord Death's academy.", chapter: 'Class', mission: 'Assignment', raid: 'Kishin Raid', emblem: '🌙', colors: ['#141414', '#2e2e2e', '#f2c230'] },
+      Souls: { board: 'Bonfire Pilgrimage', captain: 'Firekeeper', tagline: 'Kindle each bonfire, and link the fire.', chapter: 'Bonfire', mission: 'Trial', raid: 'Lord of Cinder', emblem: '🔥', colors: ['#1a1410', '#3d2a1c', '#ff8a3d'] },
+      'That Time I Got Reincarnated as a Slime': { board: 'Tempest Federation Notices', captain: 'Tempest Guard', tagline: 'Requests posted by the Jura Tempest Federation.', chapter: 'Notice', mission: 'Request', raid: 'Demon Lord Raid', emblem: '💧', colors: ['#0b2a3a', '#1c5a78', '#5ad0e8'] },
+      'YuYu Hakusho': { board: 'Spirit World Case Files', captain: 'Spirit World Guide', tagline: 'Cases from Koenma for the Spirit Detective.', chapter: 'Case File', mission: 'Case', raid: 'Tournament Bout', emblem: '🔮', colors: ['#0e2a33', '#1d5566', '#3fd1b0'] },
+    },
+  };
 
   // Boss mechanics (from tactics.txt in the Discord version).
   const MECHANICS = {
@@ -999,12 +1189,27 @@
   const GRAPHICS = {
     order: ['sharp', 'balanced', 'retro'],
     presets: {
-      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35 },
-      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7 },
-      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1 },
+      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35, weather: 1 },
+      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7, weather: 0.7 },
+      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1, weather: 0.45 },
     },
     portraitFocus: 0.24, // half-height of the in-focus band on tall screens (screen fraction)
     landscapeFocus: 0.16,
+  };
+
+  // What drifts through the air of the 3D world, by the look of the land (js/world3d_air.js). `count`: drops in the 18 x 9 x 18
+  // tiles round the party, times the Graphics preset's `weather`. `wind`: tiles a second (east, up, south). `sway` and `size` in
+  // tiles; `streak` instead of `size` draws each drop as a line that many seconds of its fall long.
+  // Godot: one GPUParticles3D process material each.
+  const WORLD_WEATHER = {
+    outskirts: { count: 70, colors: ['#9fdc6a', '#ffd1e8'], wind: [0.5, -0.45, 0.1], sway: 0.35, size: 0.1, alpha: 0.9 }, // leaves and petals
+    ember: { count: 110, colors: ['#ffb347', '#ff6a2a'], wind: [0.25, 0.7, 0], sway: 0.25, size: 0.07, alpha: 0.95, twinkle: true },
+    frost: { count: 560, colors: ['#ffffff', '#e4f2ff'], wind: [0.35, -1.1, 0.1], sway: 0.3, size: 0.065, alpha: 0.95 },
+    storm: { count: 420, colors: ['#aac8ff', '#d5e4ff'], wind: [-1.6, -13, 0.4], streak: 0.045, alpha: 0.5 },
+    abyss: { count: 80, colors: ['#c77dff', '#9a5cff'], wind: [0.12, 0.16, 0], sway: 0.3, size: 0.08, alpha: 0.9, twinkle: true },
+    rift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    cave: { count: 60, colors: ['#ffdcaa'], wind: [0.1, -0.1, 0], sway: 0.25, size: 0.05, alpha: 0.5 },
+    crypt: { count: 70, colors: ['#c77dff'], wind: [0.1, 0.14, 0], sway: 0.25, size: 0.06, alpha: 0.8, twinkle: true },
   };
 
   // Music. Each slot plays its files in turn (looping the list); a slot with no files falls back to
@@ -1029,6 +1234,7 @@
       home:     { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },
       boss:     { synth: 'boss',   files: ['assets/music/break_the_limit.mp3', 'assets/music/never_back_down.mp3'] },
       abyss:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3', 'assets/music/iron_resolve.mp3'] },
+      abyssDescent: { synth: 'cave', files: ['assets/music/shadows_in_the_vents.mp3'] },
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
@@ -1165,11 +1371,542 @@
     scale: 0.62,
   };
 
+  // ------------------------------------------------------------------ front end (title, start cards, settings, universes)
+  // Words, order, art keys and colours of the menus before the world. js/game.js draws them; css/style.css styles them.
+  // Godot: these become Resources read by the menu scenes.
+  const TITLE_SCREEN = {
+    // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
+    still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
+    gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
+    chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
+    menu: [
+      { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
+      { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
+      { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
+      { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
+      { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
+      { id: 'sound', icon: '🔊', label: 'Sound' }, // its small line is the current sound mode
+    ],
+  };
+  // The buttons over the world (js/explore.js). `verbs` is what the A button says it will do, by the `act` of the thing in
+  // front of the player or by the kind of thing; an act that isn't listed says `use`. Six letters at most, so it fits.
+  // Godot: a Resource read by the HUD scene.
+  const WORLD_HUD = {
+    verbs: {
+      use: 'Use', next: 'Next', talk: 'Talk', shop: 'Shop', look: 'Look', climb: 'Climb', fish: 'Fish', fight: 'Fight',
+      chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
+      key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
+      examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
+      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+    },
+    // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
+    // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
+    // `flatView` turns the 2D map on as a choice. It is off: it lags on phones. A save that still says '2d' opens in 3D,
+    // and 2D is only drawn where 3D can't run (no WebGL). The guide's Views card lists the views too.
+    flatView: false,
+    views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
+    // Something only first person shows (a ladder with a `discovery`, js/world.js). Within `see` tiles an eye floats over the
+    // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
+    // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
+    names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
+    rival: 'Rival · {name}', stageLevel: 'Lv {n}',
+    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
+    quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    rows: {
+      music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
+      all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],
+    },
+  };
+  // Panels and full screens opened from the menus: typing on a phone, Full details, and starting over a save.
+  const MENU_PANELS = {
+    typing: { // by the id of the field that was tapped
+      nm: { from: 'Create your fighter', title: 'Name your fighter', done: 'Save name' },
+      q: { from: 'Select a premade', title: 'Find a {world} fighter', done: 'Use search', one: 'fighter', many: 'fighters' },
+      'universe-query': { from: 'Select a premade', title: 'Find a universe', done: 'Use search', one: 'universe', many: 'universes' },
+      'sprite-query': { from: 'Create your fighter', title: 'Find a sprite', done: 'Use search', one: 'sprite', many: 'sprites' },
+    },
+    found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
+    letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
+    details: { open: 'Full details', close: 'Close' },
+    newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
+  };
+
+  // The big cards. `art` lists sprites: { key, size }. {universes} and {fighters} are counted from the cards in play.
+  const START_CARDS = {
+    create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
+    // Three premade fighters, left, middle (in front), right. Picked by looking at the frames: each is a whole standing
+    // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
+    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
+    settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
+    // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
+    lounge: {
+      marquee: 'ANIME VS+', liveTag: 'LIVE DEMO', coin: '25¢',
+      brokenMarquee: 'VS TURBO II', outOfOrder: 'OUT OF ORDER', outSub: 'SORRY · TECH CALLED', noSignal: 'NO SIGNAL', serviceTag: 'SVC',
+      crtBrand: 'VS-TRON', crtBrands: ['VS-TRON', 'VS-PVM', 'TRINI-90'],
+      crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
+      rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
+      signLeft: 'ARCADE', signRight: 'OPEN 24H',
+      backdropSrc: 'assets/arcade-aisle.png', portraitBackdropSrc: 'assets/arcade-aisle-portrait.webp', backdropTimeoutMs: 4000,
+      powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
+    },
+  };
+  const LOOK_CARDS = {
+    class: { step: '1 · Class look', title: 'Use the class sprite', line: 'Your fighter’s look grows with its class.', art: [{ key: 'cls_SWORDSMAN', size: 96 }, { key: 'sc_duelist', size: 96 }, { key: 'sc_swordsaint', size: 96 }] },
+    design: { step: '2 · Design', title: 'Design your sprite', line: 'Pick hair, outfit, weapon and every colour.', art: [{ key: 'cls_MAGE', size: 128 }], tags: ['Head', 'Hair', 'Outfit', 'Legs', 'Feet', 'Weapon'] },
+    note: 'You can switch looks later in the Party menu.',
+  };
+
+  // Settings, in the order of the board. Each option is [saved value, words on the tile, what it does].
+  // The keys and saved values are the ones in the save file: never rename them.
+  const ON_OFF = (on, off) => [[true, 'On', on], [false, 'Off', off]];
+  const SETTINGS_BOARD = {
+    rest: 'Tap a tile to change it. Saved at once.',
+    tiles: [
+      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
+      { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
+      { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
+      { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
+      { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },
+      { key: 'dialogueCamera', group: 'talk', icon: '🎥', label: 'Dialogue camera', options: ON_OFF('The camera moves in when people talk.', 'The camera stays put.') },
+      { key: 'effects', group: 'picture', icon: '💥', label: 'Effects', options: [['full', 'Full', 'All flashes and screen shake.'], ['reduced', 'Reduced', 'Fewer flashes, no shake.']] },
+      { key: 'cutscenes', group: 'picture', icon: '🎞️', label: 'Cutscenes', options: [['all', 'Every Ult.', 'Every Ultimate gets its cut-in.'], ['first', 'First only', 'Once per fighter.'], ['off', 'Off', 'No cut-ins.']] },
+      { key: 'graphics', group: 'picture', icon: '🖥️', label: 'Graphics', options: GRAPHICS.order.map(k => [k, GRAPHICS.presets[k].label, `${GRAPHICS.presets[k].blurb}.`]) },
+      { key: 'mobileMenu', group: 'picture', icon: '🕹️', label: 'Menu style', options: [
+        ['arcade', 'Arcade', 'Retro arcade room in both landscape and portrait.'],
+        ['simple', 'Simple', 'Show the fighter menu as cards in both orientations.'],
+      ] },
+    ],
+    app: { group: 'app', icon: '📲', label: 'Play as an app', says: 'Put the game on your Home Screen.', steps: 'Show steps', install: 'Install app', installed: 'Installed' },
+    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Openings', says: 'All the opening films, any time.' },
+    // The button beside the mute chip, and the panel that asks first. Clears this device only (js/device_data.js).
+    clear: {
+      icon: '🗑️', label: 'Clear data', aria: 'Clear all game data on this device',
+      says: 'Start fresh: wipes this device’s saves and settings.',
+      ask: {
+        title: 'Clear all data on this device?',
+        text: 'Your adventure, Abyss runs and gems, fighters you’ve met, settings and songs are deleted from this device. This can’t be undone.',
+        stay: 'Keep my data', go: 'Clear data',
+      },
+      done: 'Data cleared. Starting fresh…',
+      failed: 'This browser wouldn’t let the game clear its data. Try clearing site data in your browser settings.',
+    },
+  };
+
+  // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.
+  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own custom sprites where we
+  // have them, else the world's main-character LPC costume (`uni_*`, baked by tools/build_universe_faces.js from
+  // tools/lpc_kit.js), or a stand-in class sprite (marked `stand`) if no costume exists. `colors` only where MISSIONS.themes has none.
+  const UNIVERSE_SELECT = {
+    '7ds': { name: 'Seven Deadly Sins', sprite: 'cd_Ban' },
+    'Attack On Titan': { name: 'Attack on Titan', sprite: 'cd_Captain Levi' },
+    'Black Clover': { sprite: 'cd_Noelle Silva' },
+    Bleach: { sprite: 'cd_Ichigo Kurosaki' },
+    Chainsawman: { name: 'Chainsaw Man', sprite: 'cd_Makima' },
+    'Death Note': { sprite: 'uni_death_note' },
+    'Demon Slayer': { sprite: 'cd_Kyojuro Rengoku' },
+    Digimon: { sprite: 'cd_Agumon', colors: ['#0d3b66', '#1c6ea4', '#ff9f1c'] },
+    'Dragon Ball Z': { sprite: 'cd_Goku' },
+    'Fairy Tail': { sprite: 'uni_fairy_tail' },
+    Fate: { sprite: 'uni_fate', colors: ['#1b2a5c', '#33509e', '#e3b341'] },
+    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'uni_full_metal_alchemist' },
+    'God Of War': { name: 'God of War', sprite: 'uni_god_of_war', colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
+    'Jujutsu Kaisen': { sprite: 'uni_jujutsu_kaisen' },
+    'Katekyo Hitman Reborn': { name: 'Hitman Reborn!', sprite: 'sc_hitman', stand: true, colors: ['#2b1d10', '#7a4a16', '#ff9d2e'] },
+    'League Of Legends': { name: 'League of Legends', sprite: 'uni_league_of_legends' },
+    'My Hero Academia': { sprite: 'cd_All Might' },
+    Naruto: { sprite: 'cd_Naruto Uzumaki' },
+    'One Piece': { sprite: 'cd_Luffy' },
+    'One Punch Man': { sprite: 'uni_one_punch_man' },
+    Overlord: { sprite: 'uni_overlord' },
+    Persona: { sprite: 'uni_persona' },
+    Pokemon: { name: 'Pokémon', sprite: 'pk_Pikachu' },
+    Siegelings: { sprite: 'sg_draco', colors: ['#123c3a', '#1f7a70', '#7be0a8'] },
+    'Solo Leveling': { sprite: 'uni_solo_leveling' },
+    'Soul Eater': { sprite: 'uni_soul_eater' },
+    Souls: { sprite: 'uni_souls' },
+    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'uni_slime' },
+    'The Eminence in Shadow': { sprite: 'uni_eminence_in_shadow', colors: ['#120d26', '#34236b', '#a463ff'] },
+    Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
+    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'uni_yuyu_hakusho' },
+  };
+  const universeName = key => UNIVERSE_SELECT[key]?.name || key;
+  const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+
+  // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
+  // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
+  const ABYSS = {
+    rooms: 100,                // 8 layers (94 stops) + hidden Final Layer (6 stops: Floors 95-100)
+    layer1Rooms: 12,           // Floors 1-12 appear as the whole descent until Floor 12 is cleared
+    mainRooms: 94,             // Floors 1-94 span the 8 Abyssal layers; Floor 94 feels like the end
+    gems: { elite: 1, find: 1, loot: 1, milestones: { 4: 2, 6: 2, 8: 2, 12: 3, 24: 3, 36: 3, 48: 4, 60: 4, 72: 4, 84: 5, 94: 5, 96: 4, 100: 8 } },
+    crossingStops: 3,
+    crossingFight: { levelOffset: 2, hpMult: 0.38 },
+    crossings: [
+      { name: 'Lost adventurer', weight: 3, tone: 'scout', icon: '⚑', sprite: 'ui_flag', recruit: true, story: 'An adventurer offers to join your descent.' },
+      { name: 'Wandering ally', weight: 4, tone: 'rest', icon: '✦', sprite: 'cls_HEALER', xpShare: 0.12, story: 'A passing ally shares techniques with the party.' },
+      { name: 'Sparring patrol', weight: 4, tone: 'hazard', icon: '⚔', sprite: 'cls_SWORDSMAN', fight: true, story: 'Challenge one patrol fighter for XP or continue the descent.' },
+      { name: 'Gem seam', weight: 4, tone: 'crystal', icon: '♦', sprite: 'o_crystal', gems: 1, story: 'A gem shines through a crack in the stone.' },
+      { name: 'Lost purse', weight: 3, tone: 'treasure', icon: '🪙', sprite: 'ui_coin', gold: 4, story: 'A dropped purse still holds a few coins.' },
+      { name: 'Cool spring', weight: 4, tone: 'rest', icon: '💧', sprite: 'fx_WATER', heal: 65, story: 'Cool water eases the lead fighter’s wounds.' },
+      { name: 'Briar snare', weight: 3, tone: 'hazard', icon: '⚠', sprite: 'tool_trap', damage: 30, story: 'The lead fighter pulls free of the snare.' },
+      { name: 'Toll bridge', weight: 4, tone: 'toll', icon: '✦', sprite: 't_signpost', toll: 3, story: 'The bridge keeper collects a small toll.' },
+      { name: 'Surveyor’s mark', weight: 3, tone: 'scout', icon: '✎', sprite: 'i_map', scouts: true, story: 'Chalk marks on the wall give away the route ahead.' },
+      { name: 'Quiet overlook', weight: 2, tone: 'scout', icon: '✦', sprite: 'i_tome', scouts: true, story: 'From a ledge, you spot a clue about the next stop.' },
+      { name: 'Lantern alcove', weight: 3, tone: 'rest', icon: '✧', sprite: 'f_fireplace', heal: 35, story: 'Rest by a sheltered flame before moving on.' },
+      { name: 'Smuggler’s stash', weight: 2, tone: 'treasure', icon: '✦', sprite: 'o_chest_open', gold: 5, story: 'A loose stone hides a smuggler’s cache.' },
+      { name: 'Splintered coffer', weight: 2, tone: 'hazard', icon: '⚠', sprite: 'o_chest', damage: 35, gold: 3, story: 'The coffer snaps shut on the first hand that reaches in.' },
+    ],
+    // Each constellation forks after the first seal. Both sides unlock the greater seal.
+    pacts: ['Blood', 'Ruin', 'Fortune', 'Eternal', 'Void'],
+    branches: [
+      [
+        { id:'heart', name:'Heart', stat:'hp', amount:12, cost:4, effect:'+12% max HP' },
+        { id:'pulse', name:'Pulse', stat:'heal', amount:8, cost:6, effect:'Recover 8% max HP after each victory' },
+        { id:'vein', name:'Iron Veins', stat:'hp', amount:18, cost:6, effect:'+18% max HP' },
+        { id:'flow', name:'Red Tide', stat:'rest', amount:25, cost:9, effect:'Recover 25% max HP when leaving a shop' },
+        { id:'feast', name:'Crimson Feast', stat:'feast', amount:35, cost:15, effect:'Recover 35% max HP extra after defeating an elite' },
+      ], [
+        { id:'edge', name:'Edge', stat:'atk', amount:12, cost:5, effect:'+12% attack' },
+        { id:'fang', name:'Fang', stat:'atk', amount:20, cost:12, effect:'+20% attack' },
+        { id:'fury', name:'Smoulder', stat:'eliteAtk', amount:25, cost:6, effect:'+25% attack during elite battles' },
+        { id:'scar', name:'Scar', stat:'bossAtk', amount:35, cost:13, effect:'+35% attack during boss battles' },
+        { id:'sunder', name:'Starbreaker', stat:'crit', amount:3, cost:16, effect:'Open each boss fight with 3 critical strikes' },
+      ], [
+        { id:'purse', name:'Purse', stat:'gold', amount:25, cost:4, effect:'+25 starting gold' },
+        { id:'vault', name:'Vault', stat:'gold', amount:55, cost:10, effect:'+55 starting gold' },
+        { id:'bounty', name:'Bounty', stat:'bounty', amount:6, cost:6, effect:'+6 gold per battle won' },
+        { id:'cache', name:'Buried Gold', stat:'cache', amount:22, cost:11, effect:'+22 gold in major treasure caches' },
+        { id:'prism', name:'Hidden Prism', stat:'prism', amount:3, cost:15, effect:'Find 3 extra gems on non-boss milestone floors' },
+      ], [
+        { id:'ward', name:'Ward', stat:'def', amount:12, cost:4, effect:'+12% defense' },
+        { id:'shell', name:'Shell', stat:'def', amount:20, cost:10, effect:'+20% defense' },
+        { id:'stone', name:'Stone Skin', stat:'eliteDef', amount:25, cost:6, effect:'+25% defense during elite battles' },
+        { id:'aegis', name:'Aegis', stat:'bossDef', amount:35, cost:11, effect:'+35% defense during boss battles' },
+        { id:'eternal', name:'Deathless', stat:'revive', amount:0.45, cost:18, effect:'Once per run, survive a lethal blow with 45% HP' },
+      ], [
+        { id:'eye', name:'Third Eye', stat:'reveal', amount:3, cost:4, effect:'Reveal the next 3 mysteries in advance' },
+        { id:'echo', name:'Echo', stat:'reveal', amount:5, cost:6, effect:'Reveal 5 more mysteries in advance' },
+        { id:'dust', name:'Stardust', stat:'skip', amount:12, cost:6, effect:'Gain 12 gold when passing on gear loot' },
+        { id:'rift', name:'Rift Sight', stat:'reveal', amount:8, cost:10, effect:'Reveal 8 more mysteries in advance' },
+        { id:'void', name:'Rewrite Fate', stat:'recast', amount:3, cost:16, effect:'Reroll gear loot 3 times per run' },
+      ],
+    ],
+    startLevel: 5,             // every move slot is open, same as a premade start
+    choices: 3,                // distinct starter builds offered before locking in for the run
+    rerolls: 0,                // starters are drafted from choices, then locked until win or loss
+    partyMax: 3,
+    startGold: 40,
+    map: { w: 11, h: 13 },
+    mapView: { zoomTall: 2.45, zoomWide: 2.3 }, // zoomed-in chasm scale multipliers read by js/abyss_view.js
+    foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
+    level: { base: 4, perRoom: 0.8, bossBonus: 2, finalBossBonus: 4, trueBossBonus: 7 },
+    hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
+    gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
+    layerGoldScale: 0.18,      // +18% gold payout per deeper layer
+    layerUpgradeScale: 0.15,   // +15% stat upgrade amount per deeper layer
+    xpShare: 1,
+    restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
+    shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70, level: 55, tier: 65 },
+    upgrade: { atk: 24, def: 24, hp: 160 },
+    predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
+    weights: [                 // flexible stops across every layer
+      ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
+      ['summon', 8], ['find', 8], ['minigame', 7], ['shrine', 6],
+    ],
+    // Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Layer 8 Boss (94) and the Final Layer boss rush
+    // (95, 96, 98, 100) are guaranteed Boss fights using real D.MECHANICS boss fight tactics (0-indexed depths).
+    bossFloors: [11, 23, 35, 47, 59, 71, 83, 93, 94, 95, 97, 99],
+    boonFloors: [96, 98],      // Midpoint heal + random boon sanctuaries (Floors 97 & 99) in the Final Layer
+    bossProfiles: {
+      11: {
+        title: 'Rift Core Warden', hpMult: 0.95, gearSlots: 0, layerClear: true, reveal: 'layers',
+        mechanics: ['ENRAGE'],
+        desc: 'Guardian of Floor 12. Enrages below 60% HP with surging ATK & DEF.',
+      },
+      23: {
+        title: 'Ossuary Sovereign', hpMult: 1.05, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'INTIMIDATION'],
+        desc: 'Ruler of the Sunken Ossuary. Opens with Intimidation and drains life via Bloodlust.',
+      },
+      35: {
+        title: 'Crucible Lord', hpMult: 1.12, gearSlots: 1, layerClear: true, reveal: null,
+        mechanics: ['ABSORB_FIRE', 'ENRAGE'],
+        desc: 'Forged in the Crimson Crucible. Absorbs Fire and Enrages as its shell cracks.',
+      },
+      47: {
+        title: 'Astral Warden', hpMult: 1.2, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'DAMAGE_CHECK'],
+        desc: 'Sentinel of the Astral Frost-Sea. Demands Damage Checks and gains Parries on Resolve.',
+      },
+      59: {
+        title: 'Mire Abomination', hpMult: 1.26, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['BLOODLUST', 'REGENERATION'],
+        desc: 'Horror of the Whispering Mire. Heals on every strike and rises again the first time it falls.',
+      },
+      71: {
+        title: 'Eclipse Arbiter', hpMult: 1.34, gearSlots: 2, layerClear: true, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'DEATH_BLOW'],
+        desc: 'Warden of Eclipse Clockwork. Strikes first with Petrified Fear and warns before Death Blow.',
+      },
+      83: {
+        title: 'Trench Leviathan', hpMult: 1.42, gearSlots: 3, layerClear: true, reveal: null,
+        mechanics: ['INTIMIDATION', 'DAMAGE_CHECK', 'ENRAGE'],
+        desc: 'Terror of the Drowned Horizon. Weakens your party, enforces Damage Checks, and Enrages.',
+      },
+      93: {
+        title: 'The Unseeing End', hpMult: 1.54, gearSlots: 3, layerClear: true, reveal: 'finale',
+        mechanics: ['INTIMIDATION', 'ENRAGE', 'DEATH_BLOW', 'REGENERATION'],
+        desc: 'Final Boss of the 8th Layer (Floor 94). Shatters your guard, unleashes Death Blows, and rises anew.',
+      },
+      94: {
+        title: 'Threshold Tyrant', hpMult: 1.52, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['INTIMIDATION', 'BLOODLUST', 'ENRAGE'],
+        desc: 'Floor 95 Vanguard of the Final Layer. Strikes hard with Intimidation, Bloodlust, and Enrage.',
+      },
+      95: {
+        title: 'Singularity Gatekeeper', hpMult: 1.58, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['OVERWHELMING_POWER', 'BLOODLUST', 'DEATH_BLOW'],
+        desc: 'Floor 96 Warden of the Hidden Final Layer. Commands Parries, Bloodlust, and Death Blow.',
+      },
+      97: {
+        title: 'Herald of the Core', hpMult: 1.66, gearSlots: 3, layerClear: false, reveal: null,
+        mechanics: ['PETRIFIED_FEAR', 'ENRAGE', 'DAMAGE_CHECK', 'REGENERATION'],
+        desc: 'Floor 98 Penultimate Boss guarding the final sanctuary. Strikes first, enforces Damage Checks, and revives.',
+      },
+      99: {
+        title: 'The Abyssal Singularity', hpMult: 1.85, gearSlots: 3, layerClear: false, reveal: null, trueFinal: true,
+        mechanics: ['PETRIFIED_FEAR', 'INTIMIDATION', 'BLOODLUST', 'DAMAGE_CHECK', 'DEATH_BLOW', 'ALMIGHTY_WILL'],
+        desc: 'The True Final Boss on Floor 100. Commands six Abyssal tactics and returns with Almighty Will!',
+      },
+    },
+    // 8 Layers totaling 94 numbered stops, each with distinct art, palette, growing eldritch horror,
+    // progressive darkness (0 -> 1.0), and Layer Completion Awards.
+    layers: [
+      {
+        index: 0, num: 1, id: 'upper', name: 'Upper Chasm', from: 0, to: 11,
+        desc: 'Ruin Shaft, Crystal Cavern, and Rift Core — twelve sunlit-to-cosmic floors.',
+        darkness: [0, 0], lightRadius: [1.2, 1.2],
+        palette: {
+          sky: ['#ffe07d', '#4f2094', '#140529'], wall: ['#d89b5a', '#4b2585', '#1e093f'],
+          accent: '#67f3ff', accent2: '#ff4fa7', glow: '#ffe066', eye: '#ffe066', ink: '#2a0f4a',
+        },
+        monster: { kind: 'leviathan', name: 'Rift Leviathan', scale: 1.0, eyes: 5, limbs: 7 },
+        award: { trophy: 'Abyss Conqueror', gold: 120, atk: 12, def: 12, hp: 120, note: 'You conquered Floor 12!' },
+      },
+      {
+        index: 1, num: 2, id: 'ossuary', name: 'Sunken Ossuary', from: 12, to: 23,
+        desc: 'Emerald bone-catacombs draped in spore mist and coiled by ocular serpents.',
+        darkness: [0.16, 0.25], lightRadius: [0.78, 0.72],
+        palette: {
+          sky: ['#1e5e4b', '#17382f', '#071412'], wall: ['#58735b', '#263d34', '#0e1d19'],
+          accent: '#62f5a8', accent2: '#d9ff66', glow: '#9bff8f', eye: '#d9ff66', ink: '#0d221c',
+        },
+        monster: { kind: 'serpent', name: 'Ocular Bone-Serpent', scale: 1.22, eyes: 8, limbs: 6 },
+        award: { trophy: 'Ossuary Vanquisher', gold: 155, atk: 14, def: 14, hp: 150, note: 'The Sunken Ossuary falls silent.' },
+      },
+      {
+        index: 2, num: 3, id: 'crucible', name: 'Crimson Crucible', from: 24, to: 35,
+        desc: 'Volcanic basalt chasm veined with molten magma and hanging iron chains.',
+        darkness: [0.32, 0.42], lightRadius: [0.66, 0.60],
+        palette: {
+          sky: ['#8a2216', '#460c18', '#140308'], wall: ['#59231d', '#2f0e16', '#140509'],
+          accent: '#ff7b3b', accent2: '#ffcb47', glow: '#ff5126', eye: '#ffdf6b', ink: '#26070c',
+        },
+        monster: { kind: 'maw', name: 'Magma Maw Behemoth', scale: 1.46, eyes: 10, limbs: 9 },
+        award: { trophy: 'Crucible Breaker', gold: 190, atk: 16, def: 16, hp: 180, note: 'The volcanic forge cools behind you.' },
+      },
+      {
+        index: 3, num: 4, id: 'astral', name: 'Astral Frost-Sea', from: 36, to: 47,
+        desc: 'Frozen starlight mirrors and upward aurora currents patrolled by medusoid titans.',
+        darkness: [0.48, 0.58], lightRadius: [0.56, 0.49],
+        palette: {
+          sky: ['#163b6b', '#0f2049', '#050a1c'], wall: ['#2b5485', '#172b59', '#0a122e'],
+          accent: '#63f3ff', accent2: '#9a7bff', glow: '#b8fbff', eye: '#7cf6ff', ink: '#0b1838',
+        },
+        monster: { kind: 'medusa', name: 'Astral Medusoid Titan', scale: 1.70, eyes: 12, limbs: 12 },
+        award: { trophy: 'Astral Navigator', gold: 230, atk: 18, def: 18, hp: 210, note: 'The frozen mirrors shatter beneath your feet.' },
+      },
+      {
+        index: 4, num: 5, id: 'mire', name: 'Whispering Mire', from: 48, to: 59,
+        desc: 'Living organic caverns pulsing with heartbeats and a thousand blinking eyes.',
+        darkness: [0.64, 0.73], lightRadius: [0.46, 0.40],
+        palette: {
+          sky: ['#430e3d', '#24062b', '#0a0210'], wall: ['#5c1c48', '#2f0b2e', '#130417'],
+          accent: '#ff4fb8', accent2: '#b3ff59', glow: '#ff66cb', eye: '#c4ff5e', ink: '#1d051f',
+        },
+        monster: { kind: 'hydra', name: 'Thousand-Eyed Hydra', scale: 1.95, eyes: 16, limbs: 12 },
+        award: { trophy: 'Mire Purger', gold: 270, atk: 20, def: 20, hp: 240, note: 'The whispering walls recoil from your light.' },
+      },
+      {
+        index: 5, num: 6, id: 'eclipse', name: 'Eclipse Clockwork', from: 60, to: 71,
+        desc: 'Fractured reality gears and crimson eclipse rings spun by winged eye-wheels.',
+        darkness: [0.78, 0.86], lightRadius: [0.37, 0.32],
+        palette: {
+          sky: ['#38220d', '#240717', '#07010d'], wall: ['#5c3c1b', '#2b101e', '#10040c'],
+          accent: '#ffb84d', accent2: '#ff3864', glow: '#ffe07d', eye: '#ff4d6d', ink: '#1b0910',
+        },
+        monster: { kind: 'ophanim', name: 'Ophanim Void-Wheel', scale: 2.22, eyes: 20, limbs: 8 },
+        award: { trophy: 'Eclipse Shatterer', gold: 315, atk: 23, def: 23, hp: 275, note: 'The broken gears grind to a halt.' },
+      },
+      {
+        index: 6, num: 7, id: 'trench', name: 'The Drowned Horizon', from: 72, to: 83,
+        desc: 'Crushing pitch-black waters lit only by bioluminescent tentacles and sonar eyes.',
+        darkness: [0.90, 0.95], lightRadius: [0.29, 0.24],
+        palette: {
+          sky: ['#07182e', '#030c1a', '#01040a'], wall: ['#102b47', '#08172b', '#030812'],
+          accent: '#38e8ff', accent2: '#d9faff', glow: '#5ef2ff', eye: '#5ef2ff', ink: '#030b17',
+        },
+        monster: { kind: 'kraken', name: 'Abyssal Trench Kraken', scale: 2.52, eyes: 18, limbs: 14 },
+        award: { trophy: 'Trench Survivor', gold: 365, atk: 26, def: 26, hp: 310, note: 'You breach the crushing floor of the Black Tide.' },
+      },
+      {
+        index: 7, num: 8, id: 'maw', name: 'The Unseeing Maw', from: 84, to: 93,
+        desc: 'Absolute darkness. Nothing exists outside your lantern — only the titan waiting at 94.',
+        darkness: [0.97, 1.0], lightRadius: [0.23, 0.175],
+        palette: {
+          sky: ['#05000c', '#0b0114', '#010003'], wall: ['#170426', '#0c0216', '#030006'],
+          accent: '#ff2e7a', accent2: '#ffe066', glow: '#ff3b82', eye: '#ff2e7a', ink: '#040008',
+        },
+        monster: { kind: 'sovereign', name: 'The Unseeing Sovereign', scale: 2.88, eyes: 24, limbs: 16 },
+        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, atk: 35, def: 35, hp: 350, note: 'Ninety-four floors conquered. The Abyss lies still...' },
+      },
+    ],
+    // Hidden 6-floor Final Layer (Floors 95-100): Boss gauntlet on 95, 96, 98, 100 with midpoint Heals & Boons on 97 & 99.
+    finaleLayer: {
+      index: 8, num: 9, id: 'singularity', name: 'The True Core', from: 94, to: 99,
+      desc: 'Hidden Final Layer (Floors 95–100): Boss gauntlet on 95, 96, 98 & 100 with full-heal Boon sanctuaries at midpoints 97 & 99.',
+      darkness: [0.64, 0.72], lightRadius: [0.46, 0.40],
+      palette: {
+        sky: ['#060012', '#17022b', '#020005'], wall: ['#210538', '#0d011a', '#030008'],
+        accent: '#ffe066', accent2: '#ff2e6e', glow: '#a855ff', eye: '#ffe066', ink: '#080012',
+      },
+      monster: { kind: 'singularity', name: 'The Abyssal Singularity', scale: 3.15, eyes: 28, limbs: 16 },
+    },
+    // Floor 99 Random Boon Event table (all boons revive & full-heal the party before Floor 100).
+    boons: [
+      {
+        id: 'titans_ascension', icon: '⚡', name: "Titan's Ascension", tag: 'PARTY SURGE',
+        desc: 'Full party revival & heal, plus +45 ATK, +45 DEF, and +450 MAX HP to every active fighter.',
+        partyBoost: { atk: 45, def: 45, hp: 450 }, gold: 150, levels: 0, gearKind: null,
+      },
+      {
+        id: 'singularity_crown', icon: '👑', name: 'Crown of the Singularity', tag: 'MYTHIC TITLE',
+        desc: 'Full party revival & heal, +35 ATK/DEF & +300 MAX HP for everyone, +250g, and a rolled Title.',
+        partyBoost: { atk: 35, def: 35, hp: 300 }, gold: 250, levels: 0, gearKind: 'title',
+      },
+      {
+        id: 'astral_arsenal', icon: '🦾', name: 'Astral Arsenal', tag: 'MYTHIC ARM',
+        desc: 'Full party revival & heal, +60 ATK, +25 DEF & +250 MAX HP for everyone, and a rolled Combat Arm.',
+        partyBoost: { atk: 60, def: 25, hp: 250 }, gold: 120, levels: 0, gearKind: 'arm',
+      },
+      {
+        id: 'leviathan_pact', icon: '🐉', name: "Leviathan's Pact", tag: 'MYTHIC SUMMON',
+        desc: 'Full party revival & heal, +40 ATK, +50 DEF & +500 MAX HP for everyone, and a rolled Summon.',
+        partyBoost: { atk: 40, def: 50, hp: 500 }, gold: 120, levels: 0, gearKind: 'pet',
+      },
+      {
+        id: 'chrono_surge', icon: '⏳', name: 'Chrono-Surge', tag: '+5 LEVELS',
+        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +25 ATK & +25 DEF.',
+        partyBoost: { atk: 25, def: 25, hp: 200 }, gold: 180, levels: 5, gearKind: null,
+      },
+      {
+        id: 'void_overdrive', icon: '🔥', name: 'Void Overdrive', tag: 'GLASS CANNON',
+        desc: 'Full party revival & heal, +75 ATK, +30 DEF & +350 MAX HP across the party, plus +300g.',
+        partyBoost: { atk: 75, def: 30, hp: 350 }, gold: 300, levels: 0, gearKind: null,
+      },
+    ],
+    minigame: {
+      games: ['timing', 'shells'],
+      rewards: [
+        { tier: 0, label: 'Nice Try', gold: 14, heal: 0, boost: false },
+        { tier: 1, label: 'Solid Win!', gold: 36, heal: 0.35, boost: false },
+        { tier: 2, label: 'Jackpot!', gold: 65, heal: 0, boost: true },
+      ],
+    },
+    shrine: {
+      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
+      tributeGold: 30, tributeHp: 110,
+    },
+    find: {
+      goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,
+    },
+    summonSkipGold: 15,
+    layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
+    // Layer 1's 3 iconic sub-strata (4 stops each -> Floors 1-12) read by AVAbyss.zoneOf and paintAbyssCanvas.
+    zones: [
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights, early builds, and first mystery rolls.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7, desc: 'Tougher packs, Elites, trials, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 8, to: 11, desc: 'High-stakes encounters leading to the Floor 12 Boss.' },
+    ],
+    sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
+    kinds: {
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this stop.', guide: '1–3 foes at floor level. Win for gold, XP, and a 4-choice loot pick.' },
+      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
+      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet camp. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
+      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 4 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      summon: { name: 'Summon Shrine', short: 'Summon', cta: 'Visit shrine', icon: '🐉', sprite: 'ui_flag', line: 'Three spirits answer. Bind one summon to a fighter.', guide: 'Roll 3 Abyss summons and bind one to any party fighter (replaces current summon), or pass for gold.' },
+      find: { name: 'Item Found', short: 'Find', cta: 'Inspect find', icon: '💎', sprite: 'ui_coin', line: 'Something glints in the rubble.', guide: 'Uncover a hidden gold vein, healing elixir, permanent stat crystal, or lost gear piece (equip or salvage).' },
+      minigame: { name: 'Trial Mini-Game', short: 'Game', cta: 'Play trial', icon: '🎲', sprite: 'cls_TACTICIAN', line: 'Play a quick arcade trial to earn rewards.', guide: 'Win Crystal Stop or Rift Shells to earn gold, party healing, and permanent stat boosts!' },
+      shrine: { name: 'Abyssal Altar', short: 'Altar', cta: 'Approach altar', icon: '🔥', sprite: 'lm_portal', line: 'Trade HP or gold for forbidden power.', guide: 'Offer HP for a big ATK/DEF surge, pay gold for a full heal + Max HP boost, or walk away safely.' },
+      boon: { name: 'Heal & Boon', short: 'Boon', cta: 'Heal & Boon', icon: '✦', sprite: 'ui_crown', line: 'Midpoint sanctuary: full party revive, heal, and a random Mythic Boon.', guide: 'Final Layer midpoint sanctuary (Floors 97 & 99): revives & full-heals your party and rolls a massive random Boon!' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'A guardian wielding full boss fight mechanics.', guide: 'Boss showdown with active Boss Tactics. Defeat each 12th-floor boss to earn completion awards and descend deeper!' },
+    },
+    guide: {
+      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'summon', 'find', 'minigame', 'shrine', 'boss'],
+      rules: [
+        { icon: '🗺️', title: '12-Stop Descent', text: 'Three strata of 4 stops each. Floor 1 opens with a Fight, and Floor 12 is the Boss. Roll each small diamond once between floors. Spend gems in Pacts before locking in a champion.' },
+        { icon: '🎲', title: 'Predetermined & "?" Mystery Stops', text: 'Some stops show their icon ahead of time, while Mystery "?" stops roll live in front of you when you step on them — turning into ambush fights, Shops, Rests, Recruits, Summons, Item Finds, Altars, or Mini-Games.' },
+        { icon: '🔒', title: 'Draft, Lock-In & Swaps', text: 'Pick 1 of 3 rolled Lv 5 champions. New Titles, Arms, and Summons replace worn gear, and HP carries between stops. Lower strata unveil as you clear Floors 4 and 8.' },
+        { icon: '🔭', title: 'Scout, Zoom & Party Check', text: 'Use Full map / Zoom in to inspect the chasm, tap any revealed stop to scout it, and tap the center PARTY button anytime to inspect your fighters. Your adventure save is untouched.' },
+      ],
+      deepRules: [
+        { icon: '🕳️', title: '8 Layers · 94 Numbered Stops', text: 'Floor 12 was only Layer 1! Eight distinct Abyssal layers plunge to Floor 94, each with new chasm art, growing eldritch monsters, and deeper darkness.' },
+        { icon: '🕯️', title: 'Encroaching Darkness', text: 'Every layer dims the chasm further until Layer 8 (The Unseeing Maw) shrouds everything outside your token location in pitch black.' },
+        { icon: '👑', title: 'Boss Fight Mechanics Every 12 Floors', text: 'Every 12th floor (12, 24, 36, 48, 60, 72, 84, 96) plus Floors 94, 98, and 100 command real Boss Tactics — check the pre-battle card before striking.' },
+        { icon: '🏆', title: 'Layer Completion Awards', text: 'Clearing a layer boss grants a gold bounty, full party recovery, permanent party stat blessings, and a bonus Abyssal Cache pick.' },
+      ],
+    },
+    words: {
+      title: 'The Abyss',
+      blurb: 'Play this instead of New Game. Pick one of three rolled champions — you are locked in until you win or fall. Your adventure save stays as it is.',
+      replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
+      pickTitle: 'Choose hero',
+      descend: 'Lock in & descend',
+      reroll: 'Reroll build',
+      continue: 'Continue descent',
+      fresh: 'New descent',
+      leave: 'Leave',
+      abandon: 'Quit run',
+      quitTitle: 'Quit this run?',
+      quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
+      keepGoing: 'Keep going',
+      fullMap: 'Full map',
+      zoomIn: 'Zoom in',
+      mouth: 'Start',
+      bottom: 'Boss',
+      here: 'You are here',
+      go: 'Tap here',
+      tap: 'Tap',
+    },
+  };
+
   const NAMES = {
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
+    ABYSS,
+    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    SHINOBI: {
+      signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
+      quiet: 0.18, loud: 0.06, backupHP: 0.3,
+      arms: ['128 palms', 'Air Current Wild Dance', 'Adamantine Sealing Chains'],
+      prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
+        watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
+    },
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

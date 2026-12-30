@@ -10,7 +10,7 @@
   let sheetReady = false;
   const readyCbs = [];
   SHEET.onload = () => { sheetReady = true; readyCbs.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   const onReady = f => (sheetReady ? f() : readyCbs.push(f));
 
   const verdantTiles = new Image();
@@ -173,7 +173,7 @@
       const ph = p ? (p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) : 0;
       let cw, ch;
       if (opts.need && pw > 40 && ph > 40) {
-        cw = Math.floor(pw); ch = Math.floor(ph);
+        cw = Math.floor(pw - Math.min(pw * 0.55, S.rightInset || 0)); ch = Math.floor(ph);
         const [nw, nh] = opts.need, a = cw / ch;
         const vw = a > nw / nh ? Math.round(nh * a) : nw, vh = a > nw / nh ? nh : Math.round(nw / a);
         if (vw !== S.w || vh !== S.h) { S.w = low.width = vw; S.h = low.height = vh; lctx.imageSmoothingEnabled = false; }
@@ -225,7 +225,7 @@
 
   // ---------------------------------------------------------------- Backdrop (parallax layers, cached per size)
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))); return `rgb(${c[0]},${c[1]},${c[2]})`; };
-  const DARK_SKY = ['storm', 'abyss', 'rift', 'cave'];
+  const DARK_SKY = ['storm', 'abyss', 'rift', 'cave'], isDark = b => DARK_SKY.indexOf(b) >= 0 || !!BIOMES[b].dark;
   /** Ridge line: mountains drawn as a jagged silhouette. */
   function ridge(g, rnd, w, base, amp, step, color) {
     g.fillStyle = color; g.beginPath(); g.moveTo(0, base + 40);
@@ -247,24 +247,24 @@
     // sun / moon glow
     const sx = w * 0.72, sy = horizon * 0.45;
     const glow = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 0.8);
-    glow.addColorStop(0, DARK_SKY.includes(biome) ? 'rgba(220,200,255,.55)' : 'rgba(255,250,220,.85)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    glow.addColorStop(0, isDark(biome) ? 'rgba(220,200,255,.55)' : 'rgba(255,250,220,.85)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    g.fillStyle = DARK_SKY.includes(biome) ? '#f4ecff' : '#fffbe6'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
-    if (DARK_SKY.includes(biome)) for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; g.fillRect(Math.round(rnd() * w), Math.round(rnd() * horizon), 1, 1); }
+    g.fillStyle = isDark(biome) ? '#f4ecff' : '#fffbe6'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
+    if (isDark(biome)) for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; g.fillRect(Math.round(rnd() * w), Math.round(rnd() * horizon), 1, 1); }
     // three mountain layers, far → near; far layers blurred for depth of field
     const far = B.side[1], mid = B.side[0], near = B.top[3] || B.top[1];
     const layers = [[horizon - 6, 46, 14, shade(B.sky[1], -0.25), 2.2], [horizon + 4, 34, 10, shade(mid, 0.15), 1.4], [horizon + 14, 22, 7, shade(near, -0.35), 0.6]];
-    for (const [base, amp, step, color, blur] of layers) {
+    for (const [base, amp, step, color, blur] of B.inside ? [] : layers) {
       const l = document.createElement('canvas'); l.width = w; l.height = h;
       const lg = l.getContext('2d'); ridge(lg, rnd, w, base, amp, step, color);
       // atmospheric haze on each layer
-      const haze = lg.createLinearGradient(0, base - amp, 0, base + 30); haze.addColorStop(0, 'rgba(255,255,255,0)'); haze.addColorStop(1, `rgba(${DARK_SKY.includes(biome) ? '40,30,70' : '230,240,255'},.35)`);
+      const haze = lg.createLinearGradient(0, base - amp, 0, base + 30); haze.addColorStop(0, 'rgba(255,255,255,0)'); haze.addColorStop(1, `rgba(${isDark(biome) ? '40,30,70' : '230,240,255'},.35)`);
       lg.globalCompositeOperation = 'source-atop'; lg.fillStyle = haze; lg.fillRect(0, 0, w, h);
       if ('filter' in g) { g.filter = `blur(${blur}px)`; g.drawImage(l, 0, 0); g.filter = 'none'; } else g.drawImage(l, 0, 0);
     }
     // valley fog below the island
     const fog = g.createLinearGradient(0, horizon + 10, 0, h);
-    fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.35, shade(B.sky[1], DARK_SKY.includes(biome) ? -0.4 : -0.05)); fog.addColorStop(1, shade(B.sky[0], -0.55));
+    fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.35, shade(B.sky[1], isDark(biome) ? -0.4 : -0.05)); fog.addColorStop(1, shade(B.sky[0], -0.55));
     g.fillStyle = fog; g.fillRect(0, horizon + 10, w, h);
     return c;
   }
@@ -377,10 +377,25 @@
     g.restore();
   }
 
+  // Godot: suspend the arena node until the last covering layer leaves.
+  function pauseArena(scene, covered, owner) {
+    if (scene._dead) return;
+    const covers = scene.covers ||= new Set();
+    const wasCovered = covers.size > 0;
+    if (covered) covers.add(owner); else covers.delete(owner);
+    if (wasCovered === !!covers.size) return;
+    cancelAnimationFrame(scene._raf);
+    if (!covers.size && scene.started) {
+      scene.last = performance.now();
+      scene._raf = requestAnimationFrame(() => scene.loop());
+    }
+  }
+
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
     constructor(canvas, B, opts) {
-      this.B = B; this.o = opts; this.biome = BIOMES[opts.biome] ? opts.biome : 'outskirts';
+      this.B = B; this.o = opts; this.stage = opts.place || null; // an expansion area's battle place (js/battle_places.js)
+      this.biome = this.stage ? root.AVBattlePlaces.biome(this.stage) : BIOMES[opts.biome] ? opts.biome : 'outskirts';
       this.S = makeSurface(canvas, NEED[0], NEED[1], { need: NEED });
       this.fx = []; this.pops = []; this.callouts = []; this.motion = new Map(); this.parts = [];
       this.speed = 1; this.busyUntil = 0;
@@ -401,7 +416,8 @@
       this.heights = new Map(this.floor.map(f => [f.x + ',' + f.y, f.h]));
       this.deco = [];
       const BB = BIOMES[this.biome];
-      const pickDeco = () => { const k = BB.deco[Math.floor(rnd() * BB.deco.length)]; return { key: decoKey(this.biome, k), big: BB.big.includes(k) }; };
+      const own = this.stage && root.AVBattlePlaces.deco(this.stage);
+      const pickDeco = () => { if (own) return own[Math.floor(rnd() * own.length)]; const k = BB.deco[Math.floor(rnd() * BB.deco.length)]; return { key: decoKey(this.biome, k), big: BB.big.includes(k) }; };
       for (let i = 0; i < BGRID; i++) {
         if (rnd() < 0.75 && !occupied.has(`${i},0`) && !occupied.has(`${i},1`)) this.deco.push({ x: i, y: 0, ...pickDeco() });
         if (i > 0 && rnd() < 0.7 && !occupied.has(`0,${i}`) && !occupied.has(`1,${i}`)) this.deco.push({ x: 0, y: i, ...pickDeco() });
@@ -416,13 +432,13 @@
       this._click = e => { const u = this.pick(this.S.toInternal(e)); if (u && this.o.onPick) this.o.onPick(u); };
       this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
       this._leave = () => this.hoverUnit(null);
-      this._resize = () => this.S.resize();
+      this._resize = () => { this.S.resize(); this.o.onResize?.(); };
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
       canvas.addEventListener('mouseleave', this._leave);
       root.addEventListener('resize', this._resize);
-      if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
-      onReady(() => this.loop());
+      if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(this._resize); this._ro.observe(canvas.parentElement); }
+      onReady(() => { this.started = true; this.loop(); });
     }
     get W() { return this.S.w; }
     get H() { return this.S.h; }
@@ -431,14 +447,17 @@
       const W = this.S.w, H = this.S.h;
       const islandH = (BGRID - 1) * TH + TH + CLIFF;
       this.ox = Math.round(W / 2);
-      this.oy = Math.round(H / 2 - islandH / 2 + 22);
+      // Keep the island in the open strip above the portrait cards while retaining scenery beneath.
+      // A rotation can deliver the old rail insets for one resize. Keep the sky above the island.
+      const lift = Math.min(Math.max(0, (H - islandH) / 2), (this.cardInset || 0) / (2 * this.S.cssScale * this.baseZoom()));
+      this.oy = Math.round(H / 2 - islandH / 2 + 22 - lift);
       this.horizon = this.oy + 18;
       this.back = backdrop(this.biome, W, H, this.horizon);
       this.landback = this.makeLandscape();
       this.place();
       // Rest the camera on the fighters (not the box centre) so they stay in the middle of the view.
       const ys = [...this.pos.values()].map(p => p.y);
-      this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 : H / 2;
+      this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 + lift : H / 2;
       this.cam.x = this.cam.tx = W / 2; this.cam.y = this.cam.ty = this.homeY; this.cam.z = this.cam.tz = this.baseZoom();
     }
     /** Narrow (portrait) boxes zoom in a little so fighters stay big. */
@@ -451,7 +470,7 @@
       party.forEach((u, i) => { const [x, y] = PARTY_SLOTS[i % 3]; this.pos.set(u.uid, this.iso(x, y)); });
       foes.forEach((u, i) => { const [x, y] = ENEMY_SLOTS[i % 3]; this.pos.set(u.uid, this.iso(x, y)); });
     }
-    scaleOf(u) { return u.isBoss ? 4 : 3; }
+    scaleOf(u) { return (u.isBoss ? 4 : 3) * (root.AVCustom?.bulkOf(this.o.spriteFor(u)) || 1); }
     pick(p) {
       let best = null, bd = Infinity;
       for (const u of this.B.units) {
@@ -591,13 +610,24 @@
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
-    setInsets(ins) { this.insets = ins; }
+    setInsets(ins) {
+      this.insets = ins;
+      // The full-screen 2D fallback otherwise places enemies behind the landscape action rail.
+      const right = Math.max(0, Math.round(ins.right || 0));
+      const cards = right ? 0 : Math.max(0, Math.round(ins.bottom - ins.top));
+      if (right === (this.S.rightInset || 0) && cards === (this.cardInset || 0)) return;
+      this.cardInset = cards;
+      this.S.rightInset = right;
+      this.S.resize();
+    }
     inspectUnit(uid) { this.inspectUid = uid && this.pos.has(uid) ? uid : null; this.inspectAt = performance.now(); }
+    pause(covered, owner) { pauseArena(this, covered, owner); }
     loop() {
-      if (this._dead) return;
+      if (this._dead || this.covers?.size) return;
       const now = performance.now();
       this.update(now, Math.min(0.05, (now - this.last) / 1000)); this.last = now;
       this.draw(now);
+      this.o.onFrame?.(true);
       this._raf = requestAnimationFrame(() => this.loop());
     }
     update(now, dt) {
@@ -622,7 +652,7 @@
       const sway = Math.sin((now - this.t0) / 2600) * 1.5;
       this.S.cam.x = c.x + sx + sway; this.S.cam.y = c.y + sy; this.S.cam.z = c.z;
       // drifting particles (leaves, embers, snow, sparks)
-      const [col, kind] = PARTICLES[this.biome] || PARTICLES.outskirts;
+      const [col, kind] = PARTICLES[this.biome] || BIOMES[this.biome].motes || PARTICLES.outskirts;
       if (this.parts.length < 28 && Math.random() < dt * 14) this.parts.push({ x: Math.random() * this.S.w, y: kind === 'ember' ? this.S.h : -4, vx: (Math.random() - 0.3) * 10, vy: kind === 'ember' ? -(8 + Math.random() * 10) : 6 + Math.random() * 10, ph: Math.random() * 6, col, kind });
       for (const p of this.parts) { p.x += (p.vx + Math.sin(now / 600 + p.ph) * 6) * dt; p.y += p.vy * dt; }
       this.parts = this.parts.filter(p => p.y > -10 && p.y < this.S.h + 10 && p.x > -10 && p.x < this.S.w + 10);
@@ -686,6 +716,7 @@
       tiles.sort((a, b) => a.x + a.y - b.x - b.y);
       for (const { x, y, p } of tiles) block(g, this.biome, site === 'town' && Math.abs(x - y) < 2 ? 'path' : 'top', p.x, p.y, 2, (Math.abs(x * 7 + y * 11) % 3));
       g.restore();
+      if (this.stage) { root.AVBattlePlaces.paint(g, this.stage, W, H, this.horizon); return canvas; }
       if (site === 'town' || site === 'castle') {
         const wall = site === 'castle';
         g.fillStyle = P.side[1];
@@ -721,7 +752,7 @@
       const g = this.S.lctx, W = this.S.w, H = this.S.h, t = now - this.t0;
       g.drawImage(this.back, 0, 0);
       // clouds drifting behind the island
-      if (!DARK_SKY.includes(this.biome)) {
+      if (!isDark(this.biome) && !BIOMES[this.biome].inside) {
         g.fillStyle = 'rgba(255,255,255,.55)';
         for (let i = 0; i < 5; i++) { const cx = ((i * 97 + t / (60 + i * 15)) % (W + 80)) - 40, cy = 14 + i * 13; g.fillRect(Math.round(cx), cy, 30, 4); g.fillRect(Math.round(cx) + 6, cy - 3, 16, 3); }
       }
@@ -773,8 +804,20 @@
           const mStyle = motion && motion.style;
           const lpcClip = motion && motion.kind === 'ko' ? 'ko' : active && motion.kind === 'dash' ? 'attack'
             : active && motion.kind === 'cast' ? ((mStyle && mStyle.clip) || 'cast') : 'idle';
-          const lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
-          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: lpcClip, progress: lpcProgress, time: t });
+          let lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
+          // a GUN move: the weapon is put away and the drawn pistol(s) are aimed from empty hands (as in js/battle3d.js)
+          const gunOut = active && mStyle && mStyle.prop === 'gun' && motion.kind === 'cast';
+          const lpcId = gunOut && mStyle.holster && root.AVLpc && root.AVLpc.resolve(baseKey);
+          const aim = lpcId && root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), mStyle.guns, lpcProgress, lpcId);
+          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: aim ? aim.clip : lpcClip, progress: aim ? aim.progress : lpcProgress, time: t });
+          const pistol = gunOut && root.AVAttackStyle.projectile('gun');
+          if (pistol) {
+            const face = u.side === 'enemy' ? -1 : 1, s = 9 * sc, k = Math.min(1, lpcProgress / 0.16) * (lpcProgress > 0.86 ? (1 - lpcProgress) / 0.14 : 1);
+            for (let h = Math.max(1, mStyle.guns || 1) - 1; h >= 0; h--) {
+              g.save(); g.globalAlpha = o.alpha * k; g.translate(o.x + face * (h ? 2.5 : 5) * sc, o.y - bob - (h ? 7.5 : 8.5) * sc); g.scale(face, 1);
+              g.drawImage(pistol, -s / 2, -s / 2, s, s); g.restore();
+            }
+          }
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
             g.strokeStyle = 'rgba(205,250,255,.9)'; g.lineWidth = 1;
@@ -815,7 +858,7 @@
         r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,10,.45)');
         vg.fillStyle = r; vg.fillRect(0, 0, W, H);
         const warm = vg.createRadialGradient(W * 0.72, H * 0.15, 4, W * 0.72, H * 0.15, Math.max(W, H) * 0.6);
-        warm.addColorStop(0, DARK_SKY.includes(this.biome) ? 'rgba(170,140,255,.12)' : 'rgba(255,230,170,.16)'); warm.addColorStop(1, 'rgba(255,230,170,0)');
+        warm.addColorStop(0, isDark(this.biome) ? 'rgba(170,140,255,.12)' : 'rgba(255,230,170,.16)'); warm.addColorStop(1, 'rgba(255,230,170,0)');
         vg.fillStyle = warm; vg.fillRect(0, 0, W, H);
       }
       g.drawImage(this.vig, 0, 0);
@@ -827,6 +870,8 @@
         const o = this.unitOffset(u, now), sc = this.scaleOf(u);
         const top = o.y - 16 * sc - 9;
         const bw = u.isBoss ? 44 : 30;
+        const count = root.AVEngine.digivolutionCountdown(this.B, u);
+        if (count) this.S.text(`⚡ ${count}`, o.x, Math.max(5, top - 9), { size: 6, color: '#ffe066' });
         this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, o.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
         this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, hp / maxHp, hp / maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
         this.S.bar(o.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');
@@ -952,5 +997,5 @@
     rugTextures.set(style, canvas);
     return canvas;
   }
-  root.AVRender = { drawSprite: sprite, statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { pauseArena, drawSprite: sprite, statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

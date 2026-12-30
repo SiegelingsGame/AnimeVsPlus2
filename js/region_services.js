@@ -20,6 +20,9 @@
     sarayashiki: ['Sarayashiki Corner Shop', 'Pass Genkai’s Trial', 'Spirit Detective', 'Pu', 'rando'],
     mazecastle: ['Maze Castle Gatehouse Stores', 'Break the Four Saint Beasts', 'Spirit Wave User', 'Demon World insects', 'suzaku'],
     hangingneck: ['Hotel Fighters’ Lounge', 'Win the Dark Tournament', 'Dark Tournament Champion', 'Koenma', 'toguro'],
+    publicsafety: ['Division 4 Equipment Room', 'Put Down the Zombie Devil', 'Public Safety Devil Hunters', 'Pochita', 'zombie'],
+    tokyonight: ['Café Back Room', 'Stop the Bomb Devil', 'Special Division 4', 'Kobenis Car', 'reze'],
+    csmhell: ['Hell’s Door Stash', 'Break the Control Devil’s Hold', 'Control Devil', 'Cosmo', 'makima'],
     shibuya: ['Station Supply', 'Check the Evacuation Notice', 'Mizunoto', 'Kasugai Crow'],
     train: ['Conductor’s Supply Car', 'Clear the Sleeping Train', 'Demon Slayer', 'Nezuko Companion', 'enmu'],
     infinity: ['Hidden Wisteria Room', 'Break the Castle Guard', 'Hashira', 'Nezuko Companion', 'akaza'],
@@ -74,7 +77,7 @@
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
-    const entry = campaigns[area.key] || root.AVSoulsJourney?.services[area.key];
+    const entry = campaigns[area.key] || root.AVWorldAreas?.byMap.get(map)?.area.services || root.AVSoulsJourney?.services[area.key];
     if (entry) add(map, area.campaign.universe, entry);
   }
 
@@ -200,6 +203,10 @@
       { x: 4, y: 4, id: r.room + ':merchant', name: 'Arms Merchant', key: 'npc_blacksmith', shop: 'regionalArms', lines: [], wander: 0 },
       { x: 9, y: 6, id: r.room + ':quest', name: 'Regional Steward', key: 'npc_scholar', act: 'region_service_quest', lines: [], wander: 0 },
     );
+    // The universe's Mission Board (js/missions.js), run by an NPC named for the universe's story.
+    if (root.AVMissions && root.AVMissions.board(r.universe)) {
+      m.npcs.push({ x: 8, y: 8, id: r.room + ':missions', name: root.AVMissions.theme(r.universe).captain, key: 'npc_captain', act: 'scenario_missions', universe: r.universe, lines: [], wander: 0 });
+    }
     return m;
   }
 

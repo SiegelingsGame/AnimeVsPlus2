@@ -53,20 +53,55 @@
   LOOK.crypt = { ...LOOK.abyss, grass: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: '#52405c', fog: '#4b3b52', night: 0.75 };
   LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
+  /** The light for a map. The dark portal cities keep their mood, but bright enough to see a face by. */
+  const lookFor = (m, biome) => {
+    const L = LOOK[biome] || LOOK.outskirts;
+    if (m.hourAir?.sky) return { ...L, ...m.hourAir, fog: m.hourAir.sky };
+    return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
+  };
+  // in-between ground of the open world (js/world_geography.js)
+  LOOK.heath = { ...LOOK.highlands, sky: '#bcd2dc', fog: '#b9c9c9', sun: '#ffeccb', night: 0.2 };
+  LOOK.steppe = { ...LOOK.meadow, sky: '#ffd9a0', fog: '#f0cd98', night: 0.15 };
+  LOOK.moor = { ...LOOK.crypt, sky: '#8b8a9c', fog: '#7d7c8c', sunI: 0.65, hemiI: 0.55, night: 0.45 };
+  LOOK.beach = { ...LOOK.coast };
+  // Out in the open the painted ground carries the colour, so every look keeps enough light to read it by.
+  const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
+  const Land = root.AVWorld3DLand, Air = root.AVWorld3DAir;
+
+  // the expansion areas' own grounds keep the light of the look they stand in for
+  Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
     hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
+  const LOW_END_WORLD = (() => {
+    try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500; }
+    catch (e) { return false; }
+  })();
+  function freeSpriteTex(t) {
+    if (!t) return;
+    t.dispose();
+    if (t.image && typeof t.image.getContext === 'function') t.image.width = t.image.height = 0;
+  }
+  function rememberSprite(k, t) {
+    const limit = LOW_END_WORLD ? 192 : 512;
+    if (sprCache.size >= limit) {
+      const oldest = sprCache.keys().next().value;
+      freeSpriteTex(sprCache.get(oldest)); sprCache.delete(oldest);
+    }
+    sprCache.set(k, t);
+    return t;
+  }
   /** Sprite texture (optionally flipped) from the atlas. */
   // LPC characters (class sprites and the cast): one texture per LPC frame canvas, nearest-filtered
   const lpcTexCache = new WeakMap();
-  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
+  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); t.isSharedSprite = true; lpcTexCache.set(canvas, t); } return t; }
   const LPC_ID = key => (window.AVLpc && window.AVLpc.resolve(key)) || null;
   // an LPC frame (64px, character ~48px) sits in a cutout this much larger than a 16px atlas sprite's
   const LPC_CUTOUT = 64 / 48 * 1.04;
@@ -80,7 +115,7 @@
       const t = nearest(new THREE.CanvasTexture(c)); t.isSharedSprite = true;
       let tries = 0;
       const draw = () => { const L = window.AVLpc, fr = L.frame(lpcId, 'idle', 'down', 0, 0), src = L.canvas(fr); if (!src) { L.preload(key); if (tries++ < 60) setTimeout(draw, 120); return; } const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(src, 0, 0); t.needsUpdate = true; };
-      draw(); sprCache.set(k, t); return t;
+      draw(); return rememberSprite(k, t);
     }
     const C0 = window.AVCustom, cust0 = C0 && C0.has(key) && !C0.baseOf(key) ? C0.source(key) : null, N = cust0 ? cust0.width : 16;
     const c = document.createElement('canvas'); c.width = c.height = N;
@@ -93,10 +128,11 @@
       const sw = cust ? cust.width : 16, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N);
       if (flip) { g.translate(N, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, N, N); t.needsUpdate = true;
     };
-    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
+    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; return rememberSprite(k, t); }
     if (sheetReady) draw(); else waiters.push(draw);
+    t.redraw = draw;
     if (window.AVCustom && window.AVCustom.baseOf(key) && !window.AVCustom.isReady()) window.AVCustom.whenReady(draw);
-    sprCache.set(k, t); return t;
+    return rememberSprite(k, t);
   }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   /** Irregular cobblestones (voronoi cells with mortar), like a hand-laid plaza. */
@@ -162,6 +198,10 @@
 
   const shingle = (theme, wpx, hpx, seed) => canvasTex(wpx, hpx, (g, w, h) => {
     const r = rng(seed);
+    if (theme.form?.roof === 'canvas') { // sailcloth: broad stripes, a fold in each
+      for (let x = 0, k = 0; x < w; x += 8, k++) { g.fillStyle = theme.roof[k % 2]; g.fillRect(x, 0, 8, h); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 1, 0, 2, h); g.fillStyle = 'rgba(60,30,50,.14)'; g.fillRect(x + 7, 0, 1, h); }
+      return;
+    }
     for (let y = 0; y < h; y += 4) for (let x = -(y / 4 % 2) * 4; x < w; x += 8) { g.fillStyle = pick(r, theme.roof); g.fillRect(x, y, 8, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 3, 8, 1); g.fillRect(x + 7, y, 1, 4); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, 7, 1); }
   });
   /** Wall face: plaster/stone + timber beams + windows (+ door on the front). Returns colour and emissive (lit windows) maps. */
@@ -220,6 +260,14 @@
         for (let y = 0; y < h; y += 5) { px(theme.wall[1], 0, y + 4, w, 1); px('rgba(255,230,190,.16)', 0, y, w, 1); }
       } else if (form.wall === 'stone') {
         for (let y = 0, row = 0; y < h; y += 6, row++) { px('rgba(0,0,0,.15)', 0, y + 5, w, 1); for (let x = (row % 2) * 6; x < w; x += 12) px('rgba(0,0,0,.15)', x, y, 1, 5); }
+      } else if (form.wall === 'plank') {
+        for (let x = 4, k = 0; x < w; x += 5, k++) px(k % 3 ? theme.wall[1] : 'rgba(255,220,190,.12)', x, 0, 1, h);
+        for (let y = h - 12, row = 0; y < h; y += 5, row++) for (let x = -(row % 2) * 4; x < w; x += 8) { px(r() < 0.5 ? '#767c88' : '#686e7b', x, y, 7, 4); px('#949aa6', x, y, 6, 1); }
+      } else if (form.wall === 'limewash') {
+        for (let k = 0; k < wTiles * 5; k++) px(theme.wall[1], r() * (w - 6), r() * (h - 14), 5, 1);
+        px(theme.trim, 0, h - 13, w, 6); px('rgba(255,255,255,.35)', 0, h - 13, w, 1);
+        px('#3a2f33', 0, h - 7, w, 7); for (let x = 2; x < w; x += 9) { px(theme.beam, x, h - 7, 4, 7); px('rgba(255,235,200,.3)', x, h - 7, 1, 7); }
+        px(theme.beam, 0, h - 8, w, 2); px(theme.beam, 0, 0, 1, h); px(theme.beam, w - 1, 0, 1, h);
       } else { px(theme.beam, 0, 0, 2, h); px(theme.beam, w - 2, 0, 2, h); px(theme.beam, 0, 0, w, 2); px(theme.wall[1], 0, h - 6, w, 3); }
       px('rgba(0,0,0,.3)', 0, h - 3, w, 3);
     }
@@ -233,11 +281,17 @@
       if (opts.door != null && Math.abs(cx - (opts.door + 0.5) * PX) < PX) continue;
       if (form.wall === 'glass') continue;
       const wx = cx - 5, wy = Math.round(ry * h), ww = 10, wh = 9, glow = emissive ? opts.glow : theme.window;
+      if (form.wall === 'limewash') { // a porthole
+        const round = (rad, c) => { for (let dy = -rad; dy <= rad; dy++) { const half = Math.round(Math.sqrt(rad * rad + rad * 0.6 - dy * dy)); px(c, cx - half, wy + 4 + dy, half * 2, 1); } };
+        if (!emissive) { round(6, theme.beam); round(5, '#fff8e6'); }
+        round(4, glow); if (!emissive) px('rgba(255,255,255,.8)', cx - 2, wy + 2, 2, 1);
+        continue;
+      }
       if (form.wall === 'adobe') { px(emissive ? '#000' : theme.trim, wx + 1, wy - 1, 8, wh + 2); px(glow, wx + 2, wy, 6, wh); continue; }
       if (!emissive) px(theme.trim, wx - 1, wy - 1, ww + 2, wh + 2);
       px(glow, wx, wy, ww, wh);
       const bar = emissive ? '#000' : theme.trim;
-      if (form.wall === 'plaster' && form.roof === 'eaves') for (let k = 2; k < ww; k += 3) px(bar, wx + k, wy, 1, wh);
+      if (form.wall === 'plank' || form.wall === 'plaster' && form.roof === 'eaves') for (let k = 2; k < ww; k += 3) px(bar, wx + k, wy, 1, wh);
       else px(bar, wx + ww / 2 - 0.5, wy, 1, wh);
       px(bar, wx, wy + Math.floor(wh / 2), ww, 1);
       if (!emissive && form.extras?.includes('flowerbox')) { px(theme.beam, wx - 1, wy + wh + 1, ww + 2, 2); for (let k = 0; k < ww; k += 2) px(k % 4 ? '#ff7fa0' : '#ffd25a', wx + k, wy + wh, 2, 1); }
@@ -251,13 +305,15 @@
 
   // ------------------------------------------------------------------ geometry helpers
   /** Pitched roof (ridge along X) as one BufferGeometry: two slopes + two gables. */
-  function roofGeo(w, d, rise, over) {
+  function roofGeo(w, d, rise, over, hip = 0) {
     const x0 = -w / 2 - over, x1 = w / 2 + over, zf = d / 2 + over, zb = -d / 2 - over;
     const v = [], uv = [], gi = [];
     const quad = (a, b, c, e, u0, u1, vv) => { const i = v.length / 3; v.push(...a, ...b, ...c, ...e); uv.push(u0, 0, u1, 0, u1, vv, u0, vv); gi.push(i, i + 1, i + 2, i, i + 2, i + 3); };
     const slope = Math.hypot(d / 2 + over, rise);
-    quad([x0, 0, zf], [x1, 0, zf], [x1, rise, 0], [x0, rise, 0], 0, 1, 1); // front
-    quad([x1, 0, zb], [x0, 0, zb], [x0, rise, 0], [x1, rise, 0], 0, 1, 1); // back
+    const r0 = x0 + hip, r1 = x1 - hip; // a hipped roof has a shorter ridge and two sloping ends
+    quad([x0, 0, zf], [x1, 0, zf], [r1, rise, 0], [r0, rise, 0], 0, 1, 1); // front
+    quad([x1, 0, zb], [x0, 0, zb], [r0, rise, 0], [r1, rise, 0], 0, 1, 1); // back
+    if (hip) for (const [e, r, a, b] of [[x1, r1, zf, zb], [x0, r0, zb, zf]]) quad([e, 0, a], [e, 0, b], [r, rise, 0], [r, rise, 0], 0, 0.4, 1);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(gi); g.computeVertexNormals();
     g.userData.slope = slope;
@@ -296,17 +352,92 @@
     }`;
   const POST_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-  function supported() { try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
+  // Asked on every map load. A yes is kept and the test context released at once: browsers allow only a few live
+  // WebGL contexts, and a phone takes one away when there are too many. A no is asked again, it may have been a busy moment.
+  // Godot: not needed, there is one rendering device.
+  let canDraw = false;
+  function supported() {
+    if (canDraw) return true;
+    try {
+      const c = document.createElement('canvas'), gl = root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+      canDraw = !!gl;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch (e) { canDraw = false; }
+    return canDraw;
+  }
+
+  // Reuse one idle world context between maps. Never pin private shader refcounts.
+  let parked = null;
+  function takeRenderer() {
+    const kept = parked; parked = null;
+    if (kept && !kept.getContext().isContextLost()) return kept;
+    if (kept) kept.dispose();
+    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: LOW_END_WORLD ? 'default' : 'high-performance' });
+  }
+  function giveBack(renderer) {
+    if (renderer.getContext().isContextLost()) { renderer.dispose(); return; }
+    if (parked) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
+    renderer.setRenderTarget(null); renderer.renderLists.dispose();
+    renderer.setPixelRatio(1); renderer.setSize(1, 1, false); parked = renderer;
+  }
+
+  const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
+  const SHADOW_EVERY = 2; // frames per redraw of the sun's shadow map
 
   class World3D {
     /** ex: the Explorer (owns map, player, party, NPCs). */
     constructor(ex) {
       this.ex = ex; this.active = false;
-      this.canvas = document.createElement('canvas'); this.canvas.className = 'x3d';
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+      this.renderer = takeRenderer();
+      try { this.initialize(ex); }
+      catch (error) { this.destroy(); World3D.releaseParked(); throw error; }
+    }
+    static releaseParked() {
+      const old = parked; parked = null;
+      if (old) { old.dispose(); old.forceContextLoss(); }
+      if (sheetReady && sprCache.size) {
+        for (const t of sprCache.values()) freeSpriteTex(t);
+        sprCache.clear();
+      }
+    }
+    initialize(ex) {
+      this.canvas = this.renderer.domElement; this.canvas.className = 'x3d'; this.canvas.style.display = '';
+      this.listening = new AbortController(); // the canvas outlives this view, its listeners must not
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
       this.bindLook();
+      // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
+      // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
+      // Godot: web only, no counterpart.
+      this.onLost = event => {
+        event.preventDefault();
+        if (!ex.o.demo && ex.v3 === this) {
+          // Detach Three's old disposal callbacks before the restored context
+          // creates new handles. Rebuild from the current map, never from a save.
+          ex.graphicsLost = true;
+          if (ex.switchingView) {
+            this.endViewMove(); ex.switchingView = false; ex.viewTarget = null;
+            ex.$('.xview').disabled = false;
+          }
+          ex.sync3D();
+          this.dispose(); this.mapId = null;
+          this.disposeObjects(this.postScene); this.rt.dispose();
+          for (const texture of sprCache.values()) texture.dispose();
+        }
+        ex.o.onGraphics?.('lost');
+      };
+      this.onRestored = () => {
+        if (ex.graphicsLost && ex.v3 === this) {
+          ex.graphicsLost = false; this.shadowFor = null;
+          ex.sync3D();
+        }
+        ex.o.onGraphics?.('restored');
+      };
+      this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
+      // the map with the matrix it was drawn with, so they stay put; only a moving sprite's shadow is a frame behind.
+      // Godot: DirectionalLight3D shadows update at their own rate; nothing to port.
+      this.renderer.shadowMap.autoUpdate = false; this.shadowAge = 0;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 }, dof: { value: 1 }, focus: { value: 0.16 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
@@ -329,13 +460,13 @@
       return [right * cos - back * sin, right * sin + back * cos];
     }
     bindLook() {
-      const canvas = this.canvas, ex = this.ex;
+      const canvas = this.canvas, ex = this.ex, until = { signal: this.listening.signal };
       let drag = null, suppressClick = false;
       canvas.addEventListener('pointerdown', e => {
         suppressClick = false;
         if (e.button !== 0 || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
         drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
-      });
+      }, until);
       canvas.addEventListener('pointermove', e => {
         if (drag?.id !== e.pointerId || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -347,11 +478,11 @@
         this.firstAim = { yaw: aim.yaw + dx * 0.006, pitch: clamp(aim.pitch - dy * 0.006, -1.1, 0.85) };
         const cardinal = Math.round(this.firstAim.yaw / (Math.PI / 2));
         ex.p.dir = CARDINAL[((cardinal % 4) + 4) % 4];
-      });
+      }, until);
       const end = () => { drag = null; };
-      canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
-      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); });
-      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; });
+      canvas.addEventListener('pointerup', end, until); canvas.addEventListener('pointercancel', end, until); canvas.addEventListener('lostpointercapture', end, until);
+      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); }, until);
+      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; }, until);
     }
 
     resize() {
@@ -367,7 +498,7 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.post.uniforms.dof.value = q.dof * (isRoom(this.ex.map) ? 0.3 : 1);
       this.post.uniforms.focus.value = G ? (w / h < 0.8 ? G.portraitFocus : G.landscapeFocus) : 0.16;
-      this.camera.aspect = w / h;
+      this.camera.aspect = w / h; this.shadowFor = null;
       // narrow (portrait) screens: wider lens so the street still reads
       this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
@@ -381,15 +512,27 @@
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.build(m); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
+      this.build(m); this.airborne = Air && !this.ex.o.demo ? new Air.Air(this.scene, Math.max(...Object.values(root.AVData.WORLD_WEATHER).map(w => w.count))) : null; this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
       this.resize();
+    }
+
+    /** three.js bakes the number of lamps into every shader, so a town with 13 compiled everything the title's town had just
+     *  compiled with 14. Unlit lamps round the number up, and places share shaders. Godot: not needed. */
+    levelLamps() {
+      let lamps = 0; this.scene.traverse(o => { if (o.isPointLight) lamps++; });
+      const level = LAMP_LEVELS.find(n => n >= lamps) || lamps;
+      this.spareLamps = [];
+      for (; lamps < level; lamps++) { const spare = new THREE.PointLight(0, 0, 0.01); this.spareLamps.push(spare); this.scene.add(spare); }
     }
 
     // ------------------------------------------------------------ scene
     build(m) {
       if (this.scene) this.dispose();
       const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
-      const L = this.L = LOOK[biome] || LOOK.outskirts;
+      // Lit streets share the quay's night palette without brightening the wilds.
+      const L = this.L = m.id === 'town:3' || m.litStreets
+        ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62 }
+        : lookFor(m, biome);
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
       this.warningRings = [];
@@ -432,7 +575,8 @@
           mesh.receiveShadow = true; S.add(mesh);
         });
       };
-      const plaza = tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
+      const Art = root.AVTownArt;
+      const plaza = Art?.pavingFor(m, K.PLAZA) ? [] : tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
       // each 2x2-pixel-tile texture is UV-scaled to one tile: use half of it per tile for 16px density
       const half = t => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -448,6 +592,15 @@
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
       groundSet(plaza, cob); groundSet(grass, gr);
+      // a town with its own paving (js/town_layouts.js): plaza, second surface and boardwalk each get their pattern
+      const pave = kind => [0, 1, 2, 3].map(i => { const t = canvasTex(PX, PX, (g, w, h) => Art.paving(g, w, h, Art.pavingFor(m, kind), i)); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy()); return t; });
+      const paved = new Map();
+      if (m.paving) for (const kind of [K.PLAZA, K.ROAD, K.BRIDGE]) {
+        const list = tilesOf(kind);
+        if (!list.length || !Art?.pavingFor(m, kind)) continue;
+        paved.set(kind, pave(kind)); groundSet(list, paved.get(kind)); plaza.push(...list);
+      }
+      this.addTownWater(m, tilesOf(K.WATER), L);
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]) }));
@@ -458,31 +611,37 @@
       for (const [x, y] of plaza) for (const [dx, dy, rot] of [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]]) { const t = W.get(m, x + dx, y + dy); if (t === K.GROUND || t === K.TALL) curbs.push([x + 0.5 + dx * 0.46, y + 0.5 + dy * 0.46, rot]); }
       if (curbs.length) { const cm = new THREE.InstancedMesh(curbG, curbM, curbs.length); const q = new THREE.Quaternion(); curbs.forEach(([x, z, r], i) => { q.setFromAxisAngle(V3(0, 1, 0), r ? Math.PI / 2 : 0); m4.compose(V3(x, 0.03, z), q, V3(1, 1, 1)); cm.setMatrixAt(i, m4); }); cm.receiveShadow = true; S.add(cm); }
       // ---- buildings
-      this.buildings = []; this.cutouts = []; this.lampLights = [];
-      for (const b of m.buildings) this.addBuilding(b, theme, L, rnd);
+      this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = [];
+      for (const b of m.buildings) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
-      for (const o of m.objs) {
+      for (const o of this.ex.objs) { // not m.objs: what this save doesn't have yet (the portal) isn't drawn
         if (!o.key || o.key === 'none') continue;
+        // Stormspire uses the same atlas key for a streetlight and dense border scenery.
+        if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
+          this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
+        }
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        this.addCutout(o.key, o.x + 0.5, o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
+        if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
+        this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
       // Forest beyond the map edge, with an opening for the exit road.
-      for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
+      if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
+        if (x >= m.w && this.seaEast) continue;
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
-      groundSet(road, cob);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
-      this.addFences(m, L, rnd);
+      if (!m.paving) this.addFences(m, L, rnd);
       // ---- characters (player, party followers, NPCs) as shadow-casting cut-outs
       this.actors = new Map();
       // drifting dust motes / fireflies
@@ -495,8 +654,11 @@
 
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
+      this.flames = []; this.orbits = [];
       this.motes = null; this.treeData = null;
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
+      this.land = !!(Land && m.tileLook); this.air = null;
+      if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.chunkJob = this.streamPosition = null; this.catchUp = false; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrainSteps
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -669,7 +831,7 @@
       if (cellar) {
         for (const z of [1.22, 1.82]) box(dark, 13.98, 0.052, z, 3.78, 0.10, 0.12);
         for (const z of [1.22, 1.82]) box(wood, 14.0, 0.11, z, 3.82, 0.04, 0.145);
-      } else if (m.kind === 'interior') {
+      } else if (m.kind === 'interior' || m.areaKey) {
         const plinth = timber ? dark : masonry;
         for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
           if (W.get(m, x, y) !== K.WALL) continue;
@@ -820,7 +982,12 @@
       return floor;
     }
 
-    terrainMaterial(m, biome, kind, art) {
+    terrainMaterial(m, biome, kind, art, paved, variant) {
+      if (paved) {  // a portal town's own ground (js/world_quest_data.js `paving`), as the 2D view draws it
+        const id = `${m.id}|${kind}|${variant}`;
+        if (!this.terrainMaterials.has(id)) this.terrainMaterials.set(id, new THREE.MeshLambertMaterial({ map: canvasTex(PX, PX, (g, w, h) => root.AVTownArt.paving(g, w, h, paved, variant)) }));
+        return this.terrainMaterials.get(id);
+      }
       const key = art ? `${m.groundArtSet || 'verdant'}:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
       if (!this.terrainMaterials.has(key)) {
         const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
@@ -859,11 +1026,12 @@
       return this.terrainMaterials.get(key);
     }
 
-    buildChunk(m, cx, cy, indexed) {
+    buildChunk(m, cx, cy, indexed, land) {
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
+      if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
+      else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
         const art = m.groundArt?.[W.idx(m, x, y)];
         if (isRoom(m) && kind === K.FLOOR && !art) {
@@ -872,7 +1040,7 @@
           ![[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => W.get(m, x + dx, y + dy) === K.FLOOR)) {
           continue;
         } else if (kind !== K.VOID) {
-          append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, art), [x, y, this.terrainTop(m, x, y, kind)]);
+          append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, art, root.AVTownArt?.pavingFor(m, kind), (x * 7 + y * 13) % 5), [x, y, this.terrainTop(m, x, y, kind)]);
         }
       }
       if (roomTiles.length) {
@@ -889,9 +1057,17 @@
         });
         mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
       }
-      const sprites = new Map();
+      const sprites = new Map(), landmarks = [], marks = [];
       for (const o of indexed?.props || []) {
+        if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
+        const model = m.kind !== 'world' && root.AVTownArt?.models[o.key];
+        if (model) {
+          const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
+          if (o.light) { const pl = new THREE.PointLight(col(o.light), 0.45 + this.L.night * 0.9, 6, 1.7); pl.position.set(0, 1.8, 0.8); built.add(pl); }
+          group.add(built); landmarks.push(built);
+          continue;
+        }
         let key = o.town != null ? 'sign_guild' : o.key;
         if (m.mapSites && key === 'cave_door') key = 'lm_cave';
         const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
@@ -899,39 +1075,82 @@
         if (art) key = `egypt_${art}`;
         if (META.frames[key] || root.AVCustom?.has(key) || key.startsWith('egypt_') || key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
       }
+      const dark = [];
       const props = new Map(), billboards = [];
       for (const [id, objects] of sprites) {
         const [key, flip, flat] = id.split('|');
+        if (land && Land.TREES[key]) {
+          const { mesh, facing } = Land.trees(Land.TREES[key], objects, m);
+          objects.forEach((o, i) => { if (o.act || o.uid) props.set(o, { mesh, i }); });
+          billboards.push({ mesh, facing, solid: true }); group.add(mesh); continue;
+        }
         if (!this.propMaterials.has(id)) {
           const map = key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true');
-          const glow = key === 'azure_nexus' || key === 'ember_nexus' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 } : {};
+          const glow = key === 'azure_nexus' || key === 'ember_nexus' || key === 'lm_portal' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 }
+            : m.kind === 'journey' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 } : {};  // street furniture faces away from the sun
           this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, ...glow }));
         }
-        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
+        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : land ? this.litPlane() : this.propPlane, this.propMaterials.get(id), objects.length);
         const facing = [];
         objects.forEach((o, i) => {
           const size = key === 'egypt_pyramid' ? 1.85 : key === 'egypt_pillar' ? 1.65 : key === 'egypt_vase' ? 0.9 : o.scale || 1;
           const hanging = isRoom(m) && o.wall;
-          const top = hanging ? 1 : this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          const top = hanging ? 1 : (land && W.get(m, o.x, o.y) === K.CLIFF ? Land.rockTop(m, o.x, o.y) - 0.1 : land ? 0 : this.terrainTop(m, o.x, o.y)) + (o.flat ? 0.025 : 0);
           const z = hanging ? o.y + 1.13 : o.y + 0.58;
           const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
           matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, z);
           mesh.setMatrixAt(i, matrix);
-          if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
+          if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), low: !!o.block && !o.act && !o.uid, cut: 1, i });
           if (o.act || o.uid) props.set(o, { mesh, i });
+          if (land && flat !== 'true') dark.push([o.x + 0.5, top, z, Math.max(0.6, width * 0.8)]);
         });
         if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
         mesh.userData.shared = true; group.add(mesh);
       }
+      if (dark.length) group.add(Land.shadows(dark));
       const buildings = [];
       for (const b of indexed?.buildings || []) {
-        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
+        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[land ? m.lookAt(b.x, b.y) : m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
         const entry = this.buildings.at(-1);
         group.add(...entry.parts);
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards };
+      return { cx, cy, group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
+    }
+
+    /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
+    litPlane() {
+      if (!this.propLit) { this.propLit = this.propPlane.clone(); const n = this.propLit.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+      return this.propLit;
+    }
+    /** Sky, fog and sun of the open world: the average of the looks around the player, eased over about 1.5 seconds.
+     *  Godot: tween a WorldEnvironment and the DirectionalLight3D. */
+    easeAir(m, now) {
+      const want = this.airGoal || (this.airGoal = { sky: new THREE.Color(), sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color() }), c = this.airColor || (this.airColor = new THREE.Color()), p = this.ex.p;
+      const colors = ['sky', 'sun', 'hemiS', 'hemiG'], numbers = ['sunI', 'hemiI', 'night', 'lampI'], sum = [0, 0, 0, 0], grade = [0, 0, 0]; let n = 0;
+      for (const k of colors) want[k].setRGB(0, 0, 0);
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
+        const name = m.lookAt(Math.round(p.px) + a * 3, Math.round(p.py) + b * 3), L = LOOK[name] || LOOK.outskirts, O = OPEN_AIR[name] || L; n++;
+        for (const k of colors) { c.set(O[k] || L[k]); want[k].r += c.r; want[k].g += c.g; want[k].b += c.b; }
+        numbers.forEach((k, i) => { sum[i] += O[k] ?? L[k]; }); L.grade.forEach((v, i) => { grade[i] += v; });
+      }
+      // the painted ground already carries each land's colour, so the light only leans that way
+      for (const q of colors) want[q].multiplyScalar(1 / n);
+      const hour = m.hourAir; // an expansion area has its own hour of the night: that is its air, whatever the ground
+      if (hour?.sky) { colors.forEach(q => want[q].set(hour[q])); numbers.forEach((q, i) => { sum[i] = hour[q] * n; }); } else {
+      want.sun.lerp(c.set('#fffaf0'), 0.72); sum[0] *= 0.8; sum[1] *= 0.96; want.hemiS.lerp(c.set('#f4f6ff'), 0.55); want.hemiG.lerp(c.set('#a3a295'), 0.6);
+      }
+      for (let i = 0; i < 3; i++) grade[i] = lerp(grade[i] / n, 1, 0.65) * n;
+      const first = !this.air, A = this.air || (this.air = { sky: new THREE.Color(), sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color(), n: [0, 0, 0, 0], grade: [0, 0, 0], t: now });
+      const k = first ? 1 : 1 - Math.exp(-Math.min(60, now - A.t) / 500); A.t = now;
+      for (const q of colors) A[q].lerp(want[q], k);
+      A.n = A.n.map((v, i) => v + (sum[i] / n - v) * k); A.grade = A.grade.map((v, i) => v + (grade[i] / n - v) * k);
+      this.scene.background.copy(A.sky); this.scene.fog.color.copy(A.sky); this.sun.color.copy(A.sun); this.hemi.color.copy(A.hemiS); this.hemi.groundColor.copy(A.hemiG);
+      [this.sun.intensity, this.hemi.intensity] = A.n; this.post.uniforms.grade.value.set(...A.grade); this.post.uniforms.night.value = A.n[2];
+      this.L = { ...(LOOK[m.lookAt(p.x, p.y)] || LOOK.outskirts), night: A.n[2], lampI: A.n[3] };
+      this.glints.position.x = Math.round(p.px / 4) * 4; this.glints.position.z = Math.round(p.py / 4) * 4;
+      this.glints.material.map.offset.set(now / 26000 % 1, Math.sin(now / 5200) * 0.004);
     }
 
     syncChunks(m) {
@@ -944,35 +1163,93 @@
           bounds.expandByPoint(V3(dx, dy, -depth).applyMatrix4(camera.matrixWorld));
         }
       }
-      const margin = 6;
-      const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
-      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
-      const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
-      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
-      const windowKey = `${minX},${maxX},${minY},${maxY}`;
-      if (this.chunkWindow === windowKey) return;
-      this.chunkWindow = windowKey;
-      const keep = new Set();
-      for (let cy = minY; cy <= maxY; cy++) {
-        for (let cx = minX; cx <= maxX; cx++) {
+      // Predict one half-section ahead without loading a full extra ring. Keep
+      // the last heading at rest so stopping does not discard a partly painted strip.
+      const initial = !this.chunks.size;
+      const pos = camera.position, last = this.streamPosition;
+      if (!last) this.streamPosition = { x: pos.x, z: pos.z, dx: 0, dz: 0 };
+      else if (Math.abs(pos.x - last.x) + Math.abs(pos.z - last.z) > 0.08) {
+        const dx = pos.x - last.x, dz = pos.z - last.z;
+        // A teleport has no travel time to hide painting. Catch up at the
+        // original one-section-per-frame rate until the new view is complete.
+        if (Math.max(Math.abs(dx), Math.abs(dz)) > CHUNK / 2) this.catchUp = true;
+        last.dx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0;
+        last.dz = last.dx ? 0 : Math.sign(dz);
+        last.x = pos.x; last.z = pos.z;
+      }
+      const margin = 6, lead = this.land && !initial && !this.catchUp ? CHUNK / 2 : 0;
+      const aheadX = lead * this.streamPosition.dx, aheadZ = lead * this.streamPosition.dz;
+      const minX = Math.max(0, Math.floor((bounds.min.x - margin + Math.min(0, aheadX)) / CHUNK));
+      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin + Math.max(0, aheadX)) / CHUNK));
+      const minY = Math.max(0, Math.floor((bounds.min.z - margin + Math.min(0, aheadZ)) / CHUNK));
+      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin + Math.max(0, aheadZ)) / CHUNK));
+      // Keep four tiles of hysteresis behind the camera when reversing.
+      const exit = margin + 4;
+      const left = Math.min(minX, Math.floor((bounds.min.x - exit) / CHUNK)), right = Math.max(maxX, Math.floor((bounds.max.x + exit) / CHUNK));
+      const back = Math.min(minY, Math.floor((bounds.min.z - exit) / CHUNK)), front = Math.max(maxY, Math.floor((bounds.max.z + exit) / CHUNK));
+      const windowKey = `${minX},${maxX},${minY},${maxY}:${left},${right},${back},${front}`;
+      if (this.chunkWindow !== windowKey) {
+        this.chunkWindow = windowKey;
+        // Replace stale requests when the camera turns, even mid-load.
+        this.pendingChunks = [];
+        this.retiringChunks = [];
+        for (let cy = minY; cy <= maxY; cy++) for (let cx = minX; cx <= maxX; cx++) {
           const key = W.key(cx, cy);
-          keep.add(key);
-          if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+          if (this.chunks.has(key)) continue;
+          const dx = (cx + 0.5) * CHUNK - camera.position.x;
+          const dz = (cy + 0.5) * CHUNK - camera.position.z;
+          this.pendingChunks.push({ key, cx, cy, distance: dx * dx + dz * dz });
+        }
+        // On phone returns, build the ground around the party first. The
+        // normal streaming queue fills in the distance on subsequent frames.
+        if (initial && LOW_END_WORLD && this.ex.o?.afterBattle) {
+          const { x, y } = this.ex.p;
+          for (const job of this.pendingChunks) {
+            const dx = (job.cx + 0.5) * CHUNK - x, dy = (job.cy + 0.5) * CHUNK - y;
+            job.distance = dx * dx + dy * dy;
+          }
+        }
+        this.pendingChunks.sort((a, b) => b.distance - a.distance);
+        for (const [key, { cx, cy }] of this.chunks) {
+          if (cx < left || cx > right || cy < back || cy > front) this.retiringChunks.push(key);
         }
       }
-      for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
-        for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
-        this.disposeObjects(chunk.group);
-        chunk.group.removeFromParent();
-        this.chunks.delete(key);
+      // Godot: build terrain in slices, then attach the complete MultiMesh.
+      // On travel frames limit CPU work, including expensive shoreline painting.
+      // Preserve a complete first view. Never interleave two unfinished sections.
+      const sliced = this.land && !initial && !this.catchUp;
+      const deadline = sliced ? performance.now() + 3 : Infinity;
+      // Keep retirement moving even on an uninterrupted sprint.
+      if (this.retiringChunks.length) {
+        const key = this.retiringChunks.pop();
+        this.dropChunk(key, this.chunks.get(key));
       }
-      this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+      while (this.pendingChunks.length) {
+        const next = this.pendingChunks.at(-1);
+        const { key, cx, cy } = next;
+        let land = null;
+        if (this.land) {
+          if (this.chunkJob?.key !== key) this.chunkJob = { key, steps: Land.terrainSteps(m, cx, cy, this.rocks) };
+          let part;
+          do {
+            part = this.chunkJob.steps.next();
+            if (!part.done && sliced && performance.now() >= deadline) return;
+          } while (!part.done);
+          land = part.value;
+          this.chunkJob = null;
+        }
+        this.pendingChunks.pop();
+        this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key), land));
+        if (!initial || (LOW_END_WORLD && this.ex.o?.afterBattle && this.chunks.size >= 4)) return;
+      }
+      this.chunkJob = null;
+      this.catchUp = false;
     }
 
     faceScenery(first) {
       const matrix = new THREE.Matrix4(), camera = this.camPos;
       for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
-        if (!first && !batch.turned) continue;
+        if (batch.solid || !first && !batch.turned) continue;
         if (first && Math.abs(camera.x - batch.lastX) < 0.025 && Math.abs(camera.z - batch.lastZ) < 0.025) continue;
         batch.facing.forEach((p, i) => {
           matrix.makeRotationY(first ? Math.atan2(camera.x - p.x, camera.z - p.z) : 0);
@@ -986,21 +1263,23 @@
     }
 
     /** Upright billboards (trees, and large landmarks that are not interactive) shrink out of the line between the camera and the party,
-     *  like the town's 3D trees in cutTrees. Godot: the same fade on the scenery MultiMesh instances. */
+     *  like the town's 3D trees in cutTrees. Low ones (gravestones) only matter to the lower landmark camera. Godot: the same fade on the scenery MultiMesh instances. */
     cutSceneryTrees(target, offset, first) {
-      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4();
+      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), low = first ? 0 : this.landmarkView(this.ex.map, this.ex.p);
       for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
         let dirty = false;
         for (const p of batch.facing) {
-          if (!p.tree) continue;
+          // what stands on lowered rock goes down with it
+          const under = this.land && (p.home ??= p.y) > 0.05 ? this.rocks.get(W.key(Math.floor(p.x), Math.floor(p.z))) : null, y = under ? p.home * (under.share ?? 1) : p.y, sunk = Math.abs(y - p.y) > 0.002; p.y = y;
+          const fades = p.tree || p.low && (low || p.cut < 1); if (!fades && !sunk) continue;
           const gap = p.z - target.z, along = gap / (offset.z || 1);
           const across = Math.abs(p.x - target.x - offset.x * along);
           const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.45 * p.size, 1.4 * p.size));
-          const want = first ? 1 : 1 - 0.92 * cut;
-          if (Math.abs(p.cut - want) < 0.002) continue;
+          const want = first || !fades ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut * (p.tree ? 1 : low);
+          if (Math.abs(p.cut - want) < 0.002 && !sunk) continue;
           p.cut += (want - p.cut) * 0.24;
-          matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0);
-          matrix.scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
+          if (batch.solid) Land.place(matrix, p);
+          else matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0).scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
           batch.mesh.setMatrixAt(p.i, matrix); dirty = true;
         }
         if (dirty) batch.mesh.instanceMatrix.needsUpdate = true;
@@ -1030,31 +1309,78 @@
           if (wall) foreground.add(wall);
         }
       }
-      for (const wall of new Set([...this.cutWalls, ...walls, ...foreground])) {
+      // rock between the party and the camera sinks in a wide, soft bowl; a notch only as wide as the sightline leaves walls beside it
+      const bowl = new Map(), lowered = [];
+      if (!first && this.land && this.ex.viewMode === 'centered') {
+        const p = this.ex.p, wide = this.camera.aspect < 0.8 ? [2, 0.25] : [4, 0.6], y0 = Math.round(p.py), x0 = Math.round(p.px);
+        for (let y = y0 + 1; y <= y0 + 12; y++) for (let x = x0 - 13; x <= x0 + 13; x++) {
+          const wall = this.rocks.get(W.key(x, y)); if (!wall?.lower) continue;
+          const off = Math.abs(x - p.px) - wide[0] - wide[1] * (y - p.py), t = clamp(off / 3, 0, 1); if (t < 1) bowl.set(wall, 0.28 + Math.max(0, wall.top - 0.28) * t * t * (3 - 2 * t));
+        }
+      }
+      for (const wall of new Set([...this.cutWalls, ...walls, ...foreground, ...bowl.keys()])) {
         const { mesh, i, x, y, top } = wall;
         const frontWall = !first && foreground.has(wall);
-        const goal = walls.has(wall) ? 0.28 : frontWall ? 0.68 : top;
+        const goal = walls.has(wall) ? 0.28 : frontWall ? 0.68 : bowl.get(wall) ?? top;
         const current = wall.visibleTop;
         wall.visibleTop = first || Math.abs(goal - current) < 0.015 ? goal : current + (goal - current) * 0.32;
         if (wall.visibleTop !== top) restore.add(wall);
         if (current === wall.visibleTop) continue;
+        if (wall.lower) { wall.lower(wall.visibleTop); lowered.push(wall); continue; }
         const h = wall.visibleTop + 0.34;
         matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
         mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
       }
+      if (lowered.length) Land.settleAll(this.rocks, lowered);
       this.cutWalls = restore;
     }
 
+    dropChunk(key, chunk) {
+      for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
+      chunk.landmarks.forEach(built => this.dropLandmark(built));
+      if (chunk.rock.length) Land.forget(this.rocks, chunk.rock);
+      this.disposeObjects(chunk.group);
+      chunk.group.removeFromParent();
+      this.chunks.delete(key);
+      if (chunk.buildings.length) this.buildings = [...this.chunks.values()].flatMap(c => c.buildings);
+    }
+    /** An object's `key` changed (a landmark after its quest): build its part of the map again on the next frame. */
+    refreshObject(o) {
+      if (!this.adventure || !this.chunks) return;
+      const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)), chunk = this.chunks.get(key);
+      if (chunk) { this.dropChunk(key, chunk); this.chunkWindow = null; }
+    }
+    /** Something came back to the map (js/explore.js syncObj). */
+    addObject(o) {
+      if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
+        const mesh = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5, 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
+        return;
+      }
+      const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
+      if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
+      this.refreshObject(o);
+    }
     removeObject(o) {
       if (!this.adventure) return;
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
       const indexed = this.chunkIndex.get(key);
       if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
-      const prop = this.chunks.get(key)?.props.get(o);
+      const chunk = this.chunks.get(key), prop = chunk?.props.get(o);
+      if (!prop && chunk && root.AVTownArt?.models[o.key]) return this.refreshObject(o); // a solid model is part of its chunk
       if (prop) {
         prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
         prop.mesh.instanceMatrix.needsUpdate = true;
       }
+    }
+    /** Does a building between the party and the camera fill the lower screen? True when its far top edge, drawn on the screen,
+     *  comes up past the lower third across the middle. Godot: the same test with Camera3D.unproject_position. */
+    fillsView(bd, tgt) {
+      if (bd.z0 < tgt.z + 0.5 || bd.x1 < tgt.x - 6 || bd.x0 > tgt.x + 6) return false;
+      const a = this.edgeA || (this.edgeA = V3(0, 0, 0)), b = this.edgeB || (this.edgeB = V3(0, 0, 0)), mid = (bd.z0 + bd.z1) / 2;
+      const eye = this.camera.position; if (mid > eye.z - 0.5) return bd.z0 < eye.z - 0.5 && bd.x0 < eye.x + 2 && bd.x1 > eye.x - 2;
+      a.set(bd.x0, bd.top, mid).project(this.camera); b.set(bd.x1, bd.top, mid).project(this.camera);
+      return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
@@ -1111,7 +1437,8 @@
       const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
       const box = (bw, bh, bd, c, x, y, z, extra) => add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), lambert(c, extra)), x, y, z);
       add(new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), [mat(side), mat(side), plain, plain, mat(front), mat(back)]), cx, wallH / 2, cz);
-      box(w + 0.12, 0.28, d + 0.12, form.wall === 'adobe' ? theme.wall[1] : L.mortar, cx, 0.14, cz);
+      if (form.wall === 'limewash') box(w + 0.16, 0.1, d + 0.16, theme.beam, cx, 0.42, cz); // the deck the house stands on, over its piles
+      else box(w + 0.12, 0.28, d + 0.12, form.wall === 'adobe' ? theme.wall[1] : L.mortar, cx, 0.14, cz);
       let top = wallH;
       if (form.roof === 'flat' || form.roof === 'dome') {
         box(w + 0.1, 0.16, d + 0.1, theme.roof[0], cx, wallH + 0.08, cz);
@@ -1128,12 +1455,25 @@
           top = wallH + r + 0.5;
         }
       } else {
-        const eaves = form.roof === 'eaves', rise = Math.min(1.9, d * 0.42 + 0.4), over = eaves ? 0.62 : 0.35;
-        const rg = roofGeo(w, d, rise, over);
+        const eaves = form.roof === 'eaves', low = form.roof === 'lowhip', rise = low ? Math.min(1.25, d * 0.3 + 0.3) : Math.min(1.9, d * 0.42 + 0.4), over = eaves ? 0.62 : low ? 0.5 : 0.35;
+        const rg = roofGeo(w, d, rise, over, low ? Math.min(w * 0.22, 1.1) : 0);
         const rt = shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed);
         add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide, transparent: true })), cx, wallH, cz);
-        const gable = add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
-        gable.castShadow = true;
+        if (low) for (let k = 0; k < Math.floor(w); k++) box(0.3, 0.16, 0.34, k % 2 ? '#7c8290' : '#8d93a0', cx - Math.floor(w) / 2 + 0.5 + k, wallH + rise + 0.05, cz, { flatShading: true }); // stones on the ridge
+        else add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
+        if (form.roof === 'canvas') { // the hem hangs in scallops front and back; a ridge pole sticks out at both ends
+          const W2 = w + over * 2, hem = canvasTex(Math.round(W2 * PX), 7, (g, tw, th) => { for (let x = 0, k = 0; x < tw; x += 8, k++) { g.fillStyle = theme.roof[k % 2]; g.fillRect(x, 0, 8, th - 2); g.fillRect(x + 1, th - 2, 6, 1); g.fillRect(x + 2, th - 1, 4, 1); g.fillStyle = 'rgba(60,30,50,.2)'; g.fillRect(x, 0, 8, 1); } });
+          for (const sz of [-1, 1]) add(new THREE.Mesh(new THREE.PlaneGeometry(W2, 0.32), new THREE.MeshLambertMaterial({ map: hem, side: THREE.DoubleSide, transparent: true, alphaTest: 0.4 })), cx, wallH - 0.15, cz + sz * (d / 2 + over));
+          box(W2 + 0.4, 0.1, 0.1, theme.beam, cx, wallH + rise + 0.03, cz);
+        }
+        if (has('pennants')) { // flags on one sagging line, from a mast on the ridge to its far end
+          const x1 = cx + w / 2, n = Math.floor(w / 0.55), tone = ['#ff7a62', '#ffd45a', '#3fb3b8', '#fff4e0'], y0 = wallH + rise;
+          box(0.09, 1.2, 0.09, theme.beam, x1, y0 + 0.6, cz);
+          const geo = new THREE.BufferGeometry(), v = [], c = [];
+          for (let k = 0; k < n; k++) { const q = (k + 0.5) / n, x = x1 - q * w, y = y0 + 1.1 - q * 0.8 - Math.sin(q * Math.PI) * 0.25, t = col(tone[k % 4]); v.push(x - 0.18, y, cz, x + 0.18, y, cz, x, y - 0.34, cz); for (let i = 0; i < 3; i++) c.push(t.r, t.g, t.b); }
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals();
+          add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true })), 0, 0, 0);
+        }
         if (eaves) {  // ridge beam with end caps, and upturned tips at the four eave corners
           box(w + over * 2 + 0.1, 0.16, 0.2, theme.trim, cx, wallH + rise + 0.04, cz);
           for (const sx of [-1, 1]) {
@@ -1159,6 +1499,15 @@
       if (has('pipes')) for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, wallH, 6), lambert('#6f8c95')), cx + sx * (w / 2 - 0.25), wallH / 2, cz + d / 2 + 0.06);
       if (has('neon')) for (const y of [0.1, wallH - 0.05]) box(w + 0.04, 0.05, 0.05, theme.trim, cx, y, cz + d / 2 + 0.03, { emissive: col(theme.trim), emissiveIntensity: 1.2 });
       if (has('awning') && !b.noDoor) box(1.3, 0.06, 0.6, '#c8553d', b.door.x + 0.5, Math.min(wallH - 0.3, 1.9), cz + d / 2 + 0.3);
+      if (has('lamprail')) {
+        const lz = cz + d / 2 + 0.36, n = Math.max(2, Math.floor(w / 1.5));
+        box(w, 0.06, 0.06, theme.beam, cx, wallH - 0.02, lz);
+        for (let k = 0; k < n; k++) box(0.18, 0.26, 0.18, '#ffb765', b.x + 0.35 + k * (w - 0.7) / (n - 1), wallH - 0.2, lz, { emissive: col('#ff9a3c'), emissiveIntensity: 0.6 + L.night * 0.6 });
+      }
+      if (has('gallery')) { // rope rail along the front, open at the door
+        const gz = cz + d / 2 + 0.2, n = Math.max(2, Math.round(w)), xs = Array.from({ length: n + 1 }, (_, k) => b.x + 0.1 + k * (w - 0.2) / n), by = x => !b.noDoor && Math.abs(x - b.door.x - 0.5) < 0.75;
+        for (const [k, x] of xs.entries()) { if (!by(x)) box(0.1, 0.62, 0.1, theme.beam, x, 0.31, gz); if (k < n && !by(x) && !by(xs[k + 1])) box(xs[k + 1] - x, 0.05, 0.05, '#e8cf9c', (x + xs[k + 1]) / 2, 0.48, gz); }
+      }
       if (has('lanterns')) for (const sx of [-1, 1]) {
         const lx = cx + sx * (w / 2 - 0.35), lz = cz + d / 2 + 0.35;
         box(0.22, 0.3, 0.22, '#d6402f', lx, wallH - 0.15, lz, { emissive: col('#ff6a3c'), emissiveIntensity: 0.5 + L.night });
@@ -1192,6 +1541,62 @@
       g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
       this.spray = { pts: new THREE.Points(g, new THREE.PointsMaterial({ color: col('#cfeaff'), size: 0.06, transparent: true, opacity: 0.85, depthWrite: false })), x, z, seeds: [...Array(60)].map(() => [Math.random() * 6.28, Math.random()]) };
       S.add(this.spray.pts);
+    }
+    /** Town water: a lit surface just below the paving, carried past the map edge when the town ends in open sea.
+     *  Godot: a water plane with a scrolling-normal shader. */
+    addTownWater(m, list, L) {
+      this.seaEast = list.some(([x]) => x === m.w - 1);
+      if (!list.length) return;
+      const tex = canvasTex(PX * 2, PX * 2, (g, w, h) => {
+        const r = rng(91);
+        g.fillStyle = L.night > 0.5 ? '#17305c' : '#2f7fb0'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26; i++) { g.fillStyle = ['#1f4a7e', '#122448', '#2a6a9c', '#4fb4d8'][i % 13 === 0 ? 3 : i % 3]; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 3 + Math.floor(r() * 5), 1); }
+      });
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      // one quad per tile, textured by map position so the surface runs on across tiles
+      const quads = list.map(([x, y]) => [x, y, x + 1, y + 1]);
+      if (this.seaEast) quads.push([m.w, -30, m.w + 40, m.h + 30]);
+      const pos = [], uv = [], index = [];
+      quads.forEach(([ax, ay, bx, by], i) => {
+        for (const [x, y] of [[ax, ay], [bx, ay], [ax, by], [bx, by]]) { pos.push(x, -0.012, y); uv.push(x / 2, -y / 2); }
+        index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, emissive: col('#0e2a50'), emissiveIntensity: 0.6 }));
+      mesh.receiveShadow = true; this.scene.add(mesh);
+      this.townWater = tex;
+    }
+    /** A town landmark built from the part list in js/town_props.js. */
+    addLandmark(parts, x, z, light) {
+      const group = this.landmarkGroup(parts, x, 0, z);
+      this.scene.add(group);
+      if (light) { const pl = new THREE.PointLight(col(light), this.L.lampI * 0.7, 6, 1.7); pl.position.set(x, 1.8, z + 0.6); this.scene.add(pl); }
+    }
+    /** A landmark built from its part list. Its moving parts join `flames` and `orbits`; dropLandmark() takes them out again. */
+    landmarkGroup(parts, x, y, z) {
+      const group = new THREE.Group(); group.position.set(x, y, z); group.userData.moving = [];
+      const shapes = {
+        box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n), ball: r => new THREE.SphereGeometry(r, 14, 10),
+        cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 6, 40),
+      };
+      const laid = cobbleTex({ stone: ['#ffffff', '#e4e4e4', '#d2d2d2', '#f0f0f0'], mortar: '#7c7c7c' }, 41);
+      laid.wrapS = laid.wrapT = THREE.RepeatWrapping; laid.repeat.set(2, 1);
+      for (const [shape, dims, color, px, py, pz, opt = {}] of parts) {
+        const mat = new THREE.MeshLambertMaterial({ color: col(color), flatShading: shape === 'cone' });
+        if (opt.stone) mat.map = laid;
+        if (opt.glow) { mat.emissive = col(color); mat.emissiveIntensity = opt.glow; }
+        const mesh = new THREE.Mesh(shapes[shape](dims), mat);
+        mesh.position.set(px, py, pz); mesh.rotation.set(opt.rx || 0, opt.ry || 0, opt.rz || 0);
+        mesh.castShadow = !opt.flame; mesh.receiveShadow = !opt.glow; group.add(mesh);
+        if (opt.flame) { this.flames.push(mesh); group.userData.moving.push(mesh); }
+        if (opt.orbit) { this.orbits.push({ mesh, r: Math.hypot(px, pz), speed: opt.orbit }); group.userData.moving.push(mesh); }
+      }
+      return group;
+    }
+    dropLandmark(group) {
+      const gone = new Set(group.userData.moving);
+      this.flames = this.flames.filter(mesh => !gone.has(mesh)); this.orbits = this.orbits.filter(o => !gone.has(o.mesh));
     }
     addTrees(spots, L, rnd) {
       if (!spots.length) return;
@@ -1271,7 +1676,7 @@
       const S = this.scene;
       if (LPC_ID(key)) size *= LPC_CUTOUT;
       const tex = spriteTex(key, !!flip);
-      const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.18, transparent: true });
+      const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: key === 'lm_portal' ? 0.6 : 0.18, transparent: true });
       const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
@@ -1285,7 +1690,7 @@
     actor(id, key) {
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
-        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); }
+        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
         const mesh = this.addCutout(key, 0, 0, 1.25, false, null);
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
@@ -1299,7 +1704,7 @@
       const a = this.actor(id, key);
       if (a.lpc) {
         // LPC characters: their own walk / idle frame for the direction they face
-        const L = window.AVLpc, fr = L.frame(a.lpc, moving ? 'move' : 'idle', dir || 'down', 0, t);
+        const L = window.AVLpc, fr = L.frame(a.lpc, dance?.clip || (moving ? 'move' : 'idle'), dir || 'down', dance?.at || 0, t); // a film may ask for another clip, `at` 0 to 1 through it
         if (fr.key !== a.frameKey) {
           const c = L.canvas(fr);
           if (c) {
@@ -1351,6 +1756,9 @@
       }
     }
 
+    /** A pickup's sparks, from the ground of tile (x, y). */
+    sparkle(x, y, color) { this.airborne?.sparkle(x + 0.5, this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y)), y + 0.6, color); }
+
     // ------------------------------------------------------------ picking
     projectMarker(x, y, lift) {
       const height = this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y));
@@ -1379,6 +1787,19 @@
       const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
       return { x: clamp(Math.floor(p.x), 0, ex.map.w - 1), y: clamp(Math.floor(p.z), 0, ex.map.h - 1) };
     }
+    /** A tall thing you can use (a battle site's landmark, a waystone) under the pointer, as the tile to walk to. The ground
+     *  behind it would be picked otherwise. Null when somebody stands in front. Godot: an Area3D around the prop. */
+    pickThing(e) {
+      if (this.ex.viewMode === 'first') return null;
+      const r = this.canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, { p, npcs } = this.ex;
+      const over = (x, y, tall, wide) => {
+        const foot = this.projectMarker(x, y, 0), top = this.projectMarker(x, y, tall), side = this.projectMarker(x + wide / 2, y, 0);
+        return foot && top && side && Math.abs(px - foot.x) <= Math.abs(side.x - foot.x) && py <= foot.y + (foot.y - top.y) * 0.25 && py >= top.y;
+      };
+      const near = this.ex.objs.filter(o => (o.site || o.act) && o.block && !o.search && Math.hypot(o.x - p.x, o.y - p.y) < 24 && over(o.x, o.y, o.scale || 1, o.scale || 1)).sort((a, b) => b.y - a.y)[0];
+      if (!near || npcs.some(n => n.py > near.y && over(n.px, n.py, 1.6, 0.9))) return null;
+      return this.ex.standAt(near);
+    }
     pickObject(hit, ladderHit) {
       if (hit === ladderHit) return this.ladders.find(l => l.mesh === hit.object.parent).l;
       const p = hit.object.position;
@@ -1392,7 +1813,7 @@
     }
     leaderTarget() {
       const ex = this.ex, f = ex.dialogFocus?.()?.actor || ex.camFollow || ex.p;
-      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? (this.camera.aspect > 1 ? 0.5 : 1) : 0.55));
+      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? (this.camera.aspect > 1 ? 1.7 : 1.6) : 0.55)); // on the title the menu covers the lower half, so the party stands higher
     }
     viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
       const indoors = isRoom(this.ex.map), portrait = this.camera.aspect < 0.8;
@@ -1408,7 +1829,7 @@
       // Godot: a dedicated title Camera3D pose for wide screens. Keep the occlusion ray on the actor,
       // lift the lens over nearby roofs, and place the party between the logo and bottom controls.
       if (mode === 'centered' && this.ex.o.demo && this.camera.aspect > 1) {
-        return { pos: target.clone().add(V3(3.4, 12.8, 13)), look: target.clone().add(V3(0, 0.85, 0)), fov: 35 };
+        return { pos: target.clone().add(V3(3.4, 12.8, 13)), look: target.clone().add(V3(0, 1.40, 0)), fov: 35 };
       }
       const conversation = !this.ex.o.demo && this.ex.dialogFocus?.();
       if (conversation) {
@@ -1420,10 +1841,36 @@
       if (mode === 'centered' && this.ex.map.kind === 'journey' && !indoors) {
         return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
       }
+      // Godot: ease the entrance Camera3D into the usual follow pose as the party leaves the gate.
+      const harbor = this.ex.map.id === 'town:3';
+      if (mode === 'centered' && !this.ex.o.demo && (harbor || this.ex.map.id === 'town:4') && target.z > 13) {
+        const t = smooth(target.z, 13, 22), dx = harbor ? -5.6 : -1.1;
+        const off = portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11);
+        return { pos: target.clone().add(off.lerp(V3(dx, 7.6, 15), t)),
+          look: target.clone().add(V3(0, 2.55 * t, 0)), fov: lerp(fov, portrait ? 47 : 42, t) };
+      }
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 8.4, portrait ? 7.3 : 7.8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
-      return { pos: target.clone().add(off), look: target, fov };
+      const back = mode === 'centered' && !this.ex.o.demo && !this.ex.dialog ? this.landmarkView(this.ex.map, this.ex.p) : 0;
+      const rise = mode === 'centered' && this.land && !this.ex.o.demo ? this.rockView(this.ex.map, this.ex.p) : 0;
+      if (rise) off.lerp(portrait ? V3(0, 9.6, 9) : V3(0, 7.6, 8.6), rise * (1 - 0.75 * back));
+      if (!back) return { pos: target.clone().add(off), look: target, fov };
+      off.multiplyScalar(1 + 0.45 * back); off.y *= 1 - 0.3 * back;
+      return { pos: target.clone().add(off), look: target.clone().add(V3(0, 1.9 * back, 0)), fov };
+    }
+    /** 0..1: how far the camera steps back, down and looks up, so the top of a tall landmark north of the party is in view.
+     *  Godot: the same eased weight on the follow Camera3D, or an Area3D south of each landmark. */
+    landmarkView(m, p) {
+      const near = (v, full, none) => { const t = clamp((none - v) / (none - full), 0, 1); return t * t * (3 - 2 * t); };
+      return Math.max(0, ...(m.kind === 'world' && m.landmarks || []).map(l => { const south = p.py - l.y; return south < -1 ? 0 : near(Math.abs(l.x - p.px), 3, 6) * near(south, 7, 12) * near(-south, -1, 1); }));
+    }
+    /** 0..1: how much rock stands between the party and a low camera. The camera rises over it, or cut rock fills the lower screen.
+     *  Godot: the same eased weight on the follow Camera3D. */
+    rockView(m, p) {
+      let rock = 0, all = 0; const x0 = Math.round(p.px), y0 = Math.round(p.py);
+      for (let y = y0 + 1; y <= y0 + 8; y++) for (let x = x0 - 3; x <= x0 + 3; x++) { const k = (1 - Math.abs(x - p.px) / 4.5) * (1 - (y - p.py) / 10); if (k <= 0) continue; all += k; if (W.get(m, x, y) === K.CLIFF) rock += k; }
+      const t = clamp((rock / all - 0.15) / 0.45, 0, 1); return t * t * (3 - 2 * t);
     }
     beginViewMove(from, to) {
       const flat = from === '2d' || to === '2d';
@@ -1489,9 +1936,10 @@
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
       if (this.adventure) {
-        if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
+        if (this.land) this.easeAir(ex.map, now);
+        else if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
           this.lightBiome = ex.biome;
-          const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
+          const L = this.L = lookFor(ex.map, ex.biome);
           this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);
           this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
           this.hemi.color.set(L.hemiS); this.hemi.groundColor.set(L.hemiG); this.hemi.intensity = L.hemiI;
@@ -1501,9 +1949,9 @@
       }
       const tgt = this.leaderTarget(), move = this.viewMove && this.sampleViewMove(now, tgt);
       const eye = move ? move.eye : Number(ex.viewMode === 'first'), first = eye > 0.92;
-      let pose = move || this.viewPose(ex.viewMode, tgt);
-      if (move) {
-        this.camPos = move.pos; this.camLook = move.look;
+      let pose = move || ex.shot || this.viewPose(ex.viewMode, tgt); // ex.shot: a cinematic places the camera itself (js/portal_cinematic.js)
+      if (move || ex.shot) {
+        this.camPos = pose.pos; this.camLook = pose.look;
       } else if (first) {
         const heading = this.firstAim?.yaw ?? HEADING[ex.p.dir];
         if (!this.camPos) this.firstYaw = heading;
@@ -1544,6 +1992,7 @@
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         const dance = ex.dancePose(n);
         this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
+        if (n.ghost) { const m = this.actors.get('npc' + n.id).mesh; m.castShadow = false; m.material.opacity = 0.72 + 0.08 * Math.sin(t / 420); m.material.emissiveIntensity = 0.5; m.material.emissive.set('#9fdcff'); } // a memory. Godot: modulate + emission
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
@@ -1553,14 +2002,20 @@
       // Use the camera's actual line to the leader for occlusion in both angles.
       const sight = this.camPos.clone().sub(tgt), distance = sight.length();
       this.cutTrees(tgt, sight, first);
+      if (this.land) { for (const chunk of this.chunks.values()) for (const mark of chunk.marks) mark.fade(tgt, first); this.skyline.update(tgt, this.air.sky); }
       if (this.adventure) this.cutSceneryTrees(tgt, sight, first);  // before `sight` is normalised below
       const ray = new THREE.Ray(tgt, sight.normalize());
       if (this.adventure) this.cutTerrain(ray, distance, first);
       const box = new THREE.Box3(), hit = V3(0, 0, 0);
+      const marks = (ex.map.objs || []).filter(o => o.key?.startsWith('wl_') && !o.landmark && Math.hypot(o.x - ex.p.px, o.y - ex.p.py) < 10).map(o => V3(o.x + 0.5, 1.1, o.y + 0.5));
       for (const bd of this.buildings) {
         box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
         const hides = !first && (box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance));
-        const op = hides ? 0.08 : 1;
+        const op = hides ? 0.08 : !first && (this.fillsView(bd, tgt) || marks.some(mark => { // a quest landmark close by is worth seeing past a roof
+          ray.origin.copy(mark); ray.direction.copy(this.camPos).sub(mark); const far = ray.direction.length(); ray.direction.normalize();
+          return ray.intersectBox(box, hit) && hit.distanceToSquared(mark) < far * far;
+        })) ? 0.25 : 1;
+        ray.origin.copy(tgt); ray.direction.copy(sight);
         for (const p of bd.parts) for (const mat of [].concat(p.material || [])) {
           mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
         }
@@ -1572,14 +2027,22 @@
         glow.position.y = y + flicker * 0.18;
         if (light) light.intensity = strength * (1 + flicker);
       }
+      this.airborne?.update(ex.reducedMotion?.matches ? null : Air.weatherFor(ex.map, ex.look), this.quality().weather ?? 1, tgt, this.rt.height, this.camera.fov);
       if (this.motes) {
         const mp = this.motes.geometry.attributes.position;
         for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
         mp.needsUpdate = true;
       }
+      const riftKey = root.AVRiftArt?.KEY; if (this.riftFrame !== ex.riftFrame) { this.riftFrame = ex.riftFrame; for (const k of [riftKey, riftKey + '|f']) sprCache.get(k)?.redraw(); } // portals shimmer
+      this.flames?.forEach((f, i) => { const s = 1 + Math.sin(now / 110 + i * 2) * 0.12; f.scale.set(2 - s, s, 2 - s); });
+      this.orbits?.forEach((o, i) => { const a = now / 4200 * o.speed + i * 2; o.mesh.position.x = Math.cos(a) * o.r; o.mesh.position.z = Math.sin(a) * o.r; });
+      if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
-      // render → post
+      // render → post. Shadows: every other frame, and at once after a cut (a new map, a size, a scripted or moving camera)
+      const sm = this.renderer.shadowMap; sm.autoUpdate = false;
+      sm.needsUpdate = !!move || !!ex.shot || this.mapId !== this.shadowFor || ++this.shadowAge >= SHADOW_EVERY;
+      if (sm.needsUpdate) { this.shadowAge = 0; this.shadowFor = this.mapId; }
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
       return move?.done;
@@ -1587,7 +2050,7 @@
     disposeObjects(parent) {
       parent.traverse(o => {
         if (o.userData.shared) { o.dispose?.(); return; }
-        o.geometry?.dispose();
+        if (!o.userData.sharedGeo) o.geometry?.dispose();
         if (o.userData.roomFloor || this.roomMaterials?.includes(o.material)) {
           o.dispose?.();
           return;
@@ -1610,13 +2073,20 @@
 
       for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
       for (const material of this.propMaterials?.values() || []) material.dispose();
-      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.floorProp?.dispose();
+      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
-      this.chunks = this.chunkIndex = null; this.treeData = null;
+      this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null; this.club = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
-    destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
+    /** False while the browser has taken the context away and the canvas shows nothing. */
+    get drawing() { return !this.renderer.getContext().isContextLost(); }
+    destroy() {
+      this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+      this.listening.abort();
+      this.dispose(); if (this.postScene) this.disposeObjects(this.postScene); this.rt?.dispose();
+      this.canvas.remove(); giveBack(this.renderer);
+    }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');
   root.AVWorld3D = World3D;

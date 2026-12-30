@@ -39,7 +39,7 @@ const hook = `
 })();`;
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ['--disable-webgl'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--disable-webgl'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -56,15 +56,27 @@ const hook = `
     await page.evaluate(() => testArms.seed());
     const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
     const openGear = async () => {
+      // Discard the fixture fight so this gear check starts on the map.
+      await page.evaluate(key => {
+        const state = JSON.parse(localStorage.getItem(key));
+        if (state?.battleCheckpoint) {
+          state.battleCheckpoint = null;
+          localStorage.setItem(key, JSON.stringify(state));
+        }
+      }, key);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('[data-m="cont"]').click();
+      await page.locator('#create-path').click();
       await page.locator('.xmenu').click();
-      await page.locator('[data-tab="gear"]').click();
+      await page.locator('[data-tab="party"]').click();
+      await page.locator('[data-open-char]').first().click();
+      await page.locator('#party-gear').click();
       await page.locator('[data-sub="gear|arms"]').click();
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 20);
+    assert.equal(saved.v, 25); // Legacy arms must survive later migrations, including the Capture receipt.
+    assert.equal(saved.pendingPokemonCapture, null);
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');
@@ -105,8 +117,9 @@ const hook = `
     assert.equal(saved.moveArms.some(m => m.id === legacy.id), false);
     assert.equal(saved.roster[0].moves.find(m => m.id === legacy.id).armXp, 8);
     assert.equal(saved.roster[0].equipped.basic, legacy.id);
-    await page.locator('[data-tab="moves"]').click();
-    await page.locator('[data-sub="moves|learned"]').click();
+    await page.locator('[data-tab="party"]').click();
+    await page.locator('[data-open-char]').first().click();
+    await page.locator('[data-manage-move="basic"]').click();
     if (process.env.ARM_SCREENSHOTS) {
       await page.locator(`[data-rearm="${legacy.id}"]`).scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, 'learned.png') });
@@ -134,8 +147,9 @@ const hook = `
       localStorage.setItem(key, JSON.stringify(state));
     }, { key, id: legacy.id });
     await openGear();
-    await page.locator('[data-tab="moves"]').click();
-    await page.locator('[data-sub="moves|learned"]').click();
+    await page.locator('[data-tab="party"]').click();
+    await page.locator('[data-open-char]').first().click();
+    await page.locator('[data-manage-move="basic"]').click();
     await page.locator('[data-sub="moves-slot|ultimate"]').click();
     const mastered = page.locator(`[data-equip="${legacy.id}"]`);
     assert.equal(await mastered.count(), 3); // already equipped as its Ultimate on learning; the other three slots are offered
@@ -184,7 +198,35 @@ const hook = `
         enhancerCost: action.cost, enhancerTarget: action.target };
     });
     assert.deepEqual(combat, { canEquipEarly: false, level: 10, xp: 0, ap: 442, cost: 80,
-      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'ally' });
+      autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'all' });
+    await page.evaluate(key => {
+      const state = JSON.parse(localStorage.getItem(key));
+      state.moveArms = ['FLOG', 'ATK'].map((type, i) => ({
+        id: 'preview' + i, name: i ? 'Crew Morale' : 'Copy Technique', slot: 'enhancer',
+        type, ap: i ? 19 : 15, learnedAt: 5, armLevel: 1, armXp: 0, universe: i ? 'One Piece' : 'Naruto'
+      }));
+      state.roster[0].gear.arm = null;
+      localStorage.setItem(key, JSON.stringify(state));
+    }, key);
+    for (const [width, height] of [[390, 844], [375, 667], [320, 568], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await openGear();
+      for (const mode of ['gear', 'pick']) {
+        if (mode === 'pick') await page.locator('#arm-pick').click();
+        for (const [name, label, ap] of [['Copy Technique', 'Flog: Steal Attack', '15'], ['Crew Morale', 'Atk: Increase Attack', '19']]) {
+          const row = page.locator('.arm-row').filter({ hasText: name });
+          // Short screens paginate the two fixture arms separately.
+          if (!await row.count()) await page.locator('[data-pg^="gear-arms|"]:enabled').click();
+          const effect = row.locator('.slot-tag.arm-effect');
+          await effect.waitFor({ timeout: 4000 });
+          assert(await row.locator(".arm-main > *").evaluateAll(items => items.every(item => +getComputedStyle(item).zIndex > 0)), "arm details must paint above the artwork");
+          assert.equal(await effect.innerText(), label);
+          assert.equal(await row.locator('.arm-ap').innerText(), ap);
+          assert(await effect.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+        }
+        if (process.env.ARM_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, mode + width + '.png') });
+      }
+    }
     assert.deepEqual(errors, []);
     console.log('Move Arm migration, battle XP, dismantling, learning by use, ReArm and enemy drops passed.');
   } finally {

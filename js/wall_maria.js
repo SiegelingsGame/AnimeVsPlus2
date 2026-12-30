@@ -56,14 +56,14 @@
         { x: 58, y: 28, kind: 'tower', icon: 'lm_lighthouse', name: 'Paradis Ferry' },
         { x: 70, y: 28, kind: 'tower', icon: 'lm_lighthouse', name: 'Marley Ferry' },
         { x: 79, y: 24, kind: 'town', icon: 'lm_keep', name: 'Marley Customs House' },
-        { x: 9, y: 26, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Portal' },
-        { x: 81, y: 33, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Portal' },
+        { x: 9, y: 26, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Rift' },
+        { x: 81, y: 33, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Rift' },
       ],
       routes: [
         { x: 27, y: 25, dx: 1, name: 'Maria Breach' },
         ...docks.map(dock => ({ ...dock, dx: dock.dir === 'left' ? 1 : -1 })),
       ],
-      journeyLegend: ['👑 You', '♜ City', '✦ Breach or ruins', '◆ Titan', '⚓ Ferry', '◉ Portal'],
+      journeyLegend: ['👑 You', '♜ City', '✦ Breach or ruins', '◆ Titan', '⚓ Ferry', '◉ Rift'],
     });
     const paint = (x1, y1, x2, y2, tile) => {
       for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) set(m, x, y, tile);
@@ -145,11 +145,11 @@
     ] });
     npc(10, 23, 'Garrison Medic', 'npc_doctor', { act: 'field_rest' });
     npc(78, 26, 'Marley Harbor Clerk', 'npc_merchant', { lines: [
-      'This is Marley. The ferry at the west pier returns to Paradis, and the portal by the rail depot leads to Willowmere.',
+      'This is Marley. The ferry at the west pier returns to Paradis, and the rift by the rail depot leads to Willowmere.',
     ] });
     npc(80, 33, 'Harbor Medic', 'npc_doctor', { act: 'field_rest' });
     for (const [x, y] of [[9, 26], [81, 33]]) prop(x, y, 'lm_portal', 1.55,
-      { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff' });
+      { name: 'Willowmere Rift', act: 'universePortal', light: '#c5a4ff' });
     for (const [i, dock] of docks.entries()) {
       const dest = docks[1 - i];
       prop(dock.x, dock.y, 'maria_ferry', 2.35, { name: dock.name, act: 'maria_ferry',

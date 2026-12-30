@@ -1,0 +1,176 @@
+/* The one goal the player is following, and which way it lies. Pure (runs in Node): reads the save and the world data,
+ * never the screen. The HUD chip and the goal picker (js/explore.js, js/game.js) only draw what this returns.
+ * `state.follow` is a goal id, or null for the main story.
+ * Godot: a Journal autoload; `route` feeds a HUD label and arrow. */
+(function (root) {
+  'use strict';
+
+  /** The portal universe a place lies in, or null in the main world. */
+  const universe = place => (place && root.AVWorldQuests?.universeOf(place.map)) || null;
+
+  function mainGoal(state) {
+    const D = root.AVData, W = root.AVWorld;
+    const ri = D.REGIONS.findIndex(r => (state.progress[r.id] || 0) < r.stages.length);
+    if (ri < 0) return null;
+    const region = D.REGIONS[ri], si = state.progress[region.id] || 0, [x, y] = W.overworld().pois[ri].stages[si];
+    const boss = si === region.stages.length - 1;
+    return { id: 'main', kind: boss ? 'boss' : 'main', region: region.id, name: region.stages[si].name, where: region.name,
+      step: `${boss ? 'Boss' : `Fight ${si + 1} of ${region.stages.length}`} · Lv ${region.stages[si].level}`, ready: false,
+      targets: [{ map: 'world', x, y, label: region.stages[si].name }] };
+  }
+
+  /** Where a person stands: the map they are on and their home tile. */
+  function person(mapId, find) {
+    const n = root.AVWorld.getMap(mapId).npcs.find(find);
+    return { map: mapId, x: n.home.x, y: n.home.y, label: n.name };
+  }
+
+  function scoutGoal(state, i) {
+    const W = root.AVWorld, quest = W.overworld().sideQuests[i], st = state.quests[i];
+    if (!quest || !st || st.done) return null;
+    const ready = st.visited.length === quest.points.length;
+    const village = W.VILLAGES.find(v => v.questId === i), home = village ? `village:${village.id}` : `town:${i}`;
+    return { id: `scout:${i}`, kind: 'side', name: quest.name, where: quest.location, ready,
+      step: ready ? `Return to ${quest.giver}` : `${st.visited.length} of ${quest.points.length} sites found`,
+      targets: ready ? [person(home, n => n.quest === i)]
+        : quest.points.flatMap((p, n) => st.visited.includes(n) ? [] : [{ map: 'world', x: p.x, y: p.y, label: p.label }]) };
+  }
+
+  function questGoal(state, id) {
+    const W = root.AVWorld, Q = root.AVWillowmere, quest = Q.quests[id], st = state.quests[id];
+    if (!quest || !st || st.done) return null;
+    const giver = Q.givers[quest.giver], home = giver.map || 'town:0', ready = Q.ready(quest, st);
+    // Steps the player may skip only count as a goal while nothing else is open.
+    const next = quest.objectives.map((o, i) => Q.open(quest, st, i) ? i : -1).filter(i => i >= 0), must = next.filter(i => !quest.objectives[i].optional);
+    const targets = ready ? [person(home, n => n.quest === quest.giver)] : (must.length ? must : next).flatMap(i => {
+      const o = quest.objectives[i];
+      // A world quest (js/world_quests.js) names the map of every step.
+      if (o.map) return o.kind === 'talk' ? [{ ...person(o.map, n => n.id === o.npc), label: o.label }] : [{ map: o.map, x: o.x, y: o.y, label: o.label }];
+      if (o.kind === 'talk') return [{ ...person(home, n => n.id === o.npc), label: o.label }];
+      if (o.x != null) return [{ map: home, x: o.x, y: o.y, label: o.label }];
+      const site = W.overworld().willowmereSites.find(s => s.id === id && s.index === i);
+      return [{ map: 'world', x: site.x, y: site.y, label: o.label }];
+    });
+    return { id: `quest:${id}`, kind: 'side', name: quest.name, where: W.getMap(home).name, ready,
+      step: ready ? `Return to ${giver.name}` : targets.map(t => t.label).join(' · '), targets };
+  }
+
+  /** The long road of an expanded world (js/world_areas.js), and any fight there the player asked to be shown. */
+  function areaGoals(state, local) {
+    const AR = root.AVWorldAreas, world = AR?.byUniverse.get(local), out = []; if (!world) return out;
+    const title = f => f.name || root.AVMissions.board(local).byId.get(f.mission)?.title || 'Bout Post'; // a bout post goes by its scenario's own title
+    const goal = (id, name, mapId, key, step) => { const area = AR.byMap.get(mapId).area, f = area.fights.find(x => x.key === key); return { id, kind: 'side', name, where: area.name, ready: false, step, targets: [{ map: mapId, x: f.at[0], y: f.at[1], label: f.mission ? `${AR.KIND.board}: ${title(f)}` : AR.KIND[f.kind] }] }; };
+    const asked = /^area:(.+)\|(.+)$/.exec(state.follow || '');
+    if (asked && AR.byMap.has(asked[1]) && !AR.cleared(state, asked[1], asked[2])) { const area = AR.byMap.get(asked[1]).area; const f = area.fights.find(f => f.key === asked[2]); out.push(goal(state.follow, title(f), asked[1], asked[2], f.mission ? `Bout post, ${area.name}` : area.name)); }
+    // the universe's first maps can be asked for from the area list too
+    const scene = asked && !AR.byMap.has(asked[1]) && root.AVAnimeJourneys?.scenes.get(asked[1]), old = scene?.campaign?.universe === local && scene.fights?.find(f => f.key === asked[2]);
+    if (old && !AR.cleared(state, asked[1], asked[2])) { const name = old.title || root.AVAnimeJourneys.fightLabel(old); out.push({ id: state.follow, kind: 'side', name, where: scene.name, ready: false, step: scene.name, targets: [{ map: asked[1], x: old.x, y: old.y, label: name }] }); }
+    const next = AR.nextOnRoad(state, world);
+    const op = next && root.AVOperations?.status(state, AR.byMap.get(next.mapId).key);
+    if (next) out.push(goal(`road:${world.start}`, world.roadName, next.mapId, next.key, op ? `${op.rank} · ${next.area} · ${op.route ? next.fight.name : op.intel ? "Signal or flank" : "Find the runner"} · Alert ${op.alert}` : `${next.area}: ${next.fight.name}`));
+    return out;
+  }
+  /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest.
+   *  In a portal universe (`here`) its own quest comes first, or whoever has one, and the main story waits outside. */
+  function goals(state, here) {
+    if (root.AVGatewatch?.keyOf(here?.map)) return root.AVGatewatch.goals(state, here.map);
+    const local = universe(here);
+    if (local) {
+      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.kind === 'side');
+      // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
+      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), root.AVUnbound?.goal(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
+    }
+    const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
+    const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
+    // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.
+    const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
+    const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
+    const sister = root.AVUnbound?.goal(state);
+    return [mainGoal(state), sister, ...open].filter(Boolean);
+  }
+  /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
+   *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
+   *  The choice is kept for later, and still wins here if it was made here (`followIn`, see follow()). */
+  function followed(state, here) {
+    const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
+    if (!local) return chosen || list[0] || null;
+    const inside = g => g.targets.some(t => universe(t) === local);
+    // with one postmark found, the cord leads back out toward the next; a world without one still shows its own road first
+    const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.isPostmark(local);
+    if (chosen && (inside(chosen) || state.followIn === local || cord)) return chosen;
+    return list.find(inside) || chosen || null;
+  }
+  /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
+  function follow(state, id, here) {
+    // whoever has a quest is the default of their world, so that pick needs no memory; on an expansion road the road is the default
+    const usual = id === 'main' || id.startsWith('meet:') && !root.AVWorldAreas?.byUniverse.has(universe(here));
+    state.follow = usual ? null : id;
+    state.followIn = state.follow ? universe(here) : null;
+  }
+
+  /** Where a map sits on the overworld, or null if it isn't part of it (portal worlds). */
+  function worldSpot(mapId) {
+    const W = root.AVWorld, [kind, id, , x, y] = mapId.split(':');
+    if (kind === 'town') { const [tx, ty] = W.overworld().pois[+id].town; return { x: tx, y: ty }; }
+    if (kind === 'village') { const [vx, vy] = W.VILLAGES.find(v => v.id === id).entry; return { x: vx, y: vy }; }
+    if (kind === 'int' && x === 'village') return worldSpot(`village:${y}`);
+    if (kind === 'int') return x == null ? worldSpot(`town:${id}`) : { x: +x, y: +y };
+    return null;
+  }
+  /** The nearest way out of a town, village, house or cave. */
+  function wayOut(m, here) {
+    const out = w => w.to === 'world' || m.kind === 'interior';
+    const doors = Object.entries(m.warps || {}).filter(([, w]) => out(w)).map(([k]) => k.split(',').map(Number));
+    for (const l of m.ladders || []) if (l.warp.to === 'world' || l.climb === 'up') doors.push([l.x, l.y]);
+    const far = ([x, y]) => Math.abs(x - here.x) + Math.abs(y - here.y);
+    const best = doors.sort((a, b) => far(a) - far(b))[0];
+    return best ? { x: best[0], y: best[1] } : null;
+  }
+
+  const COMPASS = [['→', 'E'], ['↘', 'SE'], ['↓', 'S'], ['↙', 'SW'], ['←', 'W'], ['↖', 'NW'], ['↑', 'N'], ['↗', 'NE']];
+  function bearing(dx, dy) {
+    const [arrow, name] = COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+    return { arrow, compass: name };
+  }
+
+  /** The way to a goal from `here` ({ map, x, y }): the nearest target on this map, or the way out toward it.
+   *  Distance is steps along the grid. `state` is needed when either end is in a portal universe: it says which ways are open. */
+  function route(goal, here, state = {}) {
+    const W = root.AVWorld, m = W.getMap(here.map);
+    if (!goal) return null;
+    if (universe(here)) return nearest(root.AVWorldQuests.waypoints(goal.targets, here, state), here);
+    const beyond = goal.targets.every(universe);
+    if (beyond) {
+      const P = root.AVUniverseProgression.PORTAL;
+      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Rift to ${goal.where}`, via: 'exit' }] };
+    }
+    if (!(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
+    const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null }));
+    const spots = near.length ? near : here.map === 'world'
+      ? goal.targets.map(t => ({ ...worldSpot(t.map), label: `Enter ${W.getMap(t.map).name}`, via: 'town' }))
+      : [wayOut(m, here)].filter(Boolean).map(p => ({ ...p, label: m.kind === 'interior' ? 'Go outside' : `Leave ${m.name}`, via: 'exit' }));
+    return nearest(spots, here);
+  }
+  /** What the HUD shows for the closest of these spots, or null if there are none. */
+  function nearest(spots, here) {
+    const steps = p => Math.abs(p.x - here.x) + Math.abs(p.y - here.y);
+    const best = spots.slice().sort((a, b) => steps(a) - steps(b))[0];
+    if (!best) return null;
+    const distance = steps(best);
+    return { x: best.x, y: best.y, label: best.label, via: best.via, distance, ...(distance ? bearing(best.x - here.x, best.y - here.y) : { arrow: '•', compass: '' }) };
+  }
+  /** Where the goal is on the overworld map, for drawing its marker. */
+  function worldTarget(goal, here, state) {
+    if (!goal) return null;
+    if (goal.targets.every(universe)) return worldSpot('town:0');
+    // The chip chooses the nearest open clue on this map. Project that same clue
+    // to its town on the atlas, even when a second clue lies on the road.
+    const way = here && route(goal, here, state);
+    if (way && here.map === 'world') return { x: way.x, y: way.y };
+    if (way && !way.via) return worldSpot(here.map);
+    const t = goal.targets.find(t => t.map === 'world') || goal.targets[0];
+    return t.map === 'world' ? { x: t.x, y: t.y } : worldSpot(t.map);
+  }
+
+  root.AVJournal = { goals, followed, follow, route, worldTarget, worldSpot, bearing };
+})(typeof window !== 'undefined' ? window : globalThis);

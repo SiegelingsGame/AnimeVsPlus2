@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Fairy Tail campaign: the Universe Portal teleports to Magnolia, every map draws in 2D and 3D
+// The Fairy Tail campaign: the Universe Rift teleports to Magnolia, every map draws in 2D and 3D
 // without errors, each fight builds its foe, the Alvarez gate stays shut until Zancrow is beaten,
 // and the Dark Zeref boss battle starts. Screenshots go to output/fairy-tail-*.png.
 const assert = require('node:assert/strict');
@@ -25,11 +25,12 @@ const AREAS = ['magnolia', 'magnoliawoods', 'alvarez'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.fairyTail = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.fairyTail = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Guild Recruit', cls: 'MAGE', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

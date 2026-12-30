@@ -1,0 +1,101 @@
+/* Minor stops stay distinct when the full map compresses the trail. */
+.abyss-mid { width:14px; height:14px; font-size:9px; border-radius:3px }
+.abyss-mid.current { z-index:5; width:20px; height:20px; font-size:12px }
+.is-full .abyss-mid:not(.current) { width:7px; height:7px; border-width:1px; font-size:0 }
+.abyss-event-sheet { width:min(100%,720px); margin:auto; flex:0 1 auto; min-height:0; max-height:100%; overflow:auto }
+.abyss-event-spotlight {
+  --event-tint:var(--elc,#ba8dff);
+  background:radial-gradient(ellipse at 10% 40%,color-mix(in srgb,var(--event-tint) 50%,white),transparent 67%),#f9f0ff;
+  border:3px solid var(--ink); border-radius:13px; box-shadow:0 3px 0 var(--ink);
+  color:var(--ink); padding:clamp(6px,2vw,14px);
+}
+.abyss-event-spotlight.is-foe {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:clamp(6px,2vw,14px); align-items:center;
+}
+.abyss-event-art { display:grid; place-items:center; width:clamp(54px,20vw,94px); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#fff 5%,transparent 72%) }
+.abyss-event-art .pxi { max-width:100%; max-height:100% }
+.abyss-event-copy { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere }
+.abyss-event-copy strong { font-size:clamp(15px,4vw,26px); line-height:1.04 }
+.abyss-event-copy small,.abyss-event-copy > span { font-size:12px; font-weight:800 }
+.abyss-event-stats { display:flex; flex-wrap:wrap; gap:3px; font-size:11px }
+.abyss-event-stats span { padding:2px 5px; border:1px solid var(--ink); border-radius:8px; background:#fff }
+.abyss-event-spotlight.is-find { --event-tint:#bb7cf1 }
+.abyss-event-spotlight.is-loot { --event-tint:#ffd454 }
+.abyss-fight-preview .movelist { display:grid; gap:8px }
+.abyss-fight-preview .prebattle-actions { justify-content:center }
+@media (orientation:landscape) and (max-height:520px) {
+  .abyss-event-spotlight.is-find + .abyss-stall-main { grid-template-columns:1fr }
+  .abyss-event-spotlight.is-foe .abyss-event-art { width:52px }
+}
+.abyss-shell .abyss-stall.abyss-event-sheet { flex:0 1 auto; margin-block:auto; overflow:auto; padding:4px }
+.abyss-event-sheet .abyss-stall-main { flex:0 0 auto; overflow:visible }
+.abyss-event-sheet .abyss-compare { min-height:0; justify-content:flex-start }
+.abyss-event-spotlight.is-find .abyss-stall-npc { width:82px; height:82px }
+.abyss-event-spotlight.is-find .abyss-stall-copy { min-width:0 }
+@media (orientation:landscape) and (max-height:520px) {
+  .abyss-event-sheet .abyss-event-spotlight.is-find .abyss-stall-npc { width:66px; height:66px; overflow:hidden }
+}
+
+.abyss-recruit-build .abyss-recruit-swap { flex:none }
+.abyss-recruit-build .abyss-build-panels { overflow:visible }
+@media (min-width:960px) and (min-height:521px) {
+  .abyss-recruit-build { display:grid; grid-template-columns:1.1fr 1fr;
+    grid-template-rows:minmax(0,1fr) auto; gap:12px; width:min(100%,1060px); margin-inline:auto }
+  .abyss-recruit-build .abyss-recruit-swap { grid-column:1 / -1 }
+}
+
+.abyss-crossing-receipt {
+  --crossing-tint:#bfa1ff;
+  background:linear-gradient(160deg,#fff 12%,color-mix(in srgb,var(--crossing-tint) 40%,white));
+}
+.abyss-crossing-receipt.tone-rest { --crossing-tint:#7ee2b0 }
+.abyss-crossing-receipt.tone-hazard { --crossing-tint:#ff9c9b }
+.abyss-crossing-receipt.tone-crystal { --crossing-tint:#92baff }
+.abyss-crossing-receipt.tone-treasure,.abyss-crossing-receipt.tone-toll { --crossing-tint:#ffd466 }
+.abyss-crossing-receipt .abyss-roll-reel.is-locked {
+  background:radial-gradient(ellipse at 50% 30%,#fff,var(--crossing-tint));
+  transform:none;
+}
+.abyss-crossing-story { margin:0; font-weight:700; font-size:12px; line-height:1.3 }
+@media (prefers-reduced-motion:reduce) {
+  .abyss-crossing-receipt,.abyss-crossing-receipt .abyss-roll-reel { animation:none; transition:none }
+}
+
+.abyss-art-tile { position:relative; isolation:isolate; overflow:hidden }
+.abyss-art-tile > .el-flair-bg { position:absolute; inset:0; z-index:-1; opacity:.85; pointer-events:none }
+.abyss-art-tile.abyss-swap-col > :is(b,span:not(.el-flair-bg),small) {
+  color:white;
+  text-shadow:0 1px 3px #170c30, 0 0 4px #170c30;
+}
+.abyss-arm-checkout { width:min(100%, 760px); margin-inline:auto }
+@media (orientation:landscape) {
+  .abyss-tree[open] {
+    inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0;
+    border-radius:0; grid-template-columns:minmax(0, 1fr) minmax(240px, 30%);
+  }
+  .abyss-tree[open] .abyss-dock { grid-area:3 / 1 / 4 / -1; width:min(100%, 620px); justify-self:center }
+}
+.abyss-event-tray {
+  place-items:end center;
+  padding-bottom:calc(var(--abyss-dock-h, 64px) + env(safe-area-inset-bottom, 0px));
+  pointer-events:none;
+}
+.abyss-shell:has(.abyss-event-tray) > .abyss-dock { z-index:16 }
+.abyss-event-tray > .abyss-roll-card { pointer-events:auto; animation:abyss-event-rise .18s ease-out }
+.abyss-event-tray [hidden], .abyss-fight-tray .prebattle-body[hidden] { display:none }
+.modal-bg.abyss-fight-tray-bg { align-items:flex-end }
+.modal.abyss-fight-tray {
+  --abyss-dock-h:68px;
+  --flank-h:48px;
+  margin-bottom:env(safe-area-inset-bottom, 0px);
+  width:min(620px, 100%);
+  animation:abyss-event-rise .18s ease-out;
+}
+@keyframes abyss-event-rise {
+  from { opacity:0; transform:translateY(22px) }
+  to { opacity:1; transform:translateY(0) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .abyss-event-tray > .abyss-roll-card, .modal.abyss-fight-tray { animation:none }
+}
