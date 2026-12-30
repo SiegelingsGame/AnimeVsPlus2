@@ -657,6 +657,8 @@
       this.viewLight = new THREE.PointLight(col(L.sun), 0, 8, 2);
       S.add(this.viewLight);
       this.sunOff = V3(-9, 13, -7);
+      // the sky: over every town and the open world, but not over the Bastion's stars or a map that hangs in nothing
+      if (root.AVSky && !m.modelled && !m.island && (m.kind === 'town' || m.kind === 'world')) S.add(root.AVSky.dome(THREE, { land: m.kind === 'town' ? L.grass[3] : null, light: sun, night: () => this.post.uniforms.night.value }));
       this.lightBiome = biome;
       this.adventure = m.kind !== 'town';
       this.ladders = m.ladders.map(l => ({ l, mesh: this.makeLadder(l) }));
@@ -742,10 +744,12 @@
         const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
         if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
       }
+      const outside = root.AVOutskirts?.LAND[m.id]; // the country south of the town (js/outskirts.js)
       // Forest beyond the map edge, with an opening for the exit road.
       if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
         if (x >= m.w && this.seaEast) continue;
+        if (outside && y >= m.h) continue;
         if (y >= m.h && y < m.h + (m.openSouth || 0)) continue; // a meadow, so the forest never stands between the camera and the last street
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (m.southRoad && y >= m.h && x >= m.southRoad[0] && x <= m.southRoad[1]) continue;
@@ -755,8 +759,9 @@
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
       if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
-      if (m.southRoad) for (let y = m.h; y < m.h + 14; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (m.southRoad) for (let y = m.h; y < m.h + (outside ? 9 : 14); y++) for (const x of [15, 16]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
+      if (outside) this.addOutside(m, outside, L, treeSpots, small, (paved.get(K.PLAZA) || cob)[0]);
       this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir' }[m.surround]);
       if (m.surround) this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
@@ -1941,6 +1946,45 @@
     }
     /** Open desert round a town: a low bank of sand and rock on its closed edge, and dunes that rise toward the horizon behind it.
      *  Godot: a MultiMesh of one low dune mesh. */
+    /** The country past a town's last row: road, brook, hills, far woods, farmland and grazing animals (js/outskirts.js). */
+    addOutside(m, land, L, treeSpots, small, cobble) {
+      const S = this.scene, O = root.AVOutskirts, r = rng(land.seed), at = O.layout(land, r), H = m.h, Art = root.AVTownArt.models, m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+      for (const [x, y, s] of at.trees) treeSpots.push([x, H + y, s]);
+      for (const [what, x, y, turn] of at.props) {
+        const parts = O.MODELS[what] || Art[what]; if (!parts) continue;
+        if (turn) { const g = bakeParts([[parts, 0, 0, 0]]); g.position.set(x, 0, H + y); g.rotation.y = turn; S.add(g); } else small.push([parts, x, 0, H + y]);
+      }
+      // a strip along a line, `wide` tiles across: the road past the last cobbles, and the brook
+      const strip = (points, wide, lift, material, reps) => {
+        const pos = [], uv = [], index = [], n = points.length; let run = 0;
+        points.forEach((p, i) => { const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1; if (i) run += p.distanceTo(points[i - 1]);
+          for (const s of [-1, 1]) { pos.push(p.x - dz / d * s * wide / 2, lift + p.y, p.z + dx / d * s * wide / 2); uv.push((s + 1) / 2 * wide * reps, run * reps); } if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
+        material.side = THREE.DoubleSide; const mesh = new THREE.Mesh(g, material); mesh.receiveShadow = true; S.add(mesh); return mesh;
+      };
+      const road = new THREE.CatmullRomCurve3(land.road.map(([x, y]) => V3(x, 0, H + y))).getPoints(70); for (const p of road) p.y = O.height(land, p.x, p.z - H);
+      const tex = cobble.clone(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1); tex.needsUpdate = true;
+      strip(road, 2, 0.012, new THREE.MeshLambertMaterial({ map: tex }), 0.5);
+      const B = land.brook, bed = []; for (let x = B.from[0]; x <= B.to[0]; x += 1) bed.push(V3(x, 0, H + O.brookAt(B, x)));
+      strip(bed, B.wide + 0.7, 0.004, new THREE.MeshLambertMaterial({ color: '#a98d62' }), 1);
+      strip(bed, B.wide, 0.008, new THREE.MeshPhongMaterial({ color: '#4fa3c4', emissive: '#1d4d66', emissiveIntensity: 0.35, shininess: 90, specular: '#ffe3bd' }), 1);
+      const green = new THREE.MeshLambertMaterial({ flatShading: true }), hills = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 14), green, land.hills.length);
+      land.hills.forEach(([x, y, w, h], i) => { hills.setMatrixAt(i, m4.compose(V3(x, -0.25, H + y), q.identity(), V3(w, h, w))); hills.setColorAt(i, col(L.grass[i % 4])); });
+      const far = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ flatShading: true }), at.far.length * 2); // too far off to need trunks
+      at.far.forEach(([x, y, up, s], i) => { for (const k of [0, 1]) { q.setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)); far.setMatrixAt(i * 2 + k, m4.compose(V3(x + k * s * 0.6, up + s * (0.75 + k * 0.35), H + y), q, V3(s, s * 0.95, s).multiplyScalar(1 - k * 0.3))); far.setColorAt(i * 2 + k, col(pick(r, L.leaf))); } });
+      for (const mesh of [hills, far]) { mesh.frustumCulled = false; S.add(mesh); }
+      if (land.sails) { const [x, y, z] = land.sails; this.sails = bakeParts([[O.MODELS.sails, 0, 0, 0]]); this.sails.position.set(x, y, H + z); S.add(this.sails); }
+      this.grazers = land.animals.map(([key, x, y, size, lift = 0], i) => { const mesh = this.addCutout(key, x, H + y, size, i % 2 > 0, null, lift); mesh.userData.faceCamera = true; return { mesh, x, z: H + y, lift, n: i }; });
+    }
+    /** Sails turn, animals graze and take a few steps now and then. Godot: AnimationPlayers. */
+    moveOutside(t) {
+      if (this.sails) this.sails.rotation.z = t / 2600;
+      for (const g of this.grazers || []) {
+        if (g.lift) { g.mesh.position.set(g.x + Math.sin(t / 1700 + g.n) * 1.3, g.lift + Math.sin(t / 420 + g.n) * 0.22, g.z + Math.cos(t / 2300 + g.n * 2) * 0.9); g.mesh.scale.x = g.mesh.scale.y * (0.55 + 0.45 * Math.abs(Math.sin(t / 95 + g.n))); continue; }
+        const beat = (t / 5200 + g.n * 0.37) % 2, go = smooth(beat < 1 ? beat : 2 - beat, 0.35, 0.65); // over, rest, back, rest
+        g.mesh.position.x = g.x + go * 0.9; g.mesh.position.y = go > 0 && go < 1 ? Math.abs(Math.sin(go * Math.PI * 3)) * 0.07 : 0;
+      }
+    }
     addDunes(m, rnd) {
       const heaps = [], snow = m.surround === 'drifts', SAND = snow ? ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'] : ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], STONE = snow ? ['#8a98aa', '#9aa8b8', '#e9f3fb'] : ['#b98552', '#a8754a', '#c4935d'];
       const heap = (x, z, wide, high, colors) => heaps.push([x, z, wide * (0.85 + rnd() * 0.4), high * (0.75 + rnd() * 0.5), wide * (0.6 + rnd() * 0.25), rnd() * 0.8 - 0.4, pick(rnd, colors)]);
@@ -2377,6 +2421,7 @@
           mesh.rotation.y = eye > 0.8 ? Math.atan2(this.camPos.x - mesh.position.x, this.camPos.z - mesh.position.z) : 0;
         }
       }
+      this.moveOutside(t);
       this.viewLight.position.copy(this.camPos).add(V3(0, -0.12, 0));
       this.viewLight.color.set(this.L.sun);
       this.viewLight.intensity = (0.35 + this.L.night * 0.9) * smooth(eye, 0.45, 0.95) * (0.97 + Math.sin(now / 290) * 0.03);
@@ -2485,7 +2530,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.smokes = null; this.townWater = null; this.modelFlames = null; this.modelRifts = null; this.tallModels = null; this.environment?.dispose(); this.environment = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.smokes = null; this.sails = null; this.grazers = null; this.townWater = null; this.modelFlames = null; this.modelRifts = null; this.tallModels = null; this.environment?.dispose(); this.environment = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }

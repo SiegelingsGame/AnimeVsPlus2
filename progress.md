@@ -1,4 +1,11 @@
-Latest request (2026-12-30, onto the new Willowmere)
+Latest request (2026-12-30, countryside and sky)
+- **Implementation** — A sky over every town and the open world, and farmland, a brook, a windmill, animals and wooded hills south of Willowmere's Old Arch. Scenery only.
+- **Verification** — `tools/test_outskirts.js`, `tools/test_sky_browser.cjs` and pictures of six towns and views. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request. Portal journey maps still have a plain sky colour.
+- **Notes for next change** — Add a town's land in `AVOutskirts.LAND`.
+- **Godot impact** — The dome shader and scenery drawing must be redone; the layout data and its rule carry over.
+
+Earlier request (2026-12-30, onto the new Willowmere)
 - **Implementation** — Merged `main` (rebuilt Willowmere, battle cameras, caves, town talk) into the story branch. The Old Arch, its towers and walls replace the middle of the hedge below the back lane. The arrival, the portal film, the reunion walk and Gorran's cage moved to fit. The overworld and towns are `main`'s.
 - **Verification** — All Node tests except `test_universe_select.js`, which fails on `main` too, and the simulator. Browser results are with the owner. No physical phone test.
 - **Remaining issues** — Kept local at the owner's request: not pushed.
