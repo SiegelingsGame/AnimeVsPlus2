@@ -3,6 +3,12 @@ Latest request (2026-12-30, Starfall Sanctum)
 - **Verification** — `tools/test_willowmere.js`, `tools/test_towns.js` and `tools/test_reunion.js` cover it. No physical phone test.
 - **Notes for next change** — the clocks’ quest tiles (9,9 and 22,9) and the Orrery (15,9) must stay where they are: two quests and the reunion use them. `bakeParts` brightens near-white cool colours, so marble is kept under that threshold.
 
+Latest request (2026-12-30, people hint at the hidden rooms)
+- **Implementation** — The owner wanted dialogue hints about places people have heard of. `js/rumors.js` holds 66 rumors from 45 people, at least one for each of the 34 rooms. “Heard any rumors?” joins scripted talks, everyday talks and job offers through `rumorReply` in `js/explore.js`. Directions are worked out from where the speaker stands. Save version unchanged.
+- **Verification** — `tools/test_rumors.js` (everybody is there to ask, every room covered, place and furniture named, prize never named) and `tools/test_rumors_browser.cjs` (phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — pure data and lookups; one row in `docs/GODOT_PORT.md`.
+Notes for next change: a phone shows about four replies before scrolling, so a new rumor is placed second in a scripted talk.
+
 Latest request (2026-12-30, Gloamhaven)
 - **Implementation** — Gloamhaven got the same treatment as the four towns before it: layout in `js/town_layouts.js` (32 by 28; the bell quest's tile 16,6 is unchanged), props and map model in `js/gloam_props.js`, stone houses through `cottage.gothic`, dark hills, bare woods and mist round the town (`surround: 'gloom'`, `addOldStones`, `bareCrown`), an evening light (`GLOAM`), a drawn place on the map and conversations for its eight people.
 - **Verification** — `tools/test_willowmere.js` and `tools/test_towns.js` cover it. No physical phone test.
