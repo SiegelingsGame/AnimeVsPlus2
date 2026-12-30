@@ -265,10 +265,10 @@
   };
 
   const changes = {
-    '0:board': [{ rift: true, lines: ['A new notice, still wet: PORTAL IN THE SQUARE. Do not lean on it. Do not feed it. Ten steps back, Pip.', 'Under it, in smaller writing: “Whose ten steps?”'] },
+    '0:board': [{ rift: true, lines: ['A new notice, still wet: PORTAL AT THE BOTTOM OF THE MAIN STREET. Do not lean on it. Do not feed it. Ten steps back, Pip.', 'Under it, in smaller writing: “Whose ten steps?”'] },
       { cleared: 'outskirts', lines: ['THE NORTH ROAD IS OPEN. Somebody has drawn a cart on it, and somebody else has drawn a better cart.', 'The wanted poster of Gorran has been turned round and used for a shopping list.'] }],
     '0:well': { rift: true, lines: ['The water shivers in time with the portal. Looking down, you can see stars, and it isn’t night.'] },
-    '0:willow': { rift: true, lines: ['Every branch on the side nearest the square is leaning toward the portal, as if the tree were listening.'] },
+    '0:willow': { rift: true, lines: ['Every branch on the side nearest the main street is leaning toward the portal, as if the tree were listening.'] },
     '4:landmark': { quest: 'still-here', lines: ['The dust is gone from the rope. Three rings and one more, and a whole hillside answers.'] },
     '5:clockWest': { quest: 'the-hour-between', lines: ['Both clocks strike together. A little jar of buttons sits on the ledge below the dial.'] },
     '5:clockEast': { quest: 'the-hour-between', lines: ['The hands agree with the west clock. Someone has chalked a single neat tick beside today’s date.'] },

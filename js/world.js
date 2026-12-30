@@ -1525,7 +1525,8 @@
     prop(15, 13, 't_fountain', true, 2, readable('landmark')); prop(16, 13, 'none', true, 1, readable('landmark'));
     prop(8, 14, 'wm_bench'); prop(24, 14, 'wm_bench'); prop(24, 15, 'wm_crates');
     const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
+    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff', dx: 0.5 });
+    prop(portal.x + 1, portal.y, 'none', true, 1, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift' }); // the swirl covers both lanes of the street
     set(m, portal.returnX, portal.returnY, K.PLAZA);
     // street lamps, with bunting strung over the main street between two pairs of them
     for (const [x, y] of [[14, 7], [18, 7], [11, 17], [22, 17], [1, 9], [32, 9], [1, 19], [32, 19], [13, 21], [18, 21]]) prop(x, y, 't_lamp');

@@ -32,7 +32,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       await start({ map: 'world', x: 257, y: 319, dir: 'down' }, 1);
       await page.evaluate(() => __AVX.toggleMap(true)); await page.waitForTimeout(500);
       const point = () => page.evaluate(() => { const el = document.querySelector('.xmap-point'), q = el.querySelector('span').getBoundingClientRect(), m = document.querySelector('.xmap-image').getBoundingClientRect(); return { shown: !el.hidden, name: el.querySelector('b').textContent, what: el.querySelector('small').textContent, inside: q.left >= m.left - 1 && q.right <= m.right + 1 && q.top >= m.top - 1 && q.bottom <= m.bottom + 1 }; });
-      for (const mode of ['world', 'region', 'local']) { await page.locator(`[data-map-mode="${mode}"]`).click(); await page.waitForTimeout(250); const p = await point(); assert.equal(p.name, 'You are here', mode); assert(p.shown && p.inside, mode); }
+      for (const mode of ['world', 'region', 'local']) { await page.locator(`[data-map-mode="${mode}"]`).click(); await page.waitForTimeout(250); await page.waitForFunction(() => !document.querySelector('.xmap-point').hidden, null, { timeout: 5000 }); /* the pointer comes with the next drawn frame, which can be late on a busy machine */ const p = await point(); assert.equal(p.name, 'You are here', mode); assert(p.shown && p.inside, mode); }
       await page.locator('[data-map-mode="world"]').click(); await page.waitForTimeout(300);
       assert.equal(await page.locator('.xmap-poi.is-place').count(), 1, 'Willowmere is drawn as a town');
       for (const el of await page.locator('.xmap-poi').all()) { const b = await el.boundingBox(); assert(b.width >= 28, 'pins are large enough to see'); }

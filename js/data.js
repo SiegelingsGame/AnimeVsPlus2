@@ -1430,6 +1430,8 @@
     // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
     // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
     names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
+    // The 3D follow camera in a town: `back` times further away, then `rise` times higher, so more of the street shows.
+    townCamera: { back: 1.3, rise: 1.15 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
     peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },

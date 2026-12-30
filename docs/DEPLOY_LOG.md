@@ -13,13 +13,24 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Battle results can be skipped or set to a one-page Summary with a Level up and a Battle tab.
 - Enhancer moves show their name and a keyword badge. Distill shows only the essence gain.
 - Two test rules in Settings, both off: Speed race and Ultimate meter.
-**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites, start tile and rift kept their coordinates; its map grew to 34×29. New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
+**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites and start tile kept their coordinates; its map grew to 34×29, so the rift moved from (15,24) to (15,27), still the last thing in town. Merged with PR #230's town camera, step-aside and rift. New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
 **Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Willowmere, towns, prologue, map, rift, reunion and arcade-style browser tests pass. `test_reunion_browser.cjs` failed on main as well: it read the world view in the moment before the sister fight opens, so its reader now waits. `test_place_chip_browser.cjs` and four older browser suites fail the same way without this work. No physical phone test.
 **Reflect:**
 - Widening the streets needed a rule in a test, not only a nicer picture: no walkable spot may be one tile wide.
 - A save parked where a new wall or prop stands moves to the nearest open tile (`safeSpot`).
 - Risks: frame rate in Willowmere on older phones, and quick move when someone blocks the road.
 **Next time:** the other five towns, then villages and named places, get the same treatment. Bosses need retuning before either test rule becomes the default.
+
+## 2026-12-30 · PR #230 · Roomier towns, 3D benches, and Willowmere's rift at the foot of the main street
+
+**Shipped:** the town camera stands further back; Willowmere's lanes have no loose trees and no props hugging the streets, and the hay bale by the mailbox is gone; people step aside when walked into; benches are 3D. The Universe Rift stands across both lanes at the bottom of Willowmere's main street, its film plays there, and it goes see-through when you stand right behind it. Willowmere's title stills were retaken.
+**Compatibility:** save v24 unchanged (a save standing on the new rift tile loads on the nearest open tile). Tags `riftmove1`/`riftmove3`/`riftmove4`, `stills2`; title stills `?v=2`. `WORLD_HUD.townCamera` added.
+**Checks:** Node town, portal, quest, unbound, reunion and prologue tests pass. Headless Chromium: portal scene, portal lock, reunion, sister scenes, unbound, view modes, title never empty, world HUD pass; prologue timed out once on a busy runner and passed otherwise; towns browser fails on v24 vs v23 as on main. No physical phone test.
+**Reflect:**
+- The rift film's cameras were written for a spot mid-town; at the map's edge they stood in the forest, so trees in the shot now step aside when the film camera is outside the map.
+- A "walk back home" rule for people who stepped aside also pulled story-scene people home; it now only walks back people who actually stepped aside.
+- Watch: the film framing on very wide screens, and whether the rift fade feels right.
+**Next time:** the other five towns could get the same declutter pass Willowmere got.
 
 ## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
 
