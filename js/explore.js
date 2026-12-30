@@ -1156,7 +1156,7 @@
         if (mode === 'local') {
           if (!sheetScale) for (const o of this.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
           for (const n of this.npcs) {
-            if (n.encounter) continue;
+            if (n.encounter || n.offMap) continue;
             const quest = this.o.questNpcMark?.(n);
             mark(n.x, n.y, n.shop ? '#ffd05d' : '#71e7ff', quest ? 2 : 1);
           }

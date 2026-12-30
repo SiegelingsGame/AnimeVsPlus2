@@ -86,7 +86,7 @@
     const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
     const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
     const sister = root.AVUnbound?.goal(state);
-    return [mainGoal(state), sister, ...open].filter(Boolean);
+    return [mainGoal(state), sister, root.AVBastion?.goal(state), ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
@@ -111,6 +111,7 @@
   /** Where a map sits on the overworld, or null if it isn't part of it (portal worlds). */
   function worldSpot(mapId) {
     const W = root.AVWorld, [kind, id, , x, y] = mapId.split(':');
+    if (kind === 'bastion') return worldSpot('town:0'); // through the Old Arch (js/bastion.js)
     if (kind === 'town') { const [tx, ty] = W.overworld().pois[+id].town; return { x: tx, y: ty }; }
     if (kind === 'village') { const [vx, vy] = W.VILLAGES.find(v => v.id === id).entry; return { x: vx, y: vy }; }
     if (kind === 'int' && x === 'village') return worldSpot(`village:${y}`);
@@ -144,6 +145,10 @@
       const P = root.AVUniverseProgression.PORTAL;
       goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Rift to ${goal.where}`, via: 'exit' }] };
     }
+    // the Bastion and Willowmere are joined by the Old Arch
+    const BA = root.AVBastion, arch = BA && (here.map === BA.id && !goal.targets.some(t => t.map === BA.id) ? { x: BA.ARRIVE.x, y: 27, label: 'Way home' }
+      : here.map === 'town:0' && goal.targets.every(t => t.map === BA.id) ? { x: BA.ARCH.x, y: BA.ARCH.y, label: 'Old Arch' } : null);
+    if (arch) return nearest([{ ...arch, via: 'exit' }], here);
     if (!(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
     const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null }));
     const spots = near.length ? near : here.map === 'world'

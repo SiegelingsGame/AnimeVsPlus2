@@ -1508,6 +1508,7 @@
     }
     addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
     addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
+    root.AVBastion?.decorateHome(m);
     m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);
     townCache[ri] = m;
@@ -1812,6 +1813,7 @@
   function getBaseMap(id) {
     if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
     if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
+    if (id === root.AVBastion?.id) return root.AVBastion.build({ K, makeMap, set });
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });

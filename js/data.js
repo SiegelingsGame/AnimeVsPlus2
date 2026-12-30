@@ -1417,7 +1417,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.

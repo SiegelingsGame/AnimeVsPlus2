@@ -1,0 +1,162 @@
+/* The Bastion: where the Phoenix Rangers live, and the way to the five worlds (docs/UNBOUND_STORY.md). Pure data and rules, no drawing.
+ * Reached through the Old Arch in Willowmere once the hero has read their sister's letter.
+ * XIA IS SEEN BY NOBODY BUT THE HERO. No other line in the game may name her, answer her or notice her, and nothing she says is
+ * a lie (tools/test_bastion.js checks the first part). Don't explain her in code that a player can see.
+ * What has happened is kept as `bastion:<part>` in state.ws.keys. Godot: one scene, a Resource per person, and the flags in the save. */
+(function (root) {
+  'use strict';
+  const V = root.AVVS;
+  const id = 'bastion:hall', name = 'The Bastion', universe = 'Unbound';
+  const ARCH = { x: 11, y: 13, back: { to: 'town:0', x: 11, y: 14, dir: 'down' } }; // in Willowmere
+  const ARRIVE = { to: id, x: 17, y: 23, dir: 'up' }, CHAIR = { x: 20, y: 15 };
+  const seen = (state, part) => !!state.ws.keys['bastion:' + part];
+  const remember = (state, part) => { state.ws.keys['bastion:' + part] = 1; };
+  const open = state => !!root.AVUnbound?.seen(state, 'letter');
+
+  /* The five worlds, in the order their arches stand. `rangers`: who went through. A world gets a `warp` when it is built. */
+  const worlds = [
+    { key: 'anchors', name: 'Anchors', rangers: ['Amnus', 'Raiz'], x: 6, y: 11, light: '#ffb35c', look: 'Drums, a long way down. The light swings like a boat on a short rope.' },
+    { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
+    { key: 'supercity', name: 'Super City', rangers: ['Mace', 'York'], x: 17, y: 6, light: '#5fd4ff', look: 'Traffic, a siren, and a crowd shouting somebody’s name.' },
+    { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'A clock is ticking in there. It’s a little faster than your heart.' },
+    { key: 'rifters', name: 'Rifters', rangers: ['Talani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'You see your own back, standing at an arch, looking in.' },
+  ];
+
+  /* `look` is a fighter's look (js/lpc_custom.js); `key` stands in until it is dressed, or if it can't be. */
+  const people = {
+    xia: { id: 'bastion:xia', name: 'Xia', key: 'npc_girl', x: 15, y: 21, dir: 'right', offMap: true,
+      look: { body: 'female', build: 'lean', head: 'elf', hair: 'bob', torso: 'longcloak', cape: 'none', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'light', eye: 'red', hair: 'white', torso: 'gray', legs: 'gray', feet: 'charcoal' } } },
+    boggrin: { id: 'bastion:boggrin', name: 'Boggrin', key: 'npc_blacksmith', x: 9, y: 17, dir: 'right', shop: 'bastion',
+      look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'braid', torso: 'leather', cape: 'none', hands: 'gloves', legs: 'pants', feet: 'plate', weapon: 'none', colors: { skin: 'light', eye: 'blue', hair: 'ginger', torso: 'blue', hands: 'brown', legs: 'charcoal', feet: 'steel' } } },
+    domminus: { id: 'bastion:domminus', name: 'Domminus', key: 'npc_wizard', x: 25, y: 17, dir: 'left', shop: 'bastion',
+      look: { body: 'female', height: 'short', head: 'human', hair: 'long', headwear: 'none', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', torso: 'purple', cape: 'lavender', legs: 'purple', feet: 'brown' } } },
+  };
+
+  const greeting = ['You came through the arch. It’s been a long time since anybody did.',
+    'I’m Xia. This is the Bastion. The Phoenix Rangers live here, when they’re home.',
+    'There’s somebody missing from that table. They can all feel it. Not one of them can tell you who.',
+    'So they went to look. Ten of them, two through each rift. None of them came back.',
+    'Boggrin and Domminus are holding the rifts shut. If they let go, there’s no home to come back to. They can’t leave.', 'You could.'];
+  /** What Xia says next. She says each once, in order, then goes round again. */
+  const before = [['Go and look at the table. The chair on the end.'], ['Talk to Boggrin and Domminus. They don’t really talk to me.']];
+  const after = [['You said you’d go. I’ve waited a long time to hear somebody say that.'],
+    ['I’d come with you, if I could. I stay here.'],
+    ['Cora’s my sister. We were born on the same night. If you find her, don’t tell her I said hello. She’d ask you how.'],
+    ['See the bricks behind Domminus’s table? That was a door. You could see the lake from it. It was a good door.'],
+    ['I remember somebody laughing, down at that end of the table. Much too loud. I’d tell them who, if they’d only ask me.'],
+    ['People walk straight past me. You get used to it. You stopped, though.']];
+  function count(state, part) { const k = 'bastion:talk:' + part, n = state.ws.keys[k] || 0; state.ws.keys[k] = n + 1; return n; }
+  function xiaLines(state) {
+    const list = seen(state, 'promised') ? after : before;
+    return list[count(state, seen(state, 'promised') ? 'xia2' : 'xia') % list.length].slice();
+  }
+
+  /* The keepers tell a little more each visit; once the story is told they only have `usual`. */
+  const keepers = {
+    boggrin: { title: 'Boggrin’s Forge', note: 'Protections. Equip them in Gear → Arms → Protections.', story: [
+      ['Mind the step. It’s loose on purpose. Tells me when somebody’s come in.', 'Boggrin Azureflame. I make the things that stand between you and whatever’s coming.', 'The leg’s my work as well. A demon has the old one. I got the better of that trade.'],
+      ['I lay twelve plates every night. Ten of them stay clean.', 'You don’t stop laying a place because somebody’s late.'],
+      ['See that katana on the wall? I made it one night, half asleep. Best edge I ever put on anything.', 'I know every hand in this hall. It doesn’t fit one of them.'],
+      ['I can hold my half of the rifts and swing a hammer at the same time. I can’t do it from the other side. So here I am.']],
+      usual: ['Still standing, then. Let’s keep it that way.', 'If it breaks, bring it back. If you break, get carried back.', 'Try the weight first. Everybody forgets the weight.'] },
+    domminus: { title: 'Domminus’s Table', note: 'Ability arms. Any fighter can carry one: Gear → Arms → Moves.', story: [
+      ['You’re thinking about going after the ten.', 'I hadn’t told you there were ten.', 'Never mind. I’m a witch, by the way. Some people like to hear that first.', 'Domminus. I sell things that bite. Only other people, if you hold them right.'],
+      ['The owl keeps staring at that chair on the end. So does the fox. I asked them who they’re looking for.', 'They both say “her”. That’s as far as we ever get.'],
+      ['A witch called Maevra raised me. She said where you come from is only where you start.', 'She also said not to eat anything that thanks you. That one’s come up more.'],
+      ['I get hungry sometimes. I don’t mean for supper.', 'The animals can tell. They come and sit on my feet until it goes away.']],
+      usual: ['Careful with the jar on the left. No. Your left.', 'That one likes you. Buy it before it changes its mind.', 'New things turn up whenever you win. I don’t ask where from.'] },
+  };
+  const keeperOf = npc => Object.keys(keepers).find(k => people[k].id === npc.id) || null;
+  /** A visit: what the keeper says before showing the goods. Counts the visit. */
+  function visit(state, who) {
+    const k = keepers[who], n = count(state, who); remember(state, who);
+    return n < k.story.length ? k.story[n].slice() : [k.usual[(n - k.story.length) % k.usual.length]];
+  }
+
+  /* Goods. The names are ours. `av: false` keeps them out of random drops and shop pools: they are only sold here. */
+  const arm = (n, k, v, e, price) => ({ n, u: universe, k, v, e, d: 'TALES', av: false, price });
+  const goods = {
+    boggrin: [arm('Hearthplate', 'SHIELD', 500, 'PHYSICAL', 240), arm('Doorward Shield', 'SHIELD', 1000, 'PHYSICAL', 520), arm('Nine-Rivet Bulwark', 'SHIELD', 1500, 'PHYSICAL', 880),
+      arm('Runelit Buckler', 'BARRIER', 3, 'PHYSICAL', 220), arm('Twin Ward Charm', 'BARRIER', 6, 'PHYSICAL', 560), arm('Forgehand Gauntlet', 'PARRY', 2, 'PHYSICAL', 220), arm('Turnblade Bracer', 'PARRY', 4, 'PHYSICAL', 540),
+      arm('Hot Coal Flask', 'SIPHON', 100, 'PHYSICAL', 420), arm('Anvil Heart', 'ULTIMAX', 100, 'PHYSICAL', 480), arm('Lamp Oil Rune', 'MANA', 50, 'PHYSICAL', 420)],
+    // six on the table at a time: two of each slot, turning over after each victory. Priced by level like any Move Arm.
+    domminus: [arm('Raven Peck', 'BASIC', 150, 'WIND'), arm('Nettle Flick', 'BASIC', 150, 'POISON'), arm('Cinder Pinch', 'BASIC', 150, 'FIRE'), arm('Puddle Kick', 'BASIC', 150, 'WATER'), arm('Tin Soldier Jab', 'BASIC', 150, 'PHYSICAL'),
+      arm('Borrowed Thunder', 'SPECIAL', 250, 'ELECTRIC'), arm('Unblinking Owl', 'SPECIAL', 250, 'PSYCHIC'), arm('Hungry Lantern', 'SPECIAL', 250, 'DARK'), arm('Frostbite Waltz', 'SPECIAL', 250, 'ICE'), arm('Moonlit Snare', 'SPECIAL', 250, 'LIGHT'),
+      arm('Every Raven at Once', 'ULTIMATE', 400, 'WIND'), arm('Stampede of Small Things', 'ULTIMATE', 400, 'EARTH'), arm('The Cupboard Opens', 'ULTIMATE', 400, 'DARK'), arm('Midnight Kettle', 'ULTIMATE', 400, 'FIRE')],
+  };
+  // Owned gear is saved by name and looked up in the arm table, so the goods have to be in it.
+  if (V) { const have = new Set(V.arms.map(a => a.n)); for (const { price, ...a } of Object.values(goods).flat()) if (!have.has(a.n)) V.arms.push(a); }
+  /** What `who` has out today. */
+  function stock(state, who) {
+    if (who !== 'domminus') return goods[who];
+    return ['BASIC', 'SPECIAL', 'ULTIMATE'].flatMap(k => { const l = goods.domminus.filter(a => a.k === k), at = (state.shopSeed || 0) * 2; return [l[at % l.length], l[(at + 1) % l.length]]; });
+  }
+
+  const RANGERS = 'Lunarion, Cora, Gog, Amnus, Raiz, York, Sprocket, Boggrin, Domminus, Talani, Eralos, Mace';
+  const examines = {
+    table: ['Twelve plates, twelve cups, twelve chairs. Two of the plates have been used.', `Names are cut into the wood in front of each one. ${RANGERS}.`],
+    chair: ['A thirteenth chair, at the end. There’s no plate and no name. It’s pulled out a little, as if somebody is just about to sit down.', 'A groove is worn into one leg. Something thin was tied here. Something like a cord.', 'The cord on your wrist gives one small tug.'],
+    bricks: ['A doorway, bricked up. The bricks are as worn as the wall. Whoever closed this did it a very long time ago.'],
+    katana: ['A katana with no owner. The grip is wrapped for a smaller hand than Boggrin’s.'],
+  };
+  const offer = { lines: ['Ten Rangers are out there, looking for whoever sat here.'], go: 'I’ll find them', stay: 'Not yet',
+    boggrin: ['You’d do that? You’ve not even had supper.', 'Take these, then. And come back. I’m not laying another plate for somebody who’s late.'],
+    domminus: ['The rifts are stiff. I’ll work on them from here. When one opens far enough for a person, you’ll see it.'], gift: ['potion', 2] };
+  const ready = state => seen(state, 'boggrin') && seen(state, 'domminus');
+  const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look, 'It isn’t open far enough for a person yet.'];
+  const archLines = ['An arch with no wall on either side. Through it you can see the back of a bush.'];
+  const archAsk = { lines: ['A lamp is burning on the other side of the arch. This morning there was only a bush.'], go: 'Step through', stay: 'Not now' };
+
+  /** What to do next, as a goal to follow (js/journal.js). Null before the arch opens and once the hero has promised to go. */
+  function goal(state) {
+    if (!open(state) || seen(state, 'promised')) return null;
+    const at = (o, label, map = id) => [{ map, x: o.x, y: o.y, label }];
+    const [step, targets] = !seen(state, 'met') ? ['Step through the Old Arch in Willowmere', at(ARCH, 'Old Arch', 'town:0')]
+      : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
+      : ['Look at the empty chair', at(CHAIR, 'Empty chair')];
+    return { id: 'bastion', name: 'The empty chair', where: name, kind: 'side', ready: false, step, targets };
+  }
+  /** The sign over the next thing to look at on this map. People carry their own signs. */
+  function marker(state, mapId) {
+    const t = goal(state)?.targets[0];
+    return t && t.map === mapId && !Object.values(people).some(p => p.name === t.label) ? { x: t.x, y: t.y, kind: 'questClue', label: t.label, action: 'Look' } : null;
+  }
+
+  /** The Old Arch, added to Willowmere after everything else has its place. */
+  function decorateHome(m) {
+    m.objs = m.objs.filter(o => o.x !== ARCH.x || o.y !== ARCH.y && o.y !== ARCH.back.y);
+    m.objs.push({ x: ARCH.x, y: ARCH.y, key: 'lm_gate', name: 'Old Arch', scale: 1.5, block: true, act: 'bastion', part: 'arch' });
+  }
+  let map = null;
+  /** An island of paving among the stars: the hall in the middle, five arches along the north edge, the way home in the south. */
+  function build({ K, makeMap, set }) {
+    if (map) return map;
+    const m = makeMap(id, 35, 29, { biome: 'rift', name, kind: 'town', theme: 'townSanctum' });
+    Object.assign(m, { biomeAt: () => 'rift', region: 0, litStreets: true, island: true, music: 'home', spawn: { x: ARRIVE.x, y: ARRIVE.y } });
+    m.tiles.fill(K.VOID);
+    const disk = (cx, cy, rx, ry = rx) => { for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (Math.hypot((x - cx) / rx, (y - cy) / ry) < 1) set(m, x, y, K.PLAZA); };
+    const path = (ax, ay, bx, by) => { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let i = 0; i <= n; i++) { const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n); for (let d = -1; d <= 1; d++) { set(m, x + d, y, K.PLAZA); set(m, x, y + d, K.PLAZA); } } };
+    disk(17, 16, 13.4, 5.6); disk(17, 25, 3.6, 2.9); path(17, 20, 17, 25);
+    for (const w of worlds) { disk(w.x, w.y + 0.6, 2.7, 2.2); path(w.x, w.y + 1, Math.round(17 + (w.x - 17) * 0.75), 14); }
+    const put = (x, y, key, scale = 1, data = {}) => m.objs.push({ x, y, key, scale, block: true, ...data });
+    const see = (part, label) => ({ act: 'bastion', part, name: label });
+    for (const w of worlds) {
+      put(w.x, w.y, 'lm_portal', 1.7, { ...see('rift:' + w.key, w.name), landmark: true, light: w.light });
+      put(w.x - 2, w.y + 1, 'tp_starlamp', 1.2, { light: w.light }); // Godot: an OmniLight2D in the world's colour
+    }
+    put(17, 27, 'lm_gate', 1.1, { ...see('home', 'Way home'), light: '#ffd9a0' });
+    for (let x = 14; x <= 19; x++) { put(x, 15, 'f_table', 1, see('table', 'Long table')); put(x, 14, 'f_chair', 1, see('table', 'Long table')); put(x, 16, 'f_chair', 1, see('table', 'Long table')); }
+    put(CHAIR.x, CHAIR.y, 'f_chair', 1, { ...see('chair', 'Empty chair'), light: '#ff5a8f' });
+    put(7, 16, 'f_forge', 1.4, { light: '#ff9a4a' }); put(8, 18, 'f_anvil'); put(10, 15, 'f_barrel'); put(7, 18, 'f_crate'); put(8, 14, 'nk_rack', 1.2, see('katana', 'Katana on the wall'));
+    put(26, 18, 'f_potionshelf', 1.2); put(27, 15, 'f_cauldron', 1.2, { light: '#b47bff' }); put(24, 19, 'f_flowerpot'); put(26, 15, 'f_bookshelf');
+    put(22, 12, 'f_fireplace', 1.3, { act: 'field_rest', name: 'Hearth', light: '#ffb873' });
+    for (const [x, y] of [[12, 19], [22, 19], [15, 26], [19, 26]]) put(x, y, 'tp_starlamp', 1.3);
+    m.buildings.push({ x: 28, y: 15, w: 2, d: 2, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 28, y: 16 } });
+    put(28, 16, 'none', 1, see('bricks', 'Bricked-up door'));
+    for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap });
+    for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
+    return map = m;
+  }
+
+  root.AVBastion = { id, name, ARCH, ARRIVE, CHAIR, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, archAsk, goal, marker, decorateHome, build };
+})(typeof window !== 'undefined' ? window : globalThis);

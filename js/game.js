@@ -18,6 +18,7 @@
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
+  const BA = window.AVBastion; // the Rangers' home and the way to the five worlds (js/bastion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
@@ -5202,7 +5203,7 @@
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
-        const r = RS.records.get(map.id), mark = UB.marker(S, map.id);
+        const r = RS.records.get(map.id), mark = [UB.marker(S, map.id), BA.marker(S, map.id)].filter(Boolean);
         const markers = questMarkers(map).concat(mark || []);
         if (!r || !map.serviceDoor) return markers;
         const sites = [{ x: map.serviceDoor.x, y: map.serviceDoor.y, kind: 'questShop', label: r.shop }];
@@ -5215,6 +5216,7 @@
       guests,
       linesFor: npc => {
         if (npc.id === RU.person.id) return sisterTalks();
+        if (npc.id === BA.people.xia.id) { const said = BA.xiaLines(S); save(); return said; }
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
         if (!op) {
@@ -5254,6 +5256,7 @@
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
+        if (m.id === BA.id) arriveAtBastion(m, exp);
         watchPortal(exp);
         if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
         arriveInUniverse(m, exp, arrival);
@@ -5520,6 +5523,7 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'bastion': return bastionLook(o, exp);
       case 'waystone': return waystone(exp);
       case 'examine': return examine(o, exp);
       case 'region_service_door': return exp.warpTo(o.target);
@@ -5864,9 +5868,13 @@
       const price = move ? E.moveShopPrice(move) : E.moveShopPrice({ slot: 'special', ap: a.v });
       return { a, move, price };
     });
+    armsCounter(exp, npc, { title: r.shop, note: `Arms from ${portalName(r.universe)}. Equip them in Gear → Arms.`, goods, universe: r.universe });
+  }
+  /** A counter that sells arms: `goods` is [{ a (arm record), move (Move Arm or null), price }]. */
+  function armsCounter(exp, npc, { title, note, goods, universe }) {
     const owned = g => !g.move && S.gear.arms.includes(g.a.n);
-    const render = () => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.shop)}</h2>
-      <p class="muted">Arms from ${esc(portalName(r.universe))}. Equip them in Gear → Arms.</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
+    const render = () => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(title)}</h2>
+      <p class="muted">${esc(note)}</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
       <div class="movelist">${goods.map((g, i) => g.move
         ? moveLine(g.move, null, ' <span class="spacer"></span>' + buyBtn(i, g.price, g.move, S.gold < g.price))
         : `<div class="mv">${ARM_EMOJI[g.a.k] || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
@@ -5878,7 +5886,7 @@
         if (!g || owned(g) || S.gold < g.price) return;
         const inventory = g.move ? S.moveArms : S.gear.arms;
         S.gold -= g.price;
-        inventory.push(g.move ? moveArm(g.move, r.universe) : g.a.n);
+        inventory.push(g.move ? moveArm(g.move, universe) : g.a.n);
         if (!save()) { inventory.pop(); S.gold += g.price; return toast('Could not save purchase. Please try again.'); }
         AU.sfx('coin'); exp.updateHud(); render();
       }, panel);
@@ -5886,8 +5894,54 @@
     render();
   }
 
+  // ---------------- The Bastion (people, words, goods and rules: js/bastion.js) ----------------
+  /** Its people are dressed once per session; until then, or if that fails, each has a stand-in sprite. */
+  let bastionDressed = null;
+  function dressBastion() {
+    const kit = window.AVLpcCustom;
+    bastionDressed ||= Promise.all(Object.entries(BA.people).map(([k, p]) => kit.register('bastion_' + k, p.look).then(key => [p.id, key]).catch(() => null)));
+    return bastionDressed.then(keys => { if (VIEW?.map?.id === BA.id) for (const [id, key] of keys.filter(Boolean)) for (const n of [...VIEW.npcs, ...VIEW.map.npcs]) if (n.id === id) n.key = key; });
+  }
+  function arriveAtBastion(m, exp) {
+    const wait = ms => new Promise(done => setTimeout(done, ms)), dressed = dressBastion().catch(() => {});
+    if (BA.seen(S, 'met')) return;
+    // Godot: an AnimationPlayer call after the fade. The first words wait until the portrait is the right one.
+    Promise.all([wait(900), Promise.race([dressed, wait(5000)])]).then(() => {
+      if (VIEW !== exp || exp.map !== m || exp.dialog || $modal.firstChild || BA.seen(S, 'met')) return;
+      BA.remember(S, 'met'); if (!S.follow) J.follow(S, 'bastion', exp.state()); save();
+      exp.say(BA.people.xia.name, BA.greeting, () => exp.updateGoal(), null, { skip: true });
+    });
+  }
+  function bastionLook(o, exp) {
+    const [part, key] = o.part.split(':');
+    if (part === 'arch') {
+      if (!BA.open(S)) return exp.say(o.name, BA.archLines);
+      if (BA.seen(S, 'met')) return exp.warpTo({ ...BA.ARRIVE });
+      return exp.choose(o.name, BA.archAsk.lines, [{ label: BA.archAsk.go, next: () => exp.warpTo({ ...BA.ARRIVE }) }, { label: BA.archAsk.stay, next: () => {} }]);
+    }
+    if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
+    if (part === 'rift') return exp.say(o.name, BA.riftLines(BA.worlds.find(w => w.key === key)));
+    if (part !== 'chair' || !BA.ready(S) || BA.seen(S, 'promised')) return exp.say(o.name, BA.examines[part]);
+    exp.choose(o.name, [...BA.examines.chair, ...BA.offer.lines], [{ label: BA.offer.go, next: () => {
+      BA.remember(S, 'promised'); if (S.follow === 'bastion') J.follow(S, 'main', exp.state());
+      const got = grantItem(...BA.offer.gift); save();
+      exp.say(BA.people.boggrin.name, BA.offer.boggrin, () => exp.say(BA.people.domminus.name, BA.offer.domminus, () => { exp.updateGoal(); toast(`Boggrin gave you ${esc(got)}.`); }, null, { skip: true }), null, { skip: true });
+    } }, { label: BA.offer.stay, next: () => {} }]);
+  }
+  /** Boggrin or Domminus: a few words, then what they sell. */
+  function bastionKeeper(exp, npc) {
+    const who = BA.keeperOf(npc), lvl = Math.max(1, partyAvgLevel());
+    const words = BA.visit(S, who); save();
+    exp.say(npc.name, words, () => {
+      exp.updateGoal();
+      const goods = BA.stock(S, who).map(a => { const move = ATTACK_ARMS.includes(a.k) ? E.moveFromArm(a, lvl) : null; return { a, move, price: move ? E.moveShopPrice(move) : a.price }; });
+      armsCounter(exp, npc, { title: BA.keepers[who].title, note: BA.keepers[who].note, goods, universe: 'Unbound' });
+    });
+  }
+
   function openShop(type, ri, npc, exp) {
     if (type === 'regionalArms') return openRegionalArms(exp, npc);
+    if (type === 'bastion') return bastionKeeper(exp, npc);
     const town = WD.TOWNS[ri];
     const close = () => { closeModal(); exp.updateHud(); };
     if (type === 'universeBoss') {

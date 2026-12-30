@@ -1,3 +1,9 @@
+Latest request (2026-12-30, build the Bastion)
+- **Implementation** — The owner approved building the Bastion beside the current universes. An Old Arch in Willowmere opens after the sister's letter and leads to a new map with Xia, Boggrin's protections, Domminus's ability arms, the empty chair and five closed rifts. Words, goods and rules are in `js/bastion.js`; the regional arms shop and the Bastion share one counter (`armsCounter`).
+- **Verification** — `test_bastion.js` and `test_bastion_browser.cjs` (new: phone, desktop, 2D), the Unbound, reunion, prologue, towns, geography, areas and region services rules tests, the simulator, and the Unbound, arcade style and shop arms browser tests. `test_region_services_browser.cjs` fails here and on the previous commit because it expects save v23; it passes without that check.
+- **Godot impact** — pure rules and data; the people's dressing is listed in `docs/GODOT_PORT.md`. No save bump.
+- **Notes for next change** — next is Shadowfoot in Anchors with Amnus and Raiz, once the owner says so. Stock should grow with each pair brought home.
+
 Latest request (2026-12-30, the Rangers and the forgotten sister)
 - **Implementation** — The owner put the Phoenix Rangers in the Unbound story with their backstories, and made the hero's sister the Ranger they forgot. Two Rangers guard the Bastion and ten are missing in the five worlds, two in each. Xia, who greets the hero, died long ago and nobody else ever reacts to her. Outline: `docs/UNBOUND_STORY.md`. No game changes.
 

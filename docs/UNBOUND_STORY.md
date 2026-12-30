@@ -1,6 +1,6 @@
 # Unbound: the Rangers and the one they forgot
 
-**Status:** story outline. None of it is in the game yet.
+**Status:** story outline. The Bastion is in the game (`js/bastion.js`): the arch in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. The five rifts stay closed until each world is built. The rest isn't in the game yet.
 
 **Decided by the owner**
 - Unbound's world has a name, and nobody in the story knows it until the end. This file leaves it out on purpose.
@@ -79,6 +79,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 
 - **Stock grows with the story.** Each pair of Rangers you bring home adds goods from the world they were in, so the shop is worth a visit after every world.
 - **They talk while you browse.** Their stories come out a few lines at a time between visits.
+- **Today** Boggrin sells ten protections and Domminus puts out six of fourteen ability arms, changing after each win. Both have four visits of story.
 - **Xia never comes up.** She may tell you what to buy. If you ask for it, the keeper wonders how you knew they had it.
 
 ## Who is where
