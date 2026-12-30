@@ -2,7 +2,7 @@
 
 **Goal:** every fighter, place, move and picture in the game belongs to us. The current universes become five original worlds with two traits each. Unbound stays as the starting point.
 
-**Status:** the maps of all five worlds are in the game, behind the Bastion's arches: every chapter below has its place on them. Each world is a level with a trail to follow (`level` in `js/five_worlds_data.js`). Anchors' trail is written as scenes with fights against Mother Gorun, Warlord Karg and Grand Ozhar (`js/five_scenes.js`); the other four have steps but no scenes or fights. No new fighter cards or chapters yet, and nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). The owner named the five worlds. Chapter, boss and fighter names are suggestions. None have had a trademark search; Magik is also a Marvel character and *Sinners* a 2025 film, so check those two first.
+**Status:** the maps of all five worlds are in the game, behind the Bastion's arches: every chapter below has its place on them. Each world is a level with a trail to follow (`level` in `js/five_worlds_data.js`). Anchors' trail is written as scenes with fights against Mother Gorun, Warlord Karg and Grand Ozhar (`js/five_scenes.js`); so is Sinners' (the Kiln Demon, Remit, the Adjuster, High Cruci Sabel); the other three have steps but no scenes or fights. No new fighter cards or chapters yet, and nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). The owner named the five worlds. Chapter, boss and fighter names are suggestions. None have had a trademark search; Magik is also a Marvel character and *Sinners* a 2025 film, so check those two first.
 
 **Approach:** keep the whole foundation and rework the characters in place. Every fighter keeps its class, stats, elements and weaknesses, and gets a new name, new move names, a new look and one of its world's two traits. Each of the 27 rift universes becomes a chapter of one world, with its Tale, Dungeon, boss, missions and raid.
 
@@ -13,7 +13,7 @@
 | **Anchors** | Tribes, crews and beasts, and the bonds that hold them together. Jungle, coast and drums. | Bonded, Link Chain | Mother Gorun | Junbari, Makdar; beasts: Snagoth, Horkador |
 | **Magik & Curses** | Every spell has a price, and power builds until it changes you. | Crescendo, Phases | Vorath the Cursed | Lyra Witchveil, Corvus Starcraft |
 | **Super City** | Heroes, villains and street fighters who all want the top spot. | Rival, Last Stand | Megaton Brund | Titanium Rhino, Turbo Rebel |
-| **Sinners** | Everyone owes something, and the clock is running. | Final Hour, Counterguard | King Gaspar | Mercy Vane, Saul Debt |
+| **Sinners** | Celesto: break a Tenet and you are branded, with ten days to pay in Shafir. Lore: [`SINNERS_LORE.md`](SINNERS_LORE.md). | Final Hour, Counterguard | King Gaspar | Mercy Vane, Old Brand |
 | **Rifters** | Crews who live between worlds, running full or running empty. | Zero Point, Reservoir | Voidwright | Echo Warpline, Dax Fallborn |
 
 The Siegelings (17 fighters) live in Anchors.
@@ -53,13 +53,13 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 | Super City | Knockout District | Megaton Brund | 62 | One Punch Man |
 | Super City | Midnight Mile | Maestro Vant | 51 | Persona |
 | Super City | The Underground | Bastion Crull | 26 | YuYu Hakusho |
-| Sinners | The Burned Kingdom | King Gaspar | 121 | Souls |
-| Sinners | Bone Throne | Lord Marrow | 57 | Overlord |
-| Sinners | Long Night | The Snuffer | 43 | Demon Slayer |
-| Sinners | Crooked Moon | Shiverskin | 29 | Soul Eater |
-| Sinners | Bad Bargain | Madame Leash | 28 | Chainsawman |
-| Sinners | The Blacklist | Mister Ink | 26 | Death Note |
-| Sinners | Fallen Gods | Skyfather Orn | 22 | God Of War |
+| Sinners | The Scour | King Gaspar | 121 | Souls |
+| Sinners | The Ribs | Lord Marrow | 57 | Overlord |
+| Sinners | Longshade | The Snuffer | 43 | Demon Slayer |
+| Sinners | Chainfield | Shiverskin | 29 | Soul Eater |
+| Sinners | Pardon | Madame Leash | 28 | Chainsawman |
+| Sinners | The Register | Mister Ink | 26 | Death Note |
+| Sinners | Idol Yard | Skyfather Orn | 22 | God Of War |
 | Rifters | Pale Desert | Voidwright | 149 | Bleach |
 | Rifters | Three Fronts | The Gulper | 65 | League Of Legends |
 | Rifters | Gatebreak | The Marble King | 62 | Solo Leveling |

@@ -50,7 +50,7 @@
     { key: 'anchors', name: 'Anchors', rangers: ['Amnus', 'Raiz'], x: 6, y: 11, light: '#ffb35c', look: 'Drums, a long way down. The light swings like a boat on a short rope.' },
     { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
     { key: 'supercity', name: 'Super City', rangers: ['Mace', 'York'], x: 17, y: 6, light: '#5fd4ff', look: 'Traffic, a siren, and a crowd shouting somebody’s name.' },
-    { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'A clock is ticking in there. It’s a little faster than your heart.' },
+    { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'Sand, and a light that never moves. Something in there is counting days.' },
     { key: 'rifters', name: 'Rifters', rangers: ['Talani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'You see your own back, standing at an arch, looking in.' },
   ];
 

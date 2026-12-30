@@ -25,6 +25,9 @@
     planks: (R, r, n) => { for (let y = 0; y < 16; y += 4) { R(['#a8794a', '#9a6c40', '#b48655', '#a0733f'][(y / 4 + n) % 4], 0, y, 16, 4); R('#6b4728', 0, y + 3, 16, 1); R('#6b4728', (y * 5 + n * 4) % 16, y, 1, 3); } },
     violet: (R, r, n) => { R('#8674aa', 0, 0, 16, 16); R(n % 2 ? '#927fb8' : '#7c6aa0', 0, 0, 8, 8); R(n > 2 ? '#927fb8' : '#8170a6', 8, 8, 8, 8); R('#5c4c7e', 0, 0, 16, 1); R('#5c4c7e', 0, 8, 16, 1); R('#5c4c7e', n % 2 ? 8 : 4, 0, 1, 8); R('#5c4c7e', n % 2 ? 3 : 11, 8, 1, 8); },
     rune: (R, r, n) => { R('#4e3f74', 0, 0, 16, 16); R('#5a4a84', 1, 1, 14, 14); const c = '#e2b8ff'; R(c, 7, 3, 2, 10); if (n % 2) { R(c, 4, 5, 8, 2); R(c, 5, 10, 6, 1); } else { R(c, 4, 9, 4, 2); R(c, 8, 4, 4, 2); } },
+    // Gloria: pale stone under a light that never moves, and a band of gold round the plaza
+    sunstone: (R, r, n) => { R('#e9dcba', 0, 0, 16, 16); R(n % 2 ? '#f2e7c8' : '#e2d3ad', 1, 1, 14, 14); R('#c4b288', 0, 0, 16, 1); R('#c4b288', 0, 0, 1, 16); R('#fbf3da', 1, 1, 14, 1); for (let i = 0; i < 3; i++) R('#d6c69c', 2 + r() * 12 | 0, 3 + r() * 11 | 0, 2, 1); },
+    gilt: (R, r, n) => { R('#c99a3a', 0, 0, 16, 16); R('#e2b045', 1, 1, 14, 14); R('#f6d98a', 2, 2, 12, 1); R('#9a7226', 0, 15, 16, 1); if (n % 2) R('#f6d98a', 7, 5, 2, 6); else R('#f6d98a', 5, 7, 6, 2); },
     light: (R, r, n) => { R('#5ad8dc', 0, 0, 16, 16); R('#8ff4f0', 1, 1, 14, 14); R('#d8fffc', 3 + n, 0, 2, 16); R('#c0fffa', 0, 0, 16, 1); },
   };
   /** Paint tile (px, py) with paving kind `id`, w x h pixels. `n`: 0 to 4, which of its variants. */

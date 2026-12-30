@@ -1,6 +1,6 @@
 # Unbound: the Rangers and the one they forgot
 
-**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. Each world has a trail of steps that follows its two Rangers. In Anchors the trail is finished as a first draft: Amnus is freed from the Drowned Choir and joins (somebody used to laugh at his drumming), then Raiz from Grand Ozhar ("you're one of us" was her). The other four worlds' Rangers and fights aren't in the game yet.
+**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. Each world has a trail of steps that follows its two Rangers. In Anchors the trail is finished as a first draft: Amnus is freed from the Drowned Choir and joins (somebody used to laugh at his drumming), then Raiz from Grand Ozhar ("you're one of us" was her). Sinners is written too, from the owner's lore of Celesto: Lunarion joins in the Quiet Rows (he built his battle line round her) and Gog at the Day Wheel (hers was the eleventh footstep). The other three worlds' Rangers and fights aren't in the game yet.
 
 **Decided by the owner**
 - Unbound's world has a name, and nobody in the story knows it until the end. This file leaves it out on purpose.
@@ -93,7 +93,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 | **Anchors** | Amnus, Raiz | Amnus has taken in a crew that lost its home, as he did. Raiz won't leave until someone calls him a real adventurer. |
 | **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. |
-| **Sinners** | Lunarion, Gog | Lunarion has been offered exactly the bargain he hates, with Hala as the price. Gog is reading the contract, line by line. |
+| **Sinners** | Lunarion, Gog | Lunarion took a town's marks on himself and has been offered exactly the bargain he hates, with Hala as the price. Gog is reading the law, line by line, and two lines are missing. In the game (`docs/SINNERS_LORE.md`). |
 | **Rifters** | Talani, Eralos Jr. | Eralos has filled in one page of his case. Talani is holding a gate open so that somebody can get home. |
 
 Each pair explains why nobody returned: they weren't defeated, they found someone who needed them. That is also why your sister never came home.

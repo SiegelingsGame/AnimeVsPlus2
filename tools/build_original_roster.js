@@ -21,8 +21,8 @@ const CHAPTERS = {
   'Jujutsu Kaisen': ['Hexblock', 'Vorath the Cursed'], 'Fairy Tail': ['Wildfire Hall', 'Mordane'], 'Black Clover': ['The Grimblack', 'Vexmaw'], '7ds': ['Oathbreak', 'Sir Halewyn'],
   Fate: ['Relic War', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Goo Kingdom', 'King Glorp'], 'Full Metal Alchemist': ['Price of Iron', 'The Dealer'],
   'One Punch Man': ['Knockout District', 'Megaton Brund'], 'My Hero Academia': ['Cape Academy', 'Copycat Prime'], 'Dragon Ball Z': ['Skybreak', 'Auric'], Persona: ['Midnight Mile', 'Maestro Vant'], 'YuYu Hakusho': ['The Underground', 'Bastion Crull'],
-  Souls: ['The Burned Kingdom', 'King Gaspar'], 'Demon Slayer': ['Long Night', 'The Snuffer'], Overlord: ['Bone Throne', 'Lord Marrow'], 'Soul Eater': ['Crooked Moon', 'Shiverskin'], Chainsawman: ['Bad Bargain', 'Madame Leash'],
-  'Death Note': ['The Blacklist', 'Mister Ink'], 'God Of War': ['Fallen Gods', 'Skyfather Orn'],
+  Souls: ['The Scour', 'King Gaspar'], 'Demon Slayer': ['Longshade', 'The Snuffer'], Overlord: ['The Ribs', 'Lord Marrow'], 'Soul Eater': ['Chainfield', 'Shiverskin'], Chainsawman: ['Pardon', 'Madame Leash'],
+  'Death Note': ['The Register', 'Mister Ink'], 'God Of War': ['Idol Yard', 'Skyfather Orn'],
   Bleach: ['Pale Desert', 'Voidwright'], 'League Of Legends': ['Three Fronts', 'The Gulper'], 'Solo Leveling': ['Gatebreak', 'The Marble King'], 'Attack On Titan': ['Last Wall', 'The Strider'], Digimon: ['Glitchwood', 'Overgrowth'],
   // no portal of their own: their fighters join the chapter named here
   'The Eminence in Shadow': 'Solo Leveling', 'Katekyo Hitman Reborn': 'Fairy Tail', Unbound: 'Persona', 'Crown Rift Slayers': 'Bleach', 'Crown Rift Awakening': 'Overlord',

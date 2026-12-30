@@ -1,4 +1,10 @@
-Latest request (2026-12-30, the five worlds as levels; Anchors first)
+Latest request (2026-12-30, Sinners becomes the owner's world Celesto)
+- **Implementation** — Sinners is rebuilt as the owner's world Celesto (`docs/SINNERS_LORE.md`): dark lands at the rim, the spire of Gloria and the Day Wheel in the middle, nine renamed places, three underways, six scenes with four fights. You are branded on arrival; Lunarion joins in the Quiet Rows and Gog at the Day Wheel. The seven Sinners chapters are renamed to match.
+- **Checks** — test_five_worlds, test_bastion, build_original_roster --check, freed-join browser test at 390 and 1280 (now plays both worlds).
+- **Remaining issues** — Kept local at the owner's request. The ten days don't count down. Rangers' looks are guesses. Three trails have no scenes. Fight difficulty not tuned.
+- **Godot impact** — Places, people, steps, scenes and the two Rangers are data; the spire, the Tenets stone and two pavings are web-only models and pictures.
+
+Earlier (2026-12-30, the five worlds as levels; Anchors first)
 - **Implementation** — Whoever is freed joins the party, one at a time (Amnus, then Raiz), in their own clothes and with Anchors' two traits. Every world has a trail of five or six steps with barred caves, walled places, a lever and a ward in each cave, and a paid ending. Anchors' steps are scenes with five fights and its two Rangers at the end; its villages got gates, stalls and benches. New lands have their own weather.
 - **Verification** — `tools/test_five_worlds.js` plays all 28 steps by flood fill; `tools/test_five_worlds_browser.cjs` plays the mark, the lever and the Mother Gorun fight on phone and desktop.
 - **Remaining issues** — Kept local at the owner's request. The other four trails have no scenes or fights. Fight difficulty not tuned.

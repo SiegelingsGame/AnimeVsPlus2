@@ -775,6 +775,10 @@
       look: { body: 'male', build: 'hulking', height: 'tall', head: 'bearded', hair: 'braid', headwear: 'none', torso: 'warrior', cape: 'none', hands: 'bracers', legs: 'pants', feet: 'boots', weapon: 'mace', colors: { skin: 'light', eye: 'blue', hair: 'ginger', torso: 'brown', hands: 'brown', legs: 'charcoal', feet: 'brown' } } },
     raiz: { name: 'Raiz', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'linkChain', blurb: 'Raised to be a spy, and thrown out for refusing to hurt anyone. Wants to be a real adventurer.',
       look: { body: 'male', build: 'lean', height: 'average', head: 'human', hair: 'curtains', headwear: 'hood', torso: 'leather', cape: 'cape', hands: 'gloves', legs: 'leggings', feet: 'boots', weapon: 'dagger', colors: { skin: 'light', eye: 'green', hair: 'black', headwear: 'green', torso: 'charcoal', cape: 'green', hands: 'charcoal', legs: 'charcoal', feet: 'charcoal' } } },
+    lunarion: { name: 'Lunarion', cls: 'MAGE', element: 'POISON', ranger: true, trait: 'finalHour', blurb: 'Serpent king and captain. Wants a world where nobody needs a devil’s bargain.',
+      look: { body: 'male', build: 'lean', height: 'tall', head: 'human', hair: 'long', headwear: 'none', torso: 'coat', cape: 'trimmed', hands: 'cuffs', legs: 'pants', feet: 'boots', weapon: 'staff', colors: { skin: 'olive', eye: 'yellow', hair: 'black', torso: 'forest', cape: 'purple', hands: 'gold', legs: 'charcoal', feet: 'charcoal' } } },
+    gog: { name: 'Gog', cls: 'FIGHTER', element: 'EARTH', ranger: true, trait: 'counterguard', blurb: 'A quiet monk who feels footsteps through the ground. Trusts only what can be proved.',
+      look: { body: 'male', build: 'buff', height: 'average', head: 'human', hair: 'none', headwear: 'none', torso: 'gi', cape: 'none', hands: 'bracers', legs: 'hakama', feet: 'shoes', weapon: 'none', colors: { skin: 'bronze', eye: 'brown', torso: 'tan', hands: 'brown', legs: 'brown', feet: 'brown' } } },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
 
