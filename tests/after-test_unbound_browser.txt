@@ -4,4 +4,4 @@ ok    390x844: the cord, four postmarks, the answer, the Quests tab, a memory an
 ok    844x390: the cord, four postmarks, the answer, the Quests tab, a memory and older saves
 The Unbound passed.
 exit 0
-351762e Reunion test: no explorer while the fight opens
+782cb71 Reunion test: no explorer while the fight opens

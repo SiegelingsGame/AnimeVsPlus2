@@ -26,4 +26,4 @@ ok    Overlord: 8 lines
 ok    Pokemon: 8 lines
 ok    League Of Legends: 7 lines, a fight
 exit 0
-351762e Reunion test: no explorer while the fight opens
+782cb71 Reunion test: no explorer while the fight opens

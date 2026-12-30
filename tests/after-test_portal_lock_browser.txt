@@ -1,12 +1,12 @@
-AssertionError [ERR_ASSERTION]: Lv 6, 2d
+AssertionError [ERR_ASSERTION]: Lv 6, centered
 + actual - expected
 
   {
-    drawn: null,
++   drawn: false,
+-   drawn: true,
     marked: true,
     open: true,
-+   solid: false,
--   solid: true,
+    solid: true,
     there: true
   }
 
@@ -18,4 +18,4 @@ AssertionError [ERR_ASSERTION]: Lv 6, 2d
   operator: 'deepStrictEqual',
   diff: 'simple'
 }
-351762e Reunion test: no explorer while the fight opens
+782cb71 Reunion test: no explorer while the fight opens
