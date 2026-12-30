@@ -204,6 +204,16 @@
     digFindChance: 0.8,        // chance a dirt mound gives a find (else gold or nothing)
     boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
   };
+  // Mining (js/game.js mineOre): what each ore pays, in [least, most] before the region's multiplier. `chance` = how often gold comes with
+  // the gems; `orb` = chance of a Spirit Orb; `skin` = may hide a boombox skin. An old rock with no kind counts as iron, an old crystal as
+  // crystal. Looks: js/cave_props.js ore_<kind>. Godot: Resource table.
+  const MINING = {
+    copper:  { name: 'copper', gems: [4, 12], gold: [10, 30], chance: 1, spark: '#ff9a5a' },
+    iron:    { name: 'iron', gems: [8, 30], gold: [30, 90], chance: 0.18, spark: '#ff8a6b' },
+    gold:    { name: 'gold', gems: [6, 16], gold: [40, 110], chance: 1, spark: '#ffd76a' },
+    crystal: { name: 'crystal', gems: [20, 60], orb: 0.08, skin: true, spark: '#c9f4ff' },
+    diamond: { name: 'diamond', gems: [35, 85], orb: 0.12, skin: true, spark: '#ffffff' },
+  };
   // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
   // `use` ends the sentence "You need a <name> to ..." and `also` is another way to get it (AVEngine.toolNeed).
   // 'consumable' tools are counted (S.ws.tools[id] = number); their price also scales with the region. Godot: Resource table.
@@ -844,7 +854,8 @@
       { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
-      { icon: '🕳️', name: 'Caves', desc: 'Cave doors lead to large dark caverns.', pills: [['torch-lit'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+      { icon: '🕳️', name: 'Caves', desc: 'Look for a timbered rock mouth with a lit lantern. Two dozen are open across the world, the first just outside Willowmere. No key needed.', pills: [['⛏️ ore inside', 'up'], ['deeper = richer', 'up'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+      { icon: '🚪', name: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
@@ -859,7 +870,7 @@
     ],
     items: [
       { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower, or from the guild gem trade at 40 gold a gem. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms · guild fee'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
-      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
+      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine rocks with ore showing on them, out in the open and in caves. They regrow when you rest at an inn.', pills: [['🟠 copper: gems + gold'], ['🔴 iron: gems'], ['🟡 gold: more gold', 'up'], ['🔵 crystal: more gems', 'up'], ['⚪ diamond: most gems', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
       { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['🦾 Move Arms', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
@@ -1418,7 +1429,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
@@ -1440,7 +1451,8 @@
     // `side` tiles beside it (`south`: the same for a gate on the camera's side of the hero, seen from above), once the hero faces it or has stood still for `still` ms, and takes about `ease` ms.
     placeCamera: { low: 0.62, swing: 2.4, aim: 0.55, door: 0.7, big: 0.78, up: 0.85, reach: 3, side: 1, south: { low: 1.2, back: 1, up: 0 }, still: 350, ease: 420 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
-    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
+    peek: { see: 7, near: 3, secret: 4.5, // `secret`: `see` for a hidden room (js/secret_rooms.js)
+      label: 'Look in 1st person', inspect: 'Inspect this', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
     // Talking to people. A conversation stays open after their lines and offers these replies until the player picks
     // `bye`. `reach`: A talks to the nearest person this many tiles away (diagonals count), facing them or not.
@@ -1925,6 +1937,7 @@
       fresh: 'New descent',
       leave: 'Leave',
       abandon: 'Quit run',
+      retreat: 'Retreat to the room? You keep your wounds and get no rewards. The fight starts over when you return.',
       quitTitle: 'Quit this run?',
       quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
       keepGoing: 'Keep going',
@@ -1949,7 +1962,7 @@
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
-    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };

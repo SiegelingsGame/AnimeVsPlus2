@@ -113,6 +113,7 @@
     const W = root.AVWorld, [kind, id, , x, y] = mapId.split(':');
     if (kind === 'town') { const [tx, ty] = W.overworld().pois[+id].town; return { x: tx, y: ty }; }
     if (kind === 'village') { const [vx, vy] = W.VILLAGES.find(v => v.id === id).entry; return { x: vx, y: vy }; }
+    if (kind === 'secret') return worldSpot(root.AVSecretRooms.SECRETS[id].host);
     if (kind === 'int' && x === 'village') return worldSpot(`village:${y}`);
     if (kind === 'int') return x == null ? worldSpot(`town:${id}`) : { x: +x, y: +y };
     return null;

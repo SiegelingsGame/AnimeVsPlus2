@@ -5,6 +5,21 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #234 · Caves and ore in the open world, hidden rooms, and a safe Abyss retreat
+
+**Shipped:**
+- 20 caves with no keys, each with a timbered mouth, its own tunnels, ore and a chest. The first is just north of Willowmere. The older cave entrances, which were invisible in 3D, look the same.
+- Over 200 ore rocks in the open world. Copper, iron, gold, crystal and diamond look different and pay differently.
+- 34 hidden rooms behind bookcases, wardrobes, clocks, hearths and cracked walls, found in first person. Each holds one named arm, Move Arm or summon.
+- Retreating from an Abyss fight returns to the Abyss room instead of the open world.
+**Compatibility:** save v25 unchanged, no migration. Merged with PR #233. Cave and ore coordinates and secret ids are now save data. New data: `MINING`, `WORLD_HUD.peek.secret`, `js/world_caves.js`, `js/secret_rooms.js`. Tags `caves1`, `secrets1` and `caves2`. Battle rules untouched.
+**Checks:** new tests cover every cave, rock and room being reachable, plus play tests at phone and desktop sizes. Every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser tests for caves, hidden rooms, Abyss retreat, towns, Willowmere, HUD, rock and site scenes pass. `test_world_areas_browser.cjs` and `test_world_quests_browser.cjs` expect save v23, `test_world_map_browser.cjs` misses its 50 ms reopen limit and `test_place_chip_browser.cjs` times out; all four stop at the same line on main, so their later checks did not run. `test_mobile_stability_browser.cjs` fails now and then at line 207, here and on main. No physical phone test.
+**Reflect:**
+- The reach test found an ore rock boxed in by a dirt mound that shared code added afterwards; looking at pictures had missed it.
+- A throwaway test runner printed exit 0 for every test, because `$?` came after a command substitution. Save the code first (`rc=$?`).
+- Risks: 34 fixed prizes and more gems could speed up early progress, and frame rate at cave mouths on older phones.
+**Next time:** residents who hint at the secrets, and a page that shows which rooms are still unfound.
+
 ## 2026-12-30 · PR #233 · Sunscar and Rimehold rebuilt, story battles at real places, an ambush that springs
 **Shipped:**
 - Sunscar is a clay desert market and Rimehold a snow town of log lodges, with wide streets and people who hold a conversation. Both are drawn as towns on the map.

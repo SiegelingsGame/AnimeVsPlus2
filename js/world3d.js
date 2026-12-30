@@ -354,10 +354,12 @@
   }
   /** Many small parts ([shape, dimensions, colour, x, y, z, turn], the format of js/town_props.js) as one mesh coloured per corner,
    *  so a street full of props costs one draw call. `sets`: [parts, x, y, z]. Godot: a merged mesh per town, or a MultiMesh per prop. */
+  const CAVE_MESHES = new Map(); // js/cave_props.js models, by key
   function bakeParts(sets, transparent = false) {
     const shapes = {
       box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n || 10), ball: r => new THREE.SphereGeometry(r, r > 0.5 ? 10 : 6, r > 0.5 ? 7 : 5),
       cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 5, 16),
+      rock: ([r, w, h, d]) => { const g = new THREE.IcosahedronGeometry(r, r > 0.4 ? 1 : 0); g.scale(w, h, d); g.computeVertexNormals(); return g; },
     }, made = new Map(), pos = [], nor = [], color = [], index = [];
     const at = new THREE.Matrix4(), q = new THREE.Quaternion(), one = V3(1, 1, 1), v = V3(0, 0, 0);
     for (const [parts, sx, sy, sz] of sets) for (const [shape, dims, paint, x, y, z, o = {}] of parts) {
@@ -368,7 +370,7 @@
         v.fromBufferAttribute(P, i).applyMatrix4(at); pos.push(v.x, v.y, v.z);
         v.fromBufferAttribute(N, i).applyQuaternion(q); nor.push(v.x, v.y, v.z); color.push(c.r, c.g, c.b);
       }
-      for (const i of g.index.array) index.push(from + i);
+      if (g.index) for (const i of g.index.array) index.push(from + i); else for (let i = 0; i < P.count; i++) index.push(from + i); // a rock's facets share no corners
     }
     for (const g of made.values()) g.dispose();
     const geo = new THREE.BufferGeometry();
@@ -848,6 +850,7 @@
       return 0;
     }
     makeLadder(l) {
+      if (l.secret) return this.makeSecret(l);
       const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#976343' });
       const dark = new THREE.MeshLambertMaterial({ color: '#181022' });
       const rung = new THREE.MeshLambertMaterial({ color: '#d9a46e' });
@@ -865,6 +868,24 @@
       group.position.set(l.x + 0.5, 0, l.y + 0.5);
       this.scene.add(group);
       return group;
+    }
+
+    /** Furniture that hides a room: itself, the light round it that only first person shows, and the way in behind it.
+     *  Godot: an AnimationPlayer sinks the furniture; the light is on a layer only the first-person camera draws. */
+    makeSecret(l) {
+      const S = root.AVSecretRooms, as = S.SECRETS[l.secret].as, look = S.LOOKS[as], group = new THREE.Group(), wall = as === 'wall', known = this.ex.ladderKnown(l);
+      const add = (key, z) => { const from = group.children.length; for (const { geometry, material } of this.caveMeshes(key)) { const mesh = new THREE.Mesh(geometry, material); mesh.userData.shared = true; mesh.position.z = z; mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial; group.add(mesh); } return group.children.slice(from); };
+      group.userData.secret = { way: add('hs_way', wall ? 0.04 : -0.25), front: add(look.model, wall ? 0.12 : 0), light: add('hs_light', wall ? 0.2 : as === 'hearth' ? 0.32 : 0.22), down: known ? 1 : 0 };
+      group.position.set(l.x + 0.5, 0, l.y + (wall ? 1 : 1.29)); this.scene.add(group);
+      return group;
+    }
+    /** Each frame: sink what has been opened, and show the light only to someone looking for it. */
+    updateSecret({ l, mesh }, now) {
+      const s = mesh.userData.secret, known = this.ex.ladderKnown(l), first = this.ex.viewMode === 'first';
+      if (known && s.down < 1) s.down = Math.min(1, (now - (s.from ??= now)) / 1100);
+      for (const part of s.front) { part.position.y = -2.4 * s.down * s.down; part.visible = s.down < 1; }
+      for (const part of s.way) part.visible = known;
+      for (const part of s.light) { part.visible = first && !known; part.scale.setScalar(1 + Math.sin(now / 260) * 0.012); }
     }
 
     buildRoom(m) {
@@ -958,6 +979,7 @@
       }
       for (const o of this.ex.objs) {
         const { key } = o, x = o.x + 0.5, z = o.wall ? o.y + 1.29 : o.y + 0.53;
+        if (o.hides) { this.roomProps.add(o); continue; } // makeSecret draws it
         // Interactive props stay in the normal sprite picking and removal path.
         if (o.act || o.uid) {
           if (o.light) {
@@ -1168,7 +1190,7 @@
         });
         mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
       }
-      const sprites = new Map(), landmarks = [], marks = [];
+      const sprites = new Map(), rocks = new Map(), landmarks = [], marks = [];
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
@@ -1185,6 +1207,8 @@
           marks.push({ group: town, fade(target, off) { const dz = town.position.z - target.z, hides = !off && dz > 0.2 && dz < 4.5 && Math.abs(town.position.x - target.x) < 2; for (const mat of mats) mat.opacity += ((hides ? 0.22 : 1) - mat.opacity) * 0.2; } });
           continue;
         }
+        const cave = root.AVCaveProps, solid = o.key === 'cave_door' && !m.mapSites ? cave?.mouthFor(m.biomeAt(o.x, o.y + 1)) : o.key;
+        if (cave?.has(solid)) { append(rocks, solid, o); continue; }
         const model = (m.kind !== 'world' || o.key === 't_bench') && root.AVTownArt?.models[o.key]; // the overworld's benches are modelled too
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
@@ -1231,6 +1255,18 @@
         if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
         mesh.userData.shared = true; group.add(mesh);
       }
+      for (const [key, objects] of rocks) { // ore, cave mouths and what stands in a cave: one mesh a kind, and a second for its glowing parts
+        const meshes = this.caveMeshes(key).map(({ geometry, material }) => { const mesh = new THREE.InstancedMesh(geometry, material, objects.length); mesh.userData.shared = true; mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial; group.add(mesh); return mesh; });
+        const spin = new THREE.Quaternion(), up = V3(0, 1, 0);
+        objects.forEach((o, i) => {
+          const size = o.scale || 1, turn = o.key === 'cv_rail' ? Math.PI / 2 : o.ore ? (hash(`${o.x}:${o.y}`) % 100 / 100 - 0.5) * 0.9 : 0; // ore keeps its good side to the camera
+          matrix.compose(V3(o.x + 0.5, land ? 0 : this.terrainTop(m, o.x, o.y), o.y + 0.5), spin.setFromAxisAngle(up, turn), V3(size, size, size));
+          for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
+          if (o.uid) props.set(o, { mesh: meshes[0], i, also: meshes.slice(1) });
+          if (land && o.ore) dark.push([o.x + 0.5, 0, o.y + 0.5, 1.1]);
+          if (o.light && m.kind !== 'cave') { const lamp = new THREE.PointLight(col(o.light), 0.8, 6, 1.7); lamp.position.set(o.x + 0.5, 1.4, o.y + 0.9); group.add(lamp); }
+        });
+      }
       if (dark.length) group.add(Land.shadows(dark));
       const buildings = [];
       for (const b of indexed?.buildings || []) {
@@ -1243,6 +1279,14 @@
       return { cx, cy, group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
     }
 
+    /** A cave prop baked once for the page: its solid parts, and its glowing parts, which no shade darkens. */
+    caveMeshes(key) {
+      const kept = CAVE_MESHES.get(key); if (kept) return kept;
+      const parts = root.AVCaveProps.MODELS[key][1], made = [parts.filter(p => !p[6]?.glow), parts.filter(p => p[6]?.glow)].map((list, i) => {
+        if (!list.length) return null; const mesh = bakeParts([[list, 0, 0, 0]]); if (i) mesh.material = new THREE.MeshBasicMaterial({ vertexColors: true }); return mesh;
+      }).filter(Boolean);
+      CAVE_MESHES.set(key, made); return made;
+    }
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
     litPlane() {
       if (!this.propLit) { this.propLit = this.propPlane.clone(); const n = this.propLit.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
@@ -1497,6 +1541,7 @@
       if (prop) {
         prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
         prop.mesh.instanceMatrix.needsUpdate = true;
+        for (const mesh of prop.also || []) { mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
       }
     }
     /** Does a building between the party and the camera fill the lower screen? True when its far top edge, drawn on the screen,
@@ -2318,7 +2363,7 @@
       this.viewLight.position.copy(this.camPos).add(V3(0, -0.12, 0));
       this.viewLight.color.set(this.L.sun);
       this.viewLight.intensity = (0.35 + this.L.night * 0.9) * smooth(eye, 0.45, 0.95) * (0.97 + Math.sin(now / 290) * 0.03);
-      for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
+      for (const pair of this.ladders) if (pair.l.secret) this.updateSecret(pair, now); else pair.mesh.visible = ex.ladderVisible(pair.l);
       if (this.club) this.updateClub();
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();

@@ -76,7 +76,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-30 (Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-30 (caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -102,6 +102,8 @@ Last updated: 2026-12-30 (Sunscar, Rimehold, story-battle places, the entrance c
 | Dragging and pinching maps (big map, sea chart) | `js/map_hand.js`, tests `tools/test_map_hand.js` and `tools/test_map_hand_browser.cjs` |
 | What the player has seen of each map | `js/map_memory.js` (pure), `MAP_MEMORY` in `js/data.js` |
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
+| Open-world caves and ore | `js/world_caves.js` (tables, `build`), `js/cave_props.js` (looks), `MINING` in `js/data.js`, `mineOre` in `js/game.js`. New spots come from `node tools/place_caves.js`; never move or rename an old one, saves name mined rocks by place. Things added after `build` must pass `roomy`, or they can box ore in. Tests: `tools/test_caves.js`, `tools/test_caves_browser.cjs` |
+| Hidden rooms | `js/secret_rooms.js` (table, `hide`, `build`), `js/secret_props.js`, `makeSecret` in `js/world3d.js`. A secret is a `ladder` with `secret` and `discovery`; `hide` runs on every map in `getBaseMap`. Marks on wall tiles hang from the floor tile in front, or they float over the wall. Tests: `tools/test_secrets.js`, `tools/test_secrets_browser.cjs` |
 | Willowmere: houses, props, its place on the world map, conversations | `cottage` themes, `town(0)` and `TOWN_SITES` in `js/world.js`, `js/willow_props.js` (`wm_*`; `wl_*` belongs to the landmarks), `addCottage` in `js/world3d.js`, `townPicture` in `js/world_map_art.js`, `js/town_talk.js`. Tests: `tools/test_willowmere.js` and `tools/test_willowmere_browser.cjs` |
 | Scenes at quest markers (scouting, Willowmere, town and universe quests) | data and rules `js/site_scenes.js` (pure), universe quests in `js/rift_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
 | Class deeds: replies only some classes can give, and the titles they earn | `js/class_deeds.js` (pure), shown by `js/scene_player.js`, glue `earnDeed` in `js/game.js`, tests `tools/test_class_deeds.js` (`--table`: what each title is worth) and `tools/test_site_scenes_browser.cjs` |
@@ -240,6 +242,8 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-30: `test_world_areas_browser.cjs` and `test_world_quests_browser.cjs` still expect save v23, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines, and `test_place_chip_browser.cjs` times out; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
+- 2026-12-30: `test_abyss_browser.cjs` (line 314, Roll Stop label), `test_abyss_descent_browser.cjs` (line 34) and `test_abyss_roots_browser.cjs` (line 51) fail on main too.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
 - 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on an expected save version that is older than the game, `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
 - PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
@@ -247,7 +251,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
 - Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. `tools/test_place_chip_browser.cjs` (about 4 min) checks two screen sizes at a time to stay under it. Rerun them alone with a longer limit before believing a failure.
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
-- `cave_door` has no atlas frame on purpose: the 2D Explorer draws it as a doorway, and 3D swaps it for `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
+- `cave_door` has no atlas frame on purpose: both views draw it as `AVCaveProps.mouthFor(biome)`, except that 3D uses `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
 - Settings selects are tight in iPhone SE landscape (4 columns, about 73px of text room): keep option labels about 10 characters or less, or `test_landing_settings_browser.cjs` reports a clipped option.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - The in-world install chip (`AVInstallGuide.nudge`, called by `enterWorld`) only shows when `screen` is taller than the page by 40 px or more (`barsTake`), so Playwright pages, whose screen equals the viewport, never see it; pass a `screen` to the context to test it. Its count is `animevsAppNudge.v1` (three closes and it stops).
@@ -282,6 +286,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · [PR #234](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/234) (via /gamedeploy): 20 caves and over 200 ore rocks in the open world, visible cave mouths, five ores; 34 hidden rooms found in first person; retreating from an Abyss fight stays in the Abyss.
 - 2026-12-30 · [PR #233](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/233) (via /gamedeploy): Sunscar and Rimehold rebuilt, `js/quest_places.js` and `standSites`, the Road Ambush (`springAmbush`, scene `stage:0:0`), entrance camera (`placeCamera`). Browser tests that walk to the Road Ambush must play its scene.
 - 2026-12-30 · [PR #229](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/229) (via /gamedeploy): `settings.battleView` classic / vs (default) / action (`js/battle_motion.js`, `js/battle_city.js`), battle HUD on the right on wide screens, enemy ATK/DEF/SPD.
 - 2026-12-30 · [PR #227](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/227) (via /gamedeploy): Willowmere rebuilt (`js/willow_props.js`, `js/town_talk.js`), map pointer and walking quick move, skippable results, plain enhancer words; test rules speed track and Ultimate meter, off by default. `tools/test_willowmere.js`, `tools/test_battle_rules.js`.
