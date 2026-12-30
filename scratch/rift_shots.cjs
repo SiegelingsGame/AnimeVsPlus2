@@ -59,8 +59,9 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   }
   if (process.env.ONLY === 'street' || process.env.ONLY === 'talk') await run('talk', async () => {
     const page = await open(390, 844);
-    await start(page, 'town:0', {});
-    await page.evaluate(() => { __AVX.npcs.forEach(n => { n.wander = 0; }); const n = __AVX.npcs.find(n => n.name === 'Old Wren') || __AVX.npcs.find(n => n.name === 'Pip'); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
+    const town = await page.evaluate(() => [...Array(6).keys()].find(i => AVWorld.getMap(`town:${i}`).npcs.some(n => n.name === 'Nadia')));
+    await start(page, `town:${town}`, {});
+    await page.evaluate(() => { __AVX.npcs.forEach(n => { n.wander = 0; }); const n = __AVX.npcs.find(n => n.name === 'Nadia'); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
     await page.waitForTimeout(1200); await shot(page, 'talk-1-lines');
     for (let i = 0; i < 12 && await page.evaluate(() => !document.querySelector('.xreplies button')); i++) { await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.advanceDialog(); } }); await page.waitForTimeout(250); }
     await page.waitForTimeout(500); await shot(page, 'talk-2-menu');
