@@ -18,7 +18,7 @@
 
 The Siegelings (17 fighters) live in Anchors.
 
-**Unbound's world is nameless for now.** The story will name it at the very end. Until then, no screen, map, card or line of dialogue may name it. The owner has the name; ask them, and don't write it in this public repository before the ending is built.
+**Unbound's world is nameless for now.** The story will name it at the very end. Until then, no screen, map, card or line of dialogue may name it. The owner has the name; ask them. The Phoenix Rangers live here and your sister was one of them: see [the story outline](UNBOUND_STORY.md).
 
 **Unbound** keeps Willowmere, the six story regions, their bosses (Gorran to Aurelion), the nine recruits and the search for your sister. All of that is already written for this game. The recruits just need a new home world each.
 
