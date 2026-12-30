@@ -1,2 +1,2 @@
-towns=claude/npc-conversations
+after=claude/npc-conversations
 before=main
