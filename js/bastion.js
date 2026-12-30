@@ -18,7 +18,7 @@
 
   /* Act one. `held`: Boggrin is in the cage in Gorran's camp. `freeable`: Gorran is beaten and nobody has let him out yet.
    * `escort`: he is walking with the party to the arch. `inside`: it is open, and he is taking the hero in to Domminus. A save whose portal was already open never sees any of it. */
-  const CAGE = { uid: 'gorran-cage', from: [3, -1] }; // tiles from Gorran's own spot
+  const CAGE = { uid: 'gorran-cage', from: [4, 0] }; // tiles from Gorran's own spot
   const beaten = state => { const r = root.AVData.REGIONS[0]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
   const held = state => !seen(state, 'freed') && !open(state), freeable = state => held(state) && beaten(state), escort = state => seen(state, 'freed') && !open(state),
     inside = state => seen(state, 'freed') && open(state) && !seen(state, 'in') && !seen(state, 'met');
@@ -56,7 +56,7 @@
 
   /* `look` is a fighter's look (js/lpc_custom.js); `key` stands in until it is dressed, or if it can't be. */
   const people = {
-    xia: { id: 'bastion:xia', name: 'Xia', key: 'npc_girl', x: 15, y: 21, dir: 'right', offMap: true,
+    xia: { id: 'bastion:xia', name: 'Xia', key: 'npc_girl', x: 15, y: 21, dir: 'right', offMap: true, brief: true, // says her piece: no “Where is…?”, no goodbye
       look: { body: 'female', build: 'lean', head: 'elf', hair: 'bob', torso: 'longcloak', cape: 'none', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'light', eye: 'red', hair: 'white', torso: 'gray', legs: 'gray', feet: 'charcoal' } } },
     boggrin: { id: 'bastion:boggrin', name: 'Boggrin', key: 'npc_blacksmith', x: 9, y: 17, dir: 'right', shop: 'bastion',
       look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'braid', torso: 'leather', cape: 'none', hands: 'gloves', legs: 'pants', feet: 'plate', weapon: 'none', colors: { skin: 'light', eye: 'blue', hair: 'ginger', torso: 'blue', hands: 'brown', legs: 'charcoal', feet: 'steel' } } },
@@ -225,7 +225,7 @@
     m.buildings.push({ x: 31, y: 14, w: 3, d: 1, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 32, y: 14 }, model: 'wall' });
     put(32, 14, 'none', 1, see('bricks', 'Bricked-up door')); for (const y of [15, 16, 17]) put(33, y, 'none'); // the door, and the wall's low return along the edge
     put(30, 14, 'tp_starlamp', 1.3, { model: 'lantern', light: '#ffd08a' });
-    for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap });
+    for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap, brief: p.brief });
     for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, size: key === 'w_owl' ? 0.5 : 0.7, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
     return map = m;
   }

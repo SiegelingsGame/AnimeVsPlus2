@@ -135,6 +135,7 @@ const hook = `
     await page.locator('[data-result-page="Battle results"]').waitFor();
     await page.locator('#result-next').click();
     await page.locator('#result-next').click();
+    await page.locator('[data-summary-group="Loot"]').click(); // the summary opens on the fight itself
     const reward = page.locator('.result-report-item small').filter({ hasText: 'Move Arm' });
     const nextLoot = page.locator('[data-summary-offset="1"]:enabled');
     while (!(await reward.count()) && await nextLoot.count()) await nextLoot.click();
@@ -213,11 +214,11 @@ const hook = `
       await openGear();
       for (const mode of ['gear', 'pick']) {
         if (mode === 'pick') await page.locator('#arm-pick').click();
-        for (const [name, label, ap] of [['Copy Technique', 'Flog: Steal Attack', '15'], ['Crew Morale', 'Atk: Increase Attack', '19']]) {
+        for (const [name, label, ap] of [['Copy Technique', 'Attack Steal', '15'], ['Crew Morale', 'Attack Up', '19']]) {
           const row = page.locator('.arm-row').filter({ hasText: name });
           // Short screens paginate the two fixture arms separately.
           if (!await row.count()) await page.locator('[data-pg^="gear-arms|"]:enabled').click();
-          const effect = row.locator('.slot-tag.arm-effect');
+          const effect = row.locator('.enh-tag.arm-effect');
           await effect.waitFor({ timeout: 4000 });
           assert(await row.locator(".arm-main > *").evaluateAll(items => items.every(item => +getComputedStyle(item).zIndex > 0)), "arm details must paint above the artwork");
           assert.equal(await effect.innerText(), label);

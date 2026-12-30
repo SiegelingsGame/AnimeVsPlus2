@@ -954,20 +954,20 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 /* A still picture of the same town, framed exactly like the live one, is up from the first paint. The live town fades
    in over it (class `live`, js/game.js startAttract) and the still is what is left if the graphics are taken away.
    Godot: a TextureRect under the SubViewport. */
-.title-town { position: absolute; inset: 0; background: #57406f url(../assets/title-town-wide.webp?v=1) 50% 50% / cover no-repeat; image-rendering: pixelated; }
-@media (max-aspect-ratio: 1/1) { .title-town { background-image: url(../assets/title-town-tall.webp?v=1); } }
+.title-town { position: absolute; inset: 0; background: #57406f url(../assets/title-town-wide.webp?v=3) 50% 50% / cover no-repeat; image-rendering: pixelated; }
+@media (max-aspect-ratio: 1/1) { .title-town { background-image: url(../assets/title-town-tall.webp?v=3); } }
 /* data-home-town: the town the save rests in (index.html before the first paint, then js/game.js titleScreen); none is Willowmere */
-[data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-wide.webp?v=1); }
-[data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=1); }
-[data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=1); }
-[data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=1); }
-[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=1); }
+[data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-wide.webp?v=3); }
+[data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=3); }
+[data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=2); }
+[data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=2); }
+[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=2); }
 @media (max-aspect-ratio: 1/1) {
-  [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=1); }
-  [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=1); }
-  [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=1); }
-  [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=1); }
-  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=1); }
+  [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=3); }
+  [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=3); }
+  [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=2); }
+  [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=2); }
+  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=2); }
 }
 .title-town .xw { background: none; }
 .title-town canvas { opacity: 0; transition: opacity .35s linear; }
@@ -3513,6 +3513,17 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xgoal em small { font-size: 11px; font-weight: 900; }
 .xw.demo .xgoal { display: none; }
 @media (orientation: landscape) and (max-height: 560px) { .xgoal { max-width: 230px; } }
+/* A phone on its side in a browser tab: the bars leave about 300px of height. The party plates go in a row of small
+   plates, the thumb buttons shrink and the map gets smaller, so nothing covers the stick, the view button or the A button. */
+@media (orientation: landscape) and (max-height: 370px) {
+  .xw .xparty { flex-direction: row; flex-wrap: nowrap; gap: 4px; max-width: calc(100vw - 220px); }
+  .xw .xpm { min-width: 0; padding: 2px 7px 2px 2px; font-size: 11px; }
+  .xw .xpm .xpbar { width: 52px; }
+  .xw .xpm .muted { display: none; }
+  .xcluster { transform: scale(.7); }
+  .xw .xmini { width: 84px; }
+  .xgoal { min-height: 38px; max-width: 210px; }
+}
 
 .xmap-goal {
   position: absolute; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; transform: translate(-50%, -50%);
@@ -3536,6 +3547,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xw::before, .xw::after { content: ''; position: absolute; left: 0; right: 0; height: 0; z-index: 6; background: var(--ink); pointer-events: none; transition: height .3s ease; }
 .xw::before { top: 0; } .xw::after { bottom: 0; }
 .xw.is-scene::before, .xw.is-scene::after { height: clamp(20px, 6vh, 54px); }
+@media (orientation: landscape) and (max-height: 600px) { .xw.is-scene::before, .xw.is-scene::after { height: 0; } } /* no black bars on a phone on its side */
 .xw.is-scene :is(.xhud-top, .xmap, .xparty, .xstick, .xcluster, .xgoal, .xplace, .xtutorial, .xbanner) { visibility: hidden; } /* nothing to press but the scene */
 .xw.is-scene .xdialog { bottom: calc(clamp(20px, 6vh, 54px) + 26px); }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -3826,7 +3838,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) {
   .settings-shell { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
   .settings-shell .arc-head, .settings-grid { grid-column: 1 / -1; }
-  .settings-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .settings-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 560px) { .settings-shell { gap: 9px; } .settings-grid { gap: 9px; } .set-screen { min-height: 46px; padding-block: 3px; } .settings-shell .arc-go { min-width: 150px; } }
 @container (max-height: 47px) { .set-label { top: 2px; font-size: 11px; line-height: 1; } .set-value, [data-group="theatre"] .set-value, [data-group="app"] .set-value { bottom: 9px; font-size: 17px; } }
@@ -4051,7 +4063,9 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .cine .cine-cap { z-index: 1; } /* words can stand on the black */
 .cine-cap.tell { font-weight: 600; font-style: italic; }
 .xw.arriving > :not(.xcanvas, .x3d) { visibility: hidden; } /* the prologue walks the hero in: the HUD waits */
-@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go in the bar, clear of the faces */
+@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go at the bottom, clear of the faces */
+/* A phone on its side has little height to spare: the films fill it edge to edge, with no black bars (players said they looked odd). */
+@media (orientation: landscape) and (max-height: 600px) { .cine .cine-bar { display: none; } }
 .cine-cap.on { opacity: 1; }
 .cine-cap b { display: block; color: var(--arc-yellow); font-size: .8em; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }
@@ -5909,6 +5923,17 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .move-line .element-scene::before { width: 66%; }
 }
 
+/* Move rows keep a rail on the right for the price and controls: the art sits left of it and fades out. */
+.mv.move-line > .el-flair-bg > .element-scene::before {
+  right: 80px; width: min(70%, 357.14cqh);
+  mask-image: linear-gradient(90deg,transparent,black 45%,black 86%,transparent);
+}
+@container (aspect-ratio <= 4.8/1) {
+  .mv.move-line > .el-flair-bg > .element-scene:not(.enh-face)::before {
+    mask-image: linear-gradient(90deg,transparent,black 45%,black 86%,transparent), linear-gradient(transparent,black 22%,black 78%,transparent); mask-composite: intersect;
+  }
+}
+
 /* display:contents gives arm-main no stacking box. Layer its grid items. */
 .mv.arm-row .arm-main > * { position: relative; z-index: 1; }
 .mv.arm-row .arm-name > b, .mv.arm-row .arm-sub, .mv.move-line > b {
@@ -5922,12 +5947,13 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 }
 .mv.arm-row .arm-effect { max-width: 47%; box-sizing: border-box; background: #f4eefc; color: #211531; }
 .mv.el-flair.move-line {
-  min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center;
+  min-width: 0; display: grid; grid-template: "name side" auto "info side" 1fr / minmax(0,1fr) auto; gap: 6px 10px; align-items: start;
 }
-.mv.move-line > b { flex: 0 0 100%; min-width: 0; padding-right: 30%; box-sizing: border-box; }
-.move-info, .move-values { display: flex; align-items: center; gap: 3px 5px; }
-.move-info { max-width: 69%; flex-wrap: wrap; font-weight: 800; }
-.move-values { max-width: 100%; flex-wrap: wrap; }
+.mv.move-line > b { grid-area: name; min-width: 0; }
+.move-info { grid-area: info; display: flex; align-items: center; gap: 5px 7px; flex-wrap: wrap; font-weight: 800; }
+/* Price above the Equipped / Equip / Buy controls, so the art in the middle stays clear. */
+.move-side { grid-area: side; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; }
+.move-side .spacer { display: none; }
 .mv.move-line .move-info .muted { overflow-wrap: anywhere; }
 .mv.move-line :is(.move-ap,.cost) {
   margin: 0; border: 1px solid #211531; border-radius: 9px; padding: 1px 5px;
@@ -6009,3 +6035,120 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .hub-shell .gtile { padding: 5px; grid-column: auto; }
   .hub-shell .gt-top { gap: 2px; flex-wrap: wrap; }
 }
+
+} /* closes the @media block above, which ran to the end of the file */
+
+/* ---------------- Enhancer keywords, and the summary's level-up and battle pages ---------------- */
+.enh-tag { display: inline-block; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--arc-mint); color: var(--ink); font-weight: 900; text-shadow: none !important; }
+.results-actions #result-skip { margin-right: auto; }
+.results-actions #result-skip ~ #result-back { margin-right: 0; }
+.result-summary-nav { flex-wrap: wrap; }
+.result-grow { display: grid; gap: 8px; padding: 9px 10px 11px; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-left: 8px solid var(--elc, var(--arc-pink)); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); }
+.result-grow header { display: flex; align-items: center; gap: 9px; }
+.result-grow header > div { flex: 1; min-width: 0; }
+.result-grow header > div b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.result-grow header small { color: #b5177e; font-weight: 900; font-size: 13px; }
+.result-grow-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.result-grow-stats > div { padding: 4px 3px; text-align: center; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper-2); }
+.result-grow-stats > .up { background: #d8f8e5; }
+.result-grow-stats small { display: block; font-size: 11px; font-weight: 800; color: var(--arc-muted); }
+.result-grow-stats b { font: 19px/1.05 'Bebas Neue', sans-serif; color: var(--ink); white-space: nowrap; }
+.result-grow-stats .up b { color: #14683f; }
+.result-grow-stats i { margin: 0 3px; font-style: normal; }
+.result-grow-add { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.result-grow-add .btn { display: grid; justify-items: center; gap: 1px; min-width: 0; min-height: 56px; padding: 4px 1px; line-height: 1.1; }
+.result-grow-add i { font-style: normal; font-size: 17px; }
+.result-grow-add span { font-size: 11px; }
+.result-grow-add b { font-size: 13px; }
+.result-grow #result-grow-undo { justify-self: end; }
+.result-fight { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); table-layout: fixed; }
+.result-fight thead th { padding: 6px 4px; background: var(--arc-yellow); color: var(--ink); border-bottom: 3px solid var(--ink); font-size: 12px; font-weight: 900; text-align: right; }
+.result-fight th:first-child { width: 37%; padding-left: 9px; text-align: left; }
+.result-fight tbody th span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.result-fight td, .result-fight tbody th { padding: 7px 6px; vertical-align: middle; }
+.result-fight tbody tr + tr > * { border-top: 2px solid var(--paper-3); }
+.result-fight td { text-align: right; }
+.result-fight td b { font: 20px/1 'Bebas Neue', sans-serif; color: var(--ink); }
+.result-fight td i { display: block; height: 5px; margin: 3px 0 0 auto; border-radius: 9px; background: var(--arc-pink); }
+.result-fight td.healed i { background: #35b873; }
+.result-fight td.taken i { background: #8a78ad; }
+.result-fight tr.ko { opacity: .7; }
+@media (max-height: 520px) {
+  .result-grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 5px 10px; padding: 5px 9px 7px; }
+  .result-grow header { grid-column: 1; } .result-grow #result-grow-undo { grid-column: 2; grid-row: 1; }
+  .result-grow-add .btn { min-height: 44px; }
+  .result-fight td, .result-fight tbody th { padding: 3px 6px; }
+  .result-fight tbody th .pxi { display: none; }
+}
+@media (max-height: 520px) {
+  .result-page[data-result-page="Summary"] .result-page-heading p { display: none; }
+  .result-page[data-result-page="Summary"] .result-page-heading h2 { font-size: 24px; }
+  .result-page[data-result-page="Summary"] .result-summary-nav .btn { padding-block: 3px; }
+  .result-grow-stats b { font-size: 16px; } .result-grow header > .pxi { display: none; }
+  .result-grow-stats, .result-grow-add { grid-row: 2; }
+}
+/* Settings: a lone last tile fills its row, and four rows on a sideways phone need tighter words. */
+@media (orientation: portrait) { .settings-grid:has([data-setting="mobileMenu"]) > [data-group="theatre"]:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@container (min-height: 48px) and (max-height: 62px) { .settings-grid .set-label { top: 3px; line-height: 1.1; } .settings-grid .set-value { bottom: 13px; font-size: 19px; line-height: 1; } .settings-grid .set-pips { bottom: 4px; } .settings-grid .set-pips u { height: 5px; } }
+.result-grow-add span { font-size: 10px; letter-spacing: -.01em; }
+@media (max-height: 520px) {
+  .result-page[data-result-page="Summary"] { position: relative; }
+  .result-page[data-result-page="Summary"] .result-page-heading h2 { font-size: 20px; text-shadow: 2px 2px 0 var(--arc-yellow); }
+  .result-page[data-result-page="Summary"] .result-summary-pages { position: absolute; top: 6px; right: 12px; }
+  .result-page[data-result-page="Summary"] .result-summary-pages .btn { min-height: 34px; }
+  .result-grow-stats > div { padding: 2px; }
+}
+@media (max-height: 520px) {
+  .result-page[data-result-page="Summary"] { gap: 4px; padding-block: 5px 9px; }
+  .result-page .result-grow { padding: 3px 9px 5px; gap: 4px 10px; }
+  .result-page .result-grow #result-grow-undo { min-height: 0; padding: 4px 10px; }
+  .result-page .result-grow .gr-free b { border-width: 2px; }
+}
+
+/* a town drawn on the map as itself (AVWorldMap.townPicture), standing on the paper with no badge round it */
+.xmap .xmap-poi.is-place, .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { z-index: 0; width: 42px; height: 31px; border: 0; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .35)); }
+.xmap .xmap-poi.is-place i, .xmap.is-open .town-atlas .xmap-poi.is-place i { width: 100%; height: 100%; transform: none; }
+.xmap.is-open .xmap-poi.is-place { width: 46px; height: 34px; }
+.xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
+
+/* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
+.xmap.is-open .xmap-poi { width: 30px; height: 30px; border-radius: 9px; }
+.xmap.is-open .xmap-poi i { transform: scale(1.5); }
+.xmap.is-open .town-atlas .xmap-poi-town { width: 30px; height: 30px; } .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.45); }
+.xmap.is-open .xmap-poi b { font-size: 13px; } .xmap.is-open .xmap-poi-town b { font-size: 14px; }
+.xmap.is-open .xmap-goal { width: 34px; height: 34px; } .xmap.is-open .xmap-goal i { font-size: 20px; }
+.xmap.is-open .xmap-player { width: 34px; height: 34px; border: 3px solid var(--ink); background: var(--arc-yellow); box-shadow: 0 0 0 3px #fff, 0 3px 8px #000a; }
+.xmap.is-open .xmap-player svg { width: 24px; height: 24px; fill: var(--ink); stroke: none; }
+.xmap.is-open .xmap-player.is-moved::after { background: var(--arc-yellow); }
+@media (prefers-reduced-motion: no-preference) { .xmap.is-open .xmap-player { animation: youPulse 1.8s ease-out infinite; } }
+@keyframes youPulse { 0% { box-shadow: 0 0 0 3px #fff, 0 0 0 3px #ffd23dcc; } 70%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 22px #ffd23d00; } }
+.xmap-point { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; }
+.xmap-point[hidden], .xmap:not(.is-open) .xmap-point, .xmap-move[hidden] { display: none; }
+.xmap-point i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border: 3px solid var(--arc-pink); border-radius: 50%; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; }
+.xmap-point span { position: absolute; left: var(--shift, 0px); bottom: 34px; display: grid; justify-items: center; width: max-content; max-width: 230px; transform: translateX(-50%); padding: 5px 11px 6px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 4px 0 var(--ink); }
+.xmap-point.is-low span { bottom: auto; top: 34px; }
+.xmap-point.is-here span { background: var(--arc-yellow); }
+.xmap-point b { font-size: 16px; line-height: 1.15; } .xmap-point small { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--arc-muted); } .xmap-point.is-here small { color: var(--ink); }
+.xmap-move { flex: none; min-height: 40px; padding: 4px 13px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-pink); color: #fff; font: 400 17px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.xmap-move:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xmap-point.is-hello { animation: pointHello 3.2s ease-in forwards; }
+@keyframes pointHello { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.xmap-key .key-you { vertical-align: middle; margin-right: 3px; width: 18px; height: 18px; border: 2px solid var(--ink); background: var(--arc-yellow); }
+.xmap-key .key-art { width: 16px; height: 16px; border-radius: 0; background: none no-repeat; image-rendering: pixelated; vertical-align: middle; }
+/* the World map on an upright phone: with three drawn towns, a size smaller leaves every name room beside its town and the player on their true spot */
+@media (max-width: 480px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; } }
+/* a phone on its side has a small map: a step smaller, so that the lands keep their names */
+@media (orientation: landscape) and (max-height: 560px) {
+  .xmap.is-open .xmap-poi, .xmap.is-open .town-atlas .xmap-poi-town { width: 23px; height: 23px; border-radius: 7px; } .xmap.is-open .xmap-poi i, .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.1); }
+  .xmap.is-open .xmap-poi b, .xmap.is-open .xmap-poi-town b { font-size: 12px; }
+  .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; }
+  .xmap.is-open .xmap-goal, .xmap.is-open .xmap-player { width: 27px; height: 27px; } .xmap.is-open .xmap-goal i { font-size: 16px; } .xmap.is-open .xmap-player svg { width: 19px; height: 19px; }
+}
+
+/* the goal on an open map, when it is a story battle: a picture of the place, with a small star */
+.xmap.is-open .xmap-goal.is-place { width: 48px; height: 48px; border-radius: 12px; background: var(--paper) var(--place) center / 40px auto no-repeat; image-rendering: pixelated; border-color: var(--arc-pink); box-shadow: 0 0 0 2px var(--ink), 0 4px 0 2px var(--ink); }
+.xmap.is-open .xmap-goal.is-place i { position: absolute; right: -9px; top: -9px; width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; border-radius: 50%; background: var(--arc-pink); color: #fff; box-shadow: 0 0 0 2px var(--ink); }
+@media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place { width: 40px; height: 40px; background-size: 34px auto; } }
+.xmap.is-open .xmap-goal.is-place.is-small { width: 34px; height: 34px; border-radius: 9px; background-size: 28px auto; } /* the World map has no room to spare for its names */
+.xmap.is-open .xmap-goal.is-place.is-small i { width: 13px; height: 13px; right: -4px; top: -5px; font-size: 8px; }
+@media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place.is-small { width: 27px; height: 27px; background-size: 22px auto; } }

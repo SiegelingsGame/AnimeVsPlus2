@@ -2,7 +2,7 @@
  * beats, and the text on signs, stalls and landmarks. Pure data and small lookups (runs in Node).
  *
  * `when` conditions are plain data and every part must hold (letter: the hero has read their sister's letter, sisterHome: she came back, js/unbound.js):
- *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten.
+ *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten · rift: the portal stands in Willowmere.
  * Rows are checked top to bottom and the first match wins, so rarer news goes higher.
  * Godot: export the tables as Resources; `linesFor` and `nextBeat` become methods on a TownLife autoload. */
 (function (root) {
@@ -18,6 +18,7 @@
     if (when.quest && !state.quests?.[when.quest]?.done) return false;
     if (when.sisterHome && !root.AVUnbound?.isHome(state)) return false;
     if (when.letter && !root.AVUnbound?.seen(state, 'letter')) return false;
+    if (when.rift === true && !root.AVUniverseProgression?.portalFormed(state)) return false;
     if (when.finished && !REGIONS().every(r => beaten(r.id))) return false;
     return true;
   }
@@ -230,15 +231,34 @@
     '0:stall': ['Turnips, onions, and one very confident pumpkin.'],
     '0:stall2': ['There’s a gap on the shelf with a label: RESERVED FOR THE BLUE-CLOTH WAGON.'],
     '0:landmark': ['The water’s cold enough to hurt your teeth. Someone has scratched a line on the rim for each bucket drawn today.'],
+    '0:board': ['WANTED: news of the blue-cloth wagon. LOST: one hen, brown, opinionated. FOUND: one hen.', 'At the bottom, in Holt’s square hand: “Tell me which road you’re taking.”'],
+    '0:well': ['The rope is new, and the groove in the stone is very old. Someone has left a cup out for strangers.'],
+    '0:willow': ['Its branches brush the grass, though there’s no wind. There are names carved on the north side, under the moss. One of them is HOBB.'],
+    '0:garden': ['Turnips in straight rows, and cabbages in rows that gave up. The scarecrow is wearing Bram’s good hat.'],
     '1:signpost': ['WATER: 8 wells. The 8 has been changed to a 9, and back, and to a 9 again.', 'RIMEHOLD and the Frostpeak road, northeast. WILLOWMERE, east.'],
     '1:mailbox': ['The letters inside are warm to the touch, and one of them is slightly toasted.'],
     '1:stall': ['Dates, dried limes, and a bowl of water for whoever’s dog that is.'],
     '1:stall2': ['Blue cloth by the arm’s length. The sign says TEST THE SHADE BEFORE YOU BUY. There’s a stool.'],
     '1:landmark': ['Sunscar’s first well, roofed in cloth. The rope has worn a groove in the stone as deep as your thumb.'],
+    '1:board': ['WELLS: 8. Someone has written 9 underneath, and someone else has written “no”.', 'At the bottom, in Rhea’s neat hand: “If your water tastes of smoke, tell the gate.”'],
+    '1:kiln': ['It’s been cooling since dawn and you still can’t hold a hand near it. The pots inside tick as they shrink.'],
+    '1:cloths': ['Three wet cloths. Stand on the shady side and you can feel the evening arriving early.'],
+    '1:camels': ['It looks at you the way a landlord looks at a late tenant, and goes on chewing.'],
+    '1:bells': ['Every bell has a name scratched inside the rim. The biggest one says SHE BITES.'],
     '2:signpost': ['LAKE: ask Tove first. The words are carved, and then carved again, deeper.', 'STORMSPIRE, west, follow the wires. PINEWATCH, south down the snow road.'],
     '2:mailbox': ['It’s frozen shut. A kettle has been left beside it for the purpose.'],
     '2:stall': ['Wool socks, sold singly. “You’ll only lose one,” says the sign.'],
     '2:stall2': ['Lake char, split and drying. They all face the same way, like they’re waiting for a cart.'],
+    '2:broth': ['A pot you could bathe a dog in. The sign reads: TAKE A BOWL. BRING BACK THE BOWL.'],
+    '2:fish': ['Char and perch, laid out on the counter to freeze by themselves. Tove calls that “modern”.'],
+    '2:lamp': ['The glass is wiped clean every evening. The oil smells of juniper. At its foot is a small bowl, turned over to keep the snow out.'],
+    '2:sled': ['The red sled. There’s a dent in the front exactly the size of the inn’s gatepost.'],
+    '2:snowman': ['He has a red scarf, a good hat and somebody’s eyebrows. He’s facing the gate, as a guard should.'],
+    '2:goat': ['The goat looks at you, looks at the desert road, and lies down in the snow with a sigh.', 'The tag on his bell says SUNSCAR, with a line through it.'],
+    '2:cords': ['Red cord at knee height, one knot for every ten steps. The last person to retie it wore very large mittens.'],
+    '2:blocks': ['Lake ice, sawn square, for cellars. One block has a perch in it. It looks surprised.'],
+    '2:icefish': ['A leaping fish, carved from one block. LIV HELPED, says the base, in letters half as tall as the fish.'],
+    '2:board': ['RESCUE ROLL, copied fresh each winter. TRAIL: red cord to the ridge, two knots loose. Someone has added “tied them. – O.”', 'Below it: “FOUND, one mitten, left. LOST, one mitten, left. These are not the same mitten.”'],
     '2:landmark': ['The town hearth has never gone out. Every house keeps a log by its door for whoever is next to pass.'],
     '3:signpost': ['QUAY. CLUB. HOLLOW, SOUTH. Below the lettering, at ankle height, an older arrow in blue paint points straight into a wall.'],
     '3:mailbox': ['A slot, a scanner, and a sticker over the scanner. Letters only, please. No numbers.'],
@@ -260,14 +280,18 @@
   };
 
   const changes = {
+    '0:board': [{ rift: true, lines: ['A new notice, still wet: PORTAL AT THE BOTTOM OF THE MAIN STREET. Do not lean on it. Do not feed it. Ten steps back, Pip.', 'Under it, in smaller writing: “Whose ten steps?”'] },
+      { cleared: 'outskirts', lines: ['THE NORTH ROAD IS OPEN. Somebody has drawn a cart on it, and somebody else has drawn a better cart.', 'The wanted poster of Gorran has been turned round and used for a shopping list.'] }],
+    '0:well': { rift: true, lines: ['The water shivers in time with the portal. Looking down, you can see stars, and it isn’t night.'] },
+    '0:willow': { rift: true, lines: ['Every branch on the side nearest the main street is leaning toward the portal, as if the tree were listening.'] },
     '4:landmark': { quest: 'still-here', lines: ['The dust is gone from the rope. Three rings and one more, and a whole hillside answers.'] },
     '5:clockWest': { quest: 'the-hour-between', lines: ['Both clocks strike together. A little jar of buttons sits on the ledge below the dial.'] },
     '5:clockEast': { quest: 'the-hour-between', lines: ['The hands agree with the west clock. Someone has chalked a single neat tick beside today’s date.'] },
     '3:landmark': { quest: 'tide-at-the-door', lines: ['A new brass plate is bolted to the crane. BLUE · TIDE DUTY · TWO TO FOUR. There’s a cup of coffee beside it.'] },
   };
   function examineFor(key, state) {
-    const change = changes[key];
-    return change && holds(change, state) ? change.lines : examine[key];
+    const change = [].concat(changes[key] || []).find(c => holds(c, state));
+    return change ? change.lines : examine[key];
   }
 
   root.AVTownLife = { reactions, residents, linesFor, reactionFor, holds, beats, beatKey, nextBeat, beatLines, why, examine, examineFor };

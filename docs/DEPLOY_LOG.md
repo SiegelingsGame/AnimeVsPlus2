@@ -5,6 +5,92 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #234 · Caves and ore in the open world, hidden rooms, and a safe Abyss retreat
+
+**Shipped:**
+- 20 caves with no keys, each with a timbered mouth, its own tunnels, ore and a chest. The first is just north of Willowmere. The older cave entrances, which were invisible in 3D, look the same.
+- Over 200 ore rocks in the open world. Copper, iron, gold, crystal and diamond look different and pay differently.
+- 34 hidden rooms behind bookcases, wardrobes, clocks, hearths and cracked walls, found in first person. Each holds one named arm, Move Arm or summon.
+- Retreating from an Abyss fight returns to the Abyss room instead of the open world.
+**Compatibility:** save v25 unchanged, no migration. Merged with PR #233. Cave and ore coordinates and secret ids are now save data. New data: `MINING`, `WORLD_HUD.peek.secret`, `js/world_caves.js`, `js/secret_rooms.js`. Tags `caves1`, `secrets1` and `caves2`. Battle rules untouched.
+**Checks:** new tests cover every cave, rock and room being reachable, plus play tests at phone and desktop sizes. Every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser tests for caves, hidden rooms, Abyss retreat, towns, Willowmere, HUD, rock and site scenes pass. `test_world_areas_browser.cjs` and `test_world_quests_browser.cjs` expect save v23, `test_world_map_browser.cjs` misses its 50 ms reopen limit and `test_place_chip_browser.cjs` times out; all four stop at the same line on main, so their later checks did not run. `test_mobile_stability_browser.cjs` fails now and then at line 207, here and on main. No physical phone test.
+**Reflect:**
+- The reach test found an ore rock boxed in by a dirt mound that shared code added afterwards; looking at pictures had missed it.
+- A throwaway test runner printed exit 0 for every test, because `$?` came after a command substitution. Save the code first (`rc=$?`).
+- Risks: 34 fixed prizes and more gems could speed up early progress, and frame rate at cave mouths on older phones.
+**Next time:** residents who hint at the secrets, and a page that shows which rooms are still unfound.
+
+## 2026-12-30 · PR #233 · Sunscar and Rimehold rebuilt, story battles at real places, an ambush that springs
+**Shipped:**
+- Sunscar is a clay desert market and Rimehold a snow town of log lodges, with wide streets and people who hold a conversation. Both are drawn as towns on the map.
+- All 30 story battles stand at a place you can recognise (cart, shed, camp, castle), in the world, on the map and in the goal's pin.
+- Road Ambush: a bandit jumps out from behind the wrecked cart, and a quick “Jump back!” earns the first blow.
+- The camera leans in when you stand in front of something you can enter.
+**Compatibility:** save v25 unchanged, no migration. A save parked where a new wall or place stands moves to the nearest open tile. New data: `placeCamera` in `js/data.js`, `PLACE_SIZE` and `TOWN_SITES` in `js/world.js`. Battle rules untouched; a good jump uses the existing 25% edge.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser suites for towns, Willowmere, map, HUD, scenes, prologue and quest places pass. `test_world_map_browser.cjs` misses its 50 ms reopen limit on the test machine, with or without this work, and passes otherwise. `test_place_chip_browser.cjs` failed before this work too. No physical phone test.
+**Reflect:**
+- Went well: one part-list model serves the 3D world, the 2D fallback and the map.
+- Harder than expected: a building that looked fine closed off a city door; the geography test caught it.
+- Risks: frame rate in the towns on older phones, and players who dislike the camera moving at doors (all its numbers are in `placeCamera`).
+**Next time:** Neon Harbor, then Gloamhaven, Starfall Sanctum, villages and cave doors. More ambushes only need a scene.
+
+## 2026-12-30 · PR #227 · Willowmere rebuilt, a map that points, and quicker battle results
+
+**Shipped:**
+- Willowmere is a larger, lived-in town: cottages with real doors, wide clear streets, and twelve people who hold a conversation and react to the rift.
+- The map has bigger pins, a player badge and a pointer that names what you tap. Willowmere is drawn as a town instead of an icon. Quick move walks the party to the followed goal.
+- Battle results can be skipped or set to a one-page Summary with a Level up and a Battle tab.
+- Enhancer moves show their name and a keyword badge. Distill shows only the essence gain.
+- Two test rules in Settings, both off: Speed race and Ultimate meter.
+**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites and start tile kept their coordinates; its map grew to 34×29, so the rift moved from (15,24) to (15,27), still the last thing in town. Merged with PR #231 (sideways phones), PR #230 (town camera, step-aside, rift) and PR #232 (talks until Goodbye; written talks also answer Where is…?). New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Willowmere, towns, prologue, map, rift, reunion and arcade-style browser tests pass. `test_reunion_browser.cjs` failed on main as well: it read the world view in the moment before the sister fight opens, so its reader now waits. `test_place_chip_browser.cjs` and four older browser suites fail the same way without this work. No physical phone test.
+**Reflect:**
+- Widening the streets needed a rule in a test, not only a nicer picture: no walkable spot may be one tile wide.
+- A save parked where a new wall or prop stands moves to the nearest open tile (`safeSpot`).
+- Risks: frame rate in Willowmere on older phones, and quick move when someone blocks the road.
+**Next time:** the other five towns, then villages and named places, get the same treatment. Bosses need retuning before either test rule becomes the default.
+
+## 2026-12-30 · PR #229 · Three battle cameras, battle menus on the side of a wide screen, and city street fights
+
+**Shipped:** a Battle camera setting, also in the battle menu mid-fight: Classic (your team left, foes right, still camera), Vs (the circling camera, still the default) and Action (fighters run at the pace of their SPD, use cover, and a Blitz flashes behind an enemy). Wide screens put the battle menus in a column on the right. Enemy cards show ATK, DEF and SPD. City maps fight at a street crossing.
+**Compatibility:** save v25 unchanged; `settings.battleView` is optional and missing means `vs`. No rules or balance touched. Tags `cameras1` (style, battle-hud, data, battle3d, battle_places, game) and new `battle_motion.js`, `battle_city.js`.
+**Checks:** the new camera test plays every battle map, plus a boss with a Summoner, in all three cameras; movement on and off gives the same fight log. Node tests 67 of 68 (`test_universe_select.js` also fails on main). Landing settings, roster and fab docks browser tests fail the same way on main. No physical phone test.
+**Reflect:**
+- Playing every map by script found fighters standing in rocks and party cards covering the moves, which looking at a few maps had missed.
+- Watch: Action's frame rate on older phones, and the side column on unusual window sizes.
+**Next time:** PR #228's redesigned maps were tried together with this and work; expect small conflicts in `index.html`, `README.md`, `progress.md` and the top of `consume()` in `js/battle3d.js`.
+
+## 2026-12-30 · PR #231 · No film bars on a sideways phone, a compact HUD for short screens, and an install hint
+
+**Shipped:** cutscenes on a phone held sideways have no black bars; below 370 px tall the world HUD packs into a row; once a visit, in a browser whose bars take room, a small chip offers Install (Android), Full screen, or How to install (iPhone), and it stops after three closes. The install guide sheet fits a sideways phone.
+**Compatibility:** save v25 unchanged. CSS only plus `AVInstallGuide.nudge` (`animevsAppNudge.v1` in local storage). Tags `landscape2` (style, game), install guide css and js `v=3`.
+**Checks:** headless Chromium: world HUD, title never empty, view modes, arcade style, prologue, portal lock, portal scene and unbound pass; intro, menu navigation and mobile stability fail the same way on main. No physical phone test.
+**Reflect:**
+- Headless Chromium only imitates a browser's own bars, so the chip's timing is a guess until someone tries it on a phone.
+- Watch: the compact HUD on the smallest phones, and whether the chip ever shows inside the installed app (it shouldn't).
+**Next time:** let a player turn the chip off for good from Settings.
+
+## 2026-12-30 · PR #232 · Conversations stay open until Goodbye, and talking is easier to start
+
+**Shipped:** press A beside someone, facing them or not (diagonals count), or tap them; after their lines a menu stays open with Where is…?, Say that again, Tell me more when they have more, and Goodbye. Where is…? names the shops, the waystone and the way out with a direction. People stand still while you're close. Quest talks end in the same menu.
+**Compatibility:** save v25 unchanged. Words in `WORLD_HUD.talk`; tags `talk4` (data, explore, game).
+**Checks:** Node town, unbound, reunion, prologue, site scenes and world quests pass. Headless Chromium: the conversation checks in the towns browser test pass (the test still stops later on an old expected save version, as on main); unbound, reunion and sister scenes pass. No physical phone test.
+**Reflect:**
+- Every browser test that read a person's lines had to learn to close the menu with Goodbye.
+- Watch: players who expect a talk to close by itself, and quest givers offering a quest before the menu.
+**Next time:** Tell me more could draw on the town's rumours, so more people have something extra to say.
+
+## 2026-12-30 · PR #230 · Roomier towns, 3D benches, and Willowmere's rift at the foot of the main street
+
+**Shipped:** the town camera stands further back; Willowmere's lanes have no loose trees and no props hugging the streets, and the hay bale by the mailbox is gone; people step aside when walked into; benches are 3D. The Universe Rift stands across both lanes at the bottom of Willowmere's main street, its film plays there, and it goes see-through when you stand right behind it. Willowmere's title stills were retaken.
+**Compatibility:** save v24 unchanged (a save standing on the new rift tile loads on the nearest open tile). Tags `riftmove1`/`riftmove3`/`riftmove4`, `stills2`; title stills `?v=2`. `WORLD_HUD.townCamera` added.
+**Checks:** Node town, portal, quest, unbound, reunion and prologue tests pass. Headless Chromium: portal scene, portal lock, reunion, sister scenes, unbound, view modes, title never empty, world HUD pass; prologue timed out once on a busy runner and passed otherwise; towns browser fails on v24 vs v23 as on main. No physical phone test.
+**Reflect:**
+- The rift film's cameras were written for a spot mid-town; at the map's edge they stood in the forest, so trees in the shot now step aside when the film camera is outside the map.
+- A "walk back home" rule for people who stepped aside also pulled story-scene people home; it now only walks back people who actually stepped aside.
+- Watch: the film framing on very wide screens, and whether the rift fade feels right.
+**Next time:** the other five towns could get the same declutter pass Willowmere got.
+
 ## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
 
 **Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
@@ -24,6 +110,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - LPC's war axe is share-alike only, so the axe is the mace repainted (`axe()`); finding the mace head needed care where its swing streak shares its greys.
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
+
+## 2026-12-30 · PR #226 · One Punch Man, Souls and the rest of Demon Slayer get their own sprites
+
+**Shipped:** 209 new sprites from the sprite builder's parts: all 62 One Punch Man cards, all 121 Souls cards and the 26 Demon Slayer cards that had no art (the 17 with atlas art keep it). 16 are the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use them; the Elden Beast keeps the Star Eater.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named4`, `anime_journeys.js?v=named4`, `souls_journey.js?v=named4`; `tools/fixtures/portal_tiles.json` changed for the two One Punch Man maps and the Souls scene maps (sprite keys only). The earlier 269 sheets rebuilt unchanged after catching up with #223 (Kratos axe) and #211.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, One Punch Man campaign, Souls journey, premade card, LPC, sprite builder and area places browser tests passed; `test_world_areas_browser` fails the same way on main. No physical phone test.
+**Reflect:**
+- Palette variants of a drawn beast are cheap; new universes with many monsters can lean on them.
+- Risks: about 9.5 MB more PNGs, loaded only when shown; the recoloured beasts share silhouettes.
+**Next time:** more beast bodies (a spider for Rom, a moon beast); more universes.
 
 ## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
 

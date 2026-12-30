@@ -58,7 +58,7 @@
       [49800, 56400, [-1.4, 1.8, 7], [-3, 12, 21], [-1, 1.6, -1], [0.4, 3.2, -4], 46]],
     // The last part plays in the real Willowmere, so nothing has to load between the story and the first step.
     // They come in under the Old Arch and its ruined towers. `camera` and `look` are where the shot starts, in tiles from arrival.to.
-    arrival: { map: 'town:0', from: [15, 29], to: [15, 20], meet: { name: 'Guard Holt', at: [15, 18] }, // who is standing in the road
+    arrival: { map: 'town:0', from: [15, 28], to: [15, 20], meet: { name: 'Guard Holt', at: [15, 18] }, // who is standing in the road
       later: 'Years later', place: 'Willowmere', black: 2300, pan: 6600, camera: [0.5, 1.5, 15.2], look: [0.5, 1.75, 8] },
   };
   /** The big sister takes after the player: same skin and hair colour. `look` is the hero's own (js/lpc_custom.js), or nothing. */

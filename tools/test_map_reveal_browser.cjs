@@ -61,7 +61,7 @@ const PLACES = [['world', 257, 320], ['journey:wall-maria'], ['pokemon:verdant']
     assert(filled, `${tag}: walking with the keys fills in the map`);
     // a save from before this keeps its towns
     const old = await page.evaluate(() => { const o = JSON.parse(JSON.stringify(fogTest.state())); o.v = 22; delete o.ws.mapSeen; o.ws.visited = ['town:0', 'town:3']; fogTest.load(o); const S = fogTest.state(), m = AVWorld.overworld(), r = AVMapMemory.reader(S, m); return { v: S.v, towns: [0, 1, 3].map(i => r.has(...m.pois[i].town)) }; });
-    assert.deepEqual(old, { v: 23, towns: [true, false, true] }, `${tag}: an older save knows the towns it has visited`);
+    assert.deepEqual(old, { v: 25, towns: [true, false, true] }, `${tag}: an older save knows the towns it has visited`);
     assert.deepEqual(errors, [], `${tag}: no page errors`); await page.context().close(); console.log(`ok ${tag}`);
   };
   try { await Promise.all([[390, 844], [844, 390], [375, 667]].map(size)); console.log('Map reveal checks passed.'); } finally { await browser.close(); }

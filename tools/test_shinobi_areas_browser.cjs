@@ -110,7 +110,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       });
       await walk(npc);
       await page.waitForFunction(() => __AVX.dialog && AVOperations.status(shinobiQA.state(), __AVX.map.areaKey).intel);
-      await page.evaluate(() => { for (let i=0; i<16 && __AVX.dialog; i++) __AVX.advanceDialog(); });
+      await page.evaluate(() => { for (let i=0; i<16 && __AVX.dialog; i++) { const d = __AVX.dialog; d.shown = d.lines[d.i].length; if (d.i === d.lines.length - 1 && d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye) { __AVX.finishDialog(); break; } __AVX.advanceDialog(); } }); // ends with Goodbye
       await walk(zone);
       const choice = page.locator('.xreplies button').filter({ hasText: new RegExp('^'+code+' bell') });
       await choice.waitFor();

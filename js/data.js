@@ -109,7 +109,7 @@
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
-  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 brings the rift.
+  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 opens the Tales and universe bosses.
   const PREMADE_LEVEL = 5;
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
@@ -217,6 +217,16 @@
     trapWood: 3,               // wood needed to craft one trap at the Bag
     digFindChance: 0.8,        // chance a dirt mound gives a find (else gold or nothing)
     boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
+  };
+  // Mining (js/game.js mineOre): what each ore pays, in [least, most] before the region's multiplier. `chance` = how often gold comes with
+  // the gems; `orb` = chance of a Spirit Orb; `skin` = may hide a boombox skin. An old rock with no kind counts as iron, an old crystal as
+  // crystal. Looks: js/cave_props.js ore_<kind>. Godot: Resource table.
+  const MINING = {
+    copper:  { name: 'copper', gems: [4, 12], gold: [10, 30], chance: 1, spark: '#ff9a5a' },
+    iron:    { name: 'iron', gems: [8, 30], gold: [30, 90], chance: 0.18, spark: '#ff8a6b' },
+    gold:    { name: 'gold', gems: [6, 16], gold: [40, 110], chance: 1, spark: '#ffd76a' },
+    crystal: { name: 'crystal', gems: [20, 60], orb: 0.08, skin: true, spark: '#c9f4ff' },
+    diamond: { name: 'diamond', gems: [35, 85], orb: 0.12, skin: true, spark: '#ffffff' },
   };
   // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
   // `use` ends the sentence "You need a <name> to ..." and `also` is another way to get it (AVEngine.toolNeed).
@@ -532,33 +542,39 @@
   // target: 'all' (any living fighter: self, ally or foe) | 'any' (any other living fighter: foe or ally).
   // ap(level) returns AP for a move learned at that level.
   // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
+  // tag is the keyword players see instead of the code (HLT reads Heal), the same word on every screen.
+  // does is the one-line effect with this move's own power in {ap}; enhancerDoes() fills it in.
   const ENHANCERS = {
-    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { tag: 'Attack Up', does: '+{ap}% ATK', armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { tag: 'Defense Up', does: '+{ap}% DEF', armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { tag: 'Stamina', does: 'Restores {ap} ST', armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { tag: 'Heal', does: 'Heals {ap} HP', armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { tag: 'Life Steal', does: 'Steals {ap} HP', armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { tag: 'Drain', does: 'Steals {ap} ST', armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { tag: 'Attack Steal', does: 'Steals {ap}% ATK', armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { tag: 'Defense Steal', does: 'Steals {ap}% DEF', armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { tag: 'Rage', does: '−{ap}% DEF, +{ap} AP', armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { tag: 'Brace', does: '−{ap}% ATK, +{ap} AP', armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { tag: 'Berserk', does: '−{ap}% HP, more ATK', armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { tag: 'Crystal', does: '−{ap}% HP, more DEF', armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { tag: 'Growth', does: '+{ap} to all stats', armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { tag: 'Stance', does: 'Swap stats, +{ap} DEF', armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { tag: 'Confuse', does: 'Swap stats, −{ap} DEF', armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { tag: 'Fear', does: '−{ap} to all stats', armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { tag: 'Wave', does: 'Deals {ap} damage', armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
+    BLAST:    { tag: 'Blast', does: 'Deals {ap} damage', armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { tag: 'Creation', does: 'Heals {ap}, max HP up', armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { tag: 'Destruction', does: '−{ap} max HP', armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { tag: 'Soul Chain', does: 'Sets both ST to {ap}', armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { tag: 'Gamble', does: 'Random HP, up to {ap}', armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };
   /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
   const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
     .replace(/all (your|their) moves gain that much AP/, `all $1 moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
+  /** The player-facing keyword for an enhancer code ("HLT" -> "Heal"). Unknown keys come back unchanged. */
+  const enhancerTag = type => ENHANCERS[type]?.tag || type;
+  /** The short effect line for a move card: "Heals 245 HP". */
+  const enhancerDoes = (type, ap) => ENHANCERS[type].does.replaceAll('{ap}', Math.round(ap).toLocaleString('en-US'));
   const ENHANCER_NAMES = {
     ATK: ['Battle Cry', 'Power Up', 'Warrior Spirit'], DEF: ['Iron Skin', 'Guard Up', 'Stone Wall'],
     STAM: ['Second Wind', 'Deep Breath', 'Adrenaline'], HLT: ['First Aid', 'Healing Light', 'Mend'],
@@ -622,8 +638,22 @@
     kinds: { world: 'world', journey: 'portal', sanctuary: 'portal', expedition: 'portal' },
   };
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
+  // Quick move: the party walks to the goal at `speed` tiles a second. A walk of more than `whole` steps shows its first `out` and last `back` and skips the middle.
+  const QUICK_MOVE = { speed: 8, whole: 60, out: 12, back: 16 };
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
   const ENCOUNTERS = { grace: 27, tall: 0.028125, ground: 0.0140625, road: 0.0050625, caveGrace: 24, caveChance: 0.02 };
+
+  // Battle rules under playtest. Both are off by default and chosen in Settings; newBattle({ rules }) copies the choice
+  // onto the battle, so a fight in progress never changes rules halfway.
+  //   turnOrder 'track': every fighter moves along a track by its Speed and acts on reaching `goal`. Faster fighters get
+  //     more turns (and burn stamina sooner). One round passes once as many turns are taken as there are fighters standing.
+  //   ultMeter: an Ultimate also needs a full meter. Focus fills most of it; damage dealt and taken add their share of the
+  //     target's max HP. Using the Ultimate empties it.
+  const BATTLE_RULES = {
+    defaults: { turnOrder: 'rounds', ultMeter: false },
+    track: { goal: 100, minSpeed: 10 },
+    ultMeter: { max: 100, focus: 60, dealt: 50, taken: 50 },
+  };
 
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
@@ -838,7 +868,8 @@
       { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
-      { icon: '🕳️', name: 'Caves', desc: 'Cave doors lead to large dark caverns.', pills: [['torch-lit'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+      { icon: '🕳️', name: 'Caves', desc: 'Look for a timbered rock mouth with a lit lantern. Two dozen are open across the world, the first just outside Willowmere. No key needed.', pills: [['⛏️ ore inside', 'up'], ['deeper = richer', 'up'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+      { icon: '🚪', name: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
@@ -853,7 +884,7 @@
     ],
     items: [
       { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower, or from the guild gem trade at 40 gold a gem. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms · guild fee'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
-      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
+      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine rocks with ore showing on them, out in the open and in caves. They regrow when you rest at an inn.', pills: [['🟠 copper: gems + gold'], ['🔴 iron: gems'], ['🟡 gold: more gold', 'up'], ['🔵 crystal: more gems', 'up'], ['⚪ diamond: most gems', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
       { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['🦾 Move Arms', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
@@ -1417,7 +1448,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
@@ -1429,9 +1460,31 @@
     // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
     // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
     names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
+    // The 3D follow camera in a town: `back` times further away, then `rise` times higher, so more of the street shows.
+    townCamera: { back: 1.3, rise: 1.15 },
+    // How many tiles a walk may search for its way. Too few, and quick move to a far town finds none and jumps there.
+    pathTiles: 80000,
+    // In front of a place to enter (a door, a town, a cave, a rift, a story battle) the 3D camera always makes the same move:
+    // down to `low` of its height, `swing` tiles to the side, and `aim` of the way from the hero to the place. A door is seen from `door`
+    // of the usual distance; a town or a story battle's place from `big`, looking `up` tiles higher (times its size). It starts within `reach` tiles south of a door and
+    // `side` tiles beside it (`south`: the same for a gate on the camera's side of the hero, seen from above), once the hero faces it or has stood still for `still` ms, and takes about `ease` ms.
+    placeCamera: { low: 0.62, swing: 2.4, aim: 0.55, door: 0.7, big: 0.78, up: 0.85, reach: 3, side: 1, south: { low: 1.2, back: 1, up: 0 }, still: 350, ease: 420 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
-    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
+    peek: { see: 7, near: 3, secret: 4.5, // `secret`: `see` for a hidden room (js/secret_rooms.js)
+      label: 'Look in 1st person', inspect: 'Inspect this', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    // Talking to people. A conversation stays open after their lines and offers these replies until the player picks
+    // `bye`. `reach`: A talks to the nearest person this many tiles away (diagonals count), facing them or not.
+    // `still`: people stop wandering while the player is this close, so they are easy to walk up to.
+    // `where` answers with the place and a direction from the speaker; {place}, {dir}. Godot: a Resource for the dialogue box.
+    talk: {
+      reach: 1.6, still: 2.6,
+      more: 'Tell me more', again: 'Say that again', where: 'Where is…?', back: 'Something else', bye: 'Goodbye',
+      ask: 'Anything else?', which: 'Where do you want to go?',
+      places: { waystone: ['Waystone', 'the waystone'], exit: ['Way out of town', 'the way out of town'] },
+      near: '{place} is just here, a few steps {dir}.', far: '{place} is {dir} of here.',
+      dirs: { n: 'north', ne: 'north-east', e: 'east', se: 'south-east', s: 'south', sw: 'south-west', w: 'west', nw: 'north-west' },
+    },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
       all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],
@@ -1483,8 +1536,12 @@
     rest: 'Tap a tile to change it. Saved at once.',
     tiles: [
       { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
+      { key: 'battleView', group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
+      { key: 'results', group: 'battle', icon: '🏆', label: 'After a win', options: [['full', 'Every page', 'See each page of the battle report.'], ['quick', 'Summary', 'Jump to the summary. Choices still stop you.']] },
+      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns. From your next battle.']] },
+      { key: 'ultMeter', group: 'battle', icon: '🌟', label: 'Ultimate · test', options: [[false, 'Stamina', 'An Ultimate only needs its stamina.'], [true, 'Meter', 'Focus and fight to charge it. From your next battle.']] },
       { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
       { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },
       { key: 'dialogueCamera', group: 'talk', icon: '🎥', label: 'Dialogue camera', options: ON_OFF('The camera moves in when people talk.', 'The camera stays put.') },
@@ -1899,6 +1956,7 @@
       fresh: 'New descent',
       leave: 'Leave',
       abandon: 'Quit run',
+      retreat: 'Retreat to the room? You keep your wounds and get no rewards. The fight starts over when you return.',
       quitTitle: 'Quit this run?',
       quitAsk: 'End this Abyss descent now? Your current run will be cleared and your adventure save stays untouched.',
       keepGoing: 'Keep going',
@@ -1922,9 +1980,9 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
-    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

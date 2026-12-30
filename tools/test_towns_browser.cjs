@@ -56,11 +56,15 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         const n = __AVX.npcs.find(n => n.name === name), p = __AVX.p;
         __AVX.path = []; p.mv = null; p.x = p.px = n.x; p.y = p.py = n.y + 1; __AVX.interact({ x: n.x, y: n.y });
       }, name);
-      /** Read to the end of the lines: closes the box, or stops at the replies. */
+      /** Read to the end of the lines: closes the box, or stops at the replies. A conversation's own menu ends with Goodbye. */
       const read = () => page.evaluate(() => {
+        const bye = AVData.WORLD_HUD.talk.bye;
         for (let i = 0; i < 40 && __AVX.dialog; i++) {
           const d = __AVX.dialog; d.shown = d.lines[d.i].length;
-          if (d.choices && d.i === d.lines.length - 1) { __AVX.tickDialog(0); return; }
+          if (d.choices && d.i === d.lines.length - 1) {
+            if (d.choices.at(-1).label !== bye) { __AVX.tickDialog(0); return; }
+            __AVX.finishDialog(); return;
+          }
           __AVX.advanceDialog();
         }
       });
@@ -162,7 +166,20 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       const before = +(await page.locator('.xgoal em small').innerText());
       await page.evaluate(() => __AVX.walkTo(__AVX.p.x, __AVX.p.y - 3));
       await page.waitForFunction(n => +document.querySelector('.xgoal em small').textContent === n + 3, before);
-      await talk('Nadia'); assert(!(await page.locator('.xgoal').isVisible())); await read();
+      await talk('Nadia'); assert(!(await page.locator('.xgoal').isVisible()));
+      // ---- a conversation stays open after the lines, answers "Where is…?", and ends only with Goodbye
+      const T = await page.evaluate(() => AVData.WORLD_HUD.talk), replyText = () => page.locator(".xreplies button").allInnerTexts();
+      await page.evaluate(() => { for (let i = 0; i < 20 && !document.querySelector('.xreplies:not([hidden])'); i++) { const d = __AVX.dialog; d.shown = d.lines[d.i].length; if (d.choices && d.i === d.lines.length - 1) __AVX.tickDialog(0); else __AVX.advanceDialog(); } });
+      assert((await replyText()).includes(T.where) && (await replyText()).at(-1) === T.bye, `menu: ${await replyText()}`);
+      await page.locator('.xreplies button', { hasText: T.where }).click(); await page.waitForFunction(() => __AVX.dialog);
+      await page.evaluate(() => { const d = __AVX.dialog; d.shown = d.lines[0].length; __AVX.tickDialog(0); });
+      assert((await replyText()).some(l => /Inn/.test(l)), `places: ${await replyText()}`); await shot('talk-where');
+      await page.locator('.xreplies button', { hasText: 'Inn' }).first().click();
+      await page.evaluate(() => { const d = __AVX.dialog; d.shown = d.lines[0].length; __AVX.tickDialog(0); });
+      assert.match(await line(), /the Inn is .*(north|south|east|west)/i); assert.equal((await replyText()).at(-1), T.bye, 'back at the menu');
+      await page.locator('.xreplies button', { hasText: T.bye }).click();
+      // someone with a written talk (js/town_talk.js) says one parting line first
+      assert.equal(await page.evaluate(() => { const d = __AVX.dialog; if (d && !d.choices?.length && d.lines.length === 1) { d.shown = 1e4; __AVX.advanceDialog(); } return !!__AVX.dialog; }), false, 'Goodbye closes it');
       assert(await page.locator('.xgoal').isVisible());
 
       // ---- quest: offer, a wrong answer, the right one, the reward
@@ -212,6 +229,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
           const readLines = () => {
             while (__AVX.dialog) {
               const d = __AVX.dialog;
+              if (d.choices?.at(-1).label === AVData.WORLD_HUD.talk.bye && d.i === d.lines.length - 1) { __AVX.finishDialog(); break; } // the conversation's own menu
               check(!d.choices, 'Unexpected question from ' + d.name);
               d.shown = d.lines[d.i].length;
               __AVX.advanceDialog();
@@ -304,7 +322,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         const s = townTest.state();
         return { v: s.v, follow: s.follow, visited: s.ws.visited, keys: Object.keys(s.ws.keys).sort(), open: AVWorld.reachable(__AVX.map).has(`${__AVX.p.x},${__AVX.p.y}`) };
       });
-      assert.deepEqual(loaded, { v: 23, follow: null, visited: ['town:0', 'town:1', 'town:3'], keys: ['beat:arrive:0', 'beat:arrive:1', 'beat:arrive:3'], open: true });
+      assert.deepEqual(loaded, { v: 25, follow: null, visited: ['town:0', 'town:1', 'town:3'], keys: ['beat:arrive:0', 'beat:arrive:1', 'beat:arrive:3'], open: true });
 
       // ---- every town draws in both views
       await drawTowns();

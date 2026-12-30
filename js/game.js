@@ -16,7 +16,7 @@
   const WQ = window.AVWillowmere;
   const CD = window.AVClassDeeds; // what only some classes can do there
   const SITE = window.AVSiteScenes; // what happens at a quest marker
-  const TL = window.AVTownLife;
+  const TL = window.AVTownLife, TT = window.AVTownTalk;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const BA = window.AVBastion; // the Rangers' home and the way to the five worlds (js/bastion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
@@ -519,7 +519,7 @@
       MANA: `Each Focus adds AP to every move (${v} power).`,
     })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
   }
-  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
+  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${D.enhancerTag(p.ty)} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
   const talismanName = element => `${element[0]}${element.slice(1).toLowerCase()} Talisman`;
   const talismanDesc = element => `Your ${element.toLowerCase()} attacks bypass resistance, immunity, absorption, and reflection. Shields, barriers, and parries still follow the move’s own rules.`;
   const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
@@ -733,11 +733,11 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { mobileMenu: 'arcade', speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', battleView: 'vs', showFoeCards: false, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
-    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', showFoeCards: false }; }
+    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', battleView: 'vs', showFoeCards: false }; }
   }
   function saveDefaults(value) { if (wiped) return; try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
   // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
@@ -1044,6 +1044,17 @@
     const run = window.AVAbyssView.current();
     return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
   };
+  const spendAbyssRevive = B => { if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0; };
+  /** Retreat goes back to the Abyss room. S is the borrowed run party here, so it must never reach enterWorld or the save. */
+  function retreatAbyss() {
+    if (BT.B.over) return endBattle(); // already decided: a lost run can't be escaped while the last hit plays out
+    if (!confirm(D.ABYSS.words.retreat)) return;
+    clearTimeout(BT.timer); writeBackHp(BT.B); spendAbyssRevive(BT.B);
+    BT.ended = true; BT = null;
+    closeModal(); setView(null);
+    if (abyssHold) S = abyssHold.adventure;
+    window.AVAbyssView.retreat();
+  }
   function finishAbyssBattle() {
     BT.ended = true; clearTimeout(BT.timer);
     const { B, enc, spec } = BT;
@@ -1056,14 +1067,14 @@
     for (const c of S.roster) {
       const active = S.party.includes(c.id);
       const share = active ? xp : Math.round(xp / 2);
-      const beforeLevel = c.level, beforeXp = c.xp;
+      const beforeLevel = c.level, beforeXp = c.xp, before = growthSnap(c);
       const r = E.gainXp(c, share);
       while (c.pendingChoices?.length) {
         const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
         if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
       }
       if (r.levels) c.hp = null;
-      xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
+      xpRows.push({ c, active, share, beforeLevel, beforeXp, before, ...r });
     }
     const mvp = B.units.filter(u => u.side === 'party' && !u.tr?.copyOf).sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
@@ -1080,10 +1091,10 @@
             : 'Layer Boss defeated! Claim your layer completion awards.')
         : 'Take one piece of loot. It replaces what that fighter carries.';
     const winBtn = spec.crossingFight ? 'Continue descent' : prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
-    if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
+    spendAbyssRevive(B);
     window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot, spec.crossingFight);
     showBattleResults({
-      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win && !spec.crossingFight ? `+${fmt(gold)}` : '0',
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, fighters: fightRows(B), gold: win && !spec.crossingFight ? `+${fmt(gold)}` : '0',
       lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
       notes: [win ? winNote : 'The descent ends here. Your adventure save is unchanged.'],
       story: null, storyNote: null, spin: null,
@@ -1318,7 +1329,7 @@
       if (fight) {
         const canvas = document.createElement('canvas');
         host.append(canvas);
-        const opts = { ...battlePlace(fight.spec,state), spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
+        const opts = { ...battlePlace(fight.spec,state), view:battleView(state)[0], spriteFor:spriteForUnit, summonSpriteFor, onPick:noop, renderHeight:360, onFrame };
         try { scene = new R.Battle3D(canvas, fight.B, opts); }
         catch (_) {
           const fresh = canvas.cloneNode();
@@ -2882,7 +2893,7 @@
         scene.shots.length = 0; scene.shot = null;
         scene.play({ name: 'orbit', dur: Infinity, startAngle: Math.PI / 2, fn: (_, elapsed) => { const angle = Math.PI / 2 + elapsed * 0.00022; return { pos: new V3(Math.cos(angle) * 11.5, 5.2, Math.sin(angle) * 11.5), look: new V3(0, 0.9, 0), fov: 38, pullback: 1 }; } });
         const actions = c.m.map((m, i) => ({ kind: 'attack', name: m[0], element: ELEMENTS[m[2]] ? m[2] : 'PHYSICAL', label: ['BASIC', 'SPECIAL', 'ULTIMATE'][i] || 'ATTACK', detail: `${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${ELEMENTS[m[2]] ? m[2] : 'PHYSICAL'} · unlocks Lv ${D.SLOT_UNLOCK[['basic', 'special', 'ultimate'][i]] || 1}` }));
-        actions.push({ kind: 'enhancer', name: c.e[0], label: 'ENHANCER', detail: `${c.e[1]} · ${ENHANCERS[c.e[1]]?.desc || 'Enhancer ability'}` });
+        actions.push({ kind: 'enhancer', name: c.e[0], label: 'ENHANCER', detail: `${D.enhancerTag(c.e[1])} · ${ENHANCERS[c.e[1]]?.desc || 'Enhancer ability'}` });
         actions.push({ kind: 'class', name: c.c, label: 'CLASS', detail: CLASSES[c.c].desc });
         if (traitOf(c.u)) actions.push({ kind: 'trait', name: traitOf(c.u).name, label: 'UNIVERSE TRAIT', detail: traitOf(c.u).desc });
         let phase = 0;
@@ -3258,12 +3269,13 @@
     const en = m.slot === 'enhancer' && ENHANCERS[m.type];
     const key = en ? m.type : m.element;
     const info = en || ELEMENTS[key];
-    const power = !en && key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
-    return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(info.desc)}">${elFlairBg(key, m)}
+    // Enhancers carry their keyword as a badge; the full rule is in the tooltip.
+    const power = key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
+    return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(en ? D.enhancerWords(m.type, ap) : info.desc)}">${elFlairBg(key, m)}
       <b>${info.emoji} ${esc(m.name)}</b>
-      <span class="move-info"><span class="muted small">${slotTag(m.slot)}${en ? ' ' + m.type : ''}${rank}</span>
-        <span class="move-values"><span class="move-ap">${power}</span><span class="cost">${COST[m.slot]} ST</span></span>
-      </span>${extra}</div>`;
+      <span class="move-info"><span class="muted small">${en ? `<span class="enh-tag">${esc(en.tag)}</span>` : slotTag(m.slot)}${rank}</span>
+        <span class="move-ap">${power}</span>
+      </span><span class="move-side"><span class="cost">${COST[m.slot]} ST</span>${extra}</span></div>`;
   }
 
   // ---------------- Growth points ----------------
@@ -3273,11 +3285,16 @@
    *  Every roster fighter uses the Manual plan by default (D.GROWTH.playerPlan); growth.askedLv is the last level we
    *  prompted for, so each level asks once and "Done" with points left keeps them banked. Godot: a signal from the
    *  level-up, handled by a popup queue. */
+  /** Fighters who were never asked start on the Manual plan, so new points wait for the player. */
+  function askGrowth(c) {
+    const g = E.growthOf(c);
+    if (g.askedLv == null) { g.plan = D.GROWTH.playerPlan; g.askedLv = c.level; }
+    return g;
+  }
   function promptGrowth() {
     if ($modal.innerHTML || BT || !document.querySelector('.hub-shell')) return;
     for (const c of S.roster) {
-      const g = E.growthOf(c);
-      if (g.askedLv == null) { g.plan = D.GROWTH.playerPlan; g.askedLv = c.level; }   // new fighters join on Manual
+      const g = askGrowth(c);
       if (g.askedLv < c.level && E.growthFree(c) > 0) {
         g.askedLv = c.level; save();
         const free = E.growthFree(c);
@@ -3724,13 +3741,13 @@
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
             const ap = en ? E.moveApFor(c, m) : m?.ap || 0;
-            const effect = en && `${m.type[0]}${m.type.slice(1).toLowerCase()}: ${en.armLabel}`;
+            const effect = en && en.tag;
             // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
             const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
-              ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
+              ${en ? `<span class="enh-tag arm-effect" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
               return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key, m)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key, m)}
@@ -3833,6 +3850,8 @@
     const keyOf = choice => choice.type || choice.element;
     section.dataset.choiceOptions = JSON.stringify(choices.map(keyOf));
     const infoOf = choice => choice.type ? ENHANCERS[choice.type] : ELEMENTS[choice.element];
+    const wordOf = choice => choice.type ? D.enhancerTag(choice.type) : choice.element;
+    const badgeOf = choice => choice.type ? `<span class="enh-tag" title="${esc(infoOf(choice).desc)}">${esc(wordOf(choice))}</span>` : esc(wordOf(choice));
     const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
@@ -3863,7 +3882,7 @@
         <button class="btn ghost" data-choice-offset="-1" aria-label="Previous reward option" ${choices.length < 2 ? 'disabled' : ''}>‹</button>
         <div class="level-choice-selected" aria-live="polite"></div>
         <button class="btn ghost" data-choice-offset="1" aria-label="Next reward option" ${choices.length < 2 ? 'disabled' : ''}>›</button>
-      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${keyOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
+      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
       <p class="level-choice-desc"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
     const confirm = confirmButton || section.querySelector('#confirm-path');
     const showPreview = () => {
@@ -3876,12 +3895,12 @@
       if (compact) {
         const label = section.querySelector('.level-choice-selected');
         label.dataset.choice = keyOf(selected);
-        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${esc(keyOf(selected))}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
+        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
       section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
       confirm.textContent = `Choose ${selected.name}`;
       section.querySelector('.level-choice-stage').style.setProperty('--elc', colorOf(selected));
-      section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${keyOf(selected)}`;
+      section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${wordOf(selected)}`;
       const sprite = spriteOf(selected);
       section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
       const canvas = section.querySelector('#level-choice-arena');
@@ -3969,7 +3988,7 @@
           ${equipped ? `<span class="tag">${mastered ? D.SLOT_LABEL[equipped] + ' equipped' : 'Equipped'}</span>` : ''}
           ${slots.map(s => `<button class="btn small" data-equip="${esc(m.id)}" data-move-slot="${s}">${mastered ? D.SLOT_LABEL[s] : 'Equip'}</button>`).join('')}
           ${m.armLevel ? `<button class="btn small ghost" data-rearm="${esc(m.id)}" title="Return to Gear">ReArm</button>`
-            : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}
+            : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence" aria-label="Distill ${esc(m.name)} for ${E.distillValue(m)} Essence">✨+${E.distillValue(m)}</button>`}
         </span>`);
       }).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
     t.innerHTML = `${rosterChips(c)}${back}${choice || body}`;
@@ -4469,6 +4488,24 @@
     });
     return true;
   }
+  /** An ambush at the next story battle of a region: it starts once the party comes within reach, and again only after they have left. */
+  let sprung = null; const metAmbush = new Set();
+  function springAmbush(exp) {
+    if (exp.map.kind !== 'world' || exp.dialog || exp.paused || exp.sceneFocus) return false;
+    for (const [ri, region] of D.REGIONS.entries()) {
+      const si = cleared(region.id), key = `stage:${ri}:${si}`, scene = SITE.scenes[key]; if (!scene || !regionUnlocked(ri)) continue;
+      const [x, y] = exp.map.pois[ri].stages[si], far = Math.max(Math.abs(exp.p.x - x), Math.abs(exp.p.y - y));
+      if (sprung === key) { if (far > scene.reach + 4) sprung = null; continue; }
+      if (far > scene.reach || !conscious().length) continue;
+      sprung = key;
+      window.AVScenePlayer.play(exp, scene, {
+        label: region.stages[si].name, told: true, from: [x, y - 1], brief: metAmbush.has(key), alive: () => VIEW === exp && !$modal.firstChild, done() {},
+        fight: (foes, after, edge) => { metAmbush.add(key); preBattle({ type: 'stage', ri, si, edge }); },
+      });
+      return true;
+    }
+    return false;
+  }
   /** A clue that turns into a fight is as hard as the fights of its quest's region: Willowmere's grow with the chain. */
   const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
   /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
@@ -4556,12 +4593,12 @@
     const step = talkStep(npc);
     if (step) { talkAbout(npc, exp, step); return true; }
     const id = npc.quest;
-    if (id == null) return false;
+    if (id == null) return townChat(npc, exp);
     const localQuest = typeof id === 'number' ? WD.overworld().sideQuests[id] : null;
     const topics = localQuest
       ? (localQuest.points.length && !S.quests[id]?.done ? [[id, localQuest]] : [])
       : willowmereOffers(id);
-    if (!topics.length) return false;
+    if (!topics.length) return townChat(npc, exp);
     if (topics.length === 1) {
       const [[key, quest]] = topics;
       discussQuest(npc, exp, key, quest);
@@ -4576,8 +4613,26 @@
     }));
     const chat = TL.linesFor(npc, S);
     exp.choose(npc.name, [chat[0], 'What did you want to talk about?'], [
-      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, chat.slice(1)) },
+      ...replies, ...chatReply(npc, exp), { label: 'Just passing through', next: () => exp.converse(npc, chat.slice(1)) },
     ]);
+    return true;
+  }
+  const chatReply = (npc, exp) => TT.has(npc.id) && !exp.o.lessonOn?.() ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }] : [];
+  /** An open conversation (js/town_talk.js): each answer leads to what can be said next, until the player says goodbye. False for people without one. */
+  let lastChat = { id: null, at: 0 }; // who spoke last and when, only for the greeting
+  function townChat(npc, exp) {
+    if (!TT.has(npc.id) || exp.o.lessonOn?.()) return false;
+    const usual = TL.linesFor(npc, S), hint = Beats.hint(S, npc), atOnce = lastChat.id === npc.id && Date.now() - lastChat.at < 60000;
+    const first = TT.open(npc.id, S, { usual: hint ? [...usual, hint] : usual, atOnce });
+    let asked = 0;
+    const turn = (lines, topic) => {
+      lastChat = { id: npc.id, at: Date.now() }; save();
+      exp.choose(npc.name, lines, [
+        ...TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } })),
+        ...exp.whereReply(npc, say => turn(say, topic)),
+        { label: D.WORLD_HUD.talk.bye, next: () => exp.say(npc.name, [TT.leave(npc.id, asked)]) }]);
+    };
+    turn(first.lines, first.topic);
     return true;
   }
   function discussQuest(npc, exp, id, quest, back) {
@@ -4586,7 +4641,7 @@
     const said = quest.universe ? WQS.thanks(quest, state) : thanks;
     // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
     const greeting = back ? [] : (quest.universe ? !questReady(id, quest) && WQS.greeting(WQS.byId.get(id), S, UI.declined?.[id]) : TL.reactionFor(npc, S)) || [];
-    const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
+    const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : chatReply(npc, exp);
     if (questReady(id, quest)) {
       const next = () => {
         if (!questReady(id, quest)) return;
@@ -4604,7 +4659,8 @@
           return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
         }))];
         toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
-        exp.say(npc.name, reward.note ? [said, reward.note] : [said], recruit ? () => enterWorld(true) : undefined);
+        const words = reward.note ? [said, reward.note] : [said];
+        if (recruit) exp.say(npc.name, words, () => enterWorld(true)); else exp.converse(npc, words);
       };
       exp.choose(npc.name, [...greeting, quest.report || 'You’re back. Let’s hear your report.'], [
         { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
@@ -4613,8 +4669,8 @@
       const lines = [...greeting, id === 0 && S.ws.discovered?.['woodlands-hatch']
         ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
         : reminder];
-      if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
-      else exp.say(npc.name, lines);
+      if (otherTopic.length) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
+      else exp.converse(npc, lines);
     } else {
       exp.choose(npc.name, [...greeting, offer], [{
         label: 'I’ll help', detail: willowmereReward(reward),
@@ -4628,7 +4684,7 @@
           if (id === 0 && !S.ws.discovered?.['woodlands-hatch']) {
             lines.push('The old surveyors hid a supply hatch near their farther mark. Look from eye level if you want to find the latch.');
           }
-          exp.say(npc.name, lines);
+          exp.converse(npc, lines);
         },
       }, ...otherTopic, { label: 'Maybe later', ...(quest.universe && { next: () => { (UI.declined ??= {})[id] = (UI.declined[id] || 0) + 1; } }) }]);
     }
@@ -5169,6 +5225,7 @@
   /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
   function enterWorld(quiet, tutorial = false, stage = null, afterBattle = false) {
     muteChip(false);
+    window.AVInstallGuide?.nudge?.(); // in a phone browser tab whose bars take part of the screen: offer full screen (js/install-guide.js)
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
     const suspended = VIEW?.world;
@@ -5270,6 +5327,13 @@
         if (tip) tip.textContent = (J.followed(S, here).id === UB.id ? W.letter : W.go)[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
         return chip;
       }, onGoal: exp => goalPicker(exp),
+      lessonOn, canQuickMove: here => !lessonOn() && !WQS.universeOf(here.map) && !!J.followed(S, here),
+      onQuickMove: exp => { // the party walks to the followed goal by itself (js/journal.js quickSpot says where it may go)
+        const here = exp.state(), spot = J.quickSpot(J.followed(S, here), here, S, { closed: t => !exp.o.gateOpen(t), gone: o => !!o.uid && exp.o.isGone(o.uid) });
+        if (!spot) return toast(here.map.startsWith('cave:') ? 'Climb out of the cave first. Quick move only works above ground.' : 'The road there is still shut. Follow the arrow to see what stands in the way.');
+        const goal = J.followed(S, here);
+        exp.toggleMap(false); exp.march(spot, () => J.route(goal, exp.state(), S));
+      },
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
@@ -5284,7 +5348,12 @@
       questSiteAt: (x, y, exp) => questSiteAt(x, y, exp.map),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
-      discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
+      discover: (id, l, exp) => {
+        (S.ws.discovered ??= {})[id] = true; save();
+        if (!l?.secret) return toast('Survey hatch discovered. Added to your map.');
+        const Rooms = window.AVSecretRooms; AU.sfx('mine');
+        exp.say('', Rooms.LOOKS[Rooms.SECRETS[l.secret].as].opens, () => toast(`🚪 Hidden room · <b>${esc(l.name)}</b> (${Rooms.found(S.ws.discovered)} of ${Rooms.count} found)`));
+      },
       gateOpen,
       gateText: g => g.lock === DW.gateLock
         ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
@@ -5376,7 +5445,9 @@
         const spec = { type: 'explore', ri, biome, boost };
         startBattle(spec, buildEncounter(spec));
       },
+      onApproach: exp => springAmbush(exp),
       onStage: (ri, si, exp) => {
+        if (springAmbush(exp)) return;
         const r = D.REGIONS[ri];
         if (si > cleared(r.id)) return exp.say('', [`The way to ${r.stages[si].name} is guarded. Clear ${r.stages[si - 1].name} first.`]);
         if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
@@ -5541,6 +5612,14 @@
   }
   /** Words for a player without the tool this needs (AVEngine.toolNeed). */
   const needTool = id => E.toolNeed(id, toolLevel());
+  /** Break one ore rock (D.MINING). It is back after a night at an inn. */
+  function mineOre(o, exp, roll) {
+    const ore = D.MINING[o.ore || (o.act === 'crystal' ? 'crystal' : 'iron')];
+    const gold = ore.gold && E.chance(ore.chance) ? ` and ${grantGold(roll(...ore.gold))}` : '', lines = [`⛏️ You mined ${ore.name}. ${grantGems(roll(...ore.gems))}${gold}.`];
+    if (ore.orb && E.chance(ore.orb)) lines.push(`Inside the rock: ${grantItem('orb')}!`);
+    const skin = ore.skin && findSkin('crystal'); if (skin) lines.push(`The rock splits clean, revealing ${skin}!`);
+    exp.removeObj(o); S.ws.mined[o.uid] = true; AU.sfx('mine'); exp.sparkle(o.x, o.y, ore.spark); save(); exp.updateHud(); return exp.say('Mining', lines);
+  }
   function interactObject(o, exp, isNpc) {
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(o.x, o.y) : (exp.map.region || 0);
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
@@ -5672,6 +5751,10 @@
         const skin = findSkin('chest'); if (skin) lines.push(`Wrapped in oilcloth at the bottom: ${skin}!`);
         return done('Treasure', lines);
       }
+      case 'secret_prize': { // js/secret_rooms.js; one you already own is worth gems instead
+        const [kind, name] = window.AVSecretRooms.SECRETS[o.secret].prize, got = grantGear(kind, name), move = kind === 'arms' && ATTACK_ARMS.includes(got?.rec.k);
+        return done('Hidden prize', got?.isNew ? [`${kind === 'pets' ? '🧬' : move ? '📜' : ARM_EMOJI[got.rec.k]} You found ${name}!`, kind === 'pets' ? 'A new summon. Give it to a fighter from Party.' : move ? 'A rare Move Arm. Teach it to a fighter from your Bag.' : 'A rare arm. Give it to a fighter from Party.'] : [`You already have ${name}. The stand under it is set with gems: ${grantGems(R2(30, 60))}.`]);
+      }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
       case 'bones': { const r = Math.random(); const dug = S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 You dig around the bones and unearth ${grantFind(E.rollFind())}.`] : []; return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantMoveArm(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`, ...dug]); }
       case 'skeleton': return done('Skeleton', [`☠️ A skeleton clutches a weathered tome. Inside, you find ${grantMoveArm(lvl + 1)}.`, ...(S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 Digging beneath it you find ${grantFind(E.rollFind())}.`] : [])]);
@@ -5689,17 +5772,13 @@
       case 'heart': healParty(1); return done('', ['💗 A warm light washes over the party. Fully healed!']);
       case 'key': S.ws.keys[o.keyName] = true; return done('Key', ['🗝️ You found the Vault Key! It should open a sealed door in the Scorched Lands.']);
       case 'ore': {
+        if (!S.ws.tools.pickaxe && o.uid.startsWith('vein:')) return exp.say('', [`🪨 ${D.MINING[o.ore].name[0].toUpperCase() + D.MINING[o.ore].name.slice(1)} ore shows in this rock. ${needTool('pickaxe')}`]);
         if (!S.ws.tools.pickaxe) { S.ws.tools.pickaxe = true; save(); return exp.say('', ['🪨 Inspecting the stone you found a ⛏️ Pickaxe wedged in a crack! You can now mine ore and crystals.']); }
-        const lines = [`⛏️ You mined the ore. ${grantGems(R2(8, 30))}.`];
-        if (Math.random() < 0.18) lines.push(`A gold nugget! ${grantGold(R2(30, 90))}.`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#9fe8ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'crystal': {
         if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. ' + needTool('pickaxe')]);
-        const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
-        if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
-        const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
-        exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
+        return mineOre(o, exp, R2);
       }
       case 'brick': {
         if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... ' + needTool('hammer')]);
@@ -6661,7 +6740,7 @@
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, e.tag), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. Free Boggrin from Bandit King Gorran and take him to Willowmere’s Old Arch to open the way to the universes. From level ${P.PORTAL_LEVEL} their bosses can teach you traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -6884,9 +6963,9 @@
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
     const lists = {
       rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
-      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
+      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${e.tag}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
       traits: Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
         row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
@@ -7170,7 +7249,8 @@
       const mins = (b.minions || []).map(i => E.makeEnemy(r.enemies[i], Math.max(1, st.level - 2)));
       return { title: `👑 ${st.name}`, enemies: [boss, ...mins], level: st.level, boss: true };
     }
-    return { title: `${r.emoji} ${st.name}`, enemies: st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)), level: st.level };
+    const foes = st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)); if (spec.edge) foes.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
+    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null };
   }
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
@@ -7395,7 +7475,7 @@
       const found = practice ? [] : discoverFighters(enc.enemies);
       if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
       if (spec.type === 'abyssRoom' && !spec.crossingFight) window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
-      B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
+      B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
@@ -7509,6 +7589,7 @@
     if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
+    if (entry.needsCharge) return toast(`Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally' || entry.target === 'any' || entry.target === 'all') {
       if (BT.practice && entry.target === 'all') return doAct(action, u.uid);
@@ -7560,24 +7641,26 @@
   /** Status icons for a plate: the shared status list plus the per-fighter counters it does not carry. */
   function plateEffects(u) {
     const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
+    if (u.ult != null && u.moves.ultimate) list.unshift({ icon: '🌟', n: E.ultReady(u) ? 'MAX' : `${Math.floor(u.ult)}%`, tone: E.ultReady(u) ? 'buff' : '', label: E.ultReady(u) ? 'Ultimate charged' : `Ultimate ${Math.floor(u.ult)}% charged` });
     if (u.sneak > 0) list.unshift({ icon: '🥷', n: u.sneak > 1 ? u.sneak : '', tone: 'buff', label: `Sneak Attack ${u.sneak}` });
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
     return list;
   }
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
-    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
+    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
     return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
-  /** Phone held sideways: party cards sit in the right-hand column, always shown (matches the CSS media query). */
-  const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+  /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
+  const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
   const sidewaysBattle = () => SIDEWAYS.matches;
   SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
   /** Show the existing queue, then the engine's next-round order at current Speed. */
   function turnsHtml(B) {
     const live = uid => { const x = E.byUid(B, uid); return x && !x.dead ? x : null; };
     const cur = B.over ? null : live(B.current);
-    const rest = B.queue.map(live).filter(Boolean);
+    const track = B.rules?.turnOrder === 'track';
+    const rest = (track ? E.turnForecast(B, 8) : B.queue).map(live).filter(Boolean);
     const nextRound = E.roundOrder(B);
     const tok = (x, cls = '') => `<span class="ah-turn ${x.side} ${cls}" role="listitem" title="${esc(x.name)} · SPD ${fmt(x.spd)}">${pxIcon(spriteForUnit(x), 26, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`;
     const max = 9;
@@ -7585,7 +7668,7 @@
     if (cur) html += tok(cur, 'now');
     html += rest.slice(0, max).map(x => tok(x)).join('');
     const room = max - rest.length;
-    if (room > 0 && !B.over) html += `<span class="ah-turns-label next">R${B.round + 1}</span>` + nextRound.slice(0, room).map(x => tok(x, 'soon')).join('');
+    if (room > 0 && !B.over && !track) html += `<span class="ah-turns-label next">R${B.round + 1}</span>` + nextRound.slice(0, room).map(x => tok(x, 'soon')).join('');
     return html;
   }
   function unitHtml(B, u) {
@@ -7617,7 +7700,7 @@
         ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
-        ${u.side === 'party' ? unitStatChips(u, 'bp-stats') : ''}
+        ${unitStatChips(u, 'bp-stats')}
         ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}"${f.term ? ` data-term="${f.term}"` : ''} title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
@@ -7638,7 +7721,7 @@
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
     // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
-    const apNum = (n, label) => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
+    const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
@@ -7651,18 +7734,17 @@
         // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
         const compact = m.type === 'DESTRUCTION';
         const name = compact ? 'Destruction' : m.name;
-        // Wave needs one header line so its MAX row never crowds the move name on short phones.
-        const heading = compact || m.type === 'WAVE' ? slot : 'Enh · ' + m.type;
-        const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
+        const does = D.enhancerDoes(m.type, ap);
+        const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
       const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
-      const sneak = a.cost === 0 && u.sneak > 0;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      const sneak = a.cost === 0 && u.sneak > 0 && !a.needsCharge;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
@@ -7749,13 +7831,18 @@
     const personalTrait = fighterTrait(u);
     add('trait', personalTrait?.name || 'No trait', 'Universe trait', personalTrait?.desc || 'This fighter has no universe trait.', ['trait-rule', 'focus', 'resolve']);
     const enh = u.moves.enhancer, en = enh && ENHANCERS[enh.type];
-    if (enh) add('enhancer', enh.name, `${enh.type} enhancer`, en?.desc || 'A stat or resource changing move.', ['enhancer-rule', 'ap', 'st']);
+    if (enh) add('enhancer', enh.name, `${D.enhancerTag(enh.type)} enhancer`, en ? D.enhancerWords(enh.type, enh.ap) : 'A stat or resource changing move.', [`enh:${enh.type}`, 'enhancer-rule', 'ap', 'st']);
+    for (const m of Object.values(u.moves)) if (ENHANCERS[m.type]) add(`enh:${m.type}`, ENHANCERS[m.type].tag, 'Enhancer keyword', ENHANCERS[m.type].desc, ['enhancer-rule', 'ap']);
     if (u.title) add('title', u.title.n, 'Equipped title', TR.titleDesc(u.title), ['title-rule', 'focus', 'ap']);
     if (u.talisman) add('talisman', talismanName(u.talisman), 'Equipped talisman', talismanDesc(u.talisman), [`element:${u.talisman}`]);
     if (u.arm) add('arm', u.arm.n, 'Equipped arm', armDesc(u.arm), ['arm-rule', 'ap', 'shield']);
     if (u.summon) add('summon', u.summon.name, 'Equipped summon', `${u.summon.ability} · ${u.summon.power} power · ${u.summonUses} charge${u.summonUses === 1 ? '' : 's'} ready.`, ['summon-rule', 'focus', 'resolve']);
     for (const status of statuses) add(`status:${status.id}`, status.label, 'Active effect', status.detail, ['focus', 'resolve']);
-    for (const [slot, move] of Object.entries(u.moves)) add(`move:${slot}`, move.name, `${D.SLOT_LABEL[slot] || slot} move`, `${move.element === 'DRACONIC' ? `${(u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)} fixed AP` : `${move.ap} AP`} · ${move.element || move.type || 'effect'}. ${move.element && ELEMENTS[move.element] ? ELEMENTS[move.element].desc : en?.desc || ''}`, [slot === 'enhancer' ? 'enhancer-rule' : 'ap', 'st']);
+    for (const [slot, move] of Object.entries(u.moves)) {
+      const kind = `${D.SLOT_LABEL[slot] || slot} move`;
+      if (ENHANCERS[move.type]) { add(`move:${slot}`, move.name, kind, `${D.enhancerDoes(move.type, move.ap)}. ${D.enhancerWords(move.type, move.ap)}`, [`enh:${move.type}`, 'enhancer-rule', 'st']); continue; }
+      add(`move:${slot}`, move.name, kind, `${move.element === 'DRACONIC' ? `${(u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)} fixed AP` : `${move.ap} AP`} · ${move.element || 'effect'}. ${ELEMENTS[move.element]?.desc || ''}`, ['ap', 'st']);
+    }
     for (const [element, detail] of Object.entries(ELEMENTS)) add(`element:${element}`, element, 'Element', detail.desc, ['ap']);
     return entries;
   }
@@ -7767,9 +7854,9 @@
     const entries = new Map(), add = (key, title, kind, body, links = []) => entries.set(key, { title, kind, body, links });
     ruleGlossary(add);
     const cap = k => k[0] + k.slice(1).toLowerCase();
-    for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
+    for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).map(D.enhancerTag).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
     for (const [k, e] of Object.entries(ELEMENTS)) add(`element:${k}`, cap(k), 'Element', `${e.desc}${e.weak.length ? ` Weak to ${e.weak.map(cap).join(', ')}.` : ''}${e.resist.length ? ` Resists ${e.resist.map(cap).join(', ')}.` : ''}`, [...e.weak.map(w => `element:${w}`), ...e.resist.map(w => `element:${w}`), 'affinity']);
-    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'all' ? 'Any fighter (self, ally, or foe)' : e.target === 'any' ? 'Foe or ally' : e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
+    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, e.tag, `${e.target === 'all' ? 'Any fighter (self, ally, or foe)' : e.target === 'any' ? 'Foe or ally' : e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
     const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
     for (const [u, T] of Object.entries(TR.TRAITS)) if (!DISABLED_UNIVERSES.has(u)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
     if (D.NEW_TRAITS.on) for (const [k, T] of Object.entries(TR.NEW_TRAITS)) add(`trait:${k}`, T.name, 'Playtest trait', T.desc, ['trait-rule']);
@@ -7938,19 +8025,24 @@
     const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
+  const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
+  /** The battle camera in use, as [key, name, what it does]. Saves from before the setting get 'vs'. */
+  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.battleView) || VIEW_TILE.options.find(([k]) => k === 'vs');
   function battlePlace(spec,state) {
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
     // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
     const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(state, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
-    return {biome,site,place};
+    // a fight on a city map stands in a street (js/battle_city.js)
+    const city = !place && AJ.scenes.get(spec?.mapId || state.world.map)?.look === 'city';
+    return {biome,site,place,city};
   }
 
   function buildBattleLayout() {
     setView(null);
     const B = BT.B;
     const spec = BT.spec;
-    const {biome,site,place} = battlePlace(spec,S);
+    const {biome,site,place,city} = battlePlace(spec,S);
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
@@ -7983,6 +8075,7 @@
               <button type="button" class="ah-mbtn" id="auto" ${BT.practice ? 'hidden' : ''}></button>
               <button type="button" class="ah-mbtn" id="spd"></button>
               <button type="button" class="ah-mbtn" id="snd"></button>
+              <button type="button" class="ah-mbtn" id="viewbtn"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
               <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
@@ -7996,19 +8089,30 @@
       </div>
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
-    let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) {
-      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
-      catch (e) {
-        console.warn('3D battle unavailable', e);
-        // A canvas that acquired WebGL cannot be reused by the 2D fallback.
-        const failed = document.getElementById('arena');
-        failed.replaceWith(failed.cloneNode(false));
+    const makeScene = () => {
+      let scene = null;
+      if (R.Battle3D && R.Battle3D.supported()) {
+        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: battleView(S)[0], spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
+        catch (e) {
+          console.warn('3D battle unavailable', e);
+          // A canvas that acquired WebGL cannot be reused by the 2D fallback.
+          const failed = document.getElementById('arena');
+          failed.replaceWith(failed.cloneNode(false));
+        }
       }
-    }
-    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
-    BT.scene = scene;
-    setView(scene);
+      if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit, onResize: battleInsets });
+      BT.scene = scene;
+      setView(scene);
+    };
+    makeScene();
+    /** Another battle camera: the arena is built again around the same fight. */
+    const cycleView = () => {
+      const all = VIEW_TILE.options.map(([k]) => k); S.settings.battleView = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+      if (BT.inspectUid) inspectBattleUnit(null);
+      setView(null);
+      const old = document.getElementById('arena'); old.replaceWith(old.cloneNode(false)); // a released WebGL canvas cannot be used again
+      makeScene(); renderBattle();
+    };
     const toggleAuto = () => {
       if (BT.practice) return;
       S.settings.auto = !S.settings.auto; save();
@@ -8039,6 +8143,7 @@
     on('#spdchip', 'click', cycleSpeed);
     on('#bguide', 'click', () => { setBattleMenu(false); openGuide('battle'); });
     on('#foecards', 'click', () => { S.settings.showFoeCards = S.settings.showFoeCards !== true; save(); renderBattle(); renderBattleReadouts(); });
+    on('#viewbtn', 'click', cycleView);
     on('#menubtn', 'click', () => setBattleMenu(!BT.menu));
     on('#ah-menu', 'click', (_, e) => { if (e.target.closest('[data-menu-close]')) setBattleMenu(false); });
     on('#logbtn', 'click', b => {
@@ -8050,6 +8155,7 @@
     });
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
+      if (BT.spec.type === 'abyssRoom') return retreatAbyss();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
@@ -8167,8 +8273,7 @@
   /** Next living fighter after the current one (the round rebuilds when the queue runs dry). */
   function nextActor(B) {
     if (B.over || !B.current) return null;
-    for (const uid of B.queue) { const x = E.byUid(B, uid); if (x && !x.dead) return x; }
-    return E.roundOrder(B)[0] || null;
+    return E.byUid(B, E.turnForecast(B, 1)[0]) || null;
   }
   /** Dock: Blitz flank · current-actor FAB ringed by stamina (tap to scan) · Block flank. */
   function dockHtml(B) {
@@ -8194,7 +8299,7 @@
       : `<button type="button" class="ah-flank r" disabled><b>${B.over ? 'Done' : 'Wait'}</b><small>${next}</small></button>`;
     // Info strip under the FAB: a party fighter's live ATK / DEF / SPD and Focus count.
     // Always one of your fighters: the one acting, else the next one up in the queue, else the first still standing.
-    const ally = cur && cur.side === 'party' ? cur : B.queue.map(uid => E.byUid(B, uid)).find(x => x && x.side === 'party' && !x.dead) || B.units.find(x => x.side === 'party' && !x.dead);
+    const ally = cur && cur.side === 'party' ? cur : E.turnForecast(B, 12).map(uid => E.byUid(B, uid)).find(x => x && x.side === 'party' && !x.dead) || B.units.find(x => x.side === 'party' && !x.dead);
     const info = ally ? unitStatChips(ally, `ah-statline${ally === cur ? '' : ' waiting'}`).replace('<div ', `<div data-uid="${ally.uid}" `) : '<div class="ah-statline" aria-hidden="true"></div>';
     return left + fab + right + info;
   }
@@ -8231,6 +8336,7 @@
     set('auto', `🤖<b>Auto</b><small>${auto ? 'On' : 'Off'}</small>`, auto);
     set('spd', `⏩<b>Speed</b><small>x${speed}</small>`, speed > 1);
     set('snd', `${AU.icon()}<b>Sound</b><small>${esc(AU.label())}</small>`);
+    set('viewbtn', `${VIEW_TILE.icon}<b>Camera</b><small>${esc(battleView(S)[1])}</small>`, true);
     const foeCards = S.settings.showFoeCards === true;
     set('foecards', `👹<b>Enemy cards</b><small>${foeCards ? 'Shown' : 'Hidden'}</small>`, foeCards);
     $app.querySelector('.battle')?.classList.toggle('foes-off', !foeCards);
@@ -8476,9 +8582,10 @@
       // A Duel gives the duelist the full share; the rest of the team gets the bench half share.
       const active = spec.format === 'duel' ? c.id === spec.fighter : S.party.includes(c.id);
       const share = active ? xp : Math.round(xp / 2);
-      const beforeLevel = c.level, beforeXp = c.xp;
+      askGrowth(c); // before the XP: an unasked fighter's plan would spend the points by itself
+      const beforeLevel = c.level, beforeXp = c.xp, before = growthSnap(c);
       const r = E.gainXp(c, share);
-      xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
+      xpRows.push({ c, active, share, beforeLevel, beforeXp, before, ...r });
       if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
     const beforeBeats = Beats.scenes(S);
@@ -8627,7 +8734,7 @@
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' · Crown Rifts are now open' : ''}.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
-    for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
+    for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${ENHANCERS[m.type].tag}.</b> The class can choose it at level 2 and train it at the Dojo.`);
     // A quest fight's closing line goes on the first page of the results, where nobody can miss it.
     const wonRounds = areaFight ? AR.roundsWon(S, spec.mapId, spec.fight) : worldQuest ? WQS.roundsWon(S.quests[spec.id], spec.index) : 0;
     const story = win && areaFight ? areaMore ? areaFight.fight.between[areaFight.number] : areaFight.fight.won : win && worldQuest ? moreRounds ? questFight.between[wonRounds - 1] : questFight.won : null;
@@ -8646,7 +8753,7 @@
       else if (e.kind === 'choose') notes.push(`✨ ${esc(e.name)} mastered ${el} immunity: choose Repel or Absorb at a Dojo.`);
       else notes.push(`${esc(e.name)} · ${el} ${e.toward} ${fmt(e.n)} / ${fmt(e.need)}`);
     }
-    for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${m.type} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
+    for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${ENHANCERS[m.type].tag} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
     if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
     const rankOrder = [...partyChars(), ...S.roster.filter(c => !S.party.includes(c.id))];
     for (const fighter of rankOrder) {
@@ -8692,7 +8799,7 @@
       }, mobile);
     };
     const report = {
-      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, fighters: fightRows(B), canGrow: true, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.victory(S, B.units) : story || memories.at(-1), storyNote,
       spin: spec.type === 'pokemon' ? pokemonCapture : win ? winSpin(spec, enc) : null,
@@ -8705,12 +8812,20 @@
         : null,
     };
     const present = () => { if (BT === settled) showBattleResults(report); };
-    if (checkpoint && win && cutsceneMode() !== 'off' && CUT) {
+    if (checkpoint && win && cutsceneMode() !== 'off' && S.settings.results !== 'quick' && CUT) {
       const sprites = B.units.filter(x => x.side === 'party' && !x.tr?.copyOf).map(spriteForUnit);
       return playCutscene(CUT.victory({ sprites }), 'Victory', present);
     }
     present();
   }
+
+  /** The numbers a level or a growth point can move, for the before and after on the battle summary. */
+  function growthSnap(c) {
+    const s = E.charStats(c), g = E.growthLevels(c);
+    return { hp: s.maxHp, atk: s.atk, def: s.def, spd: s.spd, tech: Math.round(D.moveAP('special', g.tech)), enh: Math.round(ENHANCERS.HLT.ap(g.enh)) };
+  }
+  /** What each party member did in a battle. */
+  const fightRows = B => B.units.filter(u => u.side === 'party').map(u => ({ name: u.name, sprite: spriteForUnit(u), dead: u.dead, dealt: u.stats.dealt, healed: u.stats.mended || 0, taken: u.stats.taken }));
 
   function animateBattleXp(panel, rows) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8831,7 +8946,30 @@
     const stages = report.captureOnly ? ['Capture'] : ['Battle results', ...(capture ? ['Capture'] : []), 'Party XP',
       ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
     const learned = [];
-    let rewardIndex = 0, summaryGroup = 'Loot', summaryIndex = 0;
+    // One page per fighter who levelled up, plus the active party while they have points to spend.
+    const growRows = [...activeRows, ...reserveRows].filter(row => row.levels || (report.canGrow && row.active && E.growthFree(row.c)));
+    const spentHere = new Map(); // fighter id -> tracks tapped on this screen, newest last, so a tap can be undone
+    // Skipping: go straight to the summary, stopping only where the player has something to choose.
+    let skipping = false;
+    let rewardIndex = 0, summaryGroup = growRows.length ? 'Level up' : report.fighters?.length ? 'Battle' : 'Loot', summaryIndex = 0;
+    const GROW_STATS = [['hp', '❤️', 'HP'], ['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['tech', D.GROWTH.tracks.tech.icon, 'Attack AP'], ['enh', D.GROWTH.tracks.enh.icon, 'Enhancer AP']];
+    const growCard = row => {
+      const c = row.c, now = growthSnap(c), free = report.canGrow ? E.growthFree(c) : 0, G = D.GROWTH;
+      // The two AP rows are power curves, not one move's AP, so they read as a percentage.
+      const cell = ([k, icon, label]) => {
+        const up = now[k] - row.before[k], pct = k === 'tech' || k === 'enh';
+        return `<div class="${up > 0 ? 'up' : ''}"><small>${icon} ${label}</small><b>${pct ? `+${Math.round((now[k] / row.before[k] - 1) * 100)}%` : up ? `${fmt(row.before[k])}<i>→</i>${fmt(now[k])}` : fmt(now[k])}</b></div>`;
+      };
+      return `<article class="result-grow" data-grow-char="${c.id}" style="${elc(c.element)}"><header>${pxIcon(spriteForChar(c), 40)}<div><b>${esc(c.name)}</b><small>${row.levels ? `Lv ${row.beforeLevel} → ${c.level}` : `Lv ${c.level}`}</small></div>
+        ${report.canGrow ? `<span class="gr-free${free ? ' has' : ''}"><b>${free}</b> pts</span>` : ''}</header>
+        <div class="result-grow-stats">${GROW_STATS.map(cell).join('')}</div>
+        ${report.canGrow && (free || spentHere.get(c.id)?.length) ? `<div class="result-grow-add">${G.order.map(k => `<button type="button" class="btn small" data-result-grow="${k}" ${free && E.growthRoom(c, k) ? '' : 'disabled'} aria-label="Add a point to ${esc(G.tracks[k].name)}" title="${esc(G.tracks[k].desc)}"><i>${G.tracks[k].icon}</i><span>${esc(G.tracks[k].name)}</span><b>${E.growthOf(c).pts[k]}</b></button>`).join('')}</div>
+        <button type="button" class="btn ghost small" id="result-grow-undo" ${spentHere.get(c.id)?.length ? '' : 'disabled'}>↺ Undo</button>` : ''}</article>`;
+    };
+    const fightTable = rows => {
+      const best = k => Math.max(1, ...rows.map(f => f[k]));
+      return `<table class="result-fight"><thead><tr><th scope="col">Fighter</th><th scope="col">Damage</th><th scope="col">Healing</th><th scope="col">Taken</th></tr></thead><tbody>${rows.map(f => `<tr class="${f.dead ? 'ko' : ''}"><th scope="row">${pxIcon(f.sprite, 30)}<span>${esc(f.name)}${f.dead ? ' 💀' : ''}</span></th>${['dealt', 'healed', 'taken'].map(k => `<td class="${k}"><b>${fmt(f[k])}</b><i style="width:${Math.round(100 * f[k] / best(k))}%"></i></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    };
     const infoCard = ({ title, detail, icon }) => `<div class="result-report-item"><span aria-hidden="true">${icon}</span><div><b>${esc(title)}</b><small>${esc(detail)}</small></div></div>`;
     const heading = (title, body = '') => `<header class="result-page-heading"><h2 tabindex="-1">${esc(title)}</h2>${body ? `<p>${esc(body)}</p>` : ''}</header>`;
     const levelProgress = (row, i) => `<article class="result-fighter" data-xp-row="${i}" style="${elc(row.c.element)}">
@@ -8860,8 +8998,11 @@
           : stage === 'Summary'
           ? `${report.openMenu ? `<button class="btn" id="menu2">${esc(report.menuLabel)}</button>` : ''}<button class="btn primary" id="x">${esc(report.continueLabel)}</button>`
           : `${stage === 'Party XP' ? '<button class="btn ghost" id="result-back">Back</button>' : ''}${reward?.slot ? '<button class="btn primary" id="confirm-path"></button>' : `<button class="btn primary" id="result-next">${stage === 'Battle results' && capture ? 'Next: Capture' : nextText}</button>`}`;
+        const canSkip = !report.captureOnly && !reward?.slot && !['Capture', 'Summary'].includes(stage);
+        if (canSkip) footer.insertAdjacentHTML('afterbegin', '<button type="button" class="btn ghost" id="result-skip">Skip</button>');
         const nextReward = () => {
           rewardIndex++;
+          if (skipping) return skipOn();
           render(rewardIndex < report.levelRewards.length ? stage : 'Summary');
         };
         if (stage === 'Battle results') {
@@ -8936,17 +9077,26 @@
             ...report.levelRewards.flatMap(reward => (reward.grants || []).map(detail => ({ title: reward.fighter.name, detail, icon: '✦' }))),
           ];
           const captureNote = capture ? `<div class="result-report-note">${esc(capture.status)}</div>` : '';
-          const groups = { Loot: report.spoils.map(infoCard), Progress: progression.map(infoCard), Notes: [...(captureNote ? [captureNote] : []), ...report.notes.map(note => `<div class="result-report-note">${note}</div>`)] };
-          const pageSize = matchMedia('(max-height: 520px)').matches ? 1 : matchMedia('(max-height: 650px)').matches ? 2 : 3;
+          const groups = { 'Level up': growRows.map(growCard), Battle: report.fighters?.length ? [fightTable(report.fighters)] : [], Loot: report.spoils.map(infoCard), Progress: progression.map(infoCard), Notes: [...(captureNote ? [captureNote] : []), ...report.notes.map(note => `<div class="result-report-note">${note}</div>`)] };
+          const pageSize = ['Level up', 'Battle'].includes(summaryGroup) ? 1 : matchMedia('(max-height: 520px)').matches ? 1 : matchMedia('(max-height: 650px)').matches ? 2 : 3;
           const count = Math.max(1, Math.ceil(groups[summaryGroup].length / pageSize));
           summaryIndex = Math.min(summaryIndex, count - 1);
           const leveled = report.xpRows.filter(row => row.levels).length;
           const totals = `+${fmt(report.xp)} XP per party member${leveled ? ` · ${leveled} ${leveled === 1 ? 'fighter' : 'fighters'} leveled up` : ''}`;
-          panel.innerHTML = `${heading('Battle summary', totals)}<div class="result-summary-nav" aria-label="Summary categories">
+          panel.innerHTML = `${heading(skipping ? report.win ? 'Victory' : 'Defeat' : 'Battle summary', totals)}<div class="result-summary-nav" aria-label="Summary categories">
             ${Object.keys(groups).filter(key => groups[key].length).map(key => `<button class="btn ${key === summaryGroup ? 'sel' : ''}" data-summary-group="${key}" aria-pressed="${key === summaryGroup}">${key}</button>`).join('')}</div>
             <div class="result-report-items">${groups[summaryGroup].slice(summaryIndex * pageSize, (summaryIndex + 1) * pageSize).join('')}</div>
             ${count > 1 ? `<div class="result-summary-pages"><button class="btn ghost" data-summary-offset="-1" aria-label="Previous summary items" ${summaryIndex === 0 ? 'disabled' : ''}>‹</button>
             <span>${summaryIndex + 1} / ${count}</span><button class="btn ghost" data-summary-offset="1" aria-label="Next summary items" ${summaryIndex + 1 === count ? 'disabled' : ''}>›</button></div>` : ''}`;
+          const row = summaryGroup === 'Level up' && report.canGrow ? growRows[summaryIndex] : null;
+          if (row) {
+            const c = row.c, spent = spentHere.get(c.id) || [];
+            E.growthOf(c).askedLv = c.level; // asked here, so the party menu doesn't ask again
+            save();
+            const redraw = focus => { save(); AU.sfx('item'); render(stage); panel.querySelector(focus)?.focus({ preventScroll: true }); };
+            on('[data-result-grow]', 'click', b => { const k = b.dataset.resultGrow; if (E.spendGrowth(c, k)) { spentHere.set(c.id, [...spent, k]); redraw(`[data-result-grow="${k}"]:not(:disabled)`); } }, panel);
+            on('#result-grow-undo', 'click', () => { const k = spent.at(-1); if (k && E.unspendGrowth(c, k)) { spentHere.set(c.id, spent.slice(0, -1)); redraw('#result-grow-undo:not(:disabled)'); } }, panel);
+          }
           on('[data-summary-group]', 'click', button => { summaryGroup = button.dataset.summaryGroup; summaryIndex = 0; render(stage); }, panel);
           on('[data-summary-offset]', 'click', button => { summaryIndex += Number(button.dataset.summaryOffset); render(stage); }, panel);
         }
@@ -8954,11 +9104,12 @@
           const spin = report.spin;
           if (!spin || spin.done || button.disabled) return;
           button.disabled = true;
-          const next = footer.querySelector('#result-next'); if (next) next.disabled = true;
+          const next = footer.querySelector('#result-next'), skip = footer.querySelector('#result-skip'); if (next) next.disabled = true; if (skip) skip.disabled = true;
           const stop = animateSpin(panel.querySelector('.ws-reel'), spin.index, () => {
             panel.querySelector('#spin-status').textContent = applyWinSpin(spin);
             button.textContent = 'Spun ✓';
             if (next) next.disabled = false;
+            if (skip) skip.disabled = false;
           });
           const prev = cleanup; cleanup = () => { stop(); if (spin.index >= 0 && !spin.done) applyWinSpin(spin); prev?.(); };
         }, panel);
@@ -8976,7 +9127,13 @@
             }
             if (report.captureOnly) return report.onContinue();
           }
-          if (reward) nextReward(); else render(stages[index + 1]);
+          if (reward) nextReward(); else if (skipping) skipOn(); else render(stages[index + 1]);
+        }, footer);
+        on('#result-skip', 'click', () => {
+          if (report.spin && !capture) applyWinSpin(report.spin); // the roll was already made: skipping never loses it
+          skipping = true;
+          if (reward) rewardIndex++;
+          skipOn();
         }, footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
         const leave = action => () => { if (footer.isConnected) action(); };
@@ -8985,7 +9142,16 @@
         if (report.story && stage === 'Battle results') { const early = [...$toast.children].map(t => t.innerHTML); $toast.innerHTML = ''; early.forEach(toast); }
         (panel.querySelector('h2') || panel.querySelector('h3'))?.focus({ preventScroll: true });
       };
-      render(stages[0]);
+      /** The next page that needs an answer, or the summary. */
+      const skipOn = () => {
+        if (capture && !capture.done && !capture.declined) return render('Capture');
+        const at = report.levelRewards.findIndex((r, i) => i >= rewardIndex && r.slot);
+        if (at >= 0) { rewardIndex = at; return render('Level rewards'); }
+        render('Summary');
+      };
+      // "Summary" in Settings starts there after a win, unless the first page has a story line or a spin on it.
+      const quick = report.win && !report.captureOnly && S.settings.results === 'quick' && !report.story && !report.storyNote && (capture || !report.spin || report.spin.done);
+      if (quick) { skipping = true; skipOn(); } else render(stages[0]);
     });
   }
 

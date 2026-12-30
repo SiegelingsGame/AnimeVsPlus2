@@ -1,4 +1,11 @@
-Latest request (2026-12-30, the cord is the key)
+Latest request (2026-12-30, onto the new Willowmere)
+- **Implementation** — Merged `main` (rebuilt Willowmere, battle cameras, caves, town talk) into the story branch. The Old Arch, its towers and walls replace the middle of the hedge below the back lane. The arrival, the portal film, the reunion walk and Gorran's cage moved to fit. The overworld and towns are `main`'s.
+- **Verification** — All Node tests except `test_universe_select.js`, which fails on `main` too, and the simulator. Browser results are with the owner. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request: not pushed.
+- **Notes for next change** — `PORTAL` is (15,28); its neighbours follow from it.
+- **Godot impact** — None beyond both branches' own notes.
+
+Earlier request (2026-12-30, the cord is the key)
 - **Implementation** — Boggrin's key, his sister's bangle, was stolen, so he can't open the Old Arch. The hero's red cord glows, a thread of light reaches the arch, the ground shakes, the villagers gather and the portal opens. Boggrin knows the cord and stops, troubled, then takes the hero in to Domminus, the newest Ranger. The film no longer lets the hero drift off to the right.
 - **Verification** — `test_portal_scene_browser.cjs` has a new part, `ONLY=meet`. Other results are in the pull request. No physical phone test.
 - **Remaining issues** — Who has the bangle isn't decided. The branch conflicts with the rebuilt Willowmere on `main`.
@@ -48,6 +55,69 @@ Latest request (2026-12-30, fuller battle scenes)
 - **Godot impact** — new presentation work, listed in `docs/GODOT_PORT.md`.
 - **Notes for next change** — not yet measured on a real phone; low-end devices already get 45% of the ground cover.
 
+Earlier request (2026-12-30, hidden rooms found in first person)
+- **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
+- **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — table and rooms are pure; the opening furniture and the first-person light are listed in `docs/GODOT_PORT.md`.
+Notes for next change: never rename a secret's id; saves know them by it.
+
+Earlier request (2026-12-30, caves and ore in the open world)
+- **Implementation** — A player bought a pickaxe and found nothing to mine: the open world had six ore rocks, and cave doors had no picture in 3D. `js/world_caves.js` adds 20 keyless caves and the ore spots, `js/cave_props.js` the looks, `MINING` in `js/data.js` the yields. Old caves and rocks use the same looks. Save version unchanged.
+- **Verification** — `tools/test_caves.js` (doors, ore and exits all reachable, no path closed) and `tools/test_caves_browser.cjs` (enter, mine, rest, map; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — rules and tables are pure; the `rock` shape and glow parts need a mesh builder, in `docs/GODOT_PORT.md`.
+Notes for next change: cave and ore coordinates are save data; add new ones, never move old ones.
+
+Earlier request (2026-12-30, retreating from an Abyss fight)
+- **Implementation** — Retreat always called `enterWorld()`, so an Abyss party landed in the open world with saving still off. `retreatAbyss()` in `js/game.js` now puts the adventure state back and `AVAbyssView.retreat()` saves the run and shows its room. Wounds and a spent revive Pact carry over; a fight already lost can't be escaped.
+- **Verification** — `tools/test_abyss_retreat_browser.cjs` (room and crossing fights; fails on the old code).
+- **Godot impact** — none.
+Notes for next change: during an Abyss fight `S` is a borrowed party; every exit must restore `abyssHold.adventure`.
+
+Earlier request (2026-12-30, story-battle places and the Road Ambush)
+- **Implementation** — The 30 story battles stand at built places instead of icons (`js/quest_places.js`, placed by `standSites` in `js/world.js`, sizes in `PLACE_SIZE`): in the 3D world, the 2D fallback, on the map sheet and in the goal's pin. The Road Ambush springs three tiles out (`springAmbush` in `js/game.js`, `spring` step in `js/scene_player.js`, scene `stage:0:0`). Plants in front of a place step aside. "You are here" no longer covers the goal. In front of anything to enter, the 3D camera leans in (`entranceAhead`, `leanIn`, `WORLD_HUD.placeCamera`).
+- **Verification** — `tools/test_quest_places.js` (every ring reachable, no icons left) and `tools/test_quest_places_browser.cjs` (the ambush on a phone and a desktop size, pictures). No physical phone test.
+- **Notes for next change** — placing them must stay fast: `test_world_geography.js` has a time limit, so look objects up by tile. Cave doors and villages still use icons.
+
+Earlier request (2026-12-30, Rimehold)
+- **Implementation** — Rimehold got the same treatment as Willowmere and Sunscar: layout in `js/town_layouts.js` (32 by 28, lake kept under the lamp quest's marks), props and map model in `js/rimehold_props.js`, log lodges through `cottage.log`, firs and drifts round the town (`surround: 'drifts'`), `TOWN_SITES[2]` (its `built` block also clears tall grass), a drawn place on the map, examine texts, and talks for eight people. Old Sefu's goat from Sunscar lives here.
+- **Fix for every town** — the ground sheet under a town showed through the streets as thin stripes; it is now pushed back with a polygon offset.
+- **Notes for next change** — title stills of a town come from `tools/capture_title_still.cjs <0-5>`; bump `?v=` in `css/style.css`.
+
+Earlier request (2026-12-30, Sunscar)
+- **Implementation** — The owner asked for Willowmere's treatment in the other named places, Sunscar next. Layout in `js/town_layouts.js` (32 by 28), props and map model in `js/sunscar_props.js`, clay houses through `cottage.adobe` (`adobeRoof`), dunes and palms round the town (`surround`, `addDunes`), `TOWN_SITES[1]`, a drawn place on the map, and talks for eight people. `questNpc` now opens a written talk for people without a quest too.
+- **Verification** — `tools/test_willowmere.js` holds both towns to the same rules; `tools/test_willowmere_browser.cjs` talks to Old Sefu. No physical phone test.
+- **Notes for next change** — Take title stills again with `node tools/capture_title_still.cjs <town>` after changing a town. The checklist for the next town is in `docs/AI_MEMORY.md` under Named places.
+
+Earlier request (2026-12-30, battle cameras: Classic, Vs and Action)
+- **Implementation** — The owner wanted fighters to move around the 3D map without changing the rules, then a toggle of three cameras that works on every battle map, with Vs as the default. `js/battle_motion.js` wraps `Battle3D` and reads `view`; changing it mid-fight rebuilds the scene (`cycleView` in `js/game.js`). `js/battle_city.js` is the street for `look: 'city'` maps. Wide screens use the sideways-phone HUD column with larger cards. Enemy cards show ATK, DEF and SPD.
+- **Verification** — `tools/test_battle_views_browser.cjs` (every map, three cameras, a boss and a Summoner) and `tools/test_battle_motion_browser.cjs` (same log with and without movement, SPD pace, Blitz, HUD at seven sizes), on headless Chromium. No physical phone test.
+- **Godot impact** — display only; three camera rigs and two HUD layouts to redo, in `docs/GODOT_PORT.md`.
+Notes for next change: in `js/battle3d.js` use `clock()`, not `performance.now()`; `SIDEWAYS` in `js/game.js` must match the side-column media query in `css/battle-hud.css`; run the views test after adding a battle map.
+
+Earlier request (2026-12-30, Willowmere, the map and battle results)
+- **Implementation** — The owner asked for battle prototypes, then a lived-in Willowmere, a clearer map and a quick move. Rules are in `js/engine.js` with numbers in `BATTLE_RULES`; the town is `town(0)` in `js/world.js` with `js/willow_props.js` and `addCottage`; talks are `js/town_talk.js`; the pointer and `march` are in `js/explore.js`.
+- **Verification** — `tools/test_battle_rules.js`, `tools/test_willowmere.js`, their browser tests, every `tools/test_*.js` and `simulate.js 1 20`. No physical phone test.
+- **Notes for next change** — Quest sites in Willowmere are fixed points: move houses round them. `test_world_map_browser.cjs` times the map opening, so run it alone. `test_place_chip_browser.cjs` times out without this work too.
+
+Earlier request (2026-12-29, player feedback: landscape, browser bars, cutscene bars)
+- **Implementation** — A player found black bars odd in the first cutscene on a phone held sideways, lost much of the screen to Chrome's bars, and was never asked to add the game as an app. Films (`.cine-bar`) and story scenes drop their bars on landscape screens up to 600 px tall. Up to 370 px tall the HUD packs tighter: party plates in a row, a smaller map, smaller thumb buttons. `AVInstallGuide.nudge()` shows a chip on entering the world while the browser's bars take 40 px or more: Install app (Android's prompt), Full screen (Fullscreen API) or How (the sheet), until closed three times. The install sheet gets a sideways layout.
+- **Verification** — before/after pictures at 844×390, 740×320 and 390×844, with Android and iPhone browser agents and a screen bigger than the page, on GitHub's headless Chromium; the landing, menu and arcade browser tests. No physical phone test, and iOS can't run the install prompt by code.
+- **Godot impact** — web only; noted in `docs/GODOT_PORT.md`.
+
+Earlier request (2026-12-29, player feedback: talking to people)
+- **Implementation** — Players asked for easier talks that keep going until they leave. A conversation now ends in a reply menu (`WORLD_HUD.talk`: Tell me more, Where is…?, Say that again, Goodbye) and returns to it after every answer (`converse` in `js/explore.js`); quest givers' plain replies end there too. **A** talks to the nearest person within 1.6 tiles even when the hero faces away, people hold still while the hero is near, and a tapped person who moves is followed.
+- **Verification** — `tools/test_towns_browser.cjs` checks the menu, a direction answer and Goodbye; the browser tests that read people to the end close the menu. Run on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — a reply-menu loop in the dialogue box; noted in `docs/GODOT_PORT.md`.
+
+Earlier request (2026-12-29, player feedback: cramped towns and getting stuck)
+- **Implementation** — A player found the towns cramped, bumped into things and got shut in. The 3D camera stands 1.3 times further back and a little higher in towns (`WORLD_HUD.townCamera`). Willowmere's random scatter no longer adds trees inside town and keeps clear of streets, doors and other props (one pocket by the west wall opens up). People who are walked into step aside, or let the player squeeze past if boxed in (`makeWay`); wandering people never stop in one-tile lanes or on doorsteps (`narrowAt`); tap-to-walk routes can go through people. Benches are a 3D model (`models.t_bench`), in towns, portal maps and the overworld.
+- **Universe Rift moved** — The owner asked for Willowmere's rift to be the last thing in town: it now stands across both lanes at the foot of the main street (row 24), its cutscene crowd gathers north of it, the party comes back just north of it, and it goes see-through while the party stands behind it. The hay bale by the mailbox, a spot players got stuck in, is gone.
+- **Verification** — `tools/test_towns.js` and the other Node tests; browser tests and before/after pictures on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — camera offset factor and NPC push rules, noted in `docs/GODOT_PORT.md`.
+
+Earlier request (2026-12-30, named sprites: One Punch Man, Souls and Demon Slayer)
+- **Implementation** — The owner asked for One Punch Man, Souls and Demon Slayer next. `tools/named_looks.js` adds all 62 One Punch Man and 121 Souls cards and the 26 Demon Slayer cards without art; 16 beasts reuse the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use the cards' own sprites (the Elden Beast keeps the Star Eater).
+- **Verification** — `build_named_sprites.js --check`, the earlier 269 sheets unchanged, the One Punch Man and Souls tests (updated to expect card sprites), `test_world_quests.js` (fixture regenerated for the One Punch Man and Souls maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
 ## 2026-12-29 — Abyss progression and FAB checkout
 
 Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.

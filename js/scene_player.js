@@ -8,7 +8,7 @@
 
   /** o: { label (narrator's name), lore, steps (default: the scene's own), here (cast already standing there), cast (more of it: the foes of a quest's own
    *  fight), deed ({ label, detail, locked, steps } from js/class_deeds.js) with onDeed(), brief (seen before:
-   *  straight to the first choice or fight), told (the lore has been read), alive() (is this view still the open one), fight(foes, after, edge, told), done(gifts) } */
+   *  straight to the first choice or fight), from ([x, y]: where 'spring' jumps out), told (the lore has been read), alive() (is this view still the open one), fight(foes, after, edge, told), done(gifts) } */
   function play(ex, scene, o) {
     const S = root.AVSiteScenes, W = root.AVWorld, people = { ...scene.cast, ...o.cast }, screen = ex.$('.xw'), cast = new Map(), gifts = [];
     const spot = { x: ex.p.x, y: ex.p.y };
@@ -36,15 +36,15 @@
       const cost = t => Math.hypot(t[0] - x, t[1] - y) + Math.max(0, t[2] - 3) + (ex.blocked(t[0], t[1] + 1) ? 1.6 : 0) + (taken.has(W.key(t[0], t[1])) ? 9 : 0);
       return tiles.reduce((a, b) => (cost(b) < cost(a) ? b : a));
     };
-    function add(id, walk, ghost) {
+    function add(id, walk, ghost, leap) {
       if (cast.has(id)) return cast.get(id);
       const [key, name] = people[id], [ox, oy] = PLACES[cast.size % PLACES.length], tiles = ground();
       const stand = tiles.length ? place(tiles, spot.x + ox, spot.y + oy) : [spot.x, spot.y];
       const local = ex.npcs.find(n => !n.scene && n.name === name);
       if (local) return join(id, local, stand, tiles, walk);
-      const from = walk && tiles.length ? nearest(tiles, spot.x + ox + Math.sign(ox) * WALK_IN, spot.y + oy) : stand;
+      const from = leap && o.from && tiles.length ? nearest(tiles, ...o.from) : walk && tiles.length ? nearest(tiles, spot.x + ox + Math.sign(ox) * WALK_IN, spot.y + oy) : stand;
       const dressed = key.startsWith('npc_') && root.AVCustom ? root.AVCustom.npcVariant(key, name) : key;
-      const a = { id: 'scene:' + id, key: dressed, name, lines: [], wander: 0, scene: true, ghost, pace: 190, x: from[0], y: from[1], px: from[0], py: from[1], home: { x: stand[0], y: stand[1] }, spot: stand, dir: 'down', mv: null, next: Infinity };
+      const a = { id: 'scene:' + id, key: dressed, name, lines: [], wander: 0, scene: true, ghost, pace: leap ? 85 : 190, x: from[0], y: from[1], px: from[0], py: from[1], home: { x: stand[0], y: stand[1] }, spot: stand, dir: 'down', mv: null, next: Infinity };
       cast.set(id, a); ex.npcs.push(a); frame();
       a.route = ex.findPath(from[0], from[1], stand[0], stand[1], false) || [];
       return a;
@@ -106,6 +106,7 @@
       for (const [kind, ...a] of steps) {
         if (!on()) return false;
         if (kind === 'enter') { hold(true); const who = a.map(id => add(id, !skipping)); face(ex.p, (who[0].giveBack ? who[0].x : who[0].home.x) >= spot.x ? { px: spot.x + 1, py: spot.y } : { px: spot.x - 1, py: spot.y }); await Promise.all(who.map(walk)); }
+        else if (kind === 'spring') { hold(true); const n = add(a[0], !skipping, false, true); face(ex.p, n); if (!skipping) { ex.sparkle(n.x, n.y, '#ffcf4a'); await jolt('thud'); } await walk(n); face(ex.p, n); }
         else if (kind === 'leave') await Promise.all(a.map(async id => {
           const n = cast.get(id); if (!n) return; if (n.giveBack) return drop(id);
           const tiles = ground(), side = Math.sign(n.x - spot.x) || 1;

@@ -445,6 +445,13 @@
     growthOf(ch).pts[track] += k;
     return k;
   }
+  /** Take back a point just spent (the battle summary's Undo; the Dojo's paid respec is respecGrowth). */
+  function unspendGrowth(ch, track) {
+    const p = growthOf(ch).pts;
+    if (!(p[track] > 0)) return 0;
+    p[track]--;
+    return 1;
+  }
   /** Spend every free point by the fighter's plan (always the track furthest below its weight). */
   function autoGrowth(ch) {
     const g = growthOf(ch), w = D.GROWTH.plans[g.plan].weights;
@@ -597,7 +604,7 @@
       waveDecay: 0, focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
-      dead: false, stats: { dealt: 0, taken: 0, healed: 0, summons: 0 },
+      dead: false, stats: { dealt: 0, taken: 0, healed: 0, mended: 0, summons: 0 }, // healed: HP this fighter got back; mended: HP it gave, to anyone
       // a playtest trait (AVTraits.NEW_TRAITS) takes the universe trait's place for this battle only
       universe: (root.AVTraits?.NEW_TRAITS[src.testTrait] && src.testTrait) || src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
       unboundStarter: src.unboundStarter === true,
@@ -902,9 +909,12 @@
   }
 
   function newBattle(partyUnits, enemyUnits, meta = {}) {
-    const { known, ...rest } = meta;
+    const { known, rules, ...rest } = meta;
     meta = rest;
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
+    B.rules = { ...D.BATTLE_RULES.defaults, ...(rules || {}) };
+    if (B.rules.turnOrder === 'track') { B.track = Object.fromEntries(B.units.map(u => [u.uid, 0])); B.trackTurns = 0; }
+    if (B.rules.ultMeter) for (const u of B.units) u.ult = 0; // no `ult` field means the meter rule is off
     // What the party already knows about these creatures from earlier fights (save: S.affinityLog, by creatureKey).
     if (known) for (const u of enemyUnits) {
       const k = known[creatureKey(u)];
@@ -982,6 +992,47 @@
     B.queue = order.map(u => u.uid);
   }
 
+  // ---- Speed track (rule turnOrder 'track', tuning D.BATTLE_RULES.track). B.track = { uid: 0..goal }. ----
+  const onTrack = B => B.rules?.turnOrder === 'track';
+  const trackSpeed = u => Math.max(D.BATTLE_RULES.track.minSpeed, u.spd);
+  /** Move everyone along `track` until someone reaches the goal; that fighter goes back to the start. Returns the unit. */
+  function advanceTrack(B, track) {
+    const goal = D.BATTLE_RULES.track.goal, order = roundOrder(B);
+    const wait = u => Math.max(0, goal - (track[u.uid] || 0)) / trackSpeed(u);
+    // roundOrder is already fastest first with ties settled, so the first of the shortest waits wins a dead heat.
+    const next = order.reduce((a, u) => (wait(u) < wait(a) - 1e-9 ? u : a)), time = wait(next);
+    for (const u of order) track[u.uid] = Math.min(goal, (track[u.uid] || 0) + trackSpeed(u) * time);
+    track[next.uid] = 0;
+    return next;
+  }
+  /** The next n turns at current Speed, as uids. Read-only. Rounds: what is left of this one, then the next. */
+  function turnForecast(B, n) {
+    const out = B.queue.filter(uid => !byUid(B, uid).dead);
+    if (B.over || !alive(B).length) return out.slice(0, n);
+    const track = { ...B.track };
+    while (out.length < n) { if (onTrack(B)) out.push(advanceTrack(B, track).uid); else out.push(...roundOrder(B).map(u => u.uid)); }
+    return out.slice(0, n);
+  }
+  /** Track rule: start the next round once every standing fighter's worth of turns has been taken. */
+  function countTrackTurn(B) {
+    if (B.round && B.trackTurns < alive(B).length) return;
+    B.trackTurns = 0;
+    buildRound(B);
+    B.queue = B.queue.slice(0, B.queue.length - alive(B).length); // keep only extra opening turns (Petrified Fear)
+  }
+
+  // ---- Ultimate meter (rule ultMeter, tuning D.BATTLE_RULES.ultMeter). u.ult = 0..max, absent when the rule is off. ----
+  const ultReady = u => u.ult == null || u.ult >= D.BATTLE_RULES.ultMeter.max;
+  /** Has an Ultimate it could use once it has the stamina. */
+  const ultArmed = u => !!u.moves.ultimate && ultReady(u);
+  function chargeUlt(B, u, amount) {
+    if (u.ult == null || u.dead || ultReady(u) || !(amount > 0)) return;
+    u.ult = Math.min(D.BATTLE_RULES.ultMeter.max, u.ult + amount);
+    if (!ultReady(u) || !D.SLOT_ORDER.some(slot => moveAction(u, slot).ult)) return;
+    log(B, `🌟 ${u.name}'s Ultimate is charged!`, 'eff');
+    B.events.push({ uid: u.uid, amount: 0, kind: 'ultReady' });
+  }
+
   /** Pops next living actor and processes start-of-turn effects.
    *  Returns {unit, skipped} — when skipped the turn is already over. */
   function nextTurn(B) { return withStatEvents(B, () => nextTurnInner(B)); }
@@ -989,7 +1040,10 @@
     if (B.over) return null;
     let u = null;
     while (!u) {
-      if (!B.queue.length) buildRound(B);
+      if (onTrack(B)) {
+        if (!B.queue.length) countTrackTurn(B);
+        if (!B.queue.length) { u = advanceTrack(B, B.track); B.trackTurns++; break; }
+      } else if (!B.queue.length) buildRound(B);
       const cand = byUid(B, B.queue.shift());
       if (cand && !cand.dead) u = cand;
     }
@@ -1107,6 +1161,7 @@
     if (firstDigiFocus) u.tr.digiFocusRound = digiRound(B, u);
     u.waveDecay = Math.max(0, (u.waveDecay || 0) - 1);
     u.stamina = D.FOCUS_RECOVERY;
+    chargeUlt(B, u, D.BATTLE_RULES.ultMeter.focus);
     refreshSummon(u);
     if (u.mana) { u.apBuff += Math.round(u.mana * gearScale(u) * 0.2); }
     anim(B, { type: 'focus', actor: u.uid, blitz: u.usedBlitz });
@@ -1160,9 +1215,10 @@
     for (const f of foesOf(B, u)) hook(B, 'oppFocus', f);
   }
 
-  function heal(B, u, amount) {
+  /** by: who did the healing, for the battle report (the fighter itself unless given). */
+  function heal(B, u, amount, by = u) {
     const h = Math.max(0, Math.min(Math.round(amount), u.maxHp - u.hp));
-    u.hp += h; u.stats.healed += h;
+    u.hp += h; u.stats.healed += h; by.stats.mended = (by.stats.mended || 0) + h;
     if (h > 0) ev(B, u, h, 'heal');
     return h;
   }
@@ -1185,6 +1241,11 @@
     const a = Math.max(0, Math.round(amount));
     t.hp -= a; t.stats.taken += a;
     if (src) src.stats.dealt += a;
+    if (t.ult != null) {
+      const M = D.BATTLE_RULES.ultMeter, share = Math.min(1, a / t.maxHp);
+      if (t.hp > 0) chargeUlt(B, t, M.taken * share);
+      if (src && src !== t && src.side !== t.side) chargeUlt(B, src, M.dealt * share);
+    }
     if (t.healRate) t.healStore += a * t.healRate;
     ev(B, t, a, kind || 'dmg');
     if (t.hp <= 0) handleDeath(B, t);
@@ -1241,7 +1302,9 @@
     let cost = COST[m.phaseSlot || sourceSlot];
     if (m.type === 'GAMBLE') cost = Math.max(cost, u.stamina);
     if (!m.type && (u.sneak > 0 || (unbound && u.stamina > D.UNBOUND.staminaThreshold))) cost = 0;
-    return { action: slot, move: m, cost, enabled: u.stamina >= cost, target: m.type ? ENHANCERS[m.type].target : 'enemy' };
+    // `ult` marks an Ultimate under the meter rule: { now, max }. It stays disabled until the meter is full.
+    const ult = u.ult != null && !m.type && (m.phaseSlot || sourceSlot) === 'ultimate' ? { now: Math.floor(u.ult), max: D.BATTLE_RULES.ultMeter.max } : null;
+    return { action: slot, move: m, cost, ...(ult && { ult, needsCharge: !ultReady(u) }), enabled: u.stamina >= cost && (!ult || ultReady(u)), target: m.type ? ENHANCERS[m.type].target : 'enemy' };
   }
 
   const needsFocus = u => !D.SLOT_ORDER.some(slot => moveAction(u, slot).enabled);
@@ -1397,6 +1460,7 @@
     if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
     if (entry.requiresLevel) return { ok: false, msg: `${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.` };
     if (entry.requiresFocus) return { ok: false, msg: 'Blitz unlocks after your first Focus this battle (Assassins can Blitz from the start).' };
+    if (entry.needsCharge) return { ok: false, msg: `Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.` };
     if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'focus' ? `Focus becomes available at ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
     if (action === 'focus') {
       const consumed = focus(B, u);
@@ -1414,6 +1478,7 @@
     const mv = u.moves[action];
     const animSide = entry.target === 'any' || entry.target === 'all' ? (target && target.side !== u.side ? 'enemy' : 'ally') : entry.target;
     if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: animSide, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
+    if (entry.ult) u.ult = 0;
     if (mv?.type) enhance(B, u, target, mv, entry.cost);
     else if (mv) attack(B, u, action, target, entry.cost);
     else if (action === 'block') block(B, u);
@@ -1980,7 +2045,7 @@
       case 'ATK': { const g = Math.round(t.atk * ap / 100); t.atk += g; msg = `${t.name} +${g} ATK`; break; }
       case 'DEF': { const g = Math.round(t.def * ap / 100); t.def += g; msg = `${t.name} +${g} DEF`; break; }
       case 'STAM': { const g = Math.min(ap, Math.max(0, 100 - t.stamina)); t.stamina += g; msg = `${t.name} +${g} ST`; break; }
-      case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp)); msg = `${t.name} heals ${fmt(h)}`; break; }
+      case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp), u); msg = `${t.name} heals ${fmt(h)}`; break; }
       case 'LIFE': {
         // Steals HP from the target (foe or ally) and heals the caster by what was taken (D.LIFE_STEAL).
         // A foe loses it past shields and blocks, never more than they have left; an ally keeps at least 1 HP.
@@ -2035,7 +2100,7 @@
       case 'BLAST': { const v = enhancerPower(B, u, m, ap); const d = dealRaw(B, u, t, v, 'blast'); msg = `blasts ${t.name} for ${fmt(d)}`; break; }
       case 'CREATION': {
         const v = Math.round(enhancerPower(B, u, m, ap));
-        t.maxHp += Math.round(v * 0.5); const h = heal(B, t, v);
+        t.maxHp += Math.round(v * 0.5); const h = heal(B, t, v, u);
         msg = `${t.name} +${fmt(Math.round(v * 0.5))} max HP, heals ${fmt(h)}`; break;
       }
       case 'DESTRUCTION': {
@@ -2104,7 +2169,7 @@
   }
   /** A foe's likely next move, judged by its stamina. */
   function likelySlot(f) {
-    return f.moves.ultimate && f.stamina >= D.AI.ultStamina ? 'ultimate' : f.moves.special && f.stamina >= COST.special ? 'special' : 'basic';
+    return ultArmed(f) && f.stamina >= D.AI.ultStamina ? 'ultimate' : f.moves.special && f.stamina >= COST.special ? 'special' : 'basic';
   }
   /** Stat enhancers: what the change is worth over the next few turns (damage gained plus damage prevented,
    *  minus any HP it costs), from estimateHit on copies of the two units. Pure: the real units are untouched. */
@@ -2140,7 +2205,7 @@
    *  DRAIN against an incoming Ultimate returns { uid, urgent: true }: it outranks blocking. */
   function enhancerPlan(B, u, foes, target, m) {
     const A = D.AI, type = m.type, ap = m.ap, r = Math.max(1, B.round);
-    const hpPct = u.hp / u.maxHp, hasUlt = !!u.moves.ultimate;
+    const hpPct = u.hp / u.maxHp, hasUlt = ultArmed(u);
     const after = u.stamina - COST.enhancer;           // stamina left once the enhancer is paid
     const maxBy = (list, f) => list.slice().sort((a, b) => f(b) - f(a))[0];
     const allies = alliesOf(B, u);
@@ -2157,7 +2222,7 @@
       case 'DRAIN': {
         // 1. Urgent: steal stamina from a foe poised to Ultimate when denying it saves more than attacking (outranks blocking).
         const ultFoe = maxBy(foes.filter(f => {
-          if (losesNextTurn(f) || !f.moves.ultimate || f.stamina < A.ultStamina) return false;
+          if (losesNextTurn(f) || !ultArmed(f) || f.stamina < A.ultStamina) return false;
           const left = f.stamina - Math.min(f.stamina, ap);
           if (left >= A.ultStamina) return false;
           const ultHit = estimateHit(B, f, u, 'ultimate');
@@ -2179,7 +2244,7 @@
       }
       case 'STAM': {
         if (hasUlt && u.stamina < A.ultStamina && after + ap >= A.ultStamina) return worth(u, ultGain);
-        const ally = allies.find(a => a !== u && a.moves.ultimate && a.stamina < A.ultStamina && a.stamina + ap >= A.ultStamina);
+        const ally = allies.find(a => a !== u && ultArmed(a) && a.stamina < A.ultStamina && a.stamina + ap >= A.ultStamina);
         return ally ? ally.uid : null;
       }
       case 'FLOG': { const f = maxBy(foes.filter(f => f.atk > u.atk), f => f.atk); return f ? statPlan(f, f) : null; }
@@ -2268,11 +2333,11 @@
     //    It strikes the healthiest fighter, so only they need to block.
     const deathBlow = foes.find(f => f.mechanics.includes('DEATH_BLOW'));
     const healthiest = alliesOf(B, u).every(a => a.hp <= u.hp);
-    if (deathBlow && healthiest && can('block') && (B.round % 6 === 5 || (B.round % 6 === 0 && B.queue.includes(deathBlow.uid)))) return choose('block', null, 'deathBlow');
+    if (deathBlow && healthiest && can('block') && (B.round % 6 === 5 || (B.round % 6 === 0 && (onTrack(B) ? deathBlow.tr.deathBlow !== B.round : B.queue.includes(deathBlow.uid))))) return choose('block', null, 'deathBlow');
     // 3. Resolve when hurt (bosses resolve as soon as they can).
     //    Resolve adds stamina, so time it to land an Ultimate next (unless HP is critical).
     //    Classes whose Resolve grants Crit or Double Strikes resolve at once.
-    const resolveReachesUlt = !u.moves.ultimate || A.resolveNow.includes(u.cls) || u.stamina + D.RESOLVE_STAMINA >= A.ultStamina;
+    const resolveReachesUlt = !ultArmed(u) || A.resolveNow.includes(u.cls) || u.stamina + D.RESOLVE_STAMINA >= A.ultStamina;
     if (can('resolve') && (u.isBoss || (hpPct < A.lowHpResolve && (resolveReachesUlt || hpPct < A.criticalHp)))) return choose('resolve', null, 'resolve');
     // Boss tactics, used by the boss itself:
     //  - Damage Check about to be passed: block its last turn so the party falls short and it powers up.
@@ -2367,7 +2432,9 @@
         const { foe, hit, guarded } = threat;
         if (hit >= u.hp && guarded < u.hp) return choose('block', null, 'surviveHit');
         // Allies split the risk. Against Bloodlust, a guard can also deny the boss healing.
-        const saved = (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
+        // On the speed track a guard lasts through every turn a faster foe takes before yours, so it is worth more.
+        const hits = onTrack(B) ? Math.max(1, trackSpeed(foe) / trackSpeed(u)) : 1;
+        const saved = hits * (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
         const myHit = Math.max(0, ...attacks.map(slot => estimateHit(B, u, target, slot)));
         if (u.def < foe.atk && u.def * mult > foe.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
       }
@@ -2378,7 +2445,7 @@
     if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
-    const saving = u.moves.ultimate && u.stamina >= A.ultStamina;
+    const saving = ultArmed(u) && u.stamina >= A.ultStamina;
     const slots = [canAttack('special') && !saving && !barred('special') && 'special', canAttack('basic') && 'basic'].filter(Boolean);
     if (!slots.length && attacks.length) slots.push(attacks[0]);
     const shot = aim(slots);
@@ -2395,9 +2462,9 @@
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
-    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
+    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    newBattle, nextTurn, roundOrder, turnForecast, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

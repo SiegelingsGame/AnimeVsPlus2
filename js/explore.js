@@ -36,6 +36,12 @@
     if (alpha != null) g.globalAlpha = 1;
     return true;
   }
+  /** A picture cut to what is drawn in it. */
+  function trimmed(art) {
+    const { width: w, height: h } = art, d = art.getContext('2d').getImageData(0, 0, w, h).data; let l = w, t = h, r = 0, b = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+    const c = document.createElement('canvas'); c.width = Math.max(1, r - l); c.height = Math.max(1, b - t); c.getContext('2d').drawImage(art, -l, -t); return c;
+  }
   function spr(g, k, x, y, sc = 1, o = {}) {
     // LPC characters standing as map objects (roaming rivals ...) face the viewer
     if (drawLpc(g, k, x, y, 'down', false, performance.now(), sc / 1.5 * 1.15, o.alpha)) return;
@@ -91,7 +97,14 @@
   const MARK_SIZE = { world: 5, region: 3, local: 2 };   // tiles from the middle of a story, boss or quest mark to its tip
   // What each scale of the map shows: names on Local, quest marks on World, and the lines of the key.
   const LOCAL_NAMES = new Set(['shop', 'inn', 'exit']), WORLD_MARKS = new Set(['stage', 'boss', 'main']);
-  const LEGEND = { world: ['👑 You', '♜ Town'], region: ['👑 You', '♜ Town', '🛍 Shop', '⌂ Inn', '✦ Cave / ruins'], local: ['👑 You', '↥ Exit / ladder', '🛍 Shop', '⌂ House / inn'] };
+  const LEGEND = { world: ['you', 'town'], region: ['you', 'town', 'shop', 'inn', 'cave'], local: ['you', 'exit', 'shop', 'house'] };
+  const LEGEND_WORDS = { you: 'You', town: 'Town', shop: 'Shop', inn: 'Inn', cave: 'Cave / ruins', exit: 'Exit / ladder', house: 'House' }, LEGEND_ART = { shop: 'sign_item', inn: 'sign_inn', cave: 'lm_cave', exit: 't_signpost', house: 'lm_house', town: 'lm_castle' };
+  const POI_WORDS = { town: 'Town', village: 'Village', cave: 'Cave', shop: 'Shop', inn: 'Inn', house: 'House', ruin: 'Ruins', save: 'Save point', ladder: 'Ladder', exit: 'Way out' };
+  /** One entry of the map's key: the same picture as on the map, then the word. */
+  const legendEntry = kind => {
+    const place = kind === 'town' && root.AVWorldMap?.townPicture(0), f = META.frames[LEGEND_ART[kind]];
+    return `<span>${kind === 'you' ? '<i class="key-you"></i>' : place ? `<img class="xmap-key-place" src="${place.url}" alt="">` : f ? `<i class="key-art" style="background-image:url('${META.url}');background-position:-${f[0]}px -${f[1]}px"></i>` : ''}${LEGEND_WORDS[kind]}</span>`;
+  };
   const landArt = root.AVWorldGround?.painter(T, DP);
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
 
@@ -197,8 +210,8 @@
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
             <div class="xmap-head"><div class="xmap-caption" hidden></div><div class="xmap-zoom" hidden role="group" aria-label="Move the map"><button type="button" data-map-zoom="me" aria-label="Back to where you are" hidden>◎</button><button type="button" data-map-zoom="in" aria-label="Closer">+</button><button type="button" data-map-zoom="out" aria-label="Further away">−</button></div></div>
-            <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em></div>
-            <div class="xmap-stage"><div class="xmap-image"><canvas class="xmap-under" aria-hidden="true" hidden></canvas><div class="xmap-pan"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div></div>
+            <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em><button type="button" class="xmap-move" hidden>Quick move</button></div>
+            <div class="xmap-stage"><div class="xmap-image"><canvas class="xmap-under" aria-hidden="true" hidden></canvas><div class="xmap-pan"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div><div class="xmap-point" hidden><i aria-hidden="true"></i><span role="status"><b></b><small></small></span></div></div></div></div>
             <button class="xview" type="button" hidden>${HUD_ICON.view}<span>3D</span></button>
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
@@ -434,11 +447,14 @@
       this.host.addEventListener('click', e => { if (beside) { beside = false; swallow(e); } }, true);
       this.$('.xmap-areas').addEventListener('click', () => { if (!this.o.mapOnly) this.toggleMap(false); this.o.onAreaList(); });
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
-      // Tap the map's location badges to read their names.
+      // Tap anywhere (or move the mouse) on the open map: the pointer goes there and says what it is.
       this.$('.xmap-pois').addEventListener('click', e => {
         const poi = e.target.closest('.xmap-poi'); if (!poi || !this.mapExpanded) return;
-        e.stopPropagation(); this.mapPicked = poi.title; this.$('.xmap-caption').textContent = `📍 ${poi.title}`;
+        this.mapPicked = poi.title; this.$('.xmap-caption').textContent = poi.title;
       });
+      image.addEventListener('click', e => this.pointAt(e.clientX, e.clientY));
+      image.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) this.pointAt(e.clientX, e.clientY); });
+      this.$('.xmap-move').addEventListener('click', e => { e.stopPropagation(); this.o.onQuickMove?.(this); });
       // HUD panels: tap the location plate, party chips or wallet for details.
       // Godot: each HUD Control's gui_input opens a PopupPanel scene.
       const openOn = (sel, kind) => {
@@ -521,7 +537,7 @@
         const lv = Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0);
         return {
           sub: `Underground · Lv ${lv}+`, title: m.name,
-          html: `<p class="xs-lead">Caves are dark and dangerous. Wild fighters here start at Lv ${lv}. A pickaxe lets you mine ore and crystals for gems.</p>${extra}${peopleHtml(people)}`,
+          html: `<p class="xs-lead">Caves are dark and dangerous. Wild fighters here start at Lv ${lv}. Bring a pickaxe: rocks with ore showing can be mined, and the best veins are deepest.</p>${extra}${peopleHtml(people)}`,
           actions: [{ id: 'map', label: '🗺 Map', primary: true }],
         };
       }
@@ -558,6 +574,7 @@
       this.updateMapControls();
       this.updateGoal();
       this.drawMinimap(this.o.questMarkers?.(this.map) || []);
+      if (open) this.pointHere();
     }
     /** The goal chip under the party: what is followed, how far and which way (`goal` option, from js/journal.js).
      *  Godot: a HUD Button that re-reads the Journal autoload when the player's tile changes. */
@@ -568,6 +585,7 @@
         next.querySelector('i').textContent = follow.icon; next.querySelector('b').textContent = `Next: ${follow.name}`; next.querySelector('small').textContent = follow.step;
         next.querySelector('em').textContent = follow.distance ? `${follow.arrow} ${follow.distance}` : 'here';
       }
+      this.$('.xmap-move').hidden = !!this.o.mapOnly || !follow || follow.distance <= 3 || !this.o.canQuickMove?.(this.state());
       chip.hidden = !goal;
       this.goalAt = goal ? { x: goal.x, y: goal.y } : null;
       if (!goal) { this.dockPlace(); return; }
@@ -588,7 +606,7 @@
     setMapMode(mode) {
       this.freeMap(); this.mapMode = mode;
       if (!this.mapExpanded) this.toggleMap(true);
-      else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); }
+      else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); this.pointHere(); }
     }
     updateMapControls() {
       this.$('.xmap-areas').hidden = !this.o.areaList?.(this.map);
@@ -609,7 +627,7 @@
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
-      this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
+      this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = []; this.narrowMemo = null;
       this.objs = m.objs.filter(ob => {
         const gate = ob.hideWhenGateOpen && this.gateAt(ob.x, ob.y);
         if (gate && this.o.gateOpen(gate)) return false;
@@ -811,7 +829,7 @@
       if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
       const g = c.getContext('2d');
-      const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
+      const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: m.paving?.road?.pattern === 'ice' ? '#a9d9ee' : '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
       const img = g.createImageData(m.w, m.h);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const t = W.get(m, x, y);
@@ -935,7 +953,7 @@
     }
     freeMap() {
       this.mapCam = this.mapPicked = null; this.mapHeld = false; this.$('.xmap').classList.remove('is-free'); this.$('.xmap-pan').style.cssText = '';
-      this.$('.xmap-under').hidden = this.$('[data-map-zoom="me"]').hidden = true;
+      this.$('.xmap-under').hidden = this.$('[data-map-zoom="me"]').hidden = this.$('.xmap-point').hidden = true;
     }
     /** The part of the sheet to draw for a camera: some more all round, so that a short drag shows no edge. */
     camWindow(c, paper) {
@@ -944,6 +962,48 @@
       if (old && old.for === c.w && old.x <= c.x && old.y <= c.y && old.x + old.w >= c.x + c.w && old.y + old.h >= c.y + c.h) return old;
       const x = Math.max(0, Math.floor(c.x - c.w * more)), y = Math.max(0, Math.floor(c.y - c.h * more));
       return { x, y, w: Math.min(m.w, Math.ceil(c.x + c.w * (1 + more))) - x, h: Math.min(m.h, Math.ceil(c.y + c.h * (1 + more))) - y, for: c.w };
+    }
+    /** The map's pointer: what lies under this point of the screen, and how far it is from the player.
+     *  Godot: a Control with a Label, moved to the picked cell; the same nearest-pin rule. */
+    pointAt(clientX, clientY) {
+      cancelAnimationFrame(this.pointDue);
+      if (!this.mapExpanded || !this.mapView) return;
+      const r = this.$('.xmini').getBoundingClientRect(), v = this.mapView, m = this.mapSheet(), me = this.mapMe(m); if (!r.width) return;
+      let x = v.x + (clientX - r.left) / r.width * v.w, y = v.y + (clientY - r.top) / r.height * v.h, title = '', what = '', near = Infinity;
+      const goal = this.mapGoalAt, spots = [...this.$('.xmap-pois').children].map(el => [el, el.title, POI_WORDS[/xmap-poi-(\w+)/.exec(el.className)?.[1]] || '']);
+      if (goal && !this.$('.xmap-goal').hidden) spots.push([this.$('.xmap-goal'), this.o.goal?.(this.state())?.name || 'Your goal', 'Your goal']);
+      spots.push([this.$('.xmap-player'), 'You are here', m.areaAt?.(Math.round(me.x), Math.round(me.y)) || this.map.name || '']);
+      for (const [el, name, kind] of spots) {
+        const q = el.getBoundingClientRect(), cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2, far = Math.hypot(cx - clientX, cy - clientY);
+        if (far > Math.max(20, q.width / 2 + 4) || far >= near) continue;
+        near = far; title = name; what = kind; x = v.x + (cx - r.left) / r.width * v.w; y = v.y + (cy - r.top) / r.height * v.h;
+      }
+      if (!title) {
+        const tx = Math.floor(x), ty = Math.floor(y), seen = this.o.seen?.(m);
+        title = seen && !seen.has(tx, ty) ? 'Not explored yet' : m.areaAt?.(tx, ty) || m.name || 'Open ground';
+      }
+      const dx = x - me.x - 0.5, dy = y - me.y - 0.5, far = Math.round(Math.hypot(dx, dy));
+      if (what !== 'Your goal' && title !== 'You are here' && far > 1) what = `${what ? `${what} · ` : ''}${far} tiles ${root.AVJournal.bearing(dx, dy).compass}`;
+      this.showPoint(x, y, title, what);
+    }
+    /** The player's place on map m. */
+    mapMe(m) { return m === this.map ? this.p : (this.mapMode === 'world' ? this.map.atlasParent : null) || this.worldMapPosition(); }
+    /** Point at the player, so the first thing an opened map says is where you are. */
+    pointHere() { cancelAnimationFrame(this.pointDue); this.pointDue = requestAnimationFrame(() => { if (this.mapExpanded) this.pointAtMe(); }); } // after the map is on screen, which should open at once
+    pointAtMe() {
+      const m = this.mapSheet(), me = this.mapMe(m); if (!me) return;
+      const badge = this.$('.xmap-player').getBoundingClientRect(), r = this.$('.xmini').getBoundingClientRect(), v = this.mapView; if (!r.width || !v) return;
+      this.showPoint(v.x + ((badge.left + badge.right) / 2 - r.left) / r.width * v.w, v.y + ((badge.top + badge.bottom) / 2 - r.top) / r.height * v.h, 'You are here', '');
+      const goal = !this.$('.xmap-goal').hidden && this.$('.xmap-goal').getBoundingClientRect(); if (goal && Math.abs(goal.left - badge.left) < 90 && goal.top < badge.top && badge.top - goal.top < 80) this.$('.xmap-point').classList.add('is-low'); // not over the goal
+      this.$('.xmap-point').classList.add('is-hello'); // it says so, then clears the map for reading
+    }
+    showPoint(x, y, title, what) {
+      const el = this.$('.xmap-point'), v = this.mapView, c = this.mapCam || v, fx = (x - c.x) / c.w, fy = (y - c.y) / c.h; if (!v) return;
+      el.hidden = !this.mapExpanded; el.style.left = `${(x - v.x) / v.w * 100}%`; el.style.top = `${(y - v.y) / v.h * 100}%`;
+      el.classList.remove('is-hello'); el.classList.toggle('is-low', fy < 0.3); el.classList.toggle('is-here', title === 'You are here');
+      el.querySelector('b').textContent = title; el.querySelector('small').textContent = what; el.querySelector('small').hidden = !what;
+      const wide = el.querySelector('span').offsetWidth, room = this.$('.xmap-image').clientWidth, at = fx * room; // the words stay on the map, whatever they point at
+      el.style.setProperty('--shift', `${Math.round(Math.max(wide / 2 + 4 - at, Math.min(0, room - wide / 2 - 4 - at)))}px`);
     }
     /** Put the drawn picture, its names and its pins where the camera looks. */
     placeMap() {
@@ -963,6 +1023,8 @@
       const gx = (goal.x - c.x + 0.5) / c.w, gy = (goal.y - c.y + 0.5) / c.h, pad = this.mapExpanded ? 0.035 : 0.09;
       const away = gx < 0 || gx > 1 || gy < 0 || gy > 1, clamp = v => Math.max(pad, Math.min(1 - pad, v));
       flag.classList.toggle('is-away', away); if (away && this.mapCam) flag.style.margin = '';
+      const art = this.mapExpanded && !away && this.goalPlace && root.AVCustom?.source(this.goalPlace); // a story battle's pin is its place
+      flag.classList.toggle('is-place', !!art); if (art) { if (flag.dataset.place !== this.goalPlace) { flag.dataset.place = this.goalPlace; flag.style.setProperty('--place', `url(${trimmed(art).toDataURL()})`); } }
       flag.style.left = `${(clamp(gx) * c.w + c.x - view.x) / view.w * 100}%`; flag.style.top = `${(clamp(gy) * c.h + c.y - view.y) / view.h * 100}%`;
       flag.firstElementChild.textContent = away ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(Math.atan2(gy - clamp(gy), gx - clamp(gx)) / (Math.PI / 4)) + 8) % 8] : '★';
     }
@@ -983,12 +1045,13 @@
     placeMapNames(m, mode, view, width, goal, me, marks, seen) {
       const Art = root.AVWorldMap, scale = width / view.w, height = view.h * scale, lands = this.$('.xmap-area-labels');
       const at = (x, y) => [(x - view.x + 0.5) * scale, (y - view.y + 0.5) * scale], keep = (v, size) => Math.max(0.035 * size, Math.min(0.965 * size, v));
-      const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
-      if (goal) { const [x, y] = at(goal.x, goal.y); badges.push({ el: this.$('.xmap-goal'), x: keep(x, width), y: keep(y, height), r: 15 }); }
-      { const [x, y] = at(me.x, me.y); badges.push({ el: this.$('.xmap-player'), x, y, r: 13 }); }
+      const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), tall: el.classList.contains('is-place') ? el.offsetHeight / 2 : 0, must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
+      if (goal) { const [x, y] = at(goal.x, goal.y); badges.push({ el: this.$('.xmap-goal'), x: keep(x, width), y: keep(y, height), r: this.$('.xmap-goal').offsetWidth / 2 + (this.goalPlace && mode !== 'world' ? 5 : 1) }); }
+      { const [x, y] = at(me.x, me.y); badges.push({ el: this.$('.xmap-player'), x, y, r: this.$('.xmap-player').offsetWidth / 2 + 1 }); }
       const all = [...pins, ...badges], home = all.map(p => [p.x, p.y]);
-      if (mode === 'world') { Art.part(towns, 1); Art.beside(badges, pins, width, height); }
-      const solid = p => Object.assign([p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r], { pin: p, cost: p.cost });
+      if (mode === 'world') Art.part(towns, 1);
+      if (mode !== 'local') Art.beside(badges, mode === 'world' ? pins : towns, width, height);
+      const solid = p => { const v = p.tall || p.r; return Object.assign([p.x - p.r, p.y - v, p.x + p.r, p.y + v], { pin: p, cost: p.cost }); }; // a drawn place is wider than it is tall
       const signs = marks.map(q => { const [x, y] = at(q.x, q.y), r = q.size * scale * 0.7; return Object.assign([x - r, y - r, x + r, y + r], { cost: 60 }); });   // story, boss and quest marks on the sheet
       const named = pins.filter(p => p.el.querySelector('b')).map(p => { const name = p.el.querySelector('b'); return { ...p, name, w: name.offsetWidth, h: name.offsetHeight }; });
       let taken = [...all.map(solid), ...signs], spots = Art.pinNames(named, taken, towns, width, height);
@@ -1003,7 +1066,7 @@
         if (Art.nudge(p, taken, 36, width, height)) taken.push(solid(p)); else { p.el.remove(); this.mapPinsLost.push(p.el.title); }
       }
       // a player's badge that had to move points at the true spot, so it never tells you wrong
-      { const you = badges.at(-1), [x, y] = home[all.indexOf(you)], dx = x - you.x, dy = y - you.y, far = Math.hypot(dx, dy); you.el.classList.toggle('is-moved', far > 6); you.el.style.setProperty('--far', `${far}px`); you.el.style.setProperty('--turn', `${Math.atan2(dy, dx)}rad`); }
+      { const you = badges.at(-1), [x, y] = home[all.indexOf(you)], dx = x - you.x, dy = y - you.y, far = Math.hypot(dx, dy); you.el.classList.toggle('is-moved', far > 6.05); you.el.style.setProperty('--far', `${far}px`); you.el.style.setProperty('--turn', `${Math.atan2(dy, dx)}rad`); }
       all.forEach((p, i) => { p.el.style.margin = `${p.y - home[i][1]}px 0 0 ${p.x - home[i][0]}px`; });
       spots.forEach((spot, i) => { const { el, name } = named[i]; if (!spot) { name.remove(); return; } el.style.setProperty('--dx', `${spot[0]}px`); el.style.setProperty('--dy', `${spot[1]}px`); });
       if (!m.tileLook) return;
@@ -1019,8 +1082,8 @@
      *  not far from the land's own spot. */
     onLand(m, land, y, x, step) {
       if (Math.hypot(x + step * 2 - land.x, y - land.y) > 100) return false;
-      let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + k * step), Math.round(y)))) n++;
-      return n >= 3;
+      const on = (dx, dy) => { let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + dx + k * step), Math.round(y + dy)))) n++; return n >= 3; };
+      return on(0, 0) && on(0, -1) && on(0, 1) && on(-1, 0) && on(1, 0); // a tile to spare: names are set to whole pixels
     }
     /** The corner map from the frame loop: ten times a second is plenty for its dots, and redrawing it every frame cost
      *  2 to 4 ms. Opened full size, on a new map or in another mode, it draws at once. Godot: a timer on the minimap node. */
@@ -1078,14 +1141,16 @@
       const shown = q => (q.kind === 'main' ? inView : visible)(q.x, q.y);   // the main story is always marked
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
-      const goalSpot = this.mapGoal(m), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
+      const goalSpot = this.mapGoal(m), at = goalSpot && m.places?.find(p => p.y === goalSpot.y - 1 && Math.abs(p.x - goalSpot.x) <= 1); this.goalPlace = at ? at.key : null;
+      this.$('.xmap-goal').classList.toggle('is-small', mode === 'world'); this.$('.xmap-goal').classList.toggle('is-place', !!(at && this.mapExpanded)); // its size, before the names make room for it
+      const named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
       const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y},${view.w}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}:${seen?.share}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
         const atlas = mode === 'world' && m.kind === 'world';
         layer.classList.toggle('town-atlas', atlas);
-        const addPoi = (x, y, kind, sprite, title) => {
+        const addPoi = (x, y, kind, sprite, title, town) => {
           if (!(kind === 'town' && mode === 'world' ? inView : visible)(x, y) || !META.frames[sprite]) return;   // everyone can tell you where the six towns are
           const badge = document.createElement('span'), art = document.createElement('i');
           const frame = META.frames[sprite];
@@ -1100,6 +1165,8 @@
           art.style.backgroundImage = `url("${META.url}")`;
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           const rift = root.AVRiftArt?.icon(sprite); if (rift) Object.assign(art.style, { backgroundImage: `url(${rift})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' });
+          const place = kind === 'town' && root.AVWorldMap?.townPicture(town); // the town itself, drawn on the map
+          if (place) { badge.classList.add('is-place'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
           if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode === 'region' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
@@ -1115,15 +1182,15 @@
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
         } else if (mode === 'world') {
-          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
+          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
         } else if (mode === 'region') {
-          m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
-          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
+          for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
-          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) addPoi(l.x, l.y, 'ladder', 'o_ladder', l.name || 'Ladder');
           const exits = new Set();
           for (const [tile, warp] of Object.entries(m.warps || {})) {
@@ -1148,7 +1215,7 @@
         m.pois.forEach((p, ri) => {
           const done = this.o.cleared(ri);
           mark(p.town[0], p.town[1], '#fff', 3);
-          p.stages.forEach(([x, y], si) => mark(x, y, si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777', 2));
+          p.stages.forEach(([x, y], si) => mark(x, y + (m.places ? 1 : 0), si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777', 2));
         });
       }
       if (mode !== 'world') {
@@ -1168,7 +1235,11 @@
         if (!shown({ x, y, kind }) || mode === 'world' && !WORLD_MARKS.has(kind)) continue;
         const size = mapSize ?? MARK_SIZE[mode];
         const cx = x - view.x + 0.5, cy = y - view.y + 0.5;
-        const color = MARKER_STYLES[kind][1];
+        const color = MARKER_STYLES[kind][1], place = !action && m.places?.find(p => Math.abs(p.x - x) <= 1 && p.y === y - 1), art = place && mode === 'world' && root.AVCustom?.source(place.key);
+        if (art) { // a story battle on the World map is its place on a round of paper; closer maps have it on the sheet
+          const r = size * 1.9; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#fbf1d9'; g.strokeStyle = '#2a0f4a'; g.lineWidth = size * 0.55; g.stroke(); g.fill(); g.strokeStyle = color; g.lineWidth = size * 0.3; g.stroke();
+          g.drawImage(art, cx - r * 0.86, cy - r * 0.98, r * 1.72, r * 1.72); continue;
+        }
         g.fillStyle = action ? '#33291c' : color; g.strokeStyle = action ? color : '#151628'; g.lineWidth = 1;
         g.beginPath();
         if (action) g.arc(cx, cy, size + 0.5, 0, Math.PI * 2);
@@ -1187,7 +1258,7 @@
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
         const mid = cam && cam.sheet === m ? { x: Math.floor(cam.x + cam.w / 2), y: Math.floor(cam.y + cam.h / 2) } : null;   // a map that was moved is titled by what it shows
-        this.$('.xmap-caption').textContent = this.mapPicked ? `📍 ${this.mapPicked}` : mid && m.areaAt && mode !== 'world' && !overview ? m.areaAt(mid.x, mid.y) || m.name : overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
+        this.$('.xmap-caption').textContent = this.mapPicked ? this.mapPicked : mid && m.areaAt && mode !== 'world' && !overview ? m.areaAt(mid.x, mid.y) || m.name : overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
         const found = this.$('.xmap-key').dataset; if (seen) found.found = `${seen.share < 0.01 ? '<1' : Math.floor(seen.share * 100)}% explored`; else delete found.found;
         const legend = `${m.id}:${mode}:${view.x},${view.y}:${seen?.share}`;
         if (this.mapLegendMode !== legend) {
@@ -1212,7 +1283,7 @@
           const locations = [...LEGEND[mode]], here = new Set(mapMarkers.filter(q => visible(q.x, q.y)).map(q => q.kind));   // only what this scale shows
           if (this.o.goal) locations.unshift('★ Your goal');
           const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']].filter(([kind]) => mode === 'world' ? WORLD_MARKS.has(kind) : here.has(kind));
-          this.$('.xmap-key').innerHTML = locations.map(label => `<span>${label}</span>`).join('') +
+          this.$('.xmap-key').innerHTML = locations.map(kind => LEGEND_WORDS[kind] ? legendEntry(kind) : `<span>${kind}</span>`).join('') +
             objectives.map(([kind, label]) => `<span><i style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]}</i> ${label}</span>`).join('');
         }
       }
@@ -1242,19 +1313,20 @@
         else if (o.site && o.key === 'site_marker') {
           if (d > N.stage) continue;
           const { ri, si } = o.site, st = root.AVData.REGIONS[ri].stages[si], cleared = this.o.cleared(ri), open = this.o.regionOpen(ri);
-          tag(`${o.x},${o.y}`, o.x, o.y, 2.6, `${st.boss ? '👑 ' : ''}${st.name}${si < cleared ? ' ✓' : ''} · ${HUD.stageLevel.replace('{n}', st.level)}`, { tone: si < cleared ? 'done' : si === cleared && open ? 'shop' : 'shut' });
+          tag(`${o.x},${o.y}`, o.x, o.y, 2.6, `${st.boss ? '♛ ' : ''}${st.name}${si < cleared ? ' ✓' : ''} · ${HUD.stageLevel.replace('{n}', st.level)}`, { tone: si < cleared ? 'done' : si === cleared && open ? 'shop' : 'shut' });
         } else if (o.landmark && o.name && d <= N.landmark) tag(`${o.x},${o.y}`, o.x, o.y, 2.8, o.name, { tone: 'shop' });
       }
-      for (const b of this.map.buildings) if (b.name && b.door && !['owhouse', 'ruin', 'tower'].includes(b.type) && far(b.door.x, b.door.y + 1) <= N.building && !taken(b.door.x, b.door.y, 1.6)) tag(`b${b.door.x},${b.door.y}`, b.door.x, b.door.y + 0.4, 2.1, b.name);
+      for (const b of this.map.buildings) if (b.name && b.door && !(b.sign && W.THEMES[b.theme]?.cottage) /* its name is painted over the door */ && !['owhouse', 'ruin', 'tower'].includes(b.type) && far(b.door.x, b.door.y + 1) <= N.building && !taken(b.door.x, b.door.y, 1.6)) tag(`b${b.door.x},${b.door.y}`, b.door.x, b.door.y + 0.4, 2.1, b.name);
       return tags;
     }
     drawMapMarkers(questMarkers) {
       if (this.o.demo) return;
       const marks = this.sceneFocus ? [] : [...questMarkers, ...this.placeMarkers]; // nothing hangs over a scene
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
-      for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
+      const front = l => l.secret ? l.y + 0.6 : l.y; // a hidden room is in a wall: hang its mark at the foot of it, not on top
+      for (const l of this.map.ladders) if (this.ladderVisible(l) && !(l.secret && this.sceneFocus)) marks.push(l.secret && !this.ladderKnown(l) ? { ...l, y: front(l), label: HUD.peek.inspect, kind: 'peek' } : { ...l, y: front(l), label: l.name, kind: 'ladder' });
       const hidden = !this.sceneFocus && this.hiddenNearby(HUD.peek.see);
-      if (hidden) marks.push({ x: hidden.x, y: hidden.y, kind: 'peek', label: HUD.peek.label });
+      if (hidden) marks.push({ x: hidden.x, y: front(hidden), kind: 'peek', label: HUD.peek.label, secret: hidden.secret });
       this.$('.xview').classList.toggle('is-hint', !!hidden);
       // Survey gates can share a platform. Label the closest one above the arriving player.
       const routes = this.map.routes || [];
@@ -1280,7 +1352,7 @@
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
         const themed = !['route', 'ladder', 'name'].includes(kind);
-        const lift = marker.lift != null ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const lift = marker.lift != null ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : marker.secret ? (this.viewMode === 'first' ? 1.35 : 2) : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x + (marker.dx || 0), y, lift) : {
           x: ((x + (marker.dx || 0)) * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -1344,14 +1416,37 @@
       if (t === K.GATE) { const g = this.gateAt(x, y); if (g && !this.o.gateOpen(g)) return true; }
       const k = W.key(x, y);
       if (this.blockObj.has(k) || this.bldTiles.has(k)) return true;
-      if (!ignoreNpc) for (const n of this.npcs) { if ((n.x === x && n.y === y) || (n.mv && n.mv.tx === x && n.mv.ty === y)) return true; }
+      if (!ignoreNpc) for (const n of this.npcs) { if (n.passUntil > this.t) continue; if ((n.x === x && n.y === y) || (n.mv && n.mv.tx === x && n.mv.ty === y)) return true; }
       return false;
+    }
+    /** A tile a wandering person should not stop on: a one-tile lane, a corner of one, or the step in front of a door.
+     *  Standing there they would shut the player into a dead end. Godot: a navigation-mesh region with a higher cost. */
+    narrowAt(x, y) {
+      const k = W.key(x, y), memo = this.narrowMemo ||= new Map(); if (memo.has(k)) return memo.get(k);
+      const open = ([dx, dy]) => !this.blocked(x + dx, y + dy, true), [u, d, l, r] = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(open);
+      const door = [[0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]].some(([dx, dy]) => this.map.warps[W.key(x + dx, y + dy)]);
+      const narrow = door || (u + d + l + r) <= 2 || (!u && !d) || (!l && !r);
+      memo.set(k, narrow); return narrow;
+    }
+    /** The player is walking into a person: they step aside to a free tile, or, with nowhere to go, let the player by. */
+    makeWay(n) {
+      if (n.path?.length || n.mv || n.passUntil > this.t) return;
+      const p = this.p, free = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [n.x + dx, n.y + dy])
+        .filter(([x, y]) => !(x === p.x && y === p.y) && !this.blocked(x, y) && !this.map.warps[W.key(x, y)])
+        .sort(([ax, ay], [bx, by]) => this.narrowAt(ax, ay) - this.narrowAt(bx, by) || Math.hypot(bx - p.px, by - p.py) - Math.hypot(ax - p.px, ay - p.py));
+      if (free.length && n.home) { // someone without a home (a guest of a story) is not moved off their spot
+        const [tx, ty] = free[0];
+        if (!n.wander && !n.back) n.back = { x: n.x, y: n.y }; // someone who stands still goes back to this spot afterwards
+        n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 };
+        n.next = performance.now() + 4000;
+      } else n.passUntil = this.t + 1600; // squeezed past: nobody gets shut in
     }
     npcAt(x, y) { return this.npcs.find(n => (Math.round(n.px) === x && Math.round(n.py) === y) || (n.x === x && n.y === y)); }
 
     // ------------------------------------------------------------ input actions
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
+      if (this.marching) { this.marching = null; this.path = []; return; } // a tap stops the party
       if (this.paused || this.switchingView) return;
       const thing = this.v3?.active && this.v3.pickThing(e);
       if (thing && this.walkTo(thing.x, thing.y, true)) return;
@@ -1370,6 +1465,23 @@
     }
     /** Where to walk when `o` is tapped: a battle site opens from the ring in front of its landmark. */
     standAt(o) { const [x, y] = o.site ? this.map.pois[o.site.ri].stages[o.site.si] : [o.x, o.y]; return { x, y }; }
+    /** The place to enter that the hero stands in front of, as { x, y, size }, or null. A door has size 0. Walking past is not standing in front.
+     *  Godot: an Area3D south of every entrance; the follow camera blends to its framing while the hero is inside. */
+    entranceAhead() {
+      const m = this.map, p = this.p, C = HUD.placeCamera; if (this.o.demo || this.dialog || this.paused || this.sceneFocus || this.shot || m.kind === 'interior' || m.kind === 'cave') return null;
+      if (p.mv || !this.stoodFrom) this.stoodFrom = this.t;
+      const stood = !p.mv && this.t - this.stoodFrom > C.still, town = this.nearbyTown != null && m.pois[this.nearbyTown].town, south = town && p.y < town[1];
+      if (south) return p.dir === 'down' || stood ? { x: town[0], y: town[1], size: 1.3, south } : null; // Willowmere's gate is on its north side
+      if (p.dir !== 'up' && !stood) return null;
+      for (let dy = 0; dy <= C.reach; dy++) for (const dx of [0, -1, 1]) {
+        const x = p.x + dx, y = p.y - dy; if (Math.abs(dx) > C.side) continue;
+        const warp = (dx || dy) && m.warps?.[W.key(x, y)], rift = [this.portal, this.waystone].some(o => o && o.x === x && o.y === y), shop = this.serviceAt(x, y)?.act === 'region_service_door';
+        if (warp || rift || shop) return { x, y, size: 0 };
+      }
+      const site = this.nearbySite(), place = site && m.places?.find(q => q.ri === site.site.ri && q.si === site.site.si);
+      if (place && p.y > place.y) return place;
+      return town ? { x: town[0], y: town[1], size: 1.3 } : null;
+    }
     /** The story battle whose ring is within two steps, once its road is open. */
     nearbySite() {
       const o = this.map.pois && (this.siteMarkers ||= this.objs.filter(o => o.site && o.key === 'site_marker')).find(o => Math.max(Math.abs(o.x - this.p.x), Math.abs(o.y - this.p.y)) <= 2);
@@ -1377,7 +1489,7 @@
     }
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
-      const who = this.npcAt(tx, ty), target = { x: tx, y: ty, ...(who?.animal && { animal: who }) };
+      const who = this.npcAt(tx, ty), target = { x: tx, y: ty, ...(who && { who }) };
       // Service doors and survey props are deliberately passable so they never cut off a route.
       const service = !!this.serviceAt(tx, ty) || this.objs.some(o => o.site && !o.block && o.x === tx && o.y === ty);
       if (tx === this.p.x && ty === this.p.y) {
@@ -1387,10 +1499,30 @@
       const l = this.ladderAt(tx, ty);
       const stage = this.map.triggers?.[W.key(tx, ty)]?.type === 'stage'; // stepping on it is enough
       const interactTarget = stage ? null : inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
-      const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
+      // People in the way step aside when the player reaches them (makeWay), so a route through them still counts.
+      const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget) || this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget, null, true);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
       return !!path;
     }
+    /** Quick move: the party walks to `spot` { map, x, y, dir } by itself, through doors and gates; way() is the next exit or entrance on this map.
+     *  Any key, stick or tap stops it, and so does whatever stops a walk (a talk, a story fight). Wild fights wait until it is over.
+     *  Godot: a NavigationAgent2D the player scene follows, with the same cut in a long walk. */
+    march(spot, way) { this.path = []; this.pendingInteract = null; this.wildWarningMs = 0; this.marching = { spot, way, tries: 0 }; }
+    marchOn() {
+      const q = this.marching, { spot } = q, R = root.AVData.QUICK_MOVE, here = this.map.id === spot.map, p = this.p;
+      if (here && p.x === spot.x && p.y === spot.y) { this.marching = null; p.dir = spot.dir; this.o.onMove(this.state()); return; }
+      const jump = () => { this.path = []; this.fade(() => this.load(spot.map, spot.x, spot.y, spot.dir, false)); };
+      if (++q.tries > 12) { this.marching = null; jump(); return; } // someone keeps standing in the way
+      const to = here ? spot : q.way(), path = to && this.findPath(p.x, p.y, to.x, to.y, false);
+      if (!path?.length) { // at the gate, or the last step is taken: through it, or straight there
+        if (here || !/^(town|village):/.test(spot.map) || this.map.kind !== 'world') { this.marching = null; jump(); } else this.warpTo({ to: spot.map });
+        return;
+      }
+      if (path.length <= R.whole) { this.path = path; return; }
+      this.path = path.slice(0, R.out); q.cut = path.at(-R.back - 1);
+    }
+    /** After the first steps of a long walk: the middle is skipped behind a fade, on the same path. */
+    marchCut() { const q = this.marching, [x, y] = q.cut; q.cut = null; this.fade(() => this.load(this.map.id, x, y, this.p.dir, false)); }
     /** No way to (tx, ty) itself (trees, water, a roof): walk to the reachable tile closest to it. False: already there. */
     walkNear(tx, ty) {
       const reached = [], { x, y } = this.p, far = ([a, b]) => Math.hypot(a - tx, b - ty);
@@ -1406,16 +1538,16 @@
       this.$('.xw').appendChild(mark); setTimeout(() => mark.remove(), 700);
     }
     /** `reached` collects every tile the search could stand on. */
-    findPath(sx, sy, tx, ty, adjacent, reached) {
+    findPath(sx, sy, tx, ty, adjacent, reached, throughPeople = false) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
-      while (q.length && n++ < 40000) {
+      while (q.length && n++ < HUD.pathTiles) {
         const [x, y] = q.shift(); reached?.push([x, y]);
         if ((!adjacent && x === tx && y === ty) || (adjacent && Math.abs(x - tx) + Math.abs(y - ty) === 1)) { found = [x, y]; break; }
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
           if (prev.has(k) || nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
-          if (this.blocked(nx, ny) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
+          if (this.blocked(nx, ny, throughPeople) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
           if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors or battles en route
           prev.set(k, [x, y]); q.push([nx, ny]);
         }
@@ -1437,11 +1569,15 @@
     hiddenNearby(reach) {
       if (this.viewMode === 'first' || this.$('.xview').hidden) return null;
       const far = l => Math.hypot(l.x - this.p.px, l.y - this.p.py);
-      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= reach).sort((a, b) => far(a) - far(b))[0] || null;
+      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= (l.secret ? Math.min(reach, HUD.peek.secret) : reach)).sort((a, b) => far(a) - far(b))[0] || null;
     }
     nearbyLadder() {
       const tile = this.facingTile();
-      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
+      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y), this.secretAhead()].find(l => l && this.ladderVisible(l));
+    }
+    /** A hidden room can be used from two tiles off too: any closer and the furniture fills the picture. */
+    secretAhead() { return (this.viewMode === 'first' && this.v3 ? this.v3.firstFacing() : this.p.dir) === 'up' && this.map.ladders.find(l => l.secret && l.x === this.p.x && l.y === this.p.y - 2) || null; }
+    ladderInReach(l) { return Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1 || l === this.secretAhead();
     }
     nearbyPortal() {
       const beside = o => { if (!o) return false; const x = Math.max(o.x, Math.min(o.x + (o.wide || 1) - 1, this.p.x)); return Math.abs(x - this.p.x) + Math.abs(o.y - this.p.y) === 1; };
@@ -1458,6 +1594,9 @@
     placeHere() {
       if (this.o.demo || this.paused || this.dialog || this.switchingView || this.mapExpanded || this.t < this.bannerUntil) return null;
       const still = !this.p.mv, ladder = still && this.nearbyLadder(), portal = still && !ladder && this.nearbyPortal(), service = still && !ladder && !portal && this.nearbyService();
+      const clue = l => root.AVSecretRooms.LOOKS[root.AVSecretRooms.SECRETS[l.secret].as].hint;
+      if (ladder?.secret) return this.ladderKnown(ladder) ? { kind: 'door', icon: '⌂', name: ladder.name, note: 'Hidden room', verb: HUD.verbs.enter, at: ladder }
+        : { kind: 'search', icon: '?', name: 'Something is odd', note: clue(ladder), verb: 'Inspect', at: ladder };
       if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
       if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
       if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: portal.uid && portal.name || 'Universe Rift', note: portal.note || 'To other worlds' }), verb: 'Use', at: portal };
@@ -1467,6 +1606,8 @@
       if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
       const hidden = this.hiddenNearby(HUD.peek.near);
       if (hidden) return { kind: 'peek', icon: '👁', name: HUD.peek.name, note: HUD.peek.note, verb: HUD.peek.verb, at: hidden };
+      const odd = still && this.viewMode === 'first' && this.map.ladders.find(l => l.secret && !this.ladderKnown(l) && Math.hypot(l.x - this.p.px, l.y - this.p.py) <= HUD.peek.secret);
+      if (odd) return { kind: 'search', icon: '?', name: 'Something is odd', note: clue(odd), verb: 'Inspect', at: odd, walk: true }; // seen from the side: go to it first
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1478,10 +1619,11 @@
       if (this.o.demo || this.p.mv || this.paused || this.switchingView || this.mapExpanded) return null;
       const { x, y } = this.facingTile(), p = this.p, known = act => (HUD.verbs[act] ? act : 'use');
       const l = this.nearbyLadder();
-      if (l && Math.abs(l.x - p.x) + Math.abs(l.y - p.y) <= 1) return this.ladderKnown(l) ? 'climb' : 'look';
+      if (l && this.ladderInReach(l)) return !this.ladderKnown(l) ? 'look' : l.secret ? 'enter' : 'climb';
       if (this.o.questSiteAt?.(x, y, this)) return 'look';
       let n = this.npcAt(x, y);
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(2 * x - p.x, 2 * y - p.y);
+      if (!n && !this.somethingAt(x, y)) n = this.personInReach();
       if (n) return n.shop && !n.act ? 'shop' : n.act && HUD.verbs[n.act] ? n.act : 'talk';
       if (this.o.questSiteAt?.(p.x, p.y, this)) return 'look';
       const g = this.gateAt(x, y);
@@ -1537,18 +1679,21 @@
       }
       chip.style.top = `${top}px`;
     }
+    /** Right up against furniture there is nothing to see but wood: take one step back if there is room. */
+    stepBack({ x, y }) { if (this.p.x === x && this.p.y === y + 1 && !this.blocked(x, y + 2)) this.p.y = this.p.py = y + 2; }
     /** Turn to a hidden thing and go to first person, so it is in the middle of the picture. */
-    peekAt({ x, y }) {
+    peekAt({ x, y, secret }) {
+      if (secret) this.stepBack({ x, y });
       const dx = x - this.p.x, dy = y - this.p.y; this.path = []; this.pendingInteract = null;
       if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const far = Math.hypot(dx, dy); // look right at it, down to the ground at its feet
-      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
+      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: secret ? -0.12 : Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
       this.activate3D().firstAim = this.peekAim;
       this.changeView('first');
     }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk) this.walkTo(place.at.x, place.at.y, true); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1556,10 +1701,11 @@
       const dx = x - this.p.x, dy = y - this.p.y;
       if (target && (dx || dy) && this.viewMode !== 'first') this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const l = target ? this.ladderAt(x, y) : this.nearbyLadder();
-      if (l && this.ladderVisible(l) && Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1) {
+      if (l && this.ladderVisible(l) && this.ladderInReach(l)) {
         if (!this.ladderKnown(l)) {
           if (this.viewMode !== 'first') { this.say(l.name, ['Look at the latch in first person to open this hatch.']); return; }
-          this.o.discover?.(l.discovery);
+          if (l.secret) { this.stepBack(l); this.p.dir = 'up'; this.v3.firstAim = { yaw: 0, pitch: -0.12 }; } // watch it open
+          this.o.discover?.(l.discovery, l, this);
           return;
         }
         this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
@@ -1569,12 +1715,15 @@
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
+      // A with nobody in front: the nearest person within reach answers, whichever way the player faces
+      if (!n && !target && !this.somethingAt(x, y)) { n = this.personInReach(); if (n) this.faceToward(n); }
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
         if ((n.quest != null || n.id) && this.o.onQuestNpc?.(n, this)) return;
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
-        this.say(n.name, this.o.linesFor ? this.o.linesFor(n) : n.lines.slice());
+        const lines = this.o.linesFor ? this.o.linesFor(n) : n.lines.slice();
+        if (n.animal || !n.name || n.brief) this.say(n.name, lines); else this.converse(n, lines);
         return;
       }
       if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
@@ -1591,6 +1740,22 @@
       if (ob) { this.o.onStage(ob.site.ri, ob.site.si, this); return; }
       const tree = this.objs.find(o => o.x === x && o.y === y && W.sceneryTree(o));
       if (tree) this.o.onSceneryTree?.(tree, this);
+    }
+
+    /** Something A uses in the facing tile, or under the player, that a person within reach must not take over. */
+    somethingAt(x, y) {
+      return this.objs.some(o => o.x === x && o.y === y && (o.act || o.site || o.counter)) || !!this.serviceAt(this.p.x, this.p.y) || !!this.gateAt(x, y);
+    }
+    /** The nearest person (or pet) within WORLD_HUD.talk.reach tiles, diagonals included. */
+    personInReach() {
+      const p = this.p; let best = null, close = HUD.talk.reach;
+      for (const n of this.npcs) { const d = Math.hypot(n.px - p.px, n.py - p.py); if (d <= close) { best = n; close = d; } }
+      return best;
+    }
+    faceToward(n) {
+      if (this.viewMode === 'first') return;
+      const dx = n.x - this.p.x, dy = n.y - this.p.y;
+      if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     }
 
     // ------------------------------------------------------------ dialog
@@ -1613,6 +1778,48 @@
     }
     choose(name, lines, choices) {
       this.say(name, lines, null, choices);
+    }
+    /** A conversation with a person: `lines`, then replies (AVData.WORLD_HUD.talk) until the player says goodbye.
+     *  "Tell me more" is the rest of their everyday lines, "Where is…?" points to a building, the waystone or the way out.
+     *  Godot: a DialogueBox state that returns to its menu after every answer. */
+    converse(n, lines) {
+      const TK = HUD.talk, first = lines?.length ? lines.slice() : n.lines?.slice() || [];
+      const heard = new Set(first), more = () => (n.lines || []).filter(l => !heard.has(l));
+      const menu = say => {
+        const replies = [];
+        if (more().length) replies.push({ label: TK.more, next: () => { const rest = more(); rest.forEach(l => heard.add(l)); menu(rest); } });
+        replies.push(...this.whereReply(n, menu));
+        if (first.length) replies.push({ label: TK.again, next: () => menu(first) });
+        replies.push({ label: TK.bye });
+        this.say(n.name, say.length ? say : [TK.ask], null, replies);
+      };
+      menu(first);
+    }
+    /** The "Where is…?" reply, if there is somewhere to point to. `menu(lines)` says the answer and shows the conversation's replies again. */
+    whereReply(n, menu) {
+      const TK = HUD.talk, places = this.placesToAsk(n);
+      return places.length ? [{ label: TK.where, next: () => this.say(n.name, [TK.which], null, [
+        ...places.map(p => ({ label: p.label, next: () => menu([p.answer]) })), { label: TK.back, next: () => menu([TK.ask]) },
+      ]) }] : [];
+    }
+    /** What a person in a town can point the way to: its buildings (homes aside), the waystone and the way out. */
+    placesToAsk(n) {
+      const m = this.map, TK = HUD.talk; if (m.kind !== 'town') return [];
+      const out = [], from = { x: n.x, y: n.y }, seen = new Set();
+      const tell = (label, name, x, y) => {
+        const dx = x - from.x, dy = y - from.y, far = Math.hypot(dx, dy);
+        const dir = TK.dirs[['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]];
+        const line = (far <= 4 ? TK.near : TK.far).replace('{place}', name).replace('{dir}', dir);
+        out.push({ label, answer: line[0].toUpperCase() + line.slice(1) });
+      };
+      for (const b of m.buildings) {
+        if (b.type === 'house' || b.noDoor || !b.door || !b.name || seen.has(b.name)) continue;
+        seen.add(b.name); tell(b.name, `the ${b.name}`, b.door.x, b.door.y);
+      }
+      if (this.waystone) tell(...TK.places.waystone, this.waystone.x, this.waystone.y);
+      const exit = Object.entries(m.warps).find(([, w]) => w.to === 'world');
+      if (exit) { const [x, y] = exit[0].split(',').map(Number); tell(...TK.places.exit, x, y); }
+      return out;
     }
     finishDialog(next) {
       const replies = this.$('.xreplies');
@@ -1709,6 +1916,8 @@
     }
     movePlayer(dt) {
       const p = this.p;
+      if (this.marching && (this.keys.size || this.stick && (this.stick.x || this.stick.y) || this.dialog)) { this.marching = null; this.path = []; }
+      if (this.marching && !this.path.length && !this.paused && !this.switchingView) { if (this.marching.cut) this.marchCut(); else this.marchOn(); }
       let ix = 0, iy = 0, mag = 0, pathMode = false, dist = Infinity;
       if (!this.dialog && !this.paused && !this.switchingView) {
         if (this.stick && (this.stick.x || this.stick.y)) { ix = this.stick.x; iy = this.stick.y; mag = Math.min(1, Math.hypot(ix, iy)); }
@@ -1725,7 +1934,7 @@
       let moved = false;
       if (mag > 0 && len > 0) {
         const ux = ix / len, uy = iy / len;
-        const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : (this.run ? 8 : 4.8);
+        const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : this.marching ? root.AVData.QUICK_MOVE.speed : (this.run ? 8 : 4.8);
         let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
         const vx = ux * step, vy = uy * step;
         if (!first) p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
@@ -1745,12 +1954,14 @@
           if (Math.abs(lane) > 0.02 && Math.abs(lane) < 0.48 && Math.abs(ux) < 0.7) { const s2 = Math.sign(lane) * Math.min(Math.abs(lane), step); if (!this.boxBlocked(p.px + s2, p.py, p.px, p.py)) p.px += s2; }
         }
         moved = Math.abs(p.px - ox) + Math.abs(p.py - oy) > 1e-6;
-        if (!moved && hit && !pathMode) {
+        const someone = hit && this.npcs.find(n => (n.x === hit[0] && n.y === hit[1]) || (n.mv && n.mv.tx === hit[0] && n.mv.ty === hit[1]));
+        if (someone && !moved) { this._pushT = (this._pushT || 0) + dt; if (this._pushT > 220) { this._pushT = 0; this.makeWay(someone); } } else if (moved) this._pushT = 0;
+        if (!moved && hit && !pathMode && !someone) {
           if (root.AVAudio && !this.o.demo) root.AVAudio.bump();
           const g = this.gateAt(hit[0], hit[1]);
           if (g && !this.o.gateOpen(g) && !this.dialog && (!this._gateAt || this.t - this._gateAt > 1500)) { this._gateAt = this.t; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.say('Sealed Pass', [this.o.gateText(g)]); }
         }
-        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
+        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > (someone ? 1400 : 400)) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
         if (moved) {
           // footsteps by distance, breadcrumb trail for followers
           this._stepD = (this._stepD || 0) + Math.hypot(p.px - ox, p.py - oy);
@@ -1793,8 +2004,8 @@
     arrived() {
       const it = this.pendingInteract; if (!it) return;
       this.pendingInteract = null;
-      // An animal may have finished a step since the tap: go where it stands now. It waits meanwhile (see the wander code).
-      const a = it.animal; if (a && this.npcs.includes(a) && (a.x !== it.x || a.y !== it.y)) { this.walkTo(a.x, a.y); return; }
+      // A person or an animal may have finished a step since the tap: go where they stand now. They wait meanwhile (see the wander code).
+      const a = it.who; if (a && this.npcs.includes(a) && (a.x !== it.x || a.y !== it.y)) { this.walkTo(a.x, a.y); return; }
       const dx = it.x - this.p.x, dy = it.y - this.p.y;
       if (Math.abs(dx) + Math.abs(dy) === 1) this.interact(it);
     }
@@ -1810,14 +2021,16 @@
       if (way && !(way.uid && this.o.isGone?.(way.uid))) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(way); return; }
       this.updateGoal();
       const tr = m.triggers && m.triggers[k];
-      if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
+      if (!this.wildWarningMs && this.o.onApproach?.(this)) { this.path = []; this.marching = null; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.o.onMove(this.state()); return; }
+      if (tr && tr.type === 'stage') { this.path = []; this.marching = null; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
       const encounter = m.fieldEncounters?.[k];
       if (encounter && this.o.onFieldEncounter?.(encounter, this)) {
-        this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
+        this.marching = null; this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
         this.o.onMove(this.state());
         return;
       }
       if (this.o.onQuestEnter?.(this.p.x, this.p.y, this)) {
+        this.marching = null;
         this.o.onMove(this.state());
         return;
       }
@@ -1832,7 +2045,7 @@
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio && !this.o.demo) root.AVAudio.music(this.worldMusic(this.p.x, this.p.y)); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
-        if (chance && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
+        if (chance && !this.marching && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();
           this.wildRolls.push(Math.random());
           if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
@@ -1847,7 +2060,7 @@
     }
     encounter() {
       this.paused = true;
-      this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 };
+      this.path = []; this.marching = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
       this.o.onMove(this.state());
       // Enter after the current movement frame has finished drawing the world.
       setTimeout(() => { if (!this._dead) this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0); }, 0);
@@ -1869,11 +2082,17 @@
         } else if (n.path?.length) { // sent somewhere by a story scene (js/game.js), whatever else is going on
           const [tx, ty] = n.path[0];
           if (!(tx === this.p.x && ty === this.p.y || tx === this.p.mv?.tx && ty === this.p.mv?.ty)) { n.path.shift(); n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; }
-        } else if (n.wander && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+        } else if (n.home && (n.wander || n.back) && now > n.next && this.pendingInteract?.who !== n && !this.dialog && !this.paused && Math.hypot(n.px - this.p.px, n.py - this.p.py) > HUD.talk.still) {
+          // Wanderers stay near home; someone who stepped aside for the player (makeWay) walks back. Story scenes place people with neither.
           n.next = now + 1500 + Math.random() * 3000;
-          const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = dirs[Math.floor(Math.random() * 4)];
-          const tx = n.x + dx, ty = n.y + dy;
-          if (Math.abs(tx - n.home.x) <= n.wander && Math.abs(ty - n.home.y) <= n.wander && !this.blocked(tx, ty) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
+          if (n.back && n.x === n.back.x && n.y === n.back.y) { n.back = null; continue; }
+          const w = n.back ? 0 : n.wander, spot = n.back || n.home, away = Math.abs(n.x - spot.x) > w || Math.abs(n.y - spot.y) > w;
+          const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = away
+            ? dirs.sort(([, a], [, b]) => Math.hypot(n.x + a[0] - spot.x, n.y + a[1] - spot.y) - Math.hypot(n.x + b[0] - spot.x, n.y + b[1] - spot.y))[0]
+            : dirs[Math.floor(Math.random() * 4)];
+          const tx = n.x + dx, ty = n.y + dy, home = tx === spot.x && ty === spot.y;
+          const near = Math.hypot(n.px - this.p.px, n.py - this.p.py) < 2.5; // never walk back into a player who just squeezed by
+          if ((away || Math.abs(tx - spot.x) <= w && Math.abs(ty - spot.y) <= w) && !(near && away) && !this.blocked(tx, ty) && (home || !this.narrowAt(tx, ty)) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
             n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; n.dir = dn;
           }
         }
@@ -2292,6 +2511,7 @@
     }
     drawLadder(g, l) {
       const x = this.sx(l.x), y = this.sy(l.y);
+      if (l.secret) { if (this.ladderKnown(l)) { g.fillStyle = '#b98552'; g.fillRect(x + 1, y - 9, 14, 20); g.fillStyle = '#0b0710'; g.fillRect(x + 3, y - 7, 10, 18); g.fillStyle = '#c98338'; g.fillRect(x + 6, y + 5, 4, 6); } return; }
       g.fillStyle = '#493330'; g.fillRect(x + 1, y + 1, 14, 10);
       g.fillStyle = '#171124'; g.fillRect(x + 3, y + 2, 10, 8);
       g.fillStyle = '#c49456'; g.fillRect(x + 5, y + 2, 1, 8); g.fillRect(x + 10, y + 2, 1, 8);
@@ -2322,12 +2542,14 @@
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;
       }
-      if (o.key === 'none') return;
+      if (o.key === 'none' || o.hides && this.o.discovered?.(root.AVSecretRooms.flag(o.hides))) return; // sunk into the floor
       if (o.landmark) this.labels.push({ x, y: base - 100, text: o.name, color: '#ffe9a8', size: 6, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 9 });
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {
-        g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
-        g.fillStyle = '#6b5946'; g.fillRect(x - 8, base - 15, 16, 2);
+        const mouth = !this.map.mapSites && root.AVCaveProps?.mouthFor(this.map.biomeAt(o.x, o.y + 1));
+        if (mouth) spr(g, mouth, x, base, 4); // three tiles wide, like the rock it stands on
+        else { g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
+        g.fillStyle = '#6b5946'; g.fillRect(x - 8, base - 15, 16, 2); }
         const gt = this.gateAt(o.x, o.y);
         if (gt && !this.o.gateOpen(gt)) { g.fillStyle = '#8a6a3a'; for (let i = -6; i <= 6; i += 4) g.fillRect(x + i, base - 13, 2, 13); g.fillStyle = '#ffcf4a'; g.fillRect(x - 1, base - 8, 3, 3); }
         else this.lights.push({ x, y: base - 6, r: 14, c: '#c47aff', a: 0.3 });
@@ -2345,7 +2567,7 @@
       if (o.scale >= 1.5 && o.y > this.p.py && o.y <= this.p.py + 2.2 && Math.abs(o.x - this.p.px) < 1.3) alpha = 0.5;
       if (o.site) { const done = o.site.si < this.o.cleared(o.site.ri); const ok = o.site.si <= this.o.cleared(o.site.ri) && this.o.regionOpen(o.site.ri); if (!ok && !done) alpha = 0.55; }
       if (o.onCliff) { spr(g, o.key, x, base + 2, o.scale, { alpha }); if (o.light) this.lights.push({ x, y: base - 8, r: 30, c: o.light, a: 0.6 }); return; }
-      spr(g, o.key, x, base, o.scale, { skew, alpha, flip: o.flipX });
+      spr(g, o.key, x, base, o.solid && root.AVAreaProps?.SPAN[o.key] ? root.AVAreaProps.SPAN[o.key] * (o.size || 1) : o.scale, { skew, alpha, flip: o.flipX });
       if (o.act && !o.search && o.act !== 'rival' && Math.floor((this.t + o.x * 97) / 900) % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x + 3, base - 12 * o.scale, 1, 1); g.fillRect(x + 2, base - 12 * o.scale + 1, 3, 1); }
       if (o.act === 'rival') { const near = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 6; this.labels.push({ x, y: base - 16 * o.scale - 4 - Math.abs(Math.sin(this.t / 250)) * 2, text: '!', color: '#ff5a5a', size: 6, bubble: true, near: true }); if (near) this.labels.push({ x, y: base + 7, text: `Rival · ${o.rival.enemy}`, color: '#ffb1b1', size: 4.5, near: true }); }
       if (o.light) {
@@ -2368,7 +2590,7 @@
       g.beginPath(); g.ellipse(x, base - 4, 7, 3.5, 0, 0, Math.PI * 2); g.stroke();
       if (next) this.lights.push({ x, y: base - 6, r: 20, c: si === 4 ? '#ff3d7f' : '#ffcf4a', a: 0.35 + 0.2 * pulse });
       const near = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 7;
-      this.labels.push({ x, y: base - (si === 4 ? 46 : 38), text: `${st.boss ? '👑 ' : ''}${st.name}${done ? ' ✓' : ''}`, sub: `Lv ${st.level}`, color: done ? '#9ff0b5' : next ? '#ffcf4a' : '#bbb', size: 5.5, near });
+      this.labels.push({ x, y: base - (si === 4 ? 46 : 38), text: `${st.boss ? '♛ ' : ''}${st.name}${done ? ' ✓' : ''}`, sub: `Lv ${st.level}`, color: done ? '#9ff0b5' : next ? '#ffcf4a' : '#bbb', size: 5.5, near });
       if (done) spr(g, 'ui_flag', x + 8, base - 2, 0.75);
     }
     drawActor(g, a, warningAura) {

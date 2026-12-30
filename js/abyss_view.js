@@ -315,7 +315,7 @@
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
             return `<button type="button" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
               ${host.elFlairBg(m.type || m.element, m)}
-              <small>${m.type ? 'Enh' : esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? ' · Arm' : ''}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
+              <small>${m.type ? 'Enh' : esc(slot)} · ${esc(moveKind(m))}${armed ? ' · Arm' : ''}</small><strong>${esc(m.name)}</strong><em>${esc(badge)}</em>
             </button>`;
           }).join('')}
         </div>
@@ -948,6 +948,8 @@
 
   // Presentation only. Never run combat hooks, spend AP or modify the draft.
   // Godot: play the selected fighter's clip in its card viewport.
+  /** A move's kind in words: an enhancer's keyword ("Heal") or its element. */
+  const moveKind = m => m.type ? D().enhancerTag(m.type) : draftType(m.element);
   const draftType = key => String(key || '').replace(/_/g,' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
   function previewCast(btn, ch, d) {
     const holder = btn.closest('.abyss-trio-card,.abyss-build')?.querySelector('.abyss-stage-hero');
@@ -1263,7 +1265,7 @@
       if (pet) {
         if (pet.ty === 'HLT') desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to heal an ally in battle.`;
         else if (['SHIELD', 'BARRIER', 'PARRY'].includes(pet.ty)) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} power) to grant ${pet.ty.toLowerCase()}.`;
-        else if (petEnh) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}): ${petEnh.desc}`;
+        else if (petEnh) desc = `Summon casts ${pet.an || 'Assist'} (${pet.p} ${petEnh.tag}): ${petEnh.desc}`;
         else if (petEl) desc = `Summon strikes with ${pet.an || 'Assist'} (${pet.p} ${draftType(pet.ty)}). ${petEl.desc}`;
         else desc = d.pSum.full;
       }
@@ -1320,7 +1322,7 @@
           tone: armed ? 'is-arm' : 'is-enh',
           kind: 'ENHANCER', armBadge: armed ? 'ARM' : '',
           move: m, name: m.name,
-          pills: [`${en?.emoji || '✨'} ${draftType(m.type)}`, `+${m.ap}`, m.type === 'GAMBLE' ? 'All ST' : `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
+          pills: [`${en?.emoji || '✨'} ${moveKind(m)}`, `+${m.ap}`, m.type === 'GAMBLE' ? 'All ST' : `${D().COST?.enhancer ?? 20} ST`, tgt].filter(Boolean),
           armNote, desc, accent: '#7be0a8',
         };
       }
@@ -1438,7 +1440,7 @@
             const badge = m.slot === 'enhancer' ? `+${m.ap}` : `${m.ap} AP`;
             return `<button type="button" data-cast="${slot}" data-inspect="move:${slot}" class="abyss-move-chip${armed ? ' abyss-gear-row is-arm' : ''}" style="--mc:${esc(dot)};${host.elFlairStyle(m.type || m.element, m)}">
               ${host.elFlairBg(m.type || m.element, m)}
-              <small>${esc(slot)} · ${esc(draftType(m.type || m.element))}${armed ? '&nbsp;Arm' : ''}</small>
+              <small>${esc(slot)} · ${esc(moveKind(m))}${armed ? '&nbsp;Arm' : ''}</small>
               <strong>${esc(m.name)}</strong>
               <em>${esc(badge)}</em>
             </button>`;
@@ -4128,7 +4130,7 @@
       .filter(slot => before[slot]?.name !== after[slot]?.name || before[slot]?.ap !== after[slot]?.ap);
     const tile = (move, label) => `<div class="abyss-swap-col abyss-art-tile">${moveArtwork(move)}
       <small>${esc(label)}</small><b>${esc(move?.name || 'Locked')}</b>
-      <span>${move ? esc([draftType(move.type || move.element), move.type ? '+' + move.ap : move.ap + ' AP'].join(' · ')) : ''}</span></div>`;
+      <span>${move ? esc([moveKind(move), move.type ? '+' + move.ap : move.ap + ' AP'].join(' · ')) : ''}</span></div>`;
     shell('Confirm Arm swap', `<div class="abyss-arm-checkout">
       <h2>${esc(fighter.name)}</h2>
       ${compareBoxHtml(item, itemDetails(item, fighter), fighter)}
@@ -4988,7 +4990,10 @@
     saveRun();
   }
 
+  /** The party backed out of a fight: same room, foe still waiting, wounds kept (the fighters are the run's own). */
+  function retreat() { saveRun(); show(); }
+
   function current() { return run; }
 
-  root.AVAbyssView = { open, checkpointBattle, afterBattle: show, current, loadRun, previewMap, get KEY() { return runKey(owner()); } };
+  root.AVAbyssView = { open, checkpointBattle, afterBattle: show, retreat, current, loadRun, previewMap, get KEY() { return runKey(owner()); } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -28,15 +28,15 @@
       document.documentElement.dataset.homeTown = town;
       var picture = document.createElement('link');
       picture.rel = 'preload'; picture.as = 'image';
-      picture.href = 'assets/title-town' + (town ? '-' + town : '') + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-tall' : '-wide') + '.webp?v=1';
+      picture.href = 'assets/title-town' + (town ? '-' + town : '') + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-tall' : '-wide') + '.webp?v=2';
       document.head.appendChild(picture);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=widebattle1">
+  <link rel="stylesheet" href="css/style.css?v=places1">
   <link rel="stylesheet" href="css/abyss-events.css?v=abyssroute2">
-  <link rel="stylesheet" href="css/battle-hud.css?v=widebattle1">
+  <link rel="stylesheet" href="css/battle-hud.css?v=cameras1">
   <link rel="stylesheet" href="css/capture-results.css?v=1">
-  <link rel="stylesheet" href="css/install-guide.css?v=2">
+  <link rel="stylesheet" href="css/install-guide.css?v=3">
   <link rel="stylesheet" href="css/companions.css?v=camp1">
 </head>
 <body>
@@ -52,7 +52,7 @@
   </div>
   <div id="modal-root"></div>
   <div id="toast-root"></div>
-  <script src="js/install-guide.js?v=2"></script>
+  <script src="js/install-guide.js?v=3"></script>
   <script src="js/device_data.js?v=clearData1"></script>
   <script src="assets/sprites.js?v=sheet2"></script>
   <script src="js/sprite_sheet.js?v=menus8"></script>
@@ -69,15 +69,15 @@
   <script src="js/roster_bodies.js?v=large1beasts"></script>
   <script src="js/siegeling_data.js"></script>
   <script src="js/siegeling_sprites.js"></script>
-  <script src="js/data.js?v=cord1"></script>
+  <script src="js/data.js?v=merge1"></script>
   <script src="js/sprite_anim.js"></script>
   <script src="js/vs_data.js"></script>
   <script src="js/siegelings.js"></script>
   <script src="js/area_people_data.js?v=areas6"></script>
   <script src="js/area_people_sprites.js?v=areas6"></script>
-  <script src="js/traits.js?v=newtraits1"></script>
-  <script src="js/engine.js?v=newtraits1"></script>
-  <script src="js/universe_progression.js?v=cord1"></script>
+  <script src="js/traits.js?v=merge1"></script>
+  <script src="js/engine.js?v=merge1"></script>
+  <script src="js/universe_progression.js?v=merge1"></script>
   <script src="js/scenario_data.js?v=missions1"></script>
   <script src="js/scenario_quests.js?v=soulsscenes2"></script>
   <script src="js/missions.js?v=soulsscenes1"></script>
@@ -89,13 +89,13 @@
   <script src="js/lpc_data.js?v=guns2"></script>
   <script src="js/lpc_cast_data.js?v=guns2"></script>
   <script src="js/lpc_universe_data.js?v=uniface1"></script>
-  <script src="js/lpc_named_data.js?v=kratosaxe1"></script>
+  <script src="js/lpc_named_data.js?v=named4"></script>
   <script src="js/lpc_sprites.js?v=named1"></script>
   <script src="js/lpc_held.js"></script>
   <script src="js/lpc_kit_data.js?v=axes1"></script>
   <script src="js/lpc_custom.js?v=polearms2"></script>
   <script src="js/attack_styles.js?v=axes1"></script>
-  <script src="js/render.js?v=newtraits1"></script>
+  <script src="js/render.js?v=merge1"></script>
   <script src="js/vendor/three.min.js"></script>
   <script src="js/fx_data.js"></script>
   <script src="js/pfx_data.js"></script>
@@ -103,7 +103,8 @@
   <script src="js/cutscene_data.js"></script>
   <script src="js/cutscene.js?v=mobmem1"></script>
   <script src="js/defense_fx.js"></script>
-  <script src="js/battle3d.js?v=newtraits1"></script>
+  <script src="js/battle3d.js?v=merge1"></script>
+  <script src="js/battle_motion.js?v=cameras1"></script>
   <script src="js/training_room.js?v=early2"></script>
   <script src="js/adventure_maps.js"></script>
   <script src="js/willowmere_quests.js?v=quests5"></script>
@@ -113,69 +114,79 @@
   <script src="js/wall_maria.js?v=rift2"></script>
   <script src="js/digital_world.js?v=rift2"></script>
   <script src="js/souls_overworld.js?v=soulsscenes2"></script>
-  <script src="js/souls_journey.js?v=soulsscenes2"></script>
+  <script src="js/souls_journey.js?v=named4"></script>
   <script src="js/area_layouts.js?v=areas6"></script>
   <script src="js/areas_demon_slayer.js?v=areas8"></script>
   <script src="js/areas_one_piece.js?v=areas8"></script>
   <script src="js/areas_naruto.js?v=ops1"></script>
   <script src="js/shinobi_operations.js?v=ops1"></script>
   <script src="js/world_areas.js?v=ops1"></script>
-  <script src="js/anime_journeys.js?v=named3"></script>
+  <script src="js/anime_journeys.js?v=named4"></script>
   <script src="js/region_services.js?v=areas1"></script>
   <script src="js/town_quests.js?v=towns1"></script>
-  <script src="js/site_scenes.js?v=worlds1"></script>
+  <script src="js/site_scenes.js?v=places1"></script>
   <script src="js/rift_scenes.js?v=deeds2"></script>
   <script src="js/class_deeds.js?v=deeds2"></script>
-  <script src="js/reunion.js?v=act1"></script>
+  <script src="js/reunion.js?v=merge1"></script>
   <script src="js/sister_scenes.js?v=worlds1"></script>
-  <script src="js/unbound.js?v=cord1"></script>
-  <script src="js/bastion.js?v=cord1"></script>
-  <script src="js/town_life.js?v=act1"></script>
-  <script src="js/town_layouts.js?v=rift2"></script>
+  <script src="js/unbound.js?v=merge1"></script>
+  <script src="js/town_life.js?v=merge1"></script>
+  <script src="js/town_talk.js?v=merge1"></script>
+  <script src="js/town_layouts.js?v=rime1"></script>
+  <script src="js/bastion.js?v=merge1"></script>
   <script src="js/world_geography.js?v=portal6"></script>
   <script src="js/world_quest_data.js?v=sites2"></script>
   <script src="js/world_quests.js?v=rift2"></script>
   <script src="js/gatewatch_data.js?v=seoul1"></script>
   <script src="js/gatewatch.js?v=seoul1"></script>
-  <script src="js/world.js?v=act1"></script>
+  <script src="js/world_caves.js?v=caves1"></script>
+  <script src="js/secret_rooms.js?v=secrets1"></script>
+  <script src="js/world.js?v=merge1"></script>
   <script src="js/world_ground.js?v=lag1"></script>
-  <script src="js/town_props.js?v=areas1"></script>
+  <script src="js/town_props.js?v=roomytowns1"></script>
   <script src="js/world_quest_props.js?v=lag1"></script>
   <script src="js/world_quest_models.js?v=quests5"></script>
   <script src="js/map_memory.js?v=fog1"></script>
-  <script src="js/world_landmarks.js?v=lag1"></script>
+  <script src="js/world_landmarks.js?v=caves2"></script>
   <script src="js/area_props.js?v=areas6"></script>
   <script src="js/area_props_sea.js?v=areas6"></script>
-  <script src="js/battle_places.js?v=dressing1"></script>
+  <script src="js/willow_props.js?v=willow2"></script>
+  <script src="js/cave_props.js?v=caves1"></script>
+  <script src="js/secret_props.js?v=secrets1"></script>
+  <script src="js/sunscar_props.js?v=sun1"></script>
+  <script src="js/rimehold_props.js?v=rime1"></script>
+  <script src="js/quest_places.js?v=places1"></script>
+  <script src="js/battle_places.js?v=cameras1"></script>
   <script src="js/battle_dressing.js?v=dressing1"></script>
   <script src="js/battle_places_sea.js?v=areas6"></script>
+  <script src="js/battle_city.js?v=cameras1"></script>
   <script src="js/world3d_land.js?v=stream2"></script>
   <script src="js/world3d_air.js?v=air3"></script>
-  <script src="js/bastion_models.js?v=act1"></script>
-  <script src="js/world3d.js?v=act1"></script>
-  <script src="js/world_map_art.js?v=hands1"></script>
+  <script src="js/world3d.js?v=merge1"></script>
+  <script src="js/world_map_art.js?v=places1"></script>
   <script src="js/map_hand.js?v=hands1"></script>
-  <script src="js/explore.js?v=cord1"></script>
-  <script src="js/scene_player.js?v=worlds1"></script>
+  <script src="js/explore.js?v=merge1"></script>
+  <script src="js/scene_player.js?v=places1"></script>
   <script src="js/intro.js?v=menus8"></script>
   <script src="js/combat_tutorial.js?v=lesson5"></script>
-  <script src="js/journal.js?v=act1"></script>
+  <script src="js/journal.js?v=merge1"></script>
   <script src="js/sea_chart.js?v=areas6"></script>
   <script src="js/sea_chart_view.js?v=hands1"></script>
-  <script src="js/prologue.js?v=act1"></script>
-  <script src="js/film.js?v=prologue1"></script>
-  <script src="js/portal_cinematic.js?v=cord1"></script>
-  <script src="js/prologue_cinematic.js?v=act1"></script>
+  <script src="js/prologue.js?v=merge1"></script>
+  <script src="js/film.js?v=riftmove1"></script>
+  <script src="js/portal_cinematic.js?v=merge1"></script>
+  <script src="js/prologue_cinematic.js?v=merge1"></script>
+  <script src="js/bastion_models.js?v=act1"></script>
   <script src="js/reunion_cinematic.js?v=reunion1"></script>
   <script src="js/abyss.js?v=abyssroute2"></script>
   <script src="js/abyss_intro.js?v=abyss8layers2"></script>
-  <script src="js/abyss_view.js?v=abyssroute2"></script>
+  <script src="js/abyss_view.js?v=retreat1"></script>
   <script src="js/companion_stories.js?v=camp1"></script>
   <script src="js/companion_art.js?v=camp1"></script>
   <script src="js/companion_arcs.js?v=camp1"></script>
   <script src="js/campaign_beats.js?v=camp1"></script>
   <script src="js/memory_stage.js?v=camp1"></script>
   <script src="js/arcade.js?v=portraitarcade2"></script>
-  <script src="js/game.js?v=cord1"></script>
+  <script src="js/game.js?v=merge1"></script>
 </body>
 </html>

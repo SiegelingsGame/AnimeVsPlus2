@@ -7,7 +7,7 @@
   const EQUIP_LEVEL = 20;
   const ESSENCE_COST = 40;
   // In Willowmere: inside the Old Arch, where the main street leaves town (js/bastion.js). It is two tiles wide, and you come back out on the street.
-  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 29, wide: 2, returnX: 15, returnY: 28 };
+  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 28, wide: 2, returnX: 15, returnY: 27 };
   // Floor levels follow the party: a run snapshots the highest fighter level when it starts (run.level).
   //   floor level = clamp(level + offset + step × perFloor, min + step, cap)
   // `level` is the fighter level that opens the mode (and the floor base for old runs without run.level).
@@ -125,9 +125,9 @@
   const PORTAL_SCENE = {
     key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way to the Bastion is open',
     cord: [2600, 5000], thread: [5600, 9400], energy: [4200, 7600], stir: 4300, walk: 5, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
-    aside: { at: 6500, Boggrin: [19, 28], hero: [18, 28] },
-    crowd: [['Boggrin', 15, 28, 0], ['Pip', 14, 27, 200], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 14, 28, 400], ['Broker Elwin', 20, 28, 900],
-      ['Maren', 18, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 28, 0]],
+    aside: { at: 6500, Boggrin: [19, 27], hero: [18, 27] },
+    crowd: [['Boggrin', 15, 27, 0], ['Pip', 14, 26, 200], ['Guard Holt', 13, 27, 300], ['Old Wren', 12, 25, 500], ['Farmer Bram', 11, 27, 200], ['Scout Tessa', 14, 27, 400], ['Broker Elwin', 20, 27, 900],
+      ['Maren', 18, 26, 600], ['Spiritkeeper Neri', 19, 26, 700], ['Quartermaster Reed', 12, 27, 800], ['hero', 16, 27, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
       [3000, 6500, [0.7, 1.3, 3.8], [0.35, 1.05, 2.7], [0.1, 0.85, -1], [0.2, 0.75, -1], 36],
