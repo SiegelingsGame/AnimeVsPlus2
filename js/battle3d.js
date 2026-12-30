@@ -174,7 +174,7 @@
   const supported = () => !!root.AVWorld3D?.supported();
 
   // ------------------------------------------------------------------ arena layout (world units: 1 = one tile)
-  const PARTY = [[-3.2, 0], [-4.7, -2.3], [-4.7, 2.3]];
+  const PARTY = [[-3.2, 0], [-4.7, -2.3], [-4.7, 2.3], [-6.2, 1.15]]; // the fourth spot is for a trait's temporary copy
   const FOES = [[3.2, 0], [4.7, 2.3], [4.7, -2.3]];
   const decoKey = (b, k) => (b === 'cave' || b === 'ruins' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble', d: 'o_pillar', e: 'o_rubble' }[k] : `map_${({ grove: 'outskirts', marsh: 'outskirts', volcanic: 'ember', crypt: 'abyss' }[b] || b)}_${k}`);
 
@@ -477,6 +477,7 @@
     makeUnits() {
       const party = this.B.units.filter(u => u.side === 'party'), foes = this.B.units.filter(u => u.side === 'enemy');
       const add = (u, [x, z]) => {
+        if (this.units.has(u.uid)) return; // called again when a copy joins mid-battle
         const g = new THREE.Group(); g.position.set(x, 0, z);
         const key = this.o.spriteFor(u);
         const s = (u.isBoss ? 2.5 : 1.75) * (root.AVCustom?.bulkOf(key) || 1);
@@ -492,7 +493,7 @@
         g.add(sh, ring, statusVisuals.buff, statusVisuals.debuff, defenses.siphon, spr, defenses.barrier, defenses.shield, defenses.parry, statusVisuals.ice); this.scene.add(g);
         this.units.set(u.uid, { u, g, spr, sh, ring, defenses, statusVisuals, key, size: s, home: V3(x, 0, z), mode: '' });
       };
-      party.forEach((u, i) => add(u, PARTY[i % 3]));
+      party.forEach((u, i) => add(u, PARTY[i % PARTY.length]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
     }
     setUnitSprite(uid, key) {
@@ -675,6 +676,7 @@
     }
     consume() {
       const B = this.B, now = performance.now();
+      if (B.units.length !== this.units.size) this.makeUnits();
       let impactAt = now;
       let announced = false;
       const outcomes = new Map();
@@ -807,6 +809,8 @@
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           if (!this.fxSheet(this.evFx('focus'), { at: a.actor, t0: now, size: 0.8 })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           sfx('focus');
+        } else if (a.type === 'join') {
+          this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 900, color: '#dcb3ff' });
         } else if (a.type === 'ko') {
           // finished by an element: shatter (ice), burn to ash (fire), dissolve (poison), ascend (light), ...
           const ko = KO_STYLE[this.lastHitEl[a.actor]] || null;

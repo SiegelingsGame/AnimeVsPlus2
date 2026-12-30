@@ -488,7 +488,7 @@
   const STARTER_GEAR = { title: 'Starter', arm: 'Stock', pet: null, talisman: null };
   const CHICK_RETRAIN_LEVEL = 5;
   const CHICK_RETRAIN_PRICE = 60;
-  const traitOf = u => TR.TRAITS[u] || null;
+  const traitOf = u => TR.get(u);
   const fighterTrait = fighter => fighter.universe === 'Unbound' && !fighter.unboundStarter ? null : traitOf(fighter.universe);
   const traitDesc = u => { const T = traitOf(u); return T ? `${T.name} — ${T.desc}` : 'This universe has no trait.'; };
   const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
@@ -1064,7 +1064,7 @@
       if (r.levels) c.hp = null;
       xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
     }
-    const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
+    const mvp = B.units.filter(u => u.side === 'party' && !u.tr?.copyOf).sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
     const curRun = window.AVAbyssView?.current?.();
@@ -3630,7 +3630,7 @@
       talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
-    const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
+    const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe'], ...(D.NEW_TRAITS.on ? [['newtraits', 'newtraits']] : [])], 'loadout', 'gear-back');
     if (sub.cur !== 'loadout') sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="gear|loadout">◀ Loadout</button></div>`;
     else sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="partyView|detail">◀ ${esc(c.name)}</button></div>`;
     let body;
@@ -3648,7 +3648,16 @@
           ${tile('pets', '🧬', 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
           ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
+          ${D.NEW_TRAITS.on ? tile('newtraits', '🧪', 'Playtest trait', c.testTrait, c.testTrait ? `${TR.NEW_TRAITS[c.testTrait]?.desc} Replaces your universe trait in battle.` : 'Try one of the ten new traits. Free to swap.', null, 'wide') : ''}
         </div>`;
+    }
+    else if (sub.cur === 'newtraits') {
+      const pg = paged('gear-newtraits', Object.keys(TR.NEW_TRAITS), fitRows(120, 170));
+      body = `<div class="panel" id="new-traits"><h3>🧪 Playtest traits</h3>
+        <p class="muted small">Free to swap between battles. A playtest trait replaces ${esc(c.universe)} in battle; your own trait is kept.</p>
+        ${c.testTrait ? `<button class="btn small" data-newtrait="">Use my own trait (${esc(c.universe)})</button>` : ''}
+        <div class="movelist">${pg.items.map(name => `<div class="mv"><div><b>${esc(name)}</b><div class="small muted">${esc(TR.NEW_TRAITS[name].desc)}</div></div><span class="spacer"></span>
+          ${c.testTrait === name ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-newtrait="${esc(name)}">Equip</button>`}</div>`).join('')}</div>${pg.html}</div>`;
     }
     else if (sub.cur === 'universe') {
       const earned = P.entries.map(entry => entry.name).filter(name => P.attuneCost(S.universeProgress, c, name) !== null);
@@ -3754,6 +3763,12 @@
       g[slot] = n; hub('gear');
     }, t);
     on('#remove-talisman', 'click', () => { g.talisman = null; hub('gear'); }, t);
+    on('[data-newtrait]', 'click', button => {
+      const name = button.dataset.newtrait;
+      if (name) c.testTrait = name; else delete c.testTrait;
+      toast(name ? `🧪 ${esc(c.name)} is testing ${esc(name)}.` : `✴️ ${esc(c.name)} is back to ${esc(c.universe)}.`);
+      hub('gear');
+    }, t);
     on('[data-attune]', 'click', button => {
       const name = button.dataset.attune;
       if (!P.attune(S.universeProgress, c, name)) return;
@@ -7361,6 +7376,7 @@
       if (!res.ok) E.act(B, u, 'block');
       if (res.armTrained) save();
       renderBattle();
+      if (c.action === 'resolve' && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, actionDelay(800)); return; }
       BT.timer = setTimeout(loop, actionDelay(1000));
     });
   }
@@ -7639,6 +7655,7 @@
     for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'all' ? 'Any fighter (self, ally, or foe)' : e.target === 'any' ? 'Foe or ally' : e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
     const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
     for (const [u, T] of Object.entries(TR.TRAITS)) if (!DISABLED_UNIVERSES.has(u)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
+    if (D.NEW_TRAITS.on) for (const [k, T] of Object.entries(TR.NEW_TRAITS)) add(`trait:${k}`, T.name, 'Playtest trait', T.desc, ['trait-rule']);
     for (const [k, m] of Object.entries(D.MECHANICS)) add(`mech:${k}`, m.name, 'Boss tactic', m.desc, []);
     D.REGIONS.forEach((r, i) => { const boss = r.stages[r.stages.length - 1].boss; add(`region:${r.id}`, r.name, `Region · Lv ${r.minLevel}+`, `${r.desc}${WD.TOWNS[i] ? ` Town: ${WD.TOWNS[i].name}.` : ''}${boss ? ` Boss: ${boss.name}.` : ''}`, (boss?.mechanics || []).map(k => `mech:${k}`)); });
     for (const [k, p] of Object.entries(WD.PLACE_INFO)) add(`place:${k}`, ({ inn: 'Inn', item: 'Item Shop', arcana: 'Arcana', dojo: 'Dojo', guild: 'Guild Hall' })[k] || k[0].toUpperCase() + k.slice(1), 'Building', p.blurb, []);
@@ -8201,7 +8218,7 @@
     if (BT.practice) return finishPractice(BT.B.winner === 'party');
     if (BT.spec.type === 'abyssRoom' && BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
-      const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      const sprites = BT.B.units.filter(x => x.side === 'party' && !x.tr?.copyOf).map(spriteForUnit);
       return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
     }
     if (BT.spec.type === 'abyssRoom') return finishAbyssBattle();
@@ -8438,7 +8455,7 @@
     const checkpoint = save();
     if (!checkpoint) toast('Could not save the battle. Check available storage before leaving.');
 
-    const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
+    const mvp = B.units.filter(u => u.side === 'party' && !u.tr?.copyOf).sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     const armsFound = rivalArm ? [rivalArm, ...drops] : drops;
     const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore, essenceChange = S.essence - essenceBefore;
     const money = amount => `${amount < 0 ? '−' : '+'}${fmt(Math.abs(amount))}`;
@@ -8572,7 +8589,7 @@
     };
     const present = () => { if (BT === settled) showBattleResults(report); };
     if (checkpoint && win && cutsceneMode() !== 'off' && CUT) {
-      const sprites = B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      const sprites = B.units.filter(x => x.side === 'party' && !x.tr?.copyOf).map(spriteForUnit);
       return playCutscene(CUT.victory({ sprites }), 'Victory', present);
     }
     present();

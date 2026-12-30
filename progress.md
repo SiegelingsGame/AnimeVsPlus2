@@ -1,3 +1,9 @@
+Latest request (2026-12-30, ten original traits to playtest)
+- **Implementation** — The owner is replacing the universe traits with ten original ones and wants to play them first. Crescendo, Counterguard, Bonded, Reservoir, Phases, Rival, Zero Point, Last Stand, Final Hour and Link Chain are equipped in Gear and replace the universe trait in battle only. Zero Point's Resolve moves its stamina into a 1 HP copy at 50% damage, a temporary fourth fighter.
+- **Verification** — `test_new_traits.js` and `test_new_traits_browser.cjs` (new), the simulator, all rules tests (only `test_universe_select.js` fails, as before), and the arcade style, battle format, dressing, reward recovery, tactician, stat pops, turn order and combat tutorial browser tests.
+- **Godot impact** — pure rules and data; units can now join mid-battle (`join` anim), listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — two auto-playing Healers can fight forever when one wears Zero Point. Reservoir has no cap (`cap: 0`). Trait effects borrow existing sheets.
+
 Latest request (2026-12-30, fuller battle scenes)
 - **Implementation** — The owner found the 3D battle scenes empty and wants scenery, not a larger party. `js/battle_dressing.js` adds worn ground, ground cover, set pieces and animals to all 15 biomes plus towns and castles. Pieces across the camera's line fade.
 - **Verification** — `test_battle_dressing_browser.cjs` (new, 17 scenes), arcade style, battle format, reward recovery and the simulator pass. `test_mobile_stability_browser.cjs` fails at line 207 here and on the unchanged base.

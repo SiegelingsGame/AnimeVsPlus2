@@ -250,6 +250,9 @@ After the tutorial a three-step walking lesson (walk, talk to a person, follow t
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:
 
 The ground round the fighters is dressed for where you are (`js/battle_dressing.js`): towns have houses, market stalls and lamps, castles have banners and braziers, and every biome has its own set pieces, ground cover and small animals. Anything that would stand between the camera and the fight fades out.
+
+### Playtest traits
+Ten original traits can be tried beside the universe traits: Party → Gear → **Playtest trait**. They are free to swap, replace the fighter's universe trait in battle only, and leave the saved trait alone. Only your own fighters can wear them. Rules are `NEW_TRAITS` in `js/traits.js`; every number, and the `on` switch that hides them, is `NEW_TRAITS` in `js/data.js`. Check them with `node tools/test_new_traits.js`.
 - **Battle locations:** continuous pixel-textured ground extends beyond the camera. Forest fights take place in clearings ringed by trees, rivers flow beside coastal and marsh fights, towns and walled castles rise on the horizon, and caves have enclosing rock formations. The 2D fallback uses matching location backdrops.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.

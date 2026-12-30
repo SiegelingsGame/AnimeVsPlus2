@@ -321,10 +321,140 @@
   }
   function titleHas(u, ab) { return u.title && u.title.a.find(x => x[0] === ab); }
 
+  // ---- The ten original traits (playtest). Numbers live in AVData.NEW_TRAITS; a fighter wears one through `testTrait`. ----
+  const N = root.AVData.NEW_TRAITS, pct = n => `${Math.round(n * 100)}%`;
+  const NEW_TRAITS = {
+    'Crescendo': {
+      name: 'Crescendo',
+      desc: 'Each Focus adds more AP than the last. Resolve casts your Ultimate at once for free, and you keep your turn.',
+      resolveKeepsTurn: true,
+      focus(B, u, H) { const g = N.crescendo.ap * u.tier * u.focusCount; u.apBuff += g; H.log(B, `🎵 Crescendo builds: +${H.fmt(g)} AP.`, 'eff'); },
+      resolve(B, u, H) { H.castBest(B, u, H.foesOf(B, u)[0]); },
+    },
+    'Counterguard': {
+      name: 'Counterguard',
+      desc: `Block strikes back with your Basic. Resolve raises ATK and DEF for every Block you have made.`,
+      block(B, u, H) { u.tr.guards = (u.tr.guards || 0) + 1; const t = H.foesOf(B, u)[0]; if (t && u.moves.basic) H.strikeWith(B, u, t, u.moves.basic, u.moves.basic.ap); },
+      resolve(B, u, H) {
+        const g = Math.round((N.counterguard.base + N.counterguard.gain * (u.tr.guards || 0)) * u.tier);
+        u.atk += g; u.def += g;
+        H.log(B, `🛡️ ${u.name} turns ${u.tr.guards || 0} Blocks into +${H.fmt(g)} ATK and DEF.`, 'resolve');
+      },
+    },
+    // A trigger never triggers another: a called summon brings one Basic, an attack brings one summon, and there it stops.
+    'Bonded': {
+      name: 'Bonded',
+      desc: 'When you call your summon, your Basic follows it. Blitz calls your summon for free once it is unlocked. Resolve calls it now, and from then on it strikes after each of your attacks.',
+      summon(B, u, H, x) { if (!u.tr.bond && x.t && x.t.side !== u.side && !x.t.dead && u.moves.basic) H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap); },
+      blitz(B, u, H) { if (u.summon && H.summonUnlocked(u)) H.summon(B, u, H.foesOf(B, u)[0], true); },
+      resolve(B, u, H) { bondStrike(B, u, H, H.foesOf(B, u)[0]); },
+      afterAttack(B, u, H, t) { bondStrike(B, u, H, t.dead ? H.foesOf(B, u)[0] : t); },
+    },
+    'Reservoir': {
+      name: 'Reservoir',
+      desc: 'Bank AP every turn, and double that when you Block. Blitz spends the bank on bigger ATK and DEF. Any AP still banked when you Resolve powers your attacks.',
+      turnStart(B, u) { bankAp(u, 1); },
+      block(B, u) { bankAp(u, N.reservoir.block); },
+      blitz(B, u, H) { const g = u.tr.store || 0; if (!g) return; u.blitzBuff += g; u.tr.store = 0; H.log(B, `🌊 ${u.name} pours ${H.fmt(g)} banked AP into the Blitz.`, 'eff'); },
+      resolve(B, u, H) { const g = u.tr.store || 0; u.apBuff += g; u.tr.store = 0; H.log(B, `🌊 The Reservoir breaks: +${H.fmt(g)} AP.`, 'resolve'); },
+    },
+    'Phases': {
+      name: 'Phases',
+      desc: `Phase 1: each time you switch attacks you deal ${pct(N.phases.combo)} more damage; repeating one or Focusing resets it. Phase 2 (Resolve): Basic becomes Special and Special becomes Ultimate, at the lower costs. Phase 3 (Phase 2, under ${pct(N.phases.lowHp)} HP): your original Basic follows every attack.`,
+      focus(B, u) { u.tr.combo = 0; u.tr.comboSlot = null; },
+      dmgOut(B, u, H, x) {
+        if (u.resolved || !['basic', 'special', 'ultimate'].includes(x.slot)) return x.dmg;
+        if (u.tr.comboTurn !== B.turn) { // once a turn, so Double Strikes and gun repeats count as one attack
+          u.tr.comboTurn = B.turn;
+          u.tr.combo = u.tr.comboSlot && u.tr.comboSlot !== x.slot ? (u.tr.combo || 0) + 1 : 0;
+          u.tr.comboSlot = x.slot;
+        }
+        return x.dmg * (1 + N.phases.combo * (u.tr.combo || 0));
+      },
+      resolve(B, u, H) { u.tr.combo = 0; TRAITS.Souls.resolve(B, u, H); },
+      endResolve(B, u, H) { TRAITS.Souls.endResolve(B, u, H); },
+      afterAttack(B, u, H, t) {
+        const basic = u.tr.phaseMoves?.basic;
+        if (!u.resolved || !basic?.element || t.dead || u.hp >= u.maxHp * N.phases.lowHp) return;
+        H.log(B, `⚔️ Phase 3: ${basic.name} follows.`, 'eff');
+        H.strikeWith(B, u, t, basic, basic.ap);
+      },
+    },
+    'Rival': {
+      name: 'Rival',
+      desc: `Whenever a foe Focuses, your ATK and DEF rise by ${N.rival.tierPct}% per tier. Resolve gives ${N.rival.hp} HP for every Focus made so far by everyone still standing.`,
+      oppFocus(B, u) { const k = 1 + u.tier * N.rival.tierPct / 100; u.atk = Math.round(u.atk * k); u.def = Math.round(u.def * k); },
+      resolve(B, u, H) {
+        const g = N.rival.hp * [...H.foesOf(B, u), ...H.alliesOf(B, u)].reduce((sum, x) => sum + x.focusCount, 0);
+        u.maxHp += g; H.heal(B, u, g); H.log(B, `🔥 Rivalry! +${H.fmt(g)} HP.`, 'resolve');
+      },
+    },
+    'Zero Point': {
+      name: 'Zero Point',
+      desc: `Focus gives ${N.zeroPoint.focusST} ST. At 0 ST you dodge the first hit each Focus, or every hit if a Block took you to 0. Resolve empties your ST into a ${N.zeroPoint.copyHp} HP copy with all your moves at ${pct(N.zeroPoint.copyPower)} damage, and nothing can hit you until your next turn. The copy fades when its ST runs out.`,
+      blitzKeepsFocus: true,
+      turnStart(B, u) { u.tr.untouchable = 0; },
+      focus(B, u) { u.stamina = N.zeroPoint.focusST; u.tr.zeroDodge = 0; },
+      substitute(B, u, H) {
+        if (u.tr.untouchable) return true;
+        if (u.stamina !== 0) return false;
+        if (u.lastTurnAction === 'block') return true;
+        if (u.tr.zeroDodge) return false;
+        u.tr.zeroDodge = 1; H.log(B, `⭕ ${u.name} is at Zero Point and slips the hit.`, 'eff');
+        return true;
+      },
+      resolve(B, u, H) {
+        const st = Math.max(0, u.stamina - root.AVData.RESOLVE_STAMINA); // what you had before Resolve added its own
+        u.stamina = 0; u.tr.untouchable = 1;
+        H.copy(B, u, { stamina: st, hp: N.zeroPoint.copyHp, power: N.zeroPoint.copyPower });
+        H.log(B, `⭕ ${u.name} empties ${H.fmt(st)} ST into a copy.`, 'resolve');
+      },
+    },
+    'Last Stand': {
+      name: 'Last Stand',
+      desc: `The first time you fall, you rise at ${pct(N.lastStand.hp)} HP and can Resolve again.`,
+      death(B, u, H) {
+        if (u.tr.stand) return false;
+        u.tr.stand = 1; u.hp = Math.max(1, Math.round(u.maxHp * N.lastStand.hp)); u.resolved = false; u.focusCount = Math.max(1, u.focusCount);
+        H.log(B, `🔥 LAST STAND! ${u.name} rises and can Resolve again.`, 'boss');
+        return true;
+      },
+    },
+    'Final Hour': {
+      name: 'Final Hour',
+      desc: `A clock starts at ${N.finalHour.clock}. Each of your turns takes ${N.finalHour.turn} off it, and each Block takes ${N.finalHour.block} more but costs ${pct(N.finalHour.blockHp)} of your current HP. At 0, every normal foe falls and bosses lose ${pct(N.finalHour.bossHp)} of their current HP. Once per battle.`,
+      battleStart(B, u) { u.tr.clock = N.finalHour.clock; },
+      turnStart(B, u, H) { tick(B, u, H, N.finalHour.turn); },
+      block(B, u, H) { if (!(u.tr.clock > 0)) return; u.hp = Math.max(1, Math.round(u.hp * (1 - N.finalHour.blockHp))); tick(B, u, H, N.finalHour.block); },
+    },
+    'Link Chain': {
+      name: 'Link Chain',
+      desc: `Deal ${pct(N.linkChain.link)} more damage for each other living ally. Hitting with the same element as your side's last Link Chain hit adds ${pct(N.linkChain.same)}. Resolve turns your Links into AP.`,
+      dmgOut(B, u, H, x) { return x.dmg * (1 + links(B, u, H) * N.linkChain.link) * (B.linkEl && B.linkEl[u.side] === x.el ? 1 + N.linkChain.same : 1); },
+      afterHit(B, u, H, x) { (B.linkEl = B.linkEl || {})[u.side] = x.el; },
+      resolve(B, u, H) { const g = Math.round(links(B, u, H) * N.linkChain.ap * u.tier * lvlScale(u)); u.apBuff += g; H.log(B, `🔗 Links become +${H.fmt(g)} AP.`, 'resolve'); },
+    },
+  };
+  const links = (B, u, H) => H.alliesOf(B, u).filter(a => a !== u).length;
+  function bondStrike(B, u, H, t) { if (!t) return; u.tr.bond = 1; H.summon(B, u, t, true); u.tr.bond = 0; }
+  function bankAp(u, times) {
+    const R = N.reservoir, v = (u.tr.store || 0) + Math.round(times * R.bank * u.tier * lvlScale(u));
+    u.tr.store = R.cap ? Math.min(v, Math.round(R.cap * u.tier * lvlScale(u))) : v;
+  }
+  function tick(B, u, H, n) {
+    if (!(u.tr.clock > 0)) return;
+    u.tr.clock = Math.max(0, u.tr.clock - n);
+    if (u.tr.clock > 0) return;
+    H.log(B, `🕛 FINAL HOUR! ${u.name}'s clock strikes.`, 'boss');
+    for (const f of H.foesOf(B, u)) { if (f.isBoss) H.dealRaw(B, u, f, f.hp * N.finalHour.bossHp, 'crit'); else H.kill(B, f); }
+  }
+  /** A universe trait or a playtest trait by its key (a unit's `universe`). */
+  const get = key => (Object.hasOwn(TRAITS, key) ? TRAITS[key] : Object.hasOwn(NEW_TRAITS, key) ? NEW_TRAITS[key] : null);
+
   /** Run a hook for a unit's universe trait (and title for turnStart). */
   function run(B, hook, u, x, H) {
     let out = x;
-    const T = TRAITS[u.universe];
+    const T = get(u.universe);
     if (T && typeof T[hook] === 'function') {
       const before = B.log.length;
       const r = T[hook](B, u, H, out);
@@ -338,5 +468,5 @@
     return out;
   }
 
-  root.AVTraits = { TRAITS, TITLE_FX, TITLE_RULES, titleDesc, titleHas, run };
+  root.AVTraits = { TRAITS, NEW_TRAITS, get, TITLE_FX, TITLE_RULES, titleDesc, titleHas, run };
 })(typeof window !== 'undefined' ? window : globalThis);

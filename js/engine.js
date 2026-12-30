@@ -519,7 +519,7 @@
     const { basic, special } = u.tr?.phaseMoves || u.moves;
     return [basic, special].filter(m => m?.element && m.element !== 'DRACONIC');
   };
-  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m));
+  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m) * (u.tr?.power || 1));
 
   // =====================================================================
   //  Earned affinities (created characters). Thresholds and prices in D.AFFINITY.
@@ -598,7 +598,8 @@
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0, summons: 0 },
-      universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
+      // a playtest trait (AVTraits.NEW_TRAITS) takes the universe trait's place for this battle only
+      universe: (root.AVTraits?.NEW_TRAITS[src.testTrait] && src.testTrait) || src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
       unboundStarter: src.unboundStarter === true,
       title: null, arm: null, summon: null, summonUses: 0, blitzCount: 0, dmgCheck: null,
     };
@@ -773,13 +774,33 @@
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
     summon: (B, u, t, free) => doSummon(B, u, t, free),
     summonUnlocked, refreshSummon,
+    /** Cast the strongest attack the fighter has unlocked, for free. */
+    castBest: (B, u, t) => {
+      const slot = ['ultimate', 'special', 'basic'].find(s => u.moves[s]?.element && !moveAction(u, s).locked), m = u.moves[slot];
+      if (!m || !t || t.dead) return;
+      anim(B, { type: slot, actor: u.uid, target: t.uid, element: m.element, comboElements: m.element === 'DRACONIC' ? draconicSources(u).map(x => x.element) : null, side: 'enemy', name: m.name });
+      strike(B, u, t, m, attackPower(B, u, m), { slot, staminaBefore: u.stamina, follow: true });
+    },
+    /** Add a temporary copy of `u` to its side: it has no Focus, Blitz, Resolve or summon, and fades once it can't pay for a move.
+     *  It carries no charId, so nothing that happens to it is saved to the real fighter. */
+    copy: (B, u, o) => {
+      const c = JSON.parse(JSON.stringify(u));
+      Object.assign(c, { uid: newId('u'), charId: null, grow: null, arm: null, summon: null, summonUses: 0, name: `${u.name}'s copy`, universe: 'Copy',
+        hp: o.hp, maxHp: o.hp, baseMaxHp: o.hp, stamina: o.stamina, resolved: true, shield: 0, barrier: 0, parry: 0, mechanics: [], isBoss: false,
+        burn: 0, poison: 0, rot: 0, rest: 0, lightStored: 0, frozen: false, stunned: false, recover: false, intimidate: null,
+        tr: { copyOf: u.uid, power: o.power, base: { ...u.tr.base } }, stats: { dealt: 0, taken: 0, healed: 0, summons: 0 } });
+      B.units.push(c);
+      B.initiative[c.uid] = B.initiative[u.uid];
+      anim(B, { type: 'join', actor: c.uid, from: u.uid });
+      return c;
+    },
     rand, randInt, chance, pick, // the only randomness traits may use (seedable)
   };
   function hook(B, name, u, x) {
     if (!root.AVTraits || u.dead && name !== 'death') return x;
     return root.AVTraits.run(B, name, u, x, H);
   }
-  const trait = u => (root.AVTraits && root.AVTraits.TRAITS[u.universe]) || null;
+  const trait = u => (root.AVTraits && root.AVTraits.get(u.universe)) || null;
   const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
 
   /** Stat multipliers for a foe `gap` levels above (+) or below (-) the party, from D.LEVEL_GAP. */
@@ -908,7 +929,7 @@
       u.tr.base = { atk: u.atk, def: u.def };
       const T = trait(u);
       if (T && !u.dead) {
-        log(B, `✴️ ${u.name} · ${u.universe} trait: ${T.name}`, 'trait');
+        log(B, `✴️ ${u.name} · ${T.name === u.universe ? 'trait' : `${u.universe} trait`}: ${T.name}`, 'trait');
         anim(B, { type: 'trait', actor: u.uid, name: T.name, delay: traitIntro++ * 350 });
       }
       hook(B, 'battleStart', u);
@@ -982,6 +1003,7 @@
   }
 
   function startOfTurn(B, u) {
+    if (u.tr.copyOf && needsFocus(u)) { log(B, `⭕ ${u.name} fades away.`, 'eff'); H.kill(B, u); return true; }
     if (u.blocking) { u.def = Math.max(25, Math.round(u.def / u.blocking)); u.blocking = 0; }
     if (hook(B, 'turnStart', u) === 'skip' || u.dead) return true;
     if (u.tr.exposed) u.tr.exposed--;
@@ -1151,8 +1173,10 @@
     return true;
   }
 
+  /** A trait copy hits for a share of the damage. */
+  const damageShare = u => u.tr?.power || 1;
   function dealRaw(B, src, t, amount, kind) {
-    const damage = Math.round(amount);
+    const damage = Math.round(amount * (src && src !== t ? damageShare(src) : 1));
     if (src && src !== t && substituted(B, t, damage)) return 0;
     return applyDamage(B, src, t, damage, kind);
   }
@@ -1244,6 +1268,7 @@
   function actionList(B, u) {
     const list = D.SLOT_ORDER.map(slot => moveAction(u, slot));
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
+    if (u.tr?.copyOf) return list; // a trait copy only spends the stamina it was given
     // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
     const levelOk = focusMovesUnlocked(u);
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
@@ -1431,7 +1456,8 @@
     u.lastTurnAction = action;
     if (action !== 'block') u.blockDisabled = false;
     checkEnd(B);
-    return { ok: true, armTrained };
+    const keepTurn = action === 'resolve' && !!trait(u)?.resolveKeepsTurn && !B.over && !u.dead;
+    return { ok: true, armTrained, ...(keepTurn && { keepTurn }) };
   }
 
   // ---------------- Summons (pets) ----------------
@@ -1724,7 +1750,7 @@
     if (t.blocking && titleHas(t, 'ENHANCED GUARD')) dmg *= 0.5;
     const r1 = hook(B, 'dmgOut', u, { dmg, el, crit, t, staminaBefore: o.staminaBefore, slot: o.slot });
     if (typeof r1 === 'number') dmg = r1;
-    dmg = Math.round(dmg);
+    dmg = Math.round(dmg * damageShare(u));
 
     // --- affinities ---
     let tag = '';
@@ -2056,6 +2082,7 @@
     if (el === 'WIND') dmg += B.wind || 0;
     if (affinity === 'weak') dmg *= 1.6;
     if (affinity === 'resist') dmg *= 0.45;
+    dmg *= damageShare(u);
     if (t.parry > 0 && !pierce.parry) dmg *= 0.75;
     if (t.shield > 0 && !pierce.shield) dmg = Math.max(0, dmg - t.shield);
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) dmg *= 2;

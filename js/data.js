@@ -13,6 +13,20 @@
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
   const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10 };
+  // The ten original traits being playtested beside the universe traits (rules: NEW_TRAITS in js/traits.js).
+  // on: offer them in Gear. Flat numbers (ap, bank, link) are multiplied by the fighter's tier and level scale where noted.
+  const NEW_TRAITS = {
+    on: true,
+    crescendo: { ap: 4 },                                  // AP per Focus: ap x tier x Focus count
+    counterguard: { base: 5, gain: 15 },                   // Resolve: (base + gain x Blocks made) x tier, to ATK and DEF
+    reservoir: { bank: 4, block: 2, cap: 0 },              // AP banked a turn (x tier x level scale); Block banks `block` times that; cap 0 = none
+    phases: { combo: 0.1, lowHp: 0.5 },
+    rival: { tierPct: 1, hp: 50 },                         // foe Focus: tier x tierPct % ATK and DEF; Resolve: hp x every Focus in the battle
+    zeroPoint: { focusST: 100, copyPower: 0.5, copyHp: 1 },
+    lastStand: { hp: 0.01 },
+    finalHour: { clock: 12, turn: 1, block: 2, blockHp: 0.1, bossHp: 0.5 },
+    linkChain: { link: 0.08, same: 0.25, ap: 10 },
+  };
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
@@ -1154,6 +1168,11 @@
       'That Time I Got Reincarnated as a Slime': 'pf/trait-that-time-i-got-reincarnated-as-a-slime',
       'Full Metal Alchemist': 'pf/trait-full-metal-alchemist',
       'Crown Rift Awakening': 'pf/trait-crown-rift-awakening',
+      // the ten playtest traits borrow the nearest effect until they have their own
+      'Crescendo': 'pf/trait-fairy-tail', 'Counterguard': 'pf/trait-god-of-war', 'Bonded': 'pf/trait-persona',
+      'Reservoir': 'pf/trait-my-hero-academia', 'Phases': 'pf/trait-souls', 'Rival': 'pf/trait-overlord',
+      'Zero Point': 'pf/trait-naruto', 'Last Stand': 'pf/trait-dragon-ball-z', 'Final Hour': 'pf/trait-death-note',
+      'Link Chain': 'pf/trait-solo-leveling',
     },
     // Looping overlays while a fighter has the condition (see syncStatus in js/battle3d.js for each condition).
     status: { burn: 'pf/st-burn', poison: 'pf/st-poison', rot: 'pf/status-rot', frozen: 'pf/st-frozen', stunned: 'pf/st-stunned', rest: 'pf/st-rest',
@@ -1903,7 +1922,7 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
