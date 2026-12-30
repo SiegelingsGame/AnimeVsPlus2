@@ -190,8 +190,14 @@
     gloamGuild:   { wall: ['#b0a9b4', '#9d95a3'], beam: '#4a4260', roof: ['#a5546c', '#91465d', '#b8677f'], door: '#2f5a52', window: '#ffc870', trim: '#3a3350', form: { wall: 'stone', roof: 'pitched', extras: ['chimney', 'lanterns'] }, cottage: { gothic: { arch: '#ddd6dc', crest: true, gables: true }, porch: 'hood', smoke: true, lamps: true, dormers: 2 } },
     gloamTully:   { wall: ['#9ba8a2', '#89978f'], beam: '#4a4260', roof: ['#a5546c', '#91465d', '#b8677f'], door: '#a8683a', window: '#ffc870', trim: '#3a3350', form: { wall: 'stone', roof: 'pitched', extras: ['chimney', 'lanterns'] }, cottage: { gothic: { arch: '#d3dcd6' }, porch: 'hood', smoke: true, flowers: true, lamps: true } },
     gloamPell:    { wall: ['#a79fbe', '#958dad'], beam: '#4a4260', roof: ['#5a6f9c', '#4d6089', '#6b81ad'], door: '#4e7a62', window: '#ffc870', trim: '#3a3350', form: { wall: 'stone', roof: 'pitched', extras: ['chimney', 'lanterns'] }, cottage: { gothic: { arch: '#d6cfe4', pumpkins: true }, porch: 'hood', smoke: true, lamps: true } },
+    starInn:     { wall: ['#d2cede', '#c1bcd2'], beam: '#8f89b8', roof: ['#4f6fd6', '#4260c2', '#6484e4'], door: '#7a4a8f', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: { stars: true }, dormers: 2, porch: 'temple', flowers: true, lamps: true } },
+    starShop:    { wall: ['#d2cede', '#c1bcd2'], beam: '#8f89b8', roof: ['#4699ac', '#3c8799', '#58aabd'], door: '#3b4a9a', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: {}, awning: ['#fbf3df', '#4f6fd6'], lamps: true, dormers: 1, flowers: true } },
+    starArcana:  { wall: ['#d8d4e4', '#c7c2d8'], beam: '#8f89b8', roof: ['#3f5cc4', '#354fb0', '#5270d6'], door: '#4a3f9a', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: { stars: true, dome: 1.35, telescope: true }, porch: 'temple', lamps: true } },
+    starDojo:    { wall: ['#d2cede', '#c1bcd2'], beam: '#8f89b8', roof: ['#8168cc', '#7058b8', '#947cdc'], door: '#33557f', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: {}, banner: '#4f6fd6', porch: 'temple', lamps: true } },
+    starGuild:   { wall: ['#d8d4e4', '#c7c2d8'], beam: '#8f89b8', roof: ['#4f6fd6', '#4260c2', '#6484e4'], door: '#2f6a6a', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: { stars: true, dome: 0.8 }, porch: 'temple', lamps: true } },
+    starAnsel:   { wall: ['#d2cede', '#c1bcd2'], beam: '#8f89b8', roof: ['#4699ac', '#3c8799', '#58aabd'], door: '#7a4a5f', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: {}, dormers: 1, flowers: true, lamps: true } },
+    starCass:    { wall: ['#d2cede', '#c1bcd2'], beam: '#8f89b8', roof: ['#8168cc', '#7058b8', '#947cdc'], door: '#3f6a9a', window: '#ffe9a8', trim: '#5a5488', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] }, cottage: { marble: { stars: true }, dormers: 2, flowers: true, lamps: true } },
     townSanctum:     { wall: ['#f0f0fc', '#dcddf2'], beam: '#9d95cf', roof: ['#4a5fc9', '#3a4db0', '#6a7fe0'], door: '#3a2f6b', window: '#ffe9a8', trim: '#c7a955', form: { wall: 'stone', roof: 'eaves', extras: ['crystal'] } },
-    townObservatory: { wall: ['#f6f4ff', '#e2e1f6'], beam: '#c7a955', roof: ['#e0b94f', '#c79f3d', '#f6dc86'], door: '#2c377e', window: '#9fd8ff', trim: '#c7a955', form: { wall: 'stone', roof: 'dome', extras: ['emblem'] } },
   };
 
   // ==========================================================================
@@ -980,14 +986,15 @@
     return shaped;
   }
 
-  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js, js/harbor_props.js, js/gloam_props.js).
+  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js, js/harbor_props.js, js/gloam_props.js, js/star_props.js).
    *  wood: the trees the houses take the place of, [x0, y0, x1, y1] from the gate. Their tiles stay closed, so no path changes.
    *  solid: open tiles the houses need, one by one or as a block (built: [x0, y0, x1, y1]), which also clears tall grass. paved: the ground before the gate. The next town is one more row and one more model. */
   const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] },
     1: { key: 'ss_town', wood: [-7, -5, 3, -1], solid: [[-5, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1]], paved: [-1, -1, 1, 1] },
     2: { key: 'rh_town', wood: [-7, -5, 2, -1], built: [-6, -4, 2, -1], solid: [], paved: [-1, 0, 1, 1] },
     3: { key: 'nh_town', wood: [-7, -5, 3, -1], built: [-6, -4, 3, -1], solid: [], paved: [-1, 0, 1, 1] },
-    4: { key: 'gl_town', wood: [-7, -5, 3, -1], built: [-6, -4, 3, -1], solid: [], paved: [-1, 0, 1, 1] } };
+    4: { key: 'gl_town', wood: [-7, -5, 3, -1], built: [-6, -4, 3, -1], solid: [], paved: [-1, 0, 1, 1] },
+    5: { key: 'sf_town', wood: [-7, -5, 3, -1], built: [-6, -4, 3, -1], solid: [], paved: [-1, 0, 1, 1] } };
   function standTown(m, ri) {
     const site = TOWN_SITES[ri], [tx, ty] = m.pois[ri].town, icons = TOWN_LM[REGION_IDS[ri]];
     const inWood = o => o.x >= tx + site.wood[0] && o.x <= tx + site.wood[2] && o.y >= ty + site.wood[1] && o.y <= ty + site.wood[3];
@@ -1431,7 +1438,7 @@
   ];
   const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER, h: K.GROUND };
   const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
-  const EXAMINE_NAMES = { crypt: 'The Bellringers’ Crypt', ribbontree: 'The Ribbon Tree', raven: 'A Raven', grave: 'A Kept Grave', stones: 'Eleven Stones', barrow: 'Flower Barrow', pumpkins: 'Pumpkins', carving: 'Pell’s Bench', bread: 'Nan Tully’s Table', signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', noodle: 'Noodle Stall', records: 'Record Stall', vending: 'Vending Machines', winch: 'Old Winch', step: 'Moss’s Step', radios: 'Sook’s Radios', salvage: 'Imani’s Finds', speaker: 'Club Speakers', trawler: 'Moored Trawler', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
+  const EXAMINE_NAMES = { telescope: 'The Long Telescope', buttons: 'Nim’s Jars', globe: 'Star Globe', chart: 'Tonight’s Sky', lens: 'Cass’s Bench', steps: 'Dov’s Practice Step', breakfast: 'Pilgrims’ Breakfast', onions: 'A Crate of Onions', sundial: 'Sundial', crypt: 'The Bellringers’ Crypt', ribbontree: 'The Ribbon Tree', raven: 'A Raven', grave: 'A Kept Grave', stones: 'Eleven Stones', barrow: 'Flower Barrow', pumpkins: 'Pumpkins', carving: 'Pell’s Bench', bread: 'Nan Tully’s Table', signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', noodle: 'Noodle Stall', records: 'Record Stall', vending: 'Vending Machines', winch: 'Old Winch', step: 'Moss’s Step', radios: 'Sook’s Radios', salvage: 'Imani’s Finds', speaker: 'Club Speakers', trawler: 'Moored Trawler', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
   /** Townspeople, animals and the gatekeeper, shared by every main town. */
   function addTownsfolk(m, ri, people, animals, gate) {
     const T = TOWNS[ri];

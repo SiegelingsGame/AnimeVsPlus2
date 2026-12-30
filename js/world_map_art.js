@@ -191,6 +191,16 @@
       for (const [x, y] of [[28, 20], [32, 19], [36, 20], [30, 24], [34, 24]]) { px(INK, x - 1, y, 4, 4); px('#bdb8d0', x, y + 1, 2, 3); px('#ffc46a', x + 3, y + 3, 1, 1); }
       for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#a29dba', x + 1, 18, 1, 10); px('#ffc46a', x + 1, 21, 1, 1); } for (let i = 0; i < 4; i++) { px(INK, 21 - i * 2 - 1, 13 + i, i * 4 + 4, 1); if (i) px('#7a4f9c', 21 - i * 2, 13 + i, i * 4 + 2, 1); } px(INK, 14, 17, 16, 1);
     },
+    5: px => { // Starfall Sanctum: white houses and blue roofs on an island in the clouds, the observatory's dome with its star, and the gold arch
+      for (const [x, y, w] of [[0, 25, 42], [2, 23, 38], [4, 28, 34], [0, 21, 8], [35, 21, 7]]) px('#c4c6ee', x, y, w, 3); for (const [x, y, w] of [[1, 24, 9], [31, 24, 10], [8, 29, 9], [26, 29, 8]]) px('#eef0ff', x, y, w, 2);
+      px('#8d88b8', 3, 21, 36, 4); px('#4f64b0', 20, 21, 4, 9); for (const [x, y] of [[21, 24], [22, 27]]) px('#ffe08a', x, y, 1, 1);
+      const temple = (x, y, wide, wall, roof, roof2, door) => { const mid = x + (wide >> 1); for (let i = 0; i < 4; i++) { const a = Math.round((i + 1.5) * (wide / 2 + 1) / 5); px(INK, mid - a - 1, y + i, a * 2 + 2, 1); if (i) px(i % 2 ? roof : roof2, mid - a, y + i, a * 2, 1); }
+        px(INK, x, y + 4, wide, wall + 1); px('#efedfa', x + 1, y + 4, wide - 2, wall); px('#e0b24a', x + 1, y + 4, wide - 2, 1); px(door, mid - 1, y + wall + 1, 2, 3); for (const a of [x + 2, x + wide - 3]) px('#ffcf6a', a, y + 6, 1, 2); };
+      px(INK, 13, 11, 17, 10); px('#efedfa', 14, 12, 15, 8); px('#e0b24a', 14, 11, 15, 1); for (const x of [16, 19, 24, 27]) px('#ffcf6a', x, 14, 1, 3);
+      for (const [i, a] of [2, 4, 5, 6, 6].entries()) { px(INK, 21 - a - 1, 5 + i, a * 2 + 2, 1); px(i === 1 ? '#7f9cf0' : '#4260c2', 21 - a, 5 + i, a * 2, 1); } px(INK, 17, 4, 8, 1); px('#e0b24a', 15, 10, 12, 1); px('#252b58', 22, 5, 2, 4); px('#e0b24a', 24, 4, 2, 2); px(INK, 20, 0, 2, 4); px('#ffe08a', 20, 1, 2, 1); px('#ffe08a', 19, 1, 4, 1);
+      temple(2, 7, 11, 7, '#8168cc', '#7058b8', '#33557f'); temple(30, 7, 11, 7, '#4f6fd6', '#4260c2', '#2f6a6a'); temple(4, 15, 10, 6, '#4699ac', '#3c8799', '#7a4a5f'); temple(29, 15, 10, 6, '#4f6fd6', '#4260c2', '#7a4a8f');
+      for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#efedfa', x + 1, 18, 1, 10); } px(INK, 16, 15, 12, 3); px('#e0b24a', 17, 16, 10, 1); px(INK, 20, 12, 4, 4); px('#ffe08a', 21, 13, 2, 2);
+    },
   };
   /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {

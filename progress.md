@@ -1,3 +1,8 @@
+Latest request (2026-12-30, Starfall Sanctum)
+- **Implementation** — Starfall Sanctum got the same treatment as the other five towns: layout in `js/town_layouts.js` (32 by 28), props and map model in `js/star_props.js`, marble houses through `cottage.marble` and `porch: 'temple'`, an island above a sea of clouds (`surround: 'clouds'`, `addCloudSea`), its own light (`STARLIT`), a drawn place on the map and conversations for its eight people.
+- **Verification** — `tools/test_willowmere.js`, `tools/test_towns.js` and `tools/test_reunion.js` cover it. No physical phone test.
+- **Notes for next change** — the clocks’ quest tiles (9,9 and 22,9) and the Orrery (15,9) must stay where they are: two quests and the reunion use them. `bakeParts` brightens near-white cool colours, so marble is kept under that threshold.
+
 Latest request (2026-12-30, Gloamhaven)
 - **Implementation** — Gloamhaven got the same treatment as the four towns before it: layout in `js/town_layouts.js` (32 by 28; the bell quest's tile 16,6 is unchanged), props and map model in `js/gloam_props.js`, stone houses through `cottage.gothic`, dark hills, bare woods and mist round the town (`surround: 'gloom'`, `addOldStones`, `bareCrown`), an evening light (`GLOAM`), a drawn place on the map and conversations for its eight people.
 - **Verification** — `tools/test_willowmere.js` and `tools/test_towns.js` cover it. No physical phone test.
