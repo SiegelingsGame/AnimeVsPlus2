@@ -270,8 +270,7 @@
       labels: [[18, 27, 'Skull Dock'], [10, 10, 'Live Floor'], [18, 2, 'Rooftop']],
     },
     // One Punch Man: Hero Association HQ, the ruined city around it, then the invaders' ship.
-    // No One Punch Man fighter has a sprite yet, so each card fight names its class sprite
-    // (`sprite`), the same one the battle falls back to. Drop `sprite` once cd_ art exists.
+    // Card fights use each card's own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js).
     herohq: {
       name: 'Hero Association HQ', size: [37, 30], spawn: [13, 23], look: 'city', biome: 'storm', base: 'GROUND',
       floor: [['PLAZA', 5, 13, 23, 25], ['ROAD', 12, 8, 14, 25], ['ROAD', 14, 18, 33, 20], ['PLAZA', 24, 4, 31, 11]],
@@ -300,7 +299,7 @@
       links: [[3, 16, 'Return to Hero Association HQ', 'herohq', 'lm_gate', 'lm_tower', null, [32, 19]],
         [30, 5, 'Ride the beam up to the mothership', 'mothership', 'anime_capsule', 'lm_tower', 'melzargard']],
       fights: [{ key: 'raider', x: 16, y: 16, name: 'Dark Matter Raider', cls: 'FIGHTER', element: 'DARK', level: 3, sprite: 'en_Riot Mech' },
-        { key: 'melzargard', x: 28, y: 8, card: 'Melzargard', sprite: 'cls_MAGE', level: 4,
+        { key: 'melzargard', x: 28, y: 8, card: 'Melzargard', sprite: 'cd_Melzargard', level: 4,
           victory: 'Melzargard is down. The beam up to the mothership is open.' }],
       labels: [[8, 13, 'West Shelter'], [20, 18, 'Main Road'], [29, 2, 'Landing Beam'], [26, 21, 'Flooded Crater']],
     },
@@ -315,8 +314,8 @@
         ['anime_screen', 10, 12], ['anime_screen', 26, 12], ['t_lamp', 15, 9], ['t_lamp', 21, 9],
         ['anime_screen', 14, 4], ['anime_screen', 22, 4], ['o_pillar', 13, 7], ['o_pillar', 23, 7]],
       links: [[18, 30, 'Drop back down to A-City', 'acity', 'anime_capsule', 'lm_tower', null, [28, 10]]],
-      fights: [{ key: 'geryuganshoop', x: 13, y: 14, card: 'Geryuganshoop', sprite: 'cls_MAGE', level: 5 },
-        { key: 'boros', x: 18, y: 5, card: 'Lord Boros', sprite: 'cls_FIGHTER', level: 7, boss: true, requires: 'geryuganshoop',
+      fights: [{ key: 'geryuganshoop', x: 13, y: 14, card: 'Geryuganshoop', sprite: 'cd_Geryuganshoop', level: 5 },
+        { key: 'boros', x: 18, y: 5, card: 'Lord Boros', sprite: 'cd_Lord Boros', level: 7, boss: true, requires: 'geryuganshoop',
           victory: 'Lord Boros is beaten. A-City can start rebuilding.' }],
       labels: [[18, 31, 'Boarding Deck'], [8, 10, 'Engine Hall'], [18, 1, 'Command Bridge']],
     },
