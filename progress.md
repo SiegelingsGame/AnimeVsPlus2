@@ -1,5 +1,5 @@
 Latest request (2026-12-30, the Rangers and the forgotten sister)
-- **Implementation** — The owner put the Phoenix Rangers in the Unbound story with their backstories, and made the hero's sister the Ranger they forgot. Outline: `docs/UNBOUND_STORY.md`. No game changes.
+- **Implementation** — The owner put the Phoenix Rangers in the Unbound story with their backstories, and made the hero's sister the Ranger they forgot. Two Rangers guard the Bastion and ten are missing in the five worlds, two in each. Outline: `docs/UNBOUND_STORY.md`. No game changes.
 
 Latest request (2026-12-30, plan for five original worlds)
 - **Implementation** — The owner chose five original worlds plus Unbound and approved the trait pairs. They want the whole foundation kept, so each of the 27 rift universes becomes a chapter and each fighter is reworked in place. `tools/build_original_roster.js` writes the new identity of all 1,655 borrowed fighters to `docs/original_roster.csv`. The owner rejected the first names and chose Anchors, Magik & Curses, Super City, Sinners and Rifters, so the chapters were regrouped and every fighter renamed to match. Plan: `docs/ORIGINAL_WORLDS.md`. The game does not load any of it yet.

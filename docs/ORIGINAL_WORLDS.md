@@ -77,7 +77,7 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 1. **Tune the traits.** Play the ten, then settle the Reservoir cap and the endless Healer fights.
 2. **Build one chapter completely,** beside the old universes: Shadowfoot in Anchors, because its 14 Five Bells areas are already original. Fighters, looks, moves, Tale, Dungeon, boss, missions and text. This sets the pattern and the cost for the rest.
 3. **Build the other 26 chapters,** one world at a time. Blackwater (the Late Round's islands) and Long Night (the Lamp Road) come next, because their areas are original too.
-4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become Anchors, Magik & Curses, Sinners and Rifters, with Super City optional.
+4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become five, one for each world, and each leads to two missing Rangers ([story](UNBOUND_STORY.md)).
 5. **Move saves across.** Each old universe maps to its new world. Levels, gold and Essence carry over. Learned traits become the new world's two, and each premade fighter becomes its own replacement from the list, with the same class and stats.
 6. **Remove the old material** and add a check that fails if a borrowed name comes back.
 
