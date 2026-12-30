@@ -8,6 +8,7 @@
 - Your sister was one of them. They forgot her.
 - You meet a few Rangers first. The others went into the five worlds to search for her, two to each, and none have come back. The ones you meet must stay and guard the Bastion, so you go.
 - The Ranger you meet is Xia. She has been dead a long time and was never really there. Nobody ever interacts with her, and no Ranger ever has a line about her. She persists in Unbound.
+- Boggrin and Domminus are the Bastion's shop. Boggrin sells protections and Domminus sells ability arms.
 - Each world also has its own party members to find. They are worked out as each world is built.
 
 Everything else here is a proposal built on the owner's campaign notes and the story already in the game.
@@ -69,11 +70,22 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 
 **Why you can see her:** you both fell out of the world and it closed behind you. She is the only one there who remembers your sister, because the dead weren't remade. She gives hints from the start, but you don't know why she knows until you find the stone.
 
+## The Bastion shop
+
+| Keeper | Sells | In the game today |
+|---|---|---|
+| **Boggrin**, at his forge | Protections: Shield, Barrier, Parry and the rest | The **Protections** side of Gear → Arms |
+| **Domminus**, at a table full of animals | Ability arms: attacks any fighter can carry | The **Moves** side of Gear → Arms |
+
+- **Stock grows with the story.** Each pair of Rangers you bring home adds goods from the world they were in, so the shop is worth a visit after every world.
+- **They talk while you browse.** Their stories come out a few lines at a time between visits.
+- **Xia never comes up.** She may tell you what to buy. If you ask for it, the keeper wonders how you knew they had it.
+
 ## Who is where
 
 | Place | Rangers | What finding them could look like |
 |---|---|---|
-| **The Bastion** (Unbound) | Boggrin, Domminus, and Xia, whom only you can see | Boggrin and Domminus hold the rifts shut from this side. If they leave, the world has no guard. |
+| **The Bastion** (Unbound) | Boggrin, Domminus, and Xia, whom only you can see | Boggrin and Domminus hold the rifts shut from this side, and run the shop. If they leave, the world has no guard. |
 | **Anchors** | Amnus, Raiz | Amnus has taken in a crew that lost its home, as he did. Raiz won't leave until someone calls him a real adventurer. |
 | **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. |
