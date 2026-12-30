@@ -515,7 +515,10 @@
     return move ? { move, arm: false } : null;
   }
 
-  const draconicSources = u => [u.moves.basic, u.moves.special].filter(m => m?.element && m.element !== 'DRACONIC');
+  const draconicSources = u => {
+    const { basic, special } = u.tr?.phaseMoves || u.moves;
+    return [basic, special].filter(m => m?.element && m.element !== 'DRACONIC');
+  };
   const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m));
 
   // =====================================================================
@@ -1169,6 +1172,7 @@
     if (!t._final && hook(B, 'death', t, false) === true && t.hp > 0) return;
     if (t.mechanics.includes('ALMIGHTY_WILL') && !t._final && !t.tr.will) {
       t.tr.will = 1; t.hp = Math.round(t.maxHp * 0.25); t.resolved = false; t.focusCount = Math.max(1, t.focusCount);
+      hook(B, 'endResolve', t);
       t.atk = Math.round(t.atk * 1.25); t.def = Math.round(t.def * 1.25);
       anim(B, { type: 'resolve', actor: t.uid });
       log(B, `👁️ ALMIGHTY WILL! ${t.name} refuses to fall and can Resolve again!`, 'boss');
@@ -1210,7 +1214,7 @@
     }
     const sourceSlot = m.slot || (m.type ? 'enhancer' : slot);
     const unbound = sourceSlot === 'basic' && u.unboundStarter && u.universe === 'Unbound';
-    let cost = COST[sourceSlot];
+    let cost = COST[m.phaseSlot || sourceSlot];
     if (m.type === 'GAMBLE') cost = Math.max(cost, u.stamina);
     if (!m.type && (u.sneak > 0 || (unbound && u.stamina > D.UNBOUND.staminaThreshold))) cost = 0;
     return { action: slot, move: m, cost, enabled: u.stamina >= cost, target: m.type ? ENHANCERS[m.type].target : 'enemy' };
@@ -1605,6 +1609,8 @@
       log(B, '🔫 Double tap!');
       strike(B, u, t, m, ap, { slot, sneak, staminaBefore, gunDouble: true });
     }
+    // Once per chosen attack, outside Double Strike, gun repeats and nested strikes.
+    if (u.resolved) hook(B, 'afterAttack', u, t);
     if (u.poison > 0 && !u.dead) {
       const p = Math.round(u.poison);
       dealRaw(B, null, u, p, '🧪 poison');

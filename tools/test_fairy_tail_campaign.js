@@ -7,9 +7,11 @@
  * Usage: node tools/test_fairy_tail_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'engine', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'engine', 'lpc_data', 'lpc_named_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, E = AVEngine, D = AVData;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
+// an atlas sprite, or a named character's own card art (js/lpc_named_data.js)
+const drawable = key => !!sprites[key] || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[key]];
 
 const ft = AJ.campaigns.find(c => c.universe === 'Fairy Tail');
 assert(ft, 'Fairy Tail has a campaign');
@@ -56,7 +58,7 @@ for (const k of keys) {
   };
   for (const o of m.objs) {
     if (o.act) reach(o.x, o.y, o.name || o.key);
-    assert(sprites[o.key], `${k}: prop sprite ${o.key} exists`);
+    assert(drawable(o.key), `${k}: prop sprite ${o.key} exists`);
   }
   for (const n of m.npcs) { reach(n.x, n.y, n.name); assert(sprites[n.key], `${k}: NPC sprite ${n.key} exists`); }
   for (const [x, y, name, target, , , requires, destination] of scene.links || []) {
@@ -67,8 +69,8 @@ for (const k of keys) {
     checks++;
   }
   for (const f of scene.fights || []) {
-    // Fairy Tail has no cd_ art yet, so every fight names a borrowed sprite; card fights (Dark Zeref) use a real card.
-    assert(sprites[f.sprite], `${k}: fight ${f.key} sprite ${f.sprite} exists`);
+    // Named foes and the card fight (Dark Zeref) use their own sprites; the Forest Vulcan uses an atlas monster.
+    assert(drawable(f.sprite), `${k}: fight ${f.key} sprite ${f.sprite} exists`);
     if (f.card) assert(AVVS.cards.some(c => c.n === f.card), `${k}: fight ${f.key} uses a real card (${f.card})`);
     else assert(D.CLASSES[f.cls] && D.ELEMENTS[f.element], `${k}: fight ${f.key} has a real class and element`);
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${k}: ${f.key} requires a fight here (${f.requires})`);

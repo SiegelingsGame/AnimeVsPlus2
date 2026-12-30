@@ -5,15 +5,15 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
-## 2026-12-29 · PR #221 · Fewer wild battles in the open world
+## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
 
-**Shipped:** wild battles in the open world come at most half as often. Safe steps after a fight 6 → 27; the chance each step is halved (tall grass 5.63% → 2.81%, open ground 2.81% → 1.41%, roads 1.01% → 0.51%). Caves: 12 → 24 safe steps, 4% → 2%. Story fights, bosses, placed fights and ambushes unchanged.
-**Compatibility:** save v25 (from main's #222) unchanged by this PR; tag `data.js?v=wild1`. Only `AVData.ENCOUNTERS` changed; battles themselves are untouched, so no sim shift.
-**Checks:** a 1000-step tall-grass walk in the real game on GitHub's headless Chromium (scratch branch): 30 wild battles on main, 13 on the branch, no page errors. Node roll simulation per terrain; `test_world_geography.js`; preflight Node tests 64 of 65 (`test_universe_select.js` fails on main too); arcade style test run on GitHub's browser. No GODOT_PORT change: data only.
+**Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
+**Compatibility:** save v24 unchanged; tag `lpc_named_data.js?v=kratosaxe1`. Only the three Kratos sheets and their records changed (checked against main after #220).
+**Checks:** `build_named_sprites.js --check` and every `tools/test_*.js` pass except `test_universe_select.js` (fails on main too); named sprites, LPC and arcade style browser tests passed on GitHub's headless Chromium. No physical phone test.
 **Reflect:**
-- Doubling the safe steps alone gave only about 0.6x the fights: nothing rolls during the 1.8 s red warning, and the tiles walked then count between fights. The grace is 2 × 6 + 15 to cover a run through the warning.
-- Risks: with fewer fights, players may reach regions under-levelled; watch XP pace.
-**Next time:** an encounter-rate option in Settings, or a repel item, if players want to choose.
+- After #220, the named data file had to be taken from main and the Kratos sheets rebuilt with `--only`.
+- Risks: Kratos has no shield now; the builder has no axe-and-shield set.
+**Next time:** Darius and Draven (League) could carry axes too.
 
 ## 2026-12-29 · PR #218 · Axe and Twin axes in the sprite builder
 
@@ -24,6 +24,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - LPC's war axe is share-alike only, so the axe is the mace repainted (`axe()`); finding the mace head needed care where its swing streak shares its greys.
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
+
+## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
+
+**Shipped:** all 153 cards (36 Fullmetal Alchemist, 57 Fairy Tail, 60 Jujutsu Kaisen) have their own sprites from the sprite builder's parts; Acnologia is a drawn black dragon. The three portal campaigns' fights use them (the Forest Vulcan stays an atlas monster).
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named3`, `anime_journeys.js?v=named3`; `tools/fixtures/portal_tiles.json` changed for the nine FMA, Fairy Tail and JJK maps (sprite keys only). All 269 named sheets rebuilt byte-identical after catching up with #218 (axes) and #222.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, FMA, Fairy Tail, JJK and Death Note campaign, premade card and LPC browser tests passed. No physical phone test.
+**Reflect:**
+- Campaign tests that asserted borrowed sprites needed a named-alias check; the next universes' tests will too.
+- Risks: about 6 MB more PNGs, loaded only when shown.
+**Next time:** switch named fighters that hold the mace (Kratos and others) to the new axe; more universes.
 
 ## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
 
