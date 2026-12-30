@@ -5,6 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #236 · People hint at the hidden rooms
+
+**Shipped:**
+- 45 people in towns, houses and villages can be asked “Heard any rumors?”. Between them they know all 34 hidden rooms.
+- A hint names the place, the way there from where the speaker stands and what to look at, never the prize.
+- After finding one, “I found that place” gets a reply from whoever mentioned it.
+**Compatibility:** save v25 unchanged, no migration; `rumor:<npc>:<secret>` keys go in `ws.keys`. New data: `WORLD_HUD.talk.rumor`, `js/rumors.js`. Tags `rumors1`, `rumors2`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser tests for rumors, hidden rooms, Willowmere, towns, HUD, site scenes, quest places and arcade style pass. No physical phone test.
+**Reflect:**
+- Making room for the new question by showing one topic fewer hid one of Guard Holt’s replies. The Willowmere test caught it.
+- Risks: a scripted talk now has up to eight replies, so more scrolling on a phone.
+**Next time:** a page of rumors heard, and hints from shopkeepers.
+
 ## 2026-12-30 · PR #237 · Gloamhaven rebuilt round its bell
 **Shipped:**
 - Gloamhaven has a crooked lane from the gate to the bell, two gardens of stones with lamps, a crypt, the Ribbon Tree and a mushroom garden, with wide streets and a clear path to every door.

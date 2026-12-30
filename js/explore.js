@@ -1787,12 +1787,17 @@
       const menu = say => {
         const replies = [];
         if (more().length) replies.push({ label: TK.more, next: () => { const rest = more(); rest.forEach(l => heard.add(l)); menu(rest); } });
-        replies.push(...this.whereReply(n, menu));
+        replies.push(...this.rumorReply(n, menu), ...this.whereReply(n, menu));
         if (first.length) replies.push({ label: TK.again, next: () => menu(first) });
         replies.push({ label: TK.bye });
         this.say(n.name, say.length ? say : [TK.ask], null, replies);
       };
       menu(first);
+    }
+    /** The reply that asks about hidden places, for people who have heard of one (js/rumors.js). */
+    rumorReply(n, menu) {
+      const TR = HUD.talk.rumor, r = this.o.rumor?.(n, this); if (!r) return [];
+      return [{ label: r.kind === 'found' ? TR.found : TR.ask, ...(r.heard && { detail: TR.again }), next: () => menu(r.tell()) }];
     }
     /** The "Where is…?" reply, if there is somewhere to point to. `menu(lines)` says the answer and shows the conversation's replies again. */
     whereReply(n, menu) {
