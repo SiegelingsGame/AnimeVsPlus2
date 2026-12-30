@@ -1,3 +1,9 @@
+Latest request (2026-12-30, hidden rooms found in first person)
+- **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
+- **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — table and rooms are pure; the opening furniture and the first-person light are listed in `docs/GODOT_PORT.md`.
+Notes for next change: never rename a secret's id; saves know them by it.
+
 Latest request (2026-12-30, caves and ore in the open world)
 - **Implementation** — A player bought a pickaxe and found nothing to mine: the open world had six ore rocks, and cave doors had no picture in 3D. `js/world_caves.js` adds 20 keyless caves and the ore spots, `js/cave_props.js` the looks, `MINING` in `js/data.js` the yields. Old caves and rocks use the same looks. Save version unchanged.
 - **Verification** — `tools/test_caves.js` (doors, ore and exits all reachable, no path closed) and `tools/test_caves_browser.cjs` (enter, mine, rest, map; phone and desktop sizes in headless Chromium). No physical phone test.

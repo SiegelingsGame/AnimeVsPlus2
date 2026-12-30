@@ -855,6 +855,7 @@
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
       { icon: '🕳️', name: 'Caves', desc: 'Look for a timbered rock mouth with a lit lantern. Two dozen are open across the world, the first just outside Willowmere. No key needed.', pills: [['⛏️ ore inside', 'up'], ['deeper = richer', 'up'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+      { icon: 'f_bookshelf', title: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
@@ -1428,7 +1429,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
@@ -1443,7 +1444,8 @@
     // The 3D follow camera in a town: `back` times further away, then `rise` times higher, so more of the street shows.
     townCamera: { back: 1.3, rise: 1.15 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
-    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
+    peek: { see: 7, near: 3, secret: 4.5, // `secret`: `see` for a hidden room (js/secret_rooms.js)
+      label: 'Look in 1st person', inspect: 'Inspect this', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
     // Talking to people. A conversation stays open after their lines and offers these replies until the player picks
     // `bye`. `reach`: A talks to the nearest person this many tiles away (diagonals count), facing them or not.

@@ -76,7 +76,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-30 (caves and ore in the open world; before that three battle cameras and the side battle HUD, Willowmere rebuilt, roomier towns).
+Last updated: 2026-12-30 (caves, ore and hidden rooms; before that three battle cameras and the side battle HUD, Willowmere rebuilt, roomier towns).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -103,6 +103,7 @@ Last updated: 2026-12-30 (caves and ore in the open world; before that three bat
 | What the player has seen of each map | `js/map_memory.js` (pure), `MAP_MEMORY` in `js/data.js` |
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
 | Open-world caves and ore | `js/world_caves.js` (tables, `build`), `js/cave_props.js` (looks), `MINING` in `js/data.js`, `mineOre` in `js/game.js`. New spots come from `node tools/place_caves.js`; never move or rename an old one, saves name mined rocks by place. Things added after `build` must pass `roomy`, or they can box ore in. Tests: `tools/test_caves.js`, `tools/test_caves_browser.cjs` |
+| Hidden rooms | `js/secret_rooms.js` (table, `hide`, `build`), `js/secret_props.js`, `makeSecret` in `js/world3d.js`. A secret is a `ladder` with `secret` and `discovery`; `hide` runs on every map in `getBaseMap`. Marks on wall tiles hang from the floor tile in front, or they float over the wall. Tests: `tools/test_secrets.js`, `tools/test_secrets_browser.cjs` |
 | Willowmere: houses, props, its place on the world map, conversations | `cottage` themes, `town(0)` and `TOWN_SITES` in `js/world.js`, `js/willow_props.js` (`wm_*`; `wl_*` belongs to the landmarks), `addCottage` in `js/world3d.js`, `townPicture` in `js/world_map_art.js`, `js/town_talk.js`. Tests: `tools/test_willowmere.js` and `tools/test_willowmere_browser.cjs` |
 | Scenes at quest markers (scouting, Willowmere, town and universe quests) | data and rules `js/site_scenes.js` (pure), universe quests in `js/rift_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
 | Class deeds: replies only some classes can give, and the titles they earn | `js/class_deeds.js` (pure), shown by `js/scene_player.js`, glue `earnDeed` in `js/game.js`, tests `tools/test_class_deeds.js` (`--table`: what each title is worth) and `tools/test_site_scenes_browser.cjs` |
@@ -282,7 +283,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-30 · [PR #234](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/234): 20 caves and over 200 ore rocks in the open world, visible cave mouths, five ores; retreating from an Abyss fight stays in the Abyss.
+- 2026-12-30 · [PR #234](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/234): 20 caves and over 200 ore rocks in the open world, visible cave mouths, five ores; 34 hidden rooms found in first person; retreating from an Abyss fight stays in the Abyss.
 - 2026-12-30 · [PR #229](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/229) (via /gamedeploy): `settings.battleView` classic / vs (default) / action (`js/battle_motion.js`, `js/battle_city.js`), battle HUD on the right on wide screens, enemy ATK/DEF/SPD.
 - 2026-12-30 · [PR #227](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/227) (via /gamedeploy): Willowmere rebuilt (`js/willow_props.js`, `js/town_talk.js`), map pointer and walking quick move, skippable results, plain enhancer words; test rules speed track and Ultimate meter, off by default. `tools/test_willowmere.js`, `tools/test_battle_rules.js`.
 - 2026-12-30 · [PR #231](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/231) (via /gamedeploy): sideways phones: no film bars up to 600 px tall, compact HUD below 370 px, install/full-screen chip (`AVInstallGuide.nudge`).

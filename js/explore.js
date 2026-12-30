@@ -1307,9 +1307,10 @@
       if (this.o.demo) return;
       const marks = this.sceneFocus ? [] : [...questMarkers, ...this.placeMarkers]; // nothing hangs over a scene
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
-      for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
+      const front = l => l.secret ? l.y + 0.6 : l.y; // a hidden room is in a wall: hang its mark at the foot of it, not on top
+      for (const l of this.map.ladders) if (this.ladderVisible(l) && !(l.secret && this.sceneFocus)) marks.push(l.secret && !this.ladderKnown(l) ? { ...l, y: front(l), label: HUD.peek.inspect, kind: 'peek' } : { ...l, y: front(l), label: l.name, kind: 'ladder' });
       const hidden = !this.sceneFocus && this.hiddenNearby(HUD.peek.see);
-      if (hidden) marks.push({ x: hidden.x, y: hidden.y, kind: 'peek', label: HUD.peek.label });
+      if (hidden) marks.push({ x: hidden.x, y: front(hidden), kind: 'peek', label: HUD.peek.label, secret: hidden.secret });
       this.$('.xview').classList.toggle('is-hint', !!hidden);
       // Survey gates can share a platform. Label the closest one above the arriving player.
       const routes = this.map.routes || [];
@@ -1335,7 +1336,7 @@
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
         const themed = !['route', 'ladder', 'name'].includes(kind);
-        const lift = kind === 'name' ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const lift = kind === 'name' ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : marker.secret ? (this.viewMode === 'first' ? 1.35 : 2) : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -1535,11 +1536,15 @@
     hiddenNearby(reach) {
       if (this.viewMode === 'first' || this.$('.xview').hidden) return null;
       const far = l => Math.hypot(l.x - this.p.px, l.y - this.p.py);
-      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= reach).sort((a, b) => far(a) - far(b))[0] || null;
+      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= (l.secret ? Math.min(reach, HUD.peek.secret) : reach)).sort((a, b) => far(a) - far(b))[0] || null;
     }
     nearbyLadder() {
       const tile = this.facingTile();
-      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
+      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y), this.secretAhead()].find(l => l && this.ladderVisible(l));
+    }
+    /** A hidden room can be used from two tiles off too: any closer and the furniture fills the picture. */
+    secretAhead() { return (this.viewMode === 'first' && this.v3 ? this.v3.firstFacing() : this.p.dir) === 'up' && this.map.ladders.find(l => l.secret && l.x === this.p.x && l.y === this.p.y - 2) || null; }
+    ladderInReach(l) { return Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1 || l === this.secretAhead();
     }
     nearbyPortal() {
       const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
@@ -1556,6 +1561,9 @@
     placeHere() {
       if (this.o.demo || this.paused || this.dialog || this.switchingView || this.mapExpanded || this.t < this.bannerUntil) return null;
       const still = !this.p.mv, ladder = still && this.nearbyLadder(), portal = still && !ladder && this.nearbyPortal(), service = still && !ladder && !portal && this.nearbyService();
+      const clue = l => root.AVSecretRooms.LOOKS[root.AVSecretRooms.SECRETS[l.secret].as].hint;
+      if (ladder?.secret) return this.ladderKnown(ladder) ? { kind: 'door', icon: '⌂', name: ladder.name, note: 'Hidden room', verb: HUD.verbs.enter, at: ladder }
+        : { kind: 'search', icon: '?', name: 'Something is odd', note: clue(ladder), verb: 'Inspect', at: ladder };
       if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
       if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
       if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Rift', note: 'To other worlds' }), verb: 'Use', at: portal };
@@ -1565,6 +1573,8 @@
       if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
       const hidden = this.hiddenNearby(HUD.peek.near);
       if (hidden) return { kind: 'peek', icon: '👁', name: HUD.peek.name, note: HUD.peek.note, verb: HUD.peek.verb, at: hidden };
+      const odd = still && this.viewMode === 'first' && this.map.ladders.find(l => l.secret && !this.ladderKnown(l) && Math.hypot(l.x - this.p.px, l.y - this.p.py) <= HUD.peek.secret);
+      if (odd) return { kind: 'search', icon: '?', name: 'Something is odd', note: clue(odd), verb: 'Inspect', at: odd, walk: true }; // seen from the side: go to it first
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1576,7 +1586,7 @@
       if (this.o.demo || this.p.mv || this.paused || this.switchingView || this.mapExpanded) return null;
       const { x, y } = this.facingTile(), p = this.p, known = act => (HUD.verbs[act] ? act : 'use');
       const l = this.nearbyLadder();
-      if (l && Math.abs(l.x - p.x) + Math.abs(l.y - p.y) <= 1) return this.ladderKnown(l) ? 'climb' : 'look';
+      if (l && this.ladderInReach(l)) return !this.ladderKnown(l) ? 'look' : l.secret ? 'enter' : 'climb';
       if (this.o.questSiteAt?.(x, y, this)) return 'look';
       let n = this.npcAt(x, y);
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(2 * x - p.x, 2 * y - p.y);
@@ -1636,18 +1646,21 @@
       }
       chip.style.top = `${top}px`;
     }
+    /** Right up against furniture there is nothing to see but wood: take one step back if there is room. */
+    stepBack({ x, y }) { if (this.p.x === x && this.p.y === y + 1 && !this.blocked(x, y + 2)) this.p.y = this.p.py = y + 2; }
     /** Turn to a hidden thing and go to first person, so it is in the middle of the picture. */
-    peekAt({ x, y }) {
+    peekAt({ x, y, secret }) {
+      if (secret) this.stepBack({ x, y });
       const dx = x - this.p.x, dy = y - this.p.y; this.path = []; this.pendingInteract = null;
       if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const far = Math.hypot(dx, dy); // look right at it, down to the ground at its feet
-      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
+      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: secret ? -0.12 : Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
       this.activate3D().firstAim = this.peekAim;
       this.changeView('first');
     }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk) this.walkTo(place.at.x, place.at.y, true); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1655,10 +1668,11 @@
       const dx = x - this.p.x, dy = y - this.p.y;
       if (target && (dx || dy) && this.viewMode !== 'first') this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const l = target ? this.ladderAt(x, y) : this.nearbyLadder();
-      if (l && this.ladderVisible(l) && Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1) {
+      if (l && this.ladderVisible(l) && this.ladderInReach(l)) {
         if (!this.ladderKnown(l)) {
           if (this.viewMode !== 'first') { this.say(l.name, ['Look at the latch in first person to open this hatch.']); return; }
-          this.o.discover?.(l.discovery);
+          if (l.secret) { this.stepBack(l); this.p.dir = 'up'; this.v3.firstAim = { yaw: 0, pitch: -0.12 }; } // watch it open
+          this.o.discover?.(l.discovery, l, this);
           return;
         }
         this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
@@ -2456,6 +2470,7 @@
     }
     drawLadder(g, l) {
       const x = this.sx(l.x), y = this.sy(l.y);
+      if (l.secret) { if (this.ladderKnown(l)) { g.fillStyle = '#b98552'; g.fillRect(x + 1, y - 9, 14, 20); g.fillStyle = '#0b0710'; g.fillRect(x + 3, y - 7, 10, 18); g.fillStyle = '#c98338'; g.fillRect(x + 6, y + 5, 4, 6); } return; }
       g.fillStyle = '#493330'; g.fillRect(x + 1, y + 1, 14, 10);
       g.fillStyle = '#171124'; g.fillRect(x + 3, y + 2, 10, 8);
       g.fillStyle = '#c49456'; g.fillRect(x + 5, y + 2, 1, 8); g.fillRect(x + 10, y + 2, 1, 8);
@@ -2486,7 +2501,7 @@
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;
       }
-      if (o.key === 'none') return;
+      if (o.key === 'none' || o.hides && this.o.discovered?.(root.AVSecretRooms.flag(o.hides))) return; // sunk into the floor
       if (o.landmark) this.labels.push({ x, y: base - 100, text: o.name, color: '#ffe9a8', size: 6, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 9 });
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {

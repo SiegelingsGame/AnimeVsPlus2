@@ -5277,7 +5277,12 @@
       questSiteAt: (x, y, exp) => questSiteAt(x, y, exp.map),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
-      discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
+      discover: (id, l, exp) => {
+        (S.ws.discovered ??= {})[id] = true; save();
+        if (!l?.secret) return toast('Survey hatch discovered. Added to your map.');
+        const Rooms = window.AVSecretRooms; AU.sfx('mine');
+        exp.say('', Rooms.LOOKS[Rooms.SECRETS[l.secret].as].opens, () => toast(`🚪 Hidden room · <b>${esc(l.name)}</b> (${Rooms.found(S.ws.discovered)} of ${Rooms.count} found)`));
+      },
       gateOpen,
       gateText: g => g.lock === DW.gateLock
         ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
@@ -5670,6 +5675,10 @@
         if (Math.random() < 0.3) lines.push(`Glittering gems! ${grantGems(R2(10, 30))}.`);
         const skin = findSkin('chest'); if (skin) lines.push(`Wrapped in oilcloth at the bottom: ${skin}!`);
         return done('Treasure', lines);
+      }
+      case 'secret_prize': { // js/secret_rooms.js; one you already own is worth gems instead
+        const [kind, name] = window.AVSecretRooms.SECRETS[o.secret].prize, got = grantGear(kind, name), move = kind === 'arms' && ATTACK_ARMS.includes(got?.rec.k);
+        return done('Hidden prize', got?.isNew ? [`${kind === 'pets' ? '🧬' : move ? '📜' : ARM_EMOJI[got.rec.k]} You found ${name}!`, kind === 'pets' ? 'A new summon. Give it to a fighter from Party.' : move ? 'A rare Move Arm. Teach it to a fighter from your Bag.' : 'A rare arm. Give it to a fighter from Party.'] : [`You already have ${name}. The stand under it is set with gems: ${grantGems(R2(30, 60))}.`]);
       }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
       case 'bones': { const r = Math.random(); const dug = S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 You dig around the bones and unearth ${grantFind(E.rollFind())}.`] : []; return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantMoveArm(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`, ...dug]); }

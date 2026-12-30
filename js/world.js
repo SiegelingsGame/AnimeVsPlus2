@@ -1878,7 +1878,12 @@
   /** The explorer says which map it is on, so that map keeps being the same object. */
   const holdMap = id => { heldMap = id; };
 
-  function getBaseMap(id) {
+  const roomCache = {};
+  /** Every map comes through here, so this is where hidden rooms are put in (js/secret_rooms.js). */
+  function getBaseMap(...args) { const m = plainMap(...args); return root.AVSecretRooms ? root.AVSecretRooms.hide(m) : m; }
+  function plainMap(id) {
+    const Rooms = root.AVSecretRooms, room = Rooms && String(id).startsWith('secret:') && id.slice(7);
+    if (room && Rooms.SECRETS[room]) return (roomCache[room] ??= Rooms.build(room, { K, makeMap, set, idx, key, lights: LIGHT_KEYS }));
     if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
     if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
     const journeys = root.AVAnimeJourneys;

@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict'), crypto = require('node:crypto');
 const hourOf = Date.prototype.getHours;
 globalThis.window = globalThis;
-const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world_geography', 'world_caves', 'world', 'world_ground'];
+const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world_geography', 'world_caves', 'secret_rooms', 'world', 'world_ground'];
 /** A fresh world for one city hour (Neon Harbor has three plans). raw = before the geography pass. */
 function build(hour, raw) {
   for (const f of MODULES) delete require.cache[require.resolve(`../js/${f}.js`)];

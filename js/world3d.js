@@ -809,6 +809,7 @@
       return 0;
     }
     makeLadder(l) {
+      if (l.secret) return this.makeSecret(l);
       const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#976343' });
       const dark = new THREE.MeshLambertMaterial({ color: '#181022' });
       const rung = new THREE.MeshLambertMaterial({ color: '#d9a46e' });
@@ -826,6 +827,24 @@
       group.position.set(l.x + 0.5, 0, l.y + 0.5);
       this.scene.add(group);
       return group;
+    }
+
+    /** Furniture that hides a room: itself, the light round it that only first person shows, and the way in behind it.
+     *  Godot: an AnimationPlayer sinks the furniture; the light is on a layer only the first-person camera draws. */
+    makeSecret(l) {
+      const S = root.AVSecretRooms, as = S.SECRETS[l.secret].as, look = S.LOOKS[as], group = new THREE.Group(), wall = as === 'wall', known = this.ex.ladderKnown(l);
+      const add = (key, z) => { const from = group.children.length; for (const { geometry, material } of this.caveMeshes(key)) { const mesh = new THREE.Mesh(geometry, material); mesh.userData.shared = true; mesh.position.z = z; mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial; group.add(mesh); } return group.children.slice(from); };
+      group.userData.secret = { way: add('hs_way', wall ? 0.04 : -0.25), front: add(look.model, wall ? 0.12 : 0), light: add('hs_light', wall ? 0.2 : as === 'hearth' ? 0.32 : 0.22), down: known ? 1 : 0 };
+      group.position.set(l.x + 0.5, 0, l.y + (wall ? 1 : 1.29)); this.scene.add(group);
+      return group;
+    }
+    /** Each frame: sink what has been opened, and show the light only to someone looking for it. */
+    updateSecret({ l, mesh }, now) {
+      const s = mesh.userData.secret, known = this.ex.ladderKnown(l), first = this.ex.viewMode === 'first';
+      if (known && s.down < 1) s.down = Math.min(1, (now - (s.from ??= now)) / 1100);
+      for (const part of s.front) { part.position.y = -2.4 * s.down * s.down; part.visible = s.down < 1; }
+      for (const part of s.way) part.visible = known;
+      for (const part of s.light) { part.visible = first && !known; part.scale.setScalar(1 + Math.sin(now / 260) * 0.012); }
     }
 
     buildRoom(m) {
@@ -919,6 +938,7 @@
       }
       for (const o of this.ex.objs) {
         const { key } = o, x = o.x + 0.5, z = o.wall ? o.y + 1.29 : o.y + 0.53;
+        if (o.hides) { this.roomProps.add(o); continue; } // makeSecret draws it
         // Interactive props stay in the normal sprite picking and removal path.
         if (o.act || o.uid) {
           if (o.light) {
@@ -2191,7 +2211,7 @@
       this.viewLight.position.copy(this.camPos).add(V3(0, -0.12, 0));
       this.viewLight.color.set(this.L.sun);
       this.viewLight.intensity = (0.35 + this.L.night * 0.9) * smooth(eye, 0.45, 0.95) * (0.97 + Math.sin(now / 290) * 0.03);
-      for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
+      for (const pair of this.ladders) if (pair.l.secret) this.updateSecret(pair, now); else pair.mesh.visible = ex.ladderVisible(pair.l);
       if (this.club) this.updateClub();
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
