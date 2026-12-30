@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first. The Bastion in play: the arch, Xia, both keepers and their shops, the chair, the way home.
-// SHOTS=<dir> keeps pictures. WIDTH=390|1280 runs one size. FLAT=1 selects the 2D view.
+// SHOTS=<dir> keeps pictures. WIDTH=390|1280 runs one size.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: process.env.FLAT ? ['--disable-webgl'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try { await Promise.all([[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH).map(async ([width, height]) => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
@@ -31,6 +31,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     assert.equal(await page.evaluate(() => baTest.goal()), 'The empty chair');
     const people = await page.evaluate(() => Object.fromEntries(__AVX.npcs.filter(n => n.name).map(n => [n.name, [n.x, n.y, n.key]])));
     assert(Object.values(people).every(p => p[2].startsWith('cu_bastion_')), 'everybody is dressed: ' + JSON.stringify(people));
+    const models = await page.evaluate(() => { let solid = 0; __AVX.v3.scene.traverse(o => { if (o.isMesh && o.userData.shared) solid++; }); const want = [...__AVX.map.objs, ...__AVX.map.buildings]; return { solid, flat: want.filter(o => !o.model).map(o => o.key), missing: want.filter(o => o.model && o.model !== 'none' && !AVBastionModels.names.includes(o.model)).map(o => o.model) }; });
+    assert(models.solid > 100, 'the furniture is solid'); assert.deepEqual(models.missing, []); assert.deepEqual(models.flat.filter(k => k !== 'none'), [], 'nothing in the hall is a flat picture');
     await at(...people.Xia.slice(0, 2), [1, 0]); await speech(); assert.equal((await says()).name, 'Xia'); await read();
 
     for (const [who, side, rows] of [['Boggrin', [1, 0], 10], ['Domminus', [-1, 0], 6]]) {
@@ -42,7 +44,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     }
     const [chair, rift] = await page.evaluate(() => [AVBastion.CHAIR, AVBastion.worlds[2]]);
     await at(rift.x, rift.y); await speech(); assert.match((await says()).lines[0], /Mace and York/); await page.waitForTimeout(900); await shot('rift'); await read();
-    await page.waitForTimeout(700); assert.match(await page.evaluate(() => document.querySelector('.xworld, .xplay, #app, body').innerText), process.env.FLAT ? /./ : /Super City/i, 'its name hangs over it'); await shot('rift_name');
+    await page.waitForFunction(() => /Super City/i.test(document.body.innerText)); /* its name hangs over it */ await shot('rift_name');
     await at(chair.x, chair.y, [1, 0]); await speech(); await page.waitForTimeout(700); await shot('chair'); await pick('I’ll find them');
     await speech(); assert.equal((await says()).name, 'Boggrin'); await read(); await speech(); assert.equal((await says()).name, 'Domminus'); await read();
     assert(await page.evaluate(() => baTest.state().ws.keys['bastion:promised'] && baTest.state().items.potion === 3)); assert.notEqual(await page.evaluate(() => baTest.goal()), 'The empty chair');

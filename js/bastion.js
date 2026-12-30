@@ -125,14 +125,16 @@
   /** The Old Arch, added to Willowmere after everything else has its place. */
   function decorateHome(m) {
     m.objs = m.objs.filter(o => o.x !== ARCH.x || o.y !== ARCH.y && o.y !== ARCH.back.y);
-    m.objs.push({ x: ARCH.x, y: ARCH.y, key: 'lm_gate', name: 'Old Arch', scale: 1.5, block: true, act: 'bastion', part: 'arch' });
+    m.objs.push({ x: ARCH.x, y: ARCH.y, key: 'lm_gate', name: 'Old Arch', scale: 1.5, block: true, act: 'bastion', part: 'arch', model: 'arch', look: { ivy: true } });
   }
   let map = null;
-  /** An island of paving among the stars: the hall in the middle, five arches along the north edge, the way home in the south. */
+  /** `model`, `look`, `turn`, `dx` and `dz` say which 3D model stands there (js/bastion_models.js); `key` is the plain picture for a
+   *  device without 3D. Godot: PackedScene names and their exported settings.
+   *  An island of paving among the stars: the hall in the middle, five arches along the north edge, the way home in the south. */
   function build({ K, makeMap, set }) {
     if (map) return map;
     const m = makeMap(id, 35, 29, { biome: 'rift', name, kind: 'town', theme: 'townSanctum' });
-    Object.assign(m, { biomeAt: () => 'rift', region: 0, litStreets: true, island: true, music: 'home', spawn: { x: ARRIVE.x, y: ARRIVE.y } });
+    Object.assign(m, { biomeAt: () => 'rift', region: 0, litStreets: true, island: true, modelled: true, music: 'home', spawn: { x: ARRIVE.x, y: ARRIVE.y } });
     m.tiles.fill(K.VOID);
     const disk = (cx, cy, rx, ry = rx) => { for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (Math.hypot((x - cx) / rx, (y - cy) / ry) < 1) set(m, x, y, K.PLAZA); };
     const path = (ax, ay, bx, by) => { const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let i = 0; i <= n; i++) { const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n); for (let d = -1; d <= 1; d++) { set(m, x + d, y, K.PLAZA); set(m, x, y + d, K.PLAZA); } } };
@@ -141,20 +143,28 @@
     const put = (x, y, key, scale = 1, data = {}) => m.objs.push({ x, y, key, scale, block: true, ...data });
     const see = (part, label) => ({ act: 'bastion', part, name: label });
     for (const w of worlds) {
-      put(w.x, w.y, 'lm_portal', 1.7, { ...see('rift:' + w.key, w.name), landmark: true, light: w.light });
-      put(w.x - 2, w.y + 1, 'tp_starlamp', 1.2, { light: w.light }); // Godot: an OmniLight2D in the world's colour
+      put(w.x, w.y, 'lm_portal', 1.7, { ...see('rift:' + w.key, w.name), landmark: true, light: w.light, model: 'arch', look: { light: w.light } });
+      put(w.x - 2, w.y + 1, 'tp_starlamp', 1.2, { model: 'lantern', look: { light: w.light } });
     }
-    put(17, 27, 'lm_gate', 1.1, { ...see('home', 'Way home'), light: '#ffd9a0' });
-    for (let x = 14; x <= 19; x++) { put(x, 15, 'f_table', 1, see('table', 'Long table')); put(x, 14, 'f_chair', 1, see('table', 'Long table')); put(x, 16, 'f_chair', 1, see('table', 'Long table')); }
-    put(CHAIR.x, CHAIR.y, 'f_chair', 1, { ...see('chair', 'Empty chair'), light: '#ff5a8f' });
-    put(7, 16, 'f_forge', 1.4, { light: '#ff9a4a' }); put(8, 18, 'f_anvil'); put(10, 15, 'f_barrel'); put(7, 18, 'f_crate'); put(8, 14, 'nk_rack', 1.2, see('katana', 'Katana on the wall'));
-    put(26, 18, 'f_potionshelf', 1.2); put(27, 15, 'f_cauldron', 1.2, { light: '#b47bff' }); put(24, 19, 'f_flowerpot'); put(26, 15, 'f_bookshelf');
-    put(22, 12, 'f_fireplace', 1.3, { act: 'field_rest', name: 'Hearth', light: '#ffb873' });
-    for (const [x, y] of [[12, 19], [22, 19], [15, 26], [19, 26]]) put(x, y, 'tp_starlamp', 1.3);
-    m.buildings.push({ x: 28, y: 15, w: 2, d: 2, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 28, y: 16 } });
+    put(17, 27, 'lm_gate', 1.1, { ...see('home', 'Way home'), light: '#ffd9a0', model: 'home', look: { light: '#ffd9a0' } });
+    // one long table over six tiles; a cushion in each Ranger's colour. `turn` is in radians, `dx` and `dz` in tiles.
+    const cushions = ['#26335a', '#45305c', '#23484a', '#5a2730', '#6e5026', '#37482a'];
+    for (let x = 14; x <= 19; x++) {
+      const place = see('table', 'Long table'), i = x - 14;
+      put(x, 15, 'f_table', 1, { ...place, model: x === 16 ? 'table' : 'none', dx: x === 16 ? 0.5 : 0, light: x === 16 ? '#ffc27a' : undefined });
+      put(x, 14, 'f_chair', 1, { ...place, model: 'chair', look: { tone: cushions[i] }, dz: 0.16, turn: (i % 3 - 1) * 0.05 });
+      put(x, 16, 'f_chair', 1, { ...place, model: 'chair', look: { tone: cushions[(i + 3) % 6] }, dz: -0.16, turn: Math.PI + (i % 2 ? 0.06 : -0.04) });
+    }
+    put(CHAIR.x, CHAIR.y, 'f_chair', 1, { ...see('chair', 'Empty chair'), model: 'chair', look: { tone: '#8a2636', groove: true }, dx: 0.1, turn: -Math.PI / 2 + 0.45 });
+    put(7, 16, 'f_forge', 1.4, { light: '#ff9a4a', model: 'forge' }); put(8, 18, 'f_anvil', 1, { model: 'anvil', turn: 0.35 }); put(5, 17, 'f_barrel', 1, { model: 'barrel' }); put(7, 18, 'f_crate', 1, { model: 'crate', turn: 0.2 }); put(10, 14, 'nk_rack', 1.2, { ...see('katana', 'Katana on the wall'), model: 'rack' });
+    put(26, 14, 'f_potionshelf', 1.2, { model: 'shelf' }); put(27, 17, 'f_cauldron', 1.2, { light: '#b47bff', model: 'cauldron' }); put(24, 19, 'f_flowerpot', 1, { model: 'plant' }); put(25, 14, 'f_bookshelf', 1, { model: 'shelf', look: { books: true }, dx: -0.2 });
+    put(26, 16, 'f_table', 1, { model: 'witchtable' });
+    put(20, 12, 'f_fireplace', 1.3, { act: 'field_rest', name: 'Hearth', light: '#ffb873', model: 'hearth' });
+    for (const [x, y] of [[12, 19], [22, 19], [15, 26], [19, 26]]) put(x, y, 'tp_starlamp', 1.3, { model: 'lantern' });
+    m.buildings.push({ x: 28, y: 15, w: 2, d: 2, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 28, y: 16 }, model: 'wall' });
     put(28, 16, 'none', 1, see('bricks', 'Bricked-up door'));
     for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap });
-    for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
+    for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, size: key === 'w_owl' ? 0.5 : 0.7, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
     return map = m;
   }
 

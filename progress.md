@@ -1,3 +1,9 @@
+Latest request (2026-12-30, realistic 3D Bastion)
+- **Implementation** — The owner asked to stop designing 2D views and make the Bastion's 3D assets more realistic, like the table and chairs. `js/bastion_models.js` replaces every flat picture in the hall with a detailed model, and adds a flagstone floor on a rock island, animated rifts, flames and softer light. Willowmere's Old Arch is an ivy-covered stone arch.
+- **Verification** — `test_bastion.js`, `test_bastion_browser.cjs` (now fails if anything in the hall is a flat picture), the reunion and arcade style browser tests.
+- **Godot impact** — new presentation work, listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — people and animals are still pixel sprites. A frame draws in 115 ms in the software browser, against 142 ms for Willowmere; not measured on a real phone. Only metal, glass and pottery use the reflective material, because it doubled the cost elsewhere.
+
 Latest request (2026-12-30, build the Bastion)
 - **Implementation** — The owner approved building the Bastion beside the current universes. An Old Arch in Willowmere opens after the sister's letter and leads to a new map with Xia, Boggrin's protections, Domminus's ability arms, the empty chair and five closed rifts. Words, goods and rules are in `js/bastion.js`; the regional arms shop and the Bastion share one counter (`armsCounter`).
 - **Verification** — `test_bastion.js` and `test_bastion_browser.cjs` (new: phone, desktop, 2D), the Unbound, reunion, prologue, towns, geography, areas and region services rules tests, the simulator, and the Unbound, arcade style and shop arms browser tests. `test_region_services_browser.cjs` fails here and on the previous commit because it expects save v23; it passes without that check.

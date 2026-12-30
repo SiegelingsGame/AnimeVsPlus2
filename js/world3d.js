@@ -591,7 +591,10 @@
       };
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
-      groundSet(plaza, cob); groundSet(grass, gr);
+      const Models = root.AVBastionModels, modelled = m.modelled && Models; this.modelFlames = [];
+      if (modelled) { S.add(Models.island(plaza)); S.environment = this.environment ||= Models.reflections(this.renderer);
+        this.hemi.color.set('#aeb4cf'); this.hemi.groundColor.set('#5b4a4c'); this.hemi.intensity = 0.62; sun.color.set('#cdd6f2'); sun.intensity = 0.62; } // softer and less blue than a lit street, so wood and stone keep their colours else groundSet(plaza, cob);
+      groundSet(grass, gr);
       // a town with its own paving (js/town_layouts.js): plaza, second surface and boardwalk each get their pattern
       const pave = kind => [0, 1, 2, 3].map(i => { const t = canvasTex(PX, PX, (g, w, h) => Art.paving(g, w, h, Art.pavingFor(m, kind), i)); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy()); return t; });
       const paved = new Map();
@@ -604,7 +607,7 @@
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]) }));
-      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); outer.receiveShadow = true; S.add(outer);
+      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); outer.receiveShadow = true; if (!modelled) S.add(outer); // a modelled island hangs in open sky
       // curb: a slight raised edge where plaza meets grass
       const curbG = new THREE.BoxGeometry(1, 0.06, 0.08), curbM = new THREE.MeshLambertMaterial({ color: col(L.mortar) });
       const curbs = [];
@@ -612,12 +615,13 @@
       if (curbs.length) { const cm = new THREE.InstancedMesh(curbG, curbM, curbs.length); const q = new THREE.Quaternion(); curbs.forEach(([x, z, r], i) => { q.setFromAxisAngle(V3(0, 1, 0), r ? Math.PI / 2 : 0); m4.compose(V3(x, 0.03, z), q, V3(1, 1, 1)); cm.setMatrixAt(i, m4); }); cm.receiveShadow = true; S.add(cm); }
       // ---- buildings
       this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = [];
-      for (const b of m.buildings) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
+      for (const b of m.buildings) if (b.model && Models) this.addModel(Models, { model: b.model, x: b.x + b.w / 2 - 0.5, y: b.y + b.d - 1 }); else this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
       for (const o of this.ex.objs) { // not m.objs: what this save doesn't have yet (the portal) isn't drawn
         if (!o.key || o.key === 'none') continue;
+        if (o.model && Models) { if (o.model !== 'none') this.addModel(Models, o); continue; }
         // Stormspire uses the same atlas key for a streetlight and dense border scenery.
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
           this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
@@ -1567,6 +1571,12 @@
       mesh.receiveShadow = true; this.scene.add(mesh);
       this.townWater = tex;
     }
+    /** A detailed model (js/bastion_models.js) standing on an object's tile. */
+    addModel(Models, o) {
+      const group = Models.make(o.model, o.look); group.position.set(o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5 + (o.dz || 0)); group.rotation.y = o.turn || 0;
+      this.modelFlames.push(...group.userData.flames); this.scene.add(group);
+      if (o.light) { const pl = new THREE.PointLight(col(o.light), this.L.lampI, 6.5, 1.5); pl.position.set(group.position.x, 1.35, group.position.z + 0.7); this.scene.add(pl); }
+    }
     /** A town landmark built from the part list in js/town_props.js. */
     addLandmark(parts, x, z, light) {
       const group = this.landmarkGroup(parts, x, 0, z);
@@ -1993,6 +2003,7 @@
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         const dance = ex.dancePose(n);
         this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
+        if (n.size) { const a = this.actors.get('npc' + n.id); if (!a.sized) { a.sized = true; a.mesh.scale.multiplyScalar(n.size); } } // smaller than its picture
         if (n.ghost) { const m = this.actors.get('npc' + n.id).mesh; m.castShadow = false; m.material.opacity = 0.72 + 0.08 * Math.sin(t / 420); m.material.emissiveIntensity = 0.5; m.material.emissive.set('#9fdcff'); } // a memory. Godot: modulate + emission
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
@@ -2037,6 +2048,7 @@
       const riftKey = root.AVRiftArt?.KEY; if (this.riftFrame !== ex.riftFrame) { this.riftFrame = ex.riftFrame; for (const k of [riftKey, riftKey + '|f']) sprCache.get(k)?.redraw(); } // portals shimmer
       this.flames?.forEach((f, i) => { const s = 1 + Math.sin(now / 110 + i * 2) * 0.12; f.scale.set(2 - s, s, 2 - s); });
       this.orbits?.forEach((o, i) => { const a = now / 4200 * o.speed + i * 2; o.mesh.position.x = Math.cos(a) * o.r; o.mesh.position.z = Math.sin(a) * o.r; });
+      if (this.modelFlames?.length) root.AVBastionModels.tick(now, this.modelFlames);
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
@@ -2078,7 +2090,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null; this.modelFlames = null; this.environment?.dispose(); this.environment = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }
