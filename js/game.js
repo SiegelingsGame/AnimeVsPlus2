@@ -5243,11 +5243,11 @@
         return chip;
       }, onGoal: exp => goalPicker(exp),
       lessonOn, canQuickMove: here => !lessonOn() && !WQS.universeOf(here.map) && !!J.followed(S, here),
-      onQuickMove: exp => { // skip the walk to the followed goal (js/journal.js quickSpot)
+      onQuickMove: exp => { // the party walks to the followed goal by itself (js/journal.js quickSpot says where it may go)
         const here = exp.state(), spot = J.quickSpot(J.followed(S, here), here, S, { closed: t => !exp.o.gateOpen(t), gone: o => !!o.uid && exp.o.isGone(o.uid) });
         if (!spot) return toast(here.map.startsWith('cave:') ? 'Climb out of the cave first. Quick move only works above ground.' : 'The road there is still shut. Follow the arrow to see what stands in the way.');
-        exp.toggleMap(false); AU.sfx('whoosh');
-        exp.fade(() => exp.load(spot.map, spot.x, spot.y, spot.dir, false));
+        const goal = J.followed(S, here);
+        exp.toggleMap(false); exp.march(spot, () => J.route(goal, exp.state(), S));
       },
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,

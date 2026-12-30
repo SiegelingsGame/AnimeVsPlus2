@@ -34,6 +34,8 @@
   const at = (parts, x, z, k) => parts.map(([shape, dims, c, px, py, pz, o]) => [shape, Array.isArray(dims) ? dims.map((v, i) => (shape === 'box' || i < (shape === 'cyl' ? 3 : 2)) ? v * k : v) : dims * k, c, x + px * k, py * k, z + pz * k, o]);
   const lamp = (x, z) => [box(0.06, 1.05, 0.06, '#2c2622', x, 0.52, z), box(0.17, 0.2, 0.17, '#ffe08a', x, 1.13, z), cone(0.16, 0.12, 4, '#2c2622', x, 1.29, z, { ry: 0.785 })];
 
+  /** A rope of flags `span` tiles long, between two lamps. */
+  const flags = span => range(span * 4, i => { const at = k => 2.35 - 0.42 * 4 * k * (1 - k), a = i / span / 4, b = (i + 1) / span / 4; return [bar((a - 0.5) * span, at(a), (b - 0.5) * span, at(b), 0.022, ROPE), cone(0.12, 0.26, 3, [RED, YOLK, TEAL, CREAM, PINK][i % 5], ((a + b) / 2 - 0.5) * span, at((a + b) / 2) - 0.14, 0, { rx: Math.PI })]; });
   root.AVAreaProps.add({
     // the gate over the road, wide enough for a cart. Its own model, so it can turn see-through while the party stands behind it
     wm_town_gate: [4, [
@@ -88,7 +90,7 @@
     wm_turnip: [1, [box(0.98, 0.1, 0.94, SOIL, 0, 0.05, 0), ...range(2, r => [box(0.96, 0.05, 0.2, '#7f583c', 0, 0.12, -0.22 + r * 0.44), ...row(4, (x, i) => [ball(0.075, i % 2 ? '#f3ead6' : '#d487b8', x, 0.17, -0.22 + r * 0.44), box(0.035, 0.2, 0.03, LEAF2, x - 0.03, 0.31, -0.22 + r * 0.44, { rz: 0.3 }), box(0.035, 0.22, 0.03, LEAF, x + 0.03, 0.31, -0.22 + r * 0.44, { rz: -0.3 })])])]],
     wm_scarecrow: [1.4, [box(0.98, 0.1, 0.94, SOIL, 0, 0.05, 0), box(0.07, 1.25, 0.07, WOOD, 0, 0.65, 0), box(1.05, 0.07, 0.07, WOOD, 0, 0.95, 0), box(0.4, 0.5, 0.2, '#5b7fb8', 0, 0.82, 0), box(0.28, 0.16, 0.14, '#5b7fb8', -0.33, 0.95, 0), box(0.28, 0.16, 0.14, '#5b7fb8', 0.33, 0.95, 0), box(0.12, 0.12, 0.02, RED, 0.08, 0.74, 0.11), ball(0.17, '#ead7a4', 0, 1.24, 0), box(0.04, 0.04, 0.02, DARK, -0.06, 1.27, 0.16), box(0.04, 0.04, 0.02, DARK, 0.06, 1.27, 0.16), cyl(0.3, 0.32, 0.04, STRAW, 0, 1.36, 0), cone(0.18, 0.24, 8, '#cda649', 0, 1.48, 0), ...[-0.52, 0.52].map(x => box(0.1, 0.12, 0.08, STRAW, x, 0.95, 0))]],
     // two sagging lines of flags between the lamps, high enough to walk under
-    wm_bunting: [3.4, [...range(12, i => { const at = k => 2.35 - 0.42 * 4 * k * (1 - k), a = i / 12, b = (i + 1) / 12; return [bar(-1.5 + a * 3, at(a), -1.5 + b * 3, at(b), 0.022, ROPE), cone(0.12, 0.26, 3, [RED, YOLK, TEAL, CREAM, PINK][i % 5], -1.5 + (a + b) * 1.5, at((a + b) / 2) - 0.14, 0, { rx: Math.PI })]; })]],
+    wm_bunting_4: [4.4, flags(4)], wm_bunting_5: [5.4, flags(5)],
   });
   const town = root.AVAreaProps.MODELS.wm_town[1]; town.push(...at(root.AVAreaProps.MODELS.wm_willow[1], -6.0, 3.7, 0.62)); // the willow the town is named after
 })(typeof window !== 'undefined' ? window : globalThis);

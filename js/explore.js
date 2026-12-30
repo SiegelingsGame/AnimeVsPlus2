@@ -1407,6 +1407,7 @@
     // ------------------------------------------------------------ input actions
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
+      if (this.marching) { this.marching = null; this.path = []; return; } // a tap stops the party
       if (this.paused || this.switchingView) return;
       const thing = this.v3?.active && this.v3.pickThing(e);
       if (thing && this.walkTo(thing.x, thing.y, true)) return;
@@ -1446,6 +1447,25 @@
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
       return !!path;
     }
+    /** Quick move: the party walks to `spot` { map, x, y, dir } by itself, through doors and gates; way() is the next exit or entrance on this map.
+     *  Any key, stick or tap stops it, and so does whatever stops a walk (a talk, a story fight). Wild fights wait until it is over.
+     *  Godot: a NavigationAgent2D the player scene follows, with the same cut in a long walk. */
+    march(spot, way) { this.path = []; this.pendingInteract = null; this.wildWarningMs = 0; this.marching = { spot, way, tries: 0 }; }
+    marchOn() {
+      const q = this.marching, { spot } = q, R = root.AVData.QUICK_MOVE, here = this.map.id === spot.map, p = this.p;
+      if (here && p.x === spot.x && p.y === spot.y) { this.marching = null; p.dir = spot.dir; this.o.onMove(this.state()); return; }
+      const jump = () => { this.path = []; this.fade(() => this.load(spot.map, spot.x, spot.y, spot.dir, false)); };
+      if (++q.tries > 12) { this.marching = null; jump(); return; } // someone keeps standing in the way
+      const to = here ? spot : q.way(), path = to && this.findPath(p.x, p.y, to.x, to.y, false);
+      if (!path?.length) { // at the gate, or the last step is taken: through it, or straight there
+        if (here || !/^(town|village):/.test(spot.map) || this.map.kind !== 'world') { this.marching = null; jump(); } else this.warpTo({ to: spot.map });
+        return;
+      }
+      if (path.length <= R.whole) { this.path = path; return; }
+      this.path = path.slice(0, R.out); q.cut = path.at(-R.back - 1);
+    }
+    /** After the first steps of a long walk: the middle is skipped behind a fade, on the same path. */
+    marchCut() { const q = this.marching, [x, y] = q.cut; q.cut = null; this.fade(() => this.load(this.map.id, x, y, this.p.dir, false)); }
     /** No way to (tx, ty) itself (trees, water, a roof): walk to the reachable tile closest to it. False: already there. */
     walkNear(tx, ty) {
       const reached = [], { x, y } = this.p, far = ([a, b]) => Math.hypot(a - tx, b - ty);
@@ -1764,6 +1784,8 @@
     }
     movePlayer(dt) {
       const p = this.p;
+      if (this.marching && (this.keys.size || this.stick && (this.stick.x || this.stick.y) || this.dialog)) { this.marching = null; this.path = []; }
+      if (this.marching && !this.path.length && !this.paused && !this.switchingView) { if (this.marching.cut) this.marchCut(); else this.marchOn(); }
       let ix = 0, iy = 0, mag = 0, pathMode = false, dist = Infinity;
       if (!this.dialog && !this.paused && !this.switchingView) {
         if (this.stick && (this.stick.x || this.stick.y)) { ix = this.stick.x; iy = this.stick.y; mag = Math.min(1, Math.hypot(ix, iy)); }
@@ -1780,7 +1802,7 @@
       let moved = false;
       if (mag > 0 && len > 0) {
         const ux = ix / len, uy = iy / len;
-        const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : (this.run ? 8 : 4.8);
+        const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : this.marching ? root.AVData.QUICK_MOVE.speed : (this.run ? 8 : 4.8);
         let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
         const vx = ux * step, vy = uy * step;
         if (!first) p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
@@ -1858,14 +1880,15 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       this.updateGoal();
       const tr = m.triggers && m.triggers[k];
-      if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
+      if (tr && tr.type === 'stage') { this.path = []; this.marching = null; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
       const encounter = m.fieldEncounters?.[k];
       if (encounter && this.o.onFieldEncounter?.(encounter, this)) {
-        this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
+        this.marching = null; this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
         this.o.onMove(this.state());
         return;
       }
       if (this.o.onQuestEnter?.(this.p.x, this.p.y, this)) {
+        this.marching = null;
         this.o.onMove(this.state());
         return;
       }
@@ -1880,7 +1903,7 @@
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio && !this.o.demo) root.AVAudio.music(this.worldMusic(this.p.x, this.p.y)); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
-        if (chance && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
+        if (chance && !this.marching && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();
           this.wildRolls.push(Math.random());
           if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
@@ -1895,7 +1918,7 @@
     }
     encounter() {
       this.paused = true;
-      this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 };
+      this.path = []; this.marching = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
       this.o.onMove(this.state());
       // Enter after the current movement frame has finished drawing the world.
       setTimeout(() => { if (!this._dead) this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0); }, 0);

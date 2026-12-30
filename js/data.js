@@ -614,6 +614,8 @@
     kinds: { world: 'world', journey: 'portal', sanctuary: 'portal', expedition: 'portal' },
   };
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
+  // Quick move: the party walks to the goal at `speed` tiles a second. A walk of more than `whole` steps shows its first `out` and last `back` and skips the middle.
+  const QUICK_MOVE = { speed: 8, whole: 60, out: 12, back: 16 };
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
   const ENCOUNTERS = { grace: 27, tall: 0.028125, ground: 0.0140625, road: 0.0050625, caveGrace: 24, caveChance: 0.02 };
 
@@ -1924,7 +1926,7 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,

@@ -1478,7 +1478,7 @@
     if (ri) return townCache[ri] = layoutTown(ri, root.AVTownLayouts[ri]);
     const T = TOWNS[ri];
     const biome = REGION_IDS[ri];
-    const m = makeMap(`town:${ri}`, 32, 26, { biome, name: T.name, kind: 'town', theme: T.theme });
+    const m = makeMap(`town:${ri}`, 34, 29, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
     m.region = ri;
     m.exitNorth = true;
@@ -1487,18 +1487,18 @@
     for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor(rnd() * 4);
     // streets
     const paint = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(m, x, y, K.PLAZA); };
-    paint(15, 9, 16, 25);           // main street
-    paint(2, 9, 29, 10);            // upper avenue
-    paint(15, 0, 16, 9); // Straight, visible road to Willowmere's north gate.
-    paint(2, 18, 29, 18);           // lower avenue
-    paint(12, 11, 19, 16);          // fountain plaza
-    paint(3, 23, 28, 23);           // back lane
+    // Every street and alley is two to four tiles wide with nothing standing in it (tools/test_willowmere.js checks); what a neighbour leaves outside goes against a wall.
+    paint(15, 0, 17, 8); paint(14, 17, 17, 27); // main street, from the north gate to the back lane
+    paint(2, 8, 31, 10);            // upper avenue
+    paint(12, 11, 21, 17);          // fountain plaza
+    paint(2, 18, 31, 20);           // lower avenue
+    paint(2, 25, 31, 27);           // back lane
     // Keep a two-tile opening at the town's exit.
     const border = OW_DECO[biome].trees;
-    const gateLane = x => x === 15 || x === 16;
+    const gateLane = x => x === 15 || x === 16, east = m.w - 1, south = m.h - 1;
     for (let x = 0; x < m.w; x++) if (!gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
-    for (let y = 2; y < m.h; y++) for (const x of [0, 31]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < 31; x++) m.objs.push({ x, y: 25, key: 'wm_bush', scale: 1, block: true }); // a hedge, low enough to see the back lane over
+    for (let y = 2; y < m.h; y++) for (const x of [0, east]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
+    for (let x = 1; x < east; x++) m.objs.push({ x, y: south, key: 'wm_bush', scale: 1, block: true }); // a hedge, low enough to see the back lane over
     m.openSouth = 5;
     for (const x of [15, 16]) m.warps[key(x, 0)] = { to: 'world', town: ri };
     // buildings: each has its own look, and a flagstone path (ROAD) from the street up to its doorstep
@@ -1506,61 +1506,61 @@
     const looks = { inn: 'willowInn', item: 'willowShop', arcana: 'willowArcana', dojo: 'willowDojo', guild: 'willowGuild', house0: 'willowHobb', house1: 'willowLettie' };
     m.paving = { road: { pattern: 'flag', colors: ['#d8c39a', '#c9b184', '#e3d2ac', '#f0e3c4'], mortar: '#7f7a4a' } };
     const path = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (get(m, x, y) === K.GROUND) set(m, x, y, K.ROAD); };
-    const townBuildings = BUILDINGS.map(b => b.type === 'item' ? { ...b, x: 10, w: 5 } : b);
+    const lots = { inn: { w: 6 }, item: { x: 10, w: 5 }, arcana: { x: 25 }, dojo: { w: 6 }, guild: { x: 25 }, house0: { y: 22 }, house1: { x: 26, y: 22 } }; // where they differ from the usual plan
+    const townBuildings = BUILDINGS.map(b => ({ ...b, ...lots[`${b.type}${b.house ?? ''}`] }));
     for (const b of townBuildings) {
       const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 }, id = `${b.type}${b.house != null ? b.house : ''}`;
       m.buildings.push({ ...b, name: { house0: 'Hobb’s House', house1: 'Lettie’s House' }[id] || b.name, door, theme: looks[id], wallH: b.type === 'house' ? 23 : 28 });
       m.warps[key(door.x, door.y)] = { to: `int:${ri}:${id}`, x: 7, y: 10, dir: 'up', building: b.type };
-      path(door.x, door.y, door.x, b.y < 9 ? 8 : b.y < 18 ? 17 : 22);
+      path(door.x, door.y, door.x, b.y < 9 ? 8 : b.y < 18 ? 17 : 24);
       if (b.type !== 'house') path(door.x - 1, door.y + 1, door.x + 1, door.y + 1); // a forecourt wide enough to stop and talk on
     }
-    path(8, 19, 8, 22); path(23, 19, 23, 22); // the ways between the lower avenue and the back lane
+    path(8, 3, 9, 7); path(8, 21, 9, 24); path(22, 21, 24, 24); // the alley by the inn, and the two ways to the back lane
     // Low fences, in tile corners [x0, y0, x1, y1]. They stand on tiles nobody can enter and always stop short of a doorway.
-    m.fences = [[3, 22.9, 4.75, 22.9], [6.25, 22.9, 8, 22.9], [24, 22.9, 25.75, 22.9], [27.25, 22.9, 29, 22.9],
-      [10, 21.05, 13, 21.05], [10, 22.95, 13, 22.95], [10.05, 21, 10.05, 23], [12.95, 21, 12.95, 23]];
+    m.fences = [[3, 24.9, 4.75, 24.9], [6.25, 24.9, 8, 24.9], [26, 24.9, 27.75, 24.9], [29.25, 24.9, 31, 24.9],
+      [10, 22.05, 13, 22.05], [10, 23.95, 13, 23.95], [10.05, 22, 10.05, 24], [12.95, 22, 12.95, 24]];
     const readable = id => ({ act: 'examine', examine: `${ri}:${id}`, name: EXAMINE_NAMES[id] });
     const prop = (x, y, k, block = true, scale = 1, extra = {}) => m.objs.push({ x, y, key: k, scale, block, light: LIGHT_KEYS[k], ...extra });
     // the square
     prop(15, 13, 't_fountain', true, 2, readable('landmark')); prop(16, 13, 'none', true, 1, readable('landmark'));
-    prop(12, 15, 'wm_bench'); prop(19, 15, 'wm_bench');
+    prop(8, 14, 'wm_bench'); prop(24, 14, 'wm_bench'); prop(24, 15, 'wm_crates');
     const portal = P.PORTAL;
     prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
     set(m, portal.returnX, portal.returnY, K.PLAZA);
     // street lamps, with bunting strung over the main street between two pairs of them
-    for (const [x, y] of [[14, 8], [17, 8], [14, 17], [17, 17], [2, 8], [29, 8], [2, 17], [29, 17], [14, 22], [17, 22]]) prop(x, y, 't_lamp');
-    prop(15, 8, 'wm_bunting', false, 1, { dx: 0.5 }); prop(15, 17, 'wm_bunting', false, 1, { dx: 0.5 });
+    for (const [x, y] of [[14, 7], [18, 7], [11, 17], [22, 17], [1, 9], [32, 9], [1, 19], [32, 19], [13, 21], [18, 21]]) prop(x, y, 't_lamp');
+    prop(16, 7, 'wm_bunting_4', false); prop(15, 21, 'wm_bunting_5', false, 1, { dx: 0.5 });
     // north road
-    prop(13, 2, 't_signpost', false, 1.3, readable('signpost')); prop(18, 2, 't_lamp', false, 1.3);
+    prop(14, 2, 't_signpost', true, 1.3, readable('signpost'));
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     // the green: the willow the town is named after, its bench, and the well Wren listens to
-    prop(20, 4, 'wm_willow', true, 1, readable('willow')); prop(18, 6, 'wm_bench'); prop(21, 7, 'wm_well', true, 1, readable('well'));
+    prop(21, 3, 'wm_willow', true, 1, readable('willow')); prop(20, 3, 'wm_bench'); prop(24, 7, 'wm_well', true, 1, readable('well'));
     // what stands outside each door
-    prop(8, 7, 'wm_table'); prop(9, 6, 'wm_wood'); prop(9, 4, 'f_barrel');                 // inn
-    prop(10, 7, 'wm_crates'); prop(10, 8, 'f_sack');                                      // shop
-    prop(10, 13, 'wm_dummy'); prop(10, 15, 'wm_dummy'); prop(8, 17, 'wm_rack');           // dojo
-    prop(22, 17, 'wm_board', true, 1, readable('board'));                                // guild
-    prop(2, 20, 'f_barrel'); prop(2, 22, 'wm_wood');                                      // Hobb's house
-    prop(29, 20, 'wm_laundry', true, 1, { dx: 0.5 }); prop(30, 20, 'none'); prop(30, 22, 'wm_hive'); // Lettie's house
-    for (const [x, y] of [[2, 7], [3, 7], [7, 7], [14, 7], [23, 7], [24, 7], [28, 7], [29, 7], [3, 17], [7, 17], [24, 17], [28, 17]]) prop(x, y, 'wm_bed');
-    // market stalls, Pip's parcels, the cart and Bram's vegetable patch
-    prop(11, 19, 'wm_stall', true, 1, readable('stall')); prop(20, 19, 'wm_stall_cloth', true, 1, readable('stall2'));
-    prop(10, 19, 'wm_crates'); prop(14, 20, 'wm_parcels'); prop(21, 21, 'wm_cart'); prop(20, 22, 't_hay');
-    prop(13, 21, 't_signpost', true, 1, readable('signpost')); prop(9, 21, 't_mailbox', true, 1, readable('mailbox'));
-    prop(11, 21, 'wm_scarecrow', true, 1, readable('garden'));
-    for (const [x, y, k] of [[10, 21, 'wm_cabbage'], [12, 21, 'wm_cabbage'], [10, 22, 'wm_turnip'], [11, 22, 'wm_turnip'], [12, 22, 'wm_turnip']]) prop(x, y, k, true, 1, readable('garden'));
-    // greenery is placed by hand, so a tree never hides a door
-    const tree = OW_DECO[biome].trees[0];
-    for (const [x, y, size] of [[22, 3, 1.5], [1, 5, 1.5], [30, 5, 1.5], [1, 14, 1.6], [30, 14, 1.6]]) prop(x, y, tree, true, size);
-    for (const [x, y] of [[1, 8], [30, 8], [10, 11], [1, 17], [30, 17], [1, 19], [30, 19]]) prop(x, y, 'wm_bush');
+    prop(7, 7, 'wm_table'); prop(8, 3, 'wm_wood'); prop(9, 3, 'f_barrel');                 // inn
+    prop(10, 7, 'wm_crates');                                                             // shop
+    prop(8, 13, 'wm_dummy'); prop(8, 15, 'wm_dummy'); prop(8, 16, 'wm_rack');             // dojo
+    prop(24, 16, 'wm_board', true, 1, readable('board'));                                // guild
+    prop(2, 22, 'wm_bush'); prop(2, 23, 'f_barrel'); prop(2, 24, 'wm_wood');              // Hobb's house
+    prop(31, 22, 'wm_laundry', true, 1, { dx: 0.5 }); prop(32, 22, 'none'); prop(31, 23, 'wm_bush'); prop(31, 24, 'wm_hive'); // Lettie's house
+    for (const [x, y] of [[2, 7], [3, 7], [25, 7], [26, 7], [30, 7], [31, 7], [2, 17], [3, 17], [7, 17], [25, 17], [26, 17], [30, 17], [31, 17]]) prop(x, y, 'wm_bed');
+    // the market along the lower avenue: stalls, Pip's parcels, the cart, and Bram's vegetable patch behind them
+    prop(10, 21, 'wm_crates'); prop(11, 21, 'wm_stall', true, 1, readable('stall')); prop(12, 21, 'wm_parcels');
+    prop(19, 21, 'f_sack'); prop(20, 21, 'wm_stall_cloth', true, 1, readable('stall2')); prop(20, 22, 'wm_cart'); prop(19, 22, 't_hay');
+    prop(18, 22, 't_signpost', true, 1, readable('signpost')); prop(13, 22, 't_mailbox', true, 1, readable('mailbox'));
+    for (const [x, y, k] of [[10, 22, 'wm_cabbage'], [11, 22, 'wm_cabbage'], [12, 22, 'wm_cabbage'], [10, 23, 'wm_turnip'], [11, 23, 'wm_scarecrow'], [12, 23, 'wm_turnip']]) prop(x, y, k, true, 1, y === 23 ? readable('garden') : {}); // read from the back lane side
+    // greenery is placed by hand, so a tree never hides a door; hedges close the slivers behind and beside the houses, where one could only get stuck
+    const taken = new Set(m.objs.map(o => key(o.x, o.y))), hedge = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!taken.has(key(x, y))) prop(x, y, 'wm_bush'); };
+    hedge(1, 2, 13, 2); hedge(20, 2, 32, 2); hedge(1, 3, 1, 8); hedge(32, 3, 32, 8); hedge(24, 3, 24, 6);
+    hedge(1, 10, 1, 18); hedge(32, 10, 32, 18); hedge(1, 20, 1, 24); hedge(32, 20, 32, 24);
     // wild flowers and tufts of grass, only where they can be walked over
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
-    for (let y = 2; y < 25; y++) for (let x = 1; x < 31; x++) {
+    for (let y = 2; y < south; y++) for (let x = 1; x < east; x++) {
       if (get(m, x, y) !== K.GROUND || used.has(key(x, y)) || rnd() >= 0.26) continue;
       prop(x, y, rnd() < 0.4 ? 'wm_flowers' : 'wm_grass', false);
     }
-    addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], [[9, 22], [14, 23], [19, 21], [12, 17], [19, 7]], { x: 17, y: 2 });
-    addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
+    addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], [[11, 26], [13, 24], [19, 25], [10, 15], [21, 7]], { x: 18, y: 2 });
+    addWaystone(m, { x: 11, y: 12, arrive: [12, 12] });
     m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);
     townCache[ri] = m;

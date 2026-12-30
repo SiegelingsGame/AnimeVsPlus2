@@ -16,6 +16,13 @@ for (const b of m.buildings) {
   }
 }
 
+{ // room to walk: every tile one can stand on is part of an open square of two by two, and the streets are clear
+  const open = (x, y) => reach.has(key(x, y)), tight = [];
+  for (const k of reach) { const [x, y] = k.split(',').map(Number); if (y < 2) continue; if (![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([c, d]) => open(x + a + c, y + b + d)))) tight.push(k); }
+  assert.deepEqual(tight, [], 'nowhere is one tile wide');
+  for (const o of m.objs) if (o.block && !['t_fountain', 'none', 'lm_portal'].includes(o.key) && o.y > 1) assert.notEqual(W.get(m, o.x, o.y), W.K.PLAZA, `${o.key} stands in the street at ${o.x},${o.y}`);
+}
+
 // ---- conversations
 const hero = level => ({ heroId: 'h', roster: [{ id: 'h', level }] });
 const state = (over = {}) => ({ progress: {}, quests: {}, ws: { keys: {} }, ...hero(1), ...over });

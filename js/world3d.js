@@ -1455,8 +1455,8 @@
     fillsView(bd, tgt) {
       if (bd.z0 < tgt.z + 0.5 || bd.x1 < tgt.x - 6 || bd.x0 > tgt.x + 6) return false;
       const a = this.edgeA || (this.edgeA = V3(0, 0, 0)), b = this.edgeB || (this.edgeB = V3(0, 0, 0)), mid = (bd.z0 + bd.z1) / 2;
-      const eye = this.camera.position; if (mid > eye.z - 0.5) return bd.z0 < eye.z - 0.5 && bd.x0 < eye.x + 2 && bd.x1 > eye.x - 2;
-      a.set(bd.x0, bd.top, mid).project(this.camera); b.set(bd.x1, bd.top, mid).project(this.camera);
+      const eye = this.camera.position; if (mid > eye.z - 0.5) /* the camera is over this house; its eaves reach half a tile past the wall */ return bd.z0 < eye.z + 0.5 && bd.x0 < eye.x + 2 && bd.x1 > eye.x - 2;
+      a.set(bd.x0 - 0.45, bd.top, mid).project(this.camera); b.set(bd.x1 + 0.45, bd.top, mid).project(this.camera);
       return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
