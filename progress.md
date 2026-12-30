@@ -1,6 +1,13 @@
 Latest request (2026-12-30, named sprites: One Punch Man, Souls and Demon Slayer)
 - **Implementation** — The owner asked for One Punch Man, Souls and Demon Slayer next. `tools/named_looks.js` adds all 62 One Punch Man and 121 Souls cards and the 26 Demon Slayer cards without art; 16 beasts reuse the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use the cards' own sprites (the Elden Beast keeps the Star Eater).
 - **Verification** — `build_named_sprites.js --check`, the earlier 269 sheets unchanged, the One Punch Man and Souls tests (updated to expect card sprites), `test_world_quests.js` (fixture regenerated for the One Punch Man and Souls maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+## 2026-12-29 — Abyss progression and FAB checkout
+
+Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
+
+Souls · Second Phase
+- Resolve copies equipped attacks at destination costs, preserves the original Ultimate and adds one free original Basic per attack. Almighty Will restores the loadout.
+- Checked tools/test_souls.js, Draconic, simulation and Chromium Continue → seeded encounter → Resolve at 390×844. The unrelated test_universe_select.js settings fixture omits mobileMenu.
 
 Latest request (2026-12-29, named sprites: Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen)
 - **Implementation** — The owner asked for Fullmetal Alchemist, Fairy Tail and JJK next. `tools/named_looks.js` adds all 36 FMA, 57 Fairy Tail and 60 JJK cards; Acnologia is a drawn black dragon (`tools/named_beasts.js`). The FMA, Fairy Tail and JJK campaign fights use their cards' own sprites (`cd_<card>`).
@@ -29,6 +36,11 @@ Sprite families · first pass
 - Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
+
+Latest request (2026-12-29, Kratos carries the axe)
+- **Implementation** — The owner said yes to switching Kratos to the new Axe. `tools/named_looks.js` KRATOS (the God Of War card and the Kratos And Atreus / Kratos and Loki pairs) now uses `weapon=axe` in place of the mace & round shield stand-in; the Guardian Shield is left out because the builder has no axe-and-shield set. War Kratos keeps the Blades of Chaos. Three sheets rebuilt with `node tools/build_named_sprites.js --only=<card>`.
+- **Verification** — `build_named_sprites.js --check`, every `tools/test_*.js` (only `test_universe_select.js` fails, on main too), contact sheet and frame pictures in `shots/kratos-axe/`.
+- **Godot impact** — none: baked sheets only.
 
 Latest request (2026-12-29, Axe and Twin axes)
 - **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.

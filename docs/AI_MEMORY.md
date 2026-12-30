@@ -1,4 +1,6 @@
 # Shared AI memory
+Abyss v6 retains paid crossing receipts and saves shop recruit offers. Resolve Arm checkout previews with the engine before applying mutations.
+Souls keeps post-gear moves in battle-only tr.phaseMoves. Use afterAttack for once-per-action strikes and endResolve when clearing Resolve. The settings fixture in test_universe_select.js currently omits mobileMenu.
 Alternate weapon exports repaint the complete held prop before rotation. Mace and knight alternate poses carry the shield at the near hand when borrowed LPC poses lack shield art. Run tools/test_lpc_kit.js.
 Use the Abyss Arm option in combat and its loadout previews. Keep catalog names in saves and keep Adventure training separate. Minor crossings draw independently and store the paid receipt.
 Abyss crossings use v5 with three seeded receipts per edge. Use acknowledgeCrossing before tryExit. Pact rules 2 apply to new runs only. See tools/test_abyss_roots.js.
@@ -74,7 +76,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-29 (PR #218, Axe and Twin axes in the sprite builder).
+Last updated: 2026-12-29 (PR #223, Kratos carries the Leviathan Axe).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -264,6 +266,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-29 · [PR #223](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/223) (via /gamedeploy): Norse Kratos (`KRATOS` in `tools/named_looks.js`) uses `weapon=axe`; rebuild one card with `node tools/build_named_sprites.js --only=<card>`.
 - 2026-12-29 · [PR #218](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/218) (via /gamedeploy): Axe and Twin axes (`axe`, `dualaxe` in `tools/lpc_kit.js`), the mace repainted by `axe()` in `tools/build_lpc_kit.js`; named sprites still use the mace for axe fighters. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
 - 2026-12-29 · [PR #217](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/217) (via /gamedeploy): named sprites for Death Note (26) and Hitman Reborn (1); Death Note portal fights and guides use `cd_<card>`. Wing colours: gold, silver, black, white.
 - 2026-12-29 · [PR #216](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/216) (via /gamedeploy): named sprites for every God of War and League card (`tools/named_looks.js` → `node tools/build_named_sprites.js` → `assets/lpc/named/`, `js/lpc_named_data.js`, `cd_<card>`). Rebuild after any kit change.

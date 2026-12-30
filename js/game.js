@@ -991,7 +991,7 @@
         sprite(c) { return spriteForChar(c); },
         icon(key, size) { return pxIcon(key, size); },
         toast(msg) { toast(esc(msg)); },
-        fight(run) { startAbyssFight(run); },
+        fight(run, crossingFight) { startAbyssFight(run, crossingFight); },
         leave(back) { closeAbyss(back); },
         boombox() { jukeboxModal(); },
         openGuide() { openGuide('battle'); },
@@ -1035,9 +1035,9 @@
     else if (back === 'guild' && S) withWorld(() => enterWorld(true));
     else titleScreen();
   }
-  function startAbyssFight(run) {
+  function startAbyssFight(run, crossingFight = false) {
     S = abyssBattleState(run);
-    preBattle({ type: 'abyssRoom', depth: run.depth, biome: 'abyss' });
+    preBattle({ type: 'abyssRoom', depth: run.depth, biome: 'abyss', crossingFight });
   }
   const runPartyHas = row => {
     const run = window.AVAbyssView.current();
@@ -1045,7 +1045,7 @@
   };
   function finishAbyssBattle() {
     BT.ended = true; clearTimeout(BT.timer);
-    const { B, enc } = BT;
+    const { B, enc, spec } = BT;
     const win = B.winner === 'party';
     writeBackHp(B);
     let xp = 0, gold = 0;
@@ -1068,8 +1068,8 @@
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
     const curRun = window.AVAbyssView?.current?.();
-    const prof = curRun && window.AVAbyss?.bossProfile?.(curRun.depth);
-    const winNote = prof?.trueFinal
+    const prof = !spec.crossingFight && curRun && window.AVAbyss?.bossProfile?.(curRun.depth);
+    const winNote = spec.crossingFight ? 'The party earned XP at this crossing.' : prof?.trueFinal
       ? 'You conquered Floor 100 and defeated the True Final Boss of the Abyss!'
       : prof?.layerClear
         ? (curRun.depth === 11
@@ -1078,11 +1078,11 @@
             ? 'Floor 94 Final Boss defeated! Claim your Abyss victory awards.'
             : 'Layer Boss defeated! Claim your layer completion awards.')
         : 'Take one piece of loot. It replaces what that fighter carries.';
-    const winBtn = prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
+    const winBtn = spec.crossingFight ? 'Continue descent' : prof?.trueFinal ? 'True Victory' : prof?.layerClear ? 'Claim Awards' : 'Take loot';
     if (B.units.some(u => u.abyssRevived)) window.AVAbyssView.current().pacts.revive = 0;
-    window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot);
+    window.AVAbyssView.checkpointBattle(win && snapshot.some(runPartyHas), snapshot, spec.crossingFight);
     showBattleResults({
-      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win && !spec.crossingFight ? `+${fmt(gold)}` : '0',
       lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
       notes: [win ? winNote : 'The descent ends here. Your adventure save is unchanged.'],
       story: null, storyNote: null, spin: null,
@@ -6942,7 +6942,7 @@
     }
     if (spec.type === 'abyssRoom') {
       const run = window.AVAbyssView.current();
-      const enc = window.AVAbyss.encounter(run);
+      const enc = window.AVAbyss.encounter(run, spec.crossingFight);
       const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card, name: f.name }, f.level, {
         isBoss: !!f.boss,
         hpMult: f.hpMult || enc.hpMult,
@@ -7084,7 +7084,16 @@
         <div class="abyss-event-stats"><span>HP <b>${fmt(e.maxHp)}</b></span><span>ATK <b>${fmt(e.atk)}</b></span>
           <span>DEF <b>${fmt(e.def)}</b></span><span>SPD <b>${fmt(e.spd)}</b></span></div>
       </div></article>`;
-    modal(`<div class="prebattle-body"><div><h2>${esc(enc.title)}</h2>
+    const abyssLead = abyssPreview ? partyChars()[0] : null;
+    const abyssActions = abyssPreview ? `<nav class="abyss-dock" aria-label="Fight preview">
+      <button type="button" class="abyss-flank l" id="x"><span class="abyss-flank-ico">←</span><b>Back</b></button>
+      <button type="button" class="abyss-fab" id="abyss-fight-info" aria-expanded="true" aria-controls="abyss-fight-details" aria-label="Encounter details">
+        <span class="abyss-fab-face">${abyssLead ? pxIcon(spriteForChar(abyssLead), 44) : '⚔️'}</span>
+        <span class="abyss-fab-tag">FIGHT</span>
+      </button>
+      <button type="button" class="abyss-flank r go is-fight" id="go"><b>Battle ▸</b></button>
+    </nav>` : '';
+    modal(`<div class="prebattle-body"${abyssPreview ? ' id="abyss-fight-details"' : ''}><div><h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
@@ -7094,9 +7103,17 @@
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
-      <footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`, m => {
+      ${abyssActions || `<footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
       m.classList.add('prebattle');
-      if (abyssPreview) m.classList.add('abyss-fight-preview');
+      if (abyssPreview) {
+        m.classList.add('abyss-fight-preview', 'abyss-fight-tray');
+        m.parentElement.classList.add('abyss-fight-tray-bg');
+        on('#abyss-fight-info', 'click', button => {
+          const open = button.getAttribute('aria-expanded') === 'true';
+          m.querySelector('#abyss-fight-details').hidden = open;
+          button.setAttribute('aria-expanded', String(!open));
+        }, m);
+      }
       $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
@@ -7245,7 +7262,7 @@
       for (const e of enc.enemies) e.sprite = spriteForUnit(e);
       const found = practice ? [] : discoverFighters(enc.enemies);
       if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
-      if (spec.type === 'abyssRoom') window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
+      if (spec.type === 'abyssRoom' && !spec.crossingFight) window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
@@ -7290,6 +7307,7 @@
     if (B.over) return endBattle();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
     if (B.turn) checkpointFight(false);
+    BT.waveSpent = null;
     const r = E.nextTurn(B);
     if (learner && r.unit === learner && learner.focusCount > focused) {
       const practice = BT.practice;
@@ -7390,6 +7408,7 @@
       }
     }
     BT.pending = null;
+    BT.waveSpent = res.waveSpent || null;
     if (res.keepTurn) {
       BT.waiting = false; renderBattle();
       BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; checkpointFight(true); renderBattle(); } }, actionDelay(800));
@@ -7477,7 +7496,11 @@
     const acting = (who, line) => `<div class="ah-acting ${who ? who.side : ''}">${who ? `<div class="ah-acting-face">${pxIcon(spriteForUnit(who), 48, who.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>` : ''}<div class="ah-acting-copy"><small>${who ? (who.side === 'enemy' ? 'Enemy turn' : S.settings.auto ? 'Auto battle' : 'Ally turn') : 'Battle'}</small><b>${line}</b></div></div>`;
     if (B.over) return acting(null, B.winner === 'party' ? 'Victory!' : 'Battle over');
     if (!u) return acting(null, 'Get ready…');
-    if (u.side === 'enemy' || !BT.waiting) return acting(u, `${esc(u.name)} is acting…`);
+    if (u.side === 'enemy' || !BT.waiting) {
+      // Show the spend immediately, even if low stamina triggers an automatic Focus next.
+      const wave = BT.waveSpent;
+      return acting(u, wave ? `Wave charge: ${fmt(wave.from)} → ${fmt(wave.to)} AP` : `${esc(u.name)} is acting…`);
+    }
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
