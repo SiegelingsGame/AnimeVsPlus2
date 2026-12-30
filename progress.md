@@ -1,3 +1,8 @@
+Latest request (2026-12-30, shops and ruins)
+- **Implementation** — road shops and homes use the towns' house styles (`ROAD_HOUSES`, `buildRoads` in `js/world.js`); ruins are new models (`js/road_props.js`) in four stones; an Enter prompt at every open door (`nearbyDoor`); the maps draw every building (`buildingPicture`), in towns too.
+- **Verification** — `tools/test_roads.js`, `tools/test_roads_browser.cjs`. Draw calls in the busiest area rose by 0-3%. No physical phone test.
+- **Godot impact** — looks are data; three ruin scenes (see `docs/GODOT_PORT.md`).
+
 Latest request (2026-12-30, cave entrances)
 - **Implementation** — nine new entrances in `js/cave_props.js` (`LOOKS`), chosen by `look` in the cave tables; ordinary mines keep their timbered mouth. Names on boards, an Enter prompt with the level (`nearbyCave` in `js/explore.js`), drawn pictures and names on the maps.
 - **Verification** — `tools/test_caves.js` and `tools/test_caves_browser.cjs` cover looks, doorsteps, the locked vault and entering by the prompt. No physical phone test.

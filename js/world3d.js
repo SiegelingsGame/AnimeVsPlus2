@@ -1620,6 +1620,11 @@
       return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
+      if (root.AVRoadProps?.has(b)) { // a ruin of the roads: one mesh, placed at its front so see-through things are drawn in order
+        const cx = b.x + b.w / 2, top = root.AVRoadProps.HEIGHT, mesh = bakeParts([[root.AVRoadProps.ruin(b), -b.w / 2, -top / 2, -b.d]], true);
+        mesh.position.set(cx, top / 2, b.y + b.d); mesh.castShadow = mesh.receiveShadow = true; this.scene.add(mesh);
+        this.buildings.push({ b, parts: [mesh], x0: b.x, x1: b.x + b.w, z0: b.y, z1: b.y + b.d, top, flat: true }); return;
+      }
       if (theme.cottage) return this.addCottage(b, theme, L);
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
       const S = this.scene;
@@ -1785,7 +1790,7 @@
       else if (b.type === 'inn' && !neon) for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, adobe ? ['#d8588f', '#5f9a41', '#e98bb3'] : ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy, or bougainvillea in the desert
       // the name over the door, large enough to read from the street
       if (b.sign) {
-        add(signBoard(b.name, Math.min(2.1, 0.62 + b.name.length * 0.15), 0.42, neon?.light), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
+        add(signBoard(b.name, Math.min(b.name.length > 20 ? 3 : 2.1, 0.62 + b.name.length * 0.15), 0.42, neon?.light), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
       }
       add(bakeParts([[small, -cx, -h / 2, -zf]], true), cx, h / 2, zf); // placed at the front wall, because see-through things are drawn in order of distance
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + b.d, top: h + rise, flat: !!neon });
@@ -1850,6 +1855,7 @@
     }
     /** Chimney smoke: a few soft puffs that rise, drift and thin out. Godot: a GPUParticles3D. */
     addSmoke(x, y, z) {
+      if (this.adventure) return; // the open world comes and goes in chunks; only a town keeps its smoke
       const puffs = Array.from({ length: 5 }, (_, i) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.softTex(), color: col('#f1e9e2'), transparent: true, opacity: 0, depthWrite: false })); p.userData.at = i / 5; this.scene.add(p); return p; });
       this.smokes.push({ x, y, z, puffs });
     }

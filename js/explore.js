@@ -95,13 +95,14 @@
   const MAP_ZOOM = { region: 250, local: 82, least: 16, elsewhere: 45, spare: 0.2 };
   const MARK_SIZE = { world: 5, region: 3, local: 2 };   // tiles from the middle of a story, boss or quest mark to its tip
   // What each scale of the map shows: names on Local, quest marks on World, and the lines of the key.
-  const LOCAL_NAMES = new Set(['shop', 'inn', 'exit', 'cave']), WORLD_MARKS = new Set(['stage', 'boss', 'main']);
+  const LOCAL_NAMES = new Set(['shop', 'inn', 'exit', 'cave', 'ruin']), WORLD_MARKS = new Set(['stage', 'boss', 'main']);
   const LEGEND = { world: ['you', 'town'], region: ['you', 'town', 'shop', 'inn', 'cave'], local: ['you', 'exit', 'shop', 'house'] };
-  const LEGEND_WORDS = { you: 'You', town: 'Town', shop: 'Shop', inn: 'Inn', cave: 'Cave / ruins', exit: 'Exit / ladder', house: 'House' }, LEGEND_ART = { shop: 'sign_item', inn: 'sign_inn', cave: 'lm_cave', exit: 't_signpost', house: 'lm_house', town: 'lm_castle' };
+  const LEGEND_WORDS = { you: 'You', town: 'Town', shop: 'Shop', inn: 'Inn', cave: 'Cave', ruin: 'Ruins', exit: 'Exit / ladder', house: 'House' }, LEGEND_ART = { shop: 'sign_item', inn: 'sign_inn', cave: 'lm_cave', exit: 't_signpost', house: 'lm_house', town: 'lm_castle' };
   const POI_WORDS = { town: 'Town', village: 'Village', cave: 'Cave', shop: 'Shop', inn: 'Inn', house: 'House', ruin: 'Ruins', save: 'Save point', ladder: 'Ladder', exit: 'Way out' };
+  const LEGEND_HOUSE = { shop: { type: 'shop', theme: 'willowShop' }, inn: { type: 'inn', theme: 'willowInn' }, house: { type: 'house', theme: 'willowLettie' }, ruin: { type: 'ruin', ruin: 'hall', stone: 'moss' } };
   /** One entry of the map's key: the same picture as on the map, then the word. */
   const legendEntry = kind => {
-    const place = root.AVWorldMap?.townPicture({ town: 0, cave: 'cv_mouth' }[kind]), f = META.frames[LEGEND_ART[kind]];
+    const Art = root.AVWorldMap, b = LEGEND_HOUSE[kind], place = b ? Art?.buildingPicture(b) : Art?.townPicture({ town: 0, cave: 'cv_mouth' }[kind]), f = META.frames[LEGEND_ART[kind]];
     return `<span>${kind === 'you' ? '<i class="key-you"></i>' : place ? `<img class="xmap-key-place" src="${place.url}" alt="">` : f ? `<i class="key-art" style="background-image:url('${META.url}');background-position:-${f[0]}px -${f[1]}px"></i>` : ''}${LEGEND_WORDS[kind]}</span>`;
   };
   const landArt = root.AVWorldGround?.painter(T, DP);
@@ -1162,18 +1163,18 @@
           art.style.backgroundImage = `url("${META.url}")`;
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           const rift = root.AVRiftArt?.icon(sprite); if (rift) Object.assign(art.style, { backgroundImage: `url(${rift})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' });
-          const place = ['town', 'village', 'cave'].includes(kind) && town != null && root.AVWorldMap?.townPicture(town); // the town, village or cave itself, drawn on the map
-          if (place) { badge.classList.add('is-place'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
+          const place = (typeof town === 'object' && town ? root.AVWorldMap?.buildingPicture(town) : ['town', 'village', 'cave'].includes(kind) && town != null && root.AVWorldMap?.townPicture(town)); // the town, village or cave itself, drawn on the map
+          if (place) { badge.classList.add('is-place'); if (town?.ruin === 'house') badge.classList.add('is-minor'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind) && town?.ruin !== 'house')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
           if (b.noDoor && b.type !== 'ruin') return;
           const kind = b.type === 'ruin' ? 'ruin' : b.type === 'inn' ? 'inn' : b.type === 'house' || b.type === 'owhouse' ? 'house' : b.type === 'tower' ? 'tower' : 'shop';
           const own = W.placeInfo(b).icon, sprite = META.frames[own] ? own : kind === 'ruin' ? 'o_pillar' : kind === 'house' ? 'lm_house' : 'sign_item';
-          addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
+          addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind, m.mapSites || m.kind === 'journey' ? null : b);
         };
         if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name, v.id);
         if (m.mapSites) {
@@ -1217,7 +1218,7 @@
         });
       }
       if (mode !== 'world') {
-        for (const b of m.buildings || []) mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
+        for (const b of m.buildings || []) if (m.mapSites || m.kind === 'journey') /* elsewhere the building itself is drawn */ mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
         for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
         if (mode === 'local') {
           if (!sheetScale) for (const o of this.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
@@ -1278,7 +1279,7 @@
             this.$('.xmap-key').innerHTML = '<span>👑 You</span><span><i style="color:#ffcb68">●</i> Wild Pokémon</span><span><i style="color:#77ffaf">●</i> Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
             return;
           }
-          const locations = [...LEGEND[mode]]; if (mode === 'local') { if (this.$('.xmap-poi-cave')) locations.push('cave'); if (this.$('.xmap-poi-town')) locations.splice(1, 0, 'town'); }
+          const locations = [...LEGEND[mode]]; if (mode !== 'world' && this.$('.xmap-poi-ruin')) locations.push('ruin'); if (mode === 'local') { if (this.$('.xmap-poi-cave')) locations.push('cave'); if (this.$('.xmap-poi-town')) locations.splice(1, 0, 'town'); }
           const here = new Set(mapMarkers.filter(q => visible(q.x, q.y)).map(q => q.kind));   // only what this scale shows
           if (this.o.goal) locations.unshift('★ Your goal');
           const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']].filter(([kind]) => mode === 'world' ? WORLD_MARKS.has(kind) : here.has(kind));
@@ -1591,6 +1592,11 @@
       const at = Object.entries(this.map.caveDoors || {}).find(([, d]) => Math.abs(d.x - this.p.x) <= 1 && this.p.y === d.y + 1); if (!at) return null;
       const [id, { x, y }] = at, def = W.CAVES[id], gate = this.gateAt(x, y); return def && { x, y, name: def.name, level: Math.max(root.AVData.REGIONS[def.region].minLevel, W.BIOME_DIFFICULTY[def.biome]?.minLevel || 0) + def.boost, locked: !!gate && !this.o.gateOpen(gate) };
     }
+    /** The building of the open world whose door the player stands in front of, or null. */
+    nearbyDoor() {
+      if (this.map.kind !== 'world' || this.map.mapSites) return null;
+      const { x, y } = this.p; return this.map.buildings.find(b => b.door && !b.noDoor && Math.abs(b.door.x - x) <= 1 && y === b.door.y + 1 && this.map.warps[W.key(b.door.x, b.door.y)]) || null;
+    }
     serviceAt(x, y) { return this.services.find(o => o.x === x && o.y === y && this.objs.includes(o)); }
     /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
     nearbyService() {
@@ -1620,6 +1626,8 @@
       if (village) return { kind: 'village', icon: '⌂', name: village.name, note: 'Village · safe', verb: HUD.verbs.village, at: { x: village.entry[0], y: village.entry[1] } };
       const cave = still && this.nearbyCave();
       if (cave) return { kind: 'cave', icon: '⌂', name: cave.name, note: cave.locked ? 'Cave · Locked' : `Cave · Lv ${cave.level}+`, verb: cave.locked ? HUD.verbs.look : HUD.verbs.enter, at: cave };
+      const house = still && this.nearbyDoor();
+      if (house) return { kind: 'house', icon: '⌂', name: house.name, note: HUD.doors[house.name] || HUD.doors[house.type] || '', verb: HUD.verbs.enter, at: house.door };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1644,6 +1652,7 @@
       if (act) return known(act.act);
       const ring = this.nearbySite();
       if (this.tile(x, y) === K.WATER && !(ring && ring.site.si === this.o.cleared(ring.site.ri))) return 'fish';
+      if (this.nearbyDoor()) return 'enter';
       if (this.map.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d)) return 'look';
       return ring || this.objs.some(o => o.x === x && o.y === y && o.site) ? 'fight' : (cave => (cave ? cave.locked ? 'look' : 'enter' : null))(this.nearbyCave());
     }
@@ -1705,7 +1714,7 @@
     }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk) this.walkTo(place.at.x, place.at.y, true); else if (place.kind === 'cave' && !place.at.locked) this.walkTo(place.at.x, place.at.y); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else if (place.walk) this.walkTo(place.at.x, place.at.y, true); else if (place.kind === 'house' || place.kind === 'cave' && !place.at.locked) this.walkTo(place.at.x, place.at.y); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1746,6 +1755,7 @@
       if (act) { this.o.onObject(act, this, false); return; }
       const ring = !target && this.nearbySite(); // the battle that is due comes before the fish; a beaten one doesn't
       if (this.tile(x, y) === K.WATER && !(ring && ring.site.si === this.o.cleared(ring.site.ri))) { this.o.onFish(this); return; }
+      const house = !target && this.nearbyDoor(); if (house) { this.walkTo(house.door.x, house.door.y); return; }
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
       if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
       const ob = this.objs.find(o => o.x === x && o.y === y && o.site) || ring;
@@ -2808,6 +2818,7 @@
     drawBuilding(g, b) {
       const th = W.THEMES[b.theme];
       if (th.form) return this.drawStyledBuilding(g, b, th);
+      if (root.AVRoadProps?.has(b)) return this.drawRuin(g, b);
       const sx = this.sx(b.x), w = b.w * T;
       const front = this.sy(b.y + b.d), H = b.wallH;
       const roofTop = this.sy(b.y) - H - 6, roofBot = front - H + 2;
@@ -2877,6 +2888,16 @@
       }
       const near = Math.abs(b.door.x - this.p.x) + Math.abs(b.door.y + 1 - this.p.y) < 5;
       if (b.type !== 'owhouse' && b.type !== 'ruin' && b.type !== 'tower') this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
+    }
+    /** A ruin from above: a paved floor inside walls that have lost their tops. */
+    drawRuin(g, b) {
+      const [c, shade, lit, green, glow] = root.AVRoadProps.STONE[b.stone], sx = this.sx(b.x), w = b.w * T, front = this.sy(b.y + b.d), back = this.sy(b.y), px = (paint, x, y, a, h) => { g.fillStyle = paint; g.fillRect(x, y, a, h); };
+      px('rgba(0,0,0,.25)', sx + 3, front, w, 3); px(shade, sx + 2, back + 2, w - 4, front - back - 2); for (let y = back + 6; y < front - 4; y += 8) for (let x = sx + 5 + (y % 16 ? 4 : 0); x < sx + w - 10; x += 12) px(c, x, y, 9, 5);
+      const wall = (x, y, h) => { px('#1c1822', x - 1, y - h - 1, 8, h + 2); px(c, x, y - h, 6, h); px(lit, x, y - h, 6, 2); px(shade, x + 4, y - h + 2, 2, h - 2); };
+      const n = Math.floor(w / 6); for (let i = 0; i < n; i++) wall(sx + i * 6, back + 8, 9 + (i * 7 + b.x) % 5 * 4); for (let y = back + 14, i = 0; y < front - 6; y += 6, i++) { wall(sx, y, 5 + (i * 5 + b.y) % 4 * 4); wall(sx + w - 6, y, 5 + (i * 3 + b.x) % 4 * 4); }
+      const doorX = this.sx(b.door.x) + 8; for (let i = 0; i < n; i++) { const x = sx + i * 6; if (Math.abs(x + 3 - doorX) > 9) wall(x, front, b.ruin === 'archive' ? 24 + (i * 5) % 3 * 5 : 4 + (i * 7 + b.y) % 4 * 3); }
+      if (b.ruin === 'archive') { px('#1c1822', doorX - 8, front - 28, 16, 28); px('#0b0810', doorX - 6, front - 20, 12, 20); px(glow, doorX - 3, front - 11, 6, 11); px(lit, doorX - 10, front - 25, 20, 5); this.lights.push({ x: doorX, y: front - 8, r: 18, c: glow, a: 0.5 }); }
+      for (const [x, y] of [[4, 10], [w - 9, 16], [w * 0.4, 4]]) { px(green, sx + x, back + y, 6, 4); px(green, sx + x + 1, back + y + 3, 3, 4); }
     }
     drawParticles(g) {
       for (const p of this.particles) {
