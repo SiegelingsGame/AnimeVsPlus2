@@ -75,7 +75,8 @@ const hook = `
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 24); // Legacy arms must survive every later migration (the followed goal, town visits, map memory).
+    assert.equal(saved.v, 25); // Legacy arms must survive later migrations, including the Capture receipt.
+    assert.equal(saved.pendingPokemonCapture, null);
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');

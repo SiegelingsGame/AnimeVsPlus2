@@ -16,6 +16,9 @@ const BATTLES = [
   ['league', ['Garen', 'Jinx', 'Baron Nashor']],
   ['league-2', ['Hecarim', 'Ahri', 'Aurelion Sol']],
   ['death-note', ['Ryuk', 'L', 'Tsunayoshi Sawada']],
+  ['fullmetal-alchemist', ['Edward Elric', 'Alex Louis Armstrong', 'Truth']],
+  ['fairy-tail', ['Natsu Dragneel', 'Erza Scarlet', 'Acnologia']],
+  ['jujutsu-kaisen', ['Satoru Gojo', 'Maki Zenin', 'Ryomen Sukuna (Heian)']],
 ];
 
 (async () => {
@@ -62,7 +65,7 @@ const BATTLES = [
         img.src = s.img;
       })));
     });
-    assert.ok(sheets.length >= 116, `only ${sheets.length} named sheets`);
+    assert.ok(sheets.length >= 269, `only ${sheets.length} named sheets`);
     for (const s of sheets) {
       assert.ok(!s.failed, `${s.id}: picture did not load`);
       assert.equal(s.w, s.wide, `${s.id}: picture ${s.w}px wide, rows ${s.wide}px`);

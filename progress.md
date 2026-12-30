@@ -3,6 +3,18 @@ Latest request (2026-12-29, player feedback: landscape, browser bars, cutscene b
 - **Verification** — before/after pictures at 844×390, 740×320 and 390×844, with Android and iPhone browser agents and a screen bigger than the page, on GitHub's headless Chromium; the landing, menu and arcade browser tests. No physical phone test, and iOS can't run the install prompt by code.
 - **Godot impact** — web only; noted in `docs/GODOT_PORT.md`.
 
+## 2026-12-29 — Abyss progression and FAB checkout
+
+Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
+
+Souls · Second Phase
+- Resolve copies equipped attacks at destination costs, preserves the original Ultimate and adds one free original Basic per attack. Almighty Will restores the loadout.
+- Checked tools/test_souls.js, Draconic, simulation and Chromium Continue → seeded encounter → Resolve at 390×844. The unrelated test_universe_select.js settings fixture omits mobileMenu.
+
+Latest request (2026-12-29, named sprites: Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen)
+- **Implementation** — The owner asked for Fullmetal Alchemist, Fairy Tail and JJK next. `tools/named_looks.js` adds all 36 FMA, 57 Fairy Tail and 60 JJK cards; Acnologia is a drawn black dragon (`tools/named_beasts.js`). The FMA, Fairy Tail and JJK campaign fights use their cards' own sprites (`cd_<card>`).
+- **Verification** — `build_named_sprites.js --check`, earlier sheets unchanged, the three campaign tests (updated to accept named sprites), `test_world_quests.js` (fixture regenerated for those campaign maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+
 Latest request (2026-12-29, named sprites: Death Note and Hitman Reborn)
 - **Implementation** — The owner asked to carry the named sprites on to Death Note and Hitman Reborn. `tools/named_looks.js` adds all 26 Death Note cards and Hitman Reborn's one card (Tsunayoshi Sawada); Death Notes are the floating book, and Ryuk, Rem, Sidoh and the Shinigami King get drawn wings (black and white ramps). The Death Note campaign's 8 fights and its guides (L, Soichiro Yagami) use their own sprites.
 - **Verification** — `build_named_sprites.js --check`, the earlier 89 sheets rebuilt byte-identical, `test_death_note_campaign.js`, `test_gun_attacks.js`, `test_world_quests.js` (fixture regenerated for the three Death Note maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
@@ -26,6 +38,11 @@ Sprite families · first pass
 - Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
+
+Latest request (2026-12-29, Kratos carries the axe)
+- **Implementation** — The owner said yes to switching Kratos to the new Axe. `tools/named_looks.js` KRATOS (the God Of War card and the Kratos And Atreus / Kratos and Loki pairs) now uses `weapon=axe` in place of the mace & round shield stand-in; the Guardian Shield is left out because the builder has no axe-and-shield set. War Kratos keeps the Blades of Chaos. Three sheets rebuilt with `node tools/build_named_sprites.js --only=<card>`.
+- **Verification** — `build_named_sprites.js --check`, every `tools/test_*.js` (only `test_universe_select.js` fails, on main too), contact sheet and frame pictures in `shots/kratos-axe/`.
+- **Godot impact** — none: baked sheets only.
 
 Latest request (2026-12-29, Axe and Twin axes)
 - **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.

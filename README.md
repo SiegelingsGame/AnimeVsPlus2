@@ -206,7 +206,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 
 ## Named character sprites
 
-God of War, League of Legends, Death Note and Hitman Reborn fighters have their own animated sprites: every card in those worlds (114) plus Athena and Hephaestus on the God of War map. They show on premade cards, in battles, on portal maps and in icons. The Death Note campaign's fights and its guides (L and Soichiro Yagami) use them too; a Death Note is the floating book, and the Shinigami get drawn wings.
+God of War, League of Legends, Death Note, Hitman Reborn, Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen fighters have their own animated sprites: every card in those worlds (267) plus Athena and Hephaestus on the God of War map. They show on premade cards, in battles, on portal maps and in icons. The Death Note, Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen campaign fights use them too (as do the Death Note guides L and Soichiro Yagami); Acnologia is a drawn black dragon; a Death Note is the floating book, and the Shinigami get drawn wings.
 
 - **Built from the sprite builder's parts:** each look is plain data in `tools/named_looks.js` (the same parts and colours as the builder), baked by `node tools/build_named_sprites.js` into `assets/lpc/named/` and `js/lpc_named_data.js` under the card's art key `cd_<card>`. The builder has no axe, so Kratos carries the mace and round shield (axe and Guardian Shield).
 - **Two-fighter cards** (Kratos And Atreus, Kratos and Loki, Xayah And Rakan) stand both looks in one frame. The two Valkyries and the Shinigami (Ryuk, Rem, Sidoh, the Shinigami King) get drawn wings.
@@ -434,7 +434,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.
 - **STAM** up to 80 for an Ultimate.
 - **FLOG** a foe with higher ATK; **WITHER** so your ATK beats their DEF.
-- **WAVE** at full charge or when it still beats an attack. Wave power halves after each of its owner's non-Focus turns; Focus restores one step, up to the equipped move's scaled AP (gold **MAX** on the battle card). Use Wave at 500, for example, and it drops to 250; Focus at 250 restores 500. **CREATION** keeps its own 10th-round rule; **BLAST** and **DESTRUCTION** once ramped to their cap.
+- **WAVE** at full charge or when it still beats an attack. Wave power halves after each of its owner's non-Focus turns; Focus restores one step, up to the equipped move's scaled AP (gold **MAX** on the battle card). The HUD and log show the spend before automatic Focus, including Wave in a mastered alternate slot. Use Wave at 500, for example, and it drops to 250; Focus at 250 restores 500. **CREATION** keeps its own 10th-round rule; **BLAST** and **DESTRUCTION** once ramped to their cap.
 - **HLT/CREATION** on hurt allies, **LIFE** when hurt.
 - Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
 
@@ -670,7 +670,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
 - Pulse Club is on the lower lane in Neon Harbor, in the Stormspire City region. Enter through its lightning-bolt sign to see dancers and colored floor panels and lights reacting to the city soundtrack. The club uses steady lights and idle dancers when your device requests reduced motion.
 - Speak to Willowmere residents marked `!` or investigate the unmarked parcel on the lower avenue. Completing jobs opens follow-ups with new contacts. Investigate clues, search caches, or visit hidden shops by interacting with their markers. Quest fights trigger when you reach them. Discovered shops stay marked and can be revisited. Rewards include gold, arms, titles, a summon and Scout Tessa as a recruit.
 - Ask Guard Holt in Willowmere about **Roads Beyond Willowmere**. Report what you find to unlock separate investigations with Water Steward Rill in Copperwell and Sledrunner Kest in Pinewatch. Completing both routes opens a follow-up with Dispatcher Vela in Neon Harbor. The quest log and map flags show where to go next.
-- **Encounter rate** (`ENCOUNTERS` in `js/data.js`). After 6 safe steps, each overworld step has about a 5.63% chance in tall grass, 2.81% on open ground, and 1.01% on roads. After 12 safe steps in a cave, each ground step has a 4% chance (about one fight every 37 steps).
+- **Encounter rate** (`ENCOUNTERS` in `js/data.js`). After 27 safe steps, the overworld rolls 2.8125% in tall grass, 1.40625% on ground and 0.50625% on roads. Caves roll 2% per ground step after 24 safe steps.
 - The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 
@@ -846,3 +846,5 @@ Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through flo
 
 ### Roster sprites
 Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
+
+Abyss shops offer Protection Arms, level training, tier promotions, and recruits. Protection Arms share the Arm slot and leave the fighter’s base moves available. Arm checkout previews each affected slot before you confirm. **Auto-Cross** collects automatic crossing rewards, passes optional recruits and skirmishes, and stops at the next numbered floor.
