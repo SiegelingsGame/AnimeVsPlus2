@@ -122,7 +122,7 @@ Last updated: 2026-12-29 (PR #223, Kratos carries the Leviathan Axe).
 - **World map checks** — Wait for the minimap width transition to finish before measuring expanded pins. Pass the current location to `AVJournal.worldTarget(goal, here)` so it follows the chip’s clue.
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v24** (`ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v25** (v25 adds `pendingPokemonCapture`, cleared on load; v24 added `ws.mapSeen`, what has been explored of each map; v22 added `follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
@@ -267,6 +267,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · [PR #231](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/231) (via /gamedeploy): sideways phones: no film bars up to 600 px tall, compact HUD below 370 px, install/full-screen chip (`AVInstallGuide.nudge`).
 - 2026-12-29 · [PR #223](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/223) (via /gamedeploy): Norse Kratos (`KRATOS` in `tools/named_looks.js`) uses `weapon=axe`; rebuild one card with `node tools/build_named_sprites.js --only=<card>`.
 - 2026-12-29 · [PR #218](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/218) (via /gamedeploy): Axe and Twin axes (`axe`, `dualaxe` in `tools/lpc_kit.js`), the mace repainted by `axe()` in `tools/build_lpc_kit.js`; named sprites still use the mace for axe fighters. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
 - 2026-12-29 · [PR #217](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/217) (via /gamedeploy): named sprites for Death Note (26) and Hitman Reborn (1); Death Note portal fights and guides use `cd_<card>`. Wing colours: gold, silver, black, white.

@@ -5,6 +5,16 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #231 · No film bars on a sideways phone, a compact HUD for short screens, and an install hint
+
+**Shipped:** cutscenes on a phone held sideways have no black bars; below 370 px tall the world HUD packs into a row; once a visit, in a browser whose bars take room, a small chip offers Install (Android), Full screen, or How to install (iPhone), and it stops after three closes. The install guide sheet fits a sideways phone.
+**Compatibility:** save v25 unchanged. CSS only plus `AVInstallGuide.nudge` (`animevsAppNudge.v1` in local storage). Tags `landscape2` (style, game), install guide css and js `v=3`.
+**Checks:** headless Chromium: world HUD, title never empty, view modes, arcade style, prologue, portal lock, portal scene and unbound pass; intro, menu navigation and mobile stability fail the same way on main. No physical phone test.
+**Reflect:**
+- Headless Chromium only imitates a browser's own bars, so the chip's timing is a guess until someone tries it on a phone.
+- Watch: the compact HUD on the smallest phones, and whether the chip ever shows inside the installed app (it shouldn't).
+**Next time:** let a player turn the chip off for good from Settings.
+
 ## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
 
 **Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
