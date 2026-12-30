@@ -1,5 +1,5 @@
 Latest request (2026-12-30, plan for five original worlds)
-- **Implementation** — The owner chose five original worlds plus Unbound and approved the trait pairs. `docs/ORIGINAL_WORLDS.md` sets out each world, what is reused, the order of work and what the owner must decide. No game changes.
+- **Implementation** — The owner chose five original worlds plus Unbound and approved the trait pairs. They want the whole foundation kept, so each of the 27 rift universes becomes a chapter and each fighter is reworked in place. `tools/build_original_roster.js` writes the new identity of all 1,655 borrowed fighters to `docs/original_roster.csv`. Plan: `docs/ORIGINAL_WORLDS.md`. The game does not load any of it yet.
 
 Latest request (2026-12-30, ten original traits to playtest)
 - **Implementation** — The owner is replacing the universe traits with ten original ones and wants to play them first. Crescendo, Counterguard, Bonded, Reservoir, Phases, Rival, Zero Point, Last Stand, Final Hour and Link Chain are equipped in Gear and replace the universe trait in battle only. Zero Point's Resolve moves its stamina into a 1 HP copy at 50% damage, a temporary fourth fighter.
