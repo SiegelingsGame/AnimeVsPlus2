@@ -31,8 +31,8 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
           NODE_PATH: /home/runner/pw/node_modules
-          SIDES: after
-          TESTS: test_named_sprites_browser test_one_punch_man_campaign_browser test_souls_journey_browser test_premade_card_browser test_lpc_browser test_sprite_builder_browser
+          SIDES: after before
+          TESTS: test_named_sprites_browser test_one_punch_man_campaign_browser test_souls_journey_browser test_premade_card_browser test_lpc_browser test_sprite_builder_browser test_world_areas_browser test_area_places_browser
         run: |
           R="$GITHUB_WORKSPACE/shots/named-sprites-os"; mkdir -p "$R"
           for side in ${SIDES:-after before}; do
