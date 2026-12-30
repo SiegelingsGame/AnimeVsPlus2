@@ -31,7 +31,7 @@ jobs:
             git clone -q --depth 1 --branch "$ref" "https://github.com/${GITHUB_REPOSITORY}.git" "$side"
             (cd $side && exec python3 -m http.server 8765 >/dev/null 2>&1) & sleep 2
             (cd $side && git log --oneline -1 > "$R/$side-head.txt")
-            (cd $side && OUT="$R/$side" REPO="$PWD" timeout 2400 node ../scratch/scratch/$(cat ../scratch/scratch/script.txt 2>/dev/null || echo feedback_shots.cjs) 2>&1 | tail -80 > "$R/$side-run.txt") || true
+            for js in $(cat scratch/scratch/script.txt 2>/dev/null || echo feedback_shots.cjs); do (cd $side && OUT="$R/$side" REPO="$PWD" ONLY="$(cat ../scratch/scratch/only.txt 2>/dev/null)" timeout 2400 node ../scratch/scratch/$js 2>&1 | tail -80 >> "$R/$side-run.txt") || true; done
             if [ -f scratch/scratch/tests.txt ]; then
               while read -r t; do [ -z "$t" ] && continue; (cd $side && timeout 1200 node tools/$t 2>&1; echo "exit $?") | tail -40 > "$R/$side-$t.txt"; done < scratch/scratch/tests.txt
             fi

@@ -44,7 +44,7 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   const put = async (page, x, y, dir) => { await page.evaluate(([x, y, dir]) => { const p = __AVX.p; p.x = p.px = x; p.y = p.py = y; p.mv = null; p.dir = dir; __AVX.party?.forEach?.((f, i) => { if (i) { f.x = f.px = x; f.y = f.py = y; } }); }, [x, y, dir]); await page.waitForTimeout(1800); };
   const run = async (label, fn) => { try { await fn(); log('ok', label); } catch (e) { log('FAIL', label, e.message.split('\n')[0]); } };
   const formed = { level: 8, keys: { 'beat:rift': 1 } };
-  for (const [w, h, tag] of [[390, 844, 'tall'], [844, 390, 'wide']]) {
+  for (const [w, h, tag] of process.env.ONLY === 'film' ? [] : [[390, 844, 'tall'], [844, 390, 'wide']]) {
     const page = await open(w, h);
     await run(`street ${tag}`, async () => {
       await start(page, 'town:0', { ...formed, x: 15, y: 20, dir: 'down' });
