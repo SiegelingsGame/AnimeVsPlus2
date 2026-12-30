@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: after
-          ref: claude/named-sprites-fma-ft-jjk
+          ref: claude/named-sprites-opm-soul-ds
       - uses: actions/checkout@v4
         with:
           path: before
@@ -32,9 +32,9 @@ jobs:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
           NODE_PATH: /home/runner/pw/node_modules
           SIDES: after
-          TESTS: test_named_sprites_browser test_sprite_builder_browser test_arcade_style_browser test_fma_campaign_browser test_fairy_tail_campaign_browser test_jjk_campaign_browser test_death_note_campaign_browser test_premade_card_browser test_lpc_browser
+          TESTS: test_named_sprites_browser test_one_punch_man_campaign_browser test_souls_journey_browser test_premade_card_browser test_lpc_browser test_sprite_builder_browser
         run: |
-          R="$GITHUB_WORKSPACE/shots/named-sprites-fj2"; mkdir -p "$R"
+          R="$GITHUB_WORKSPACE/shots/named-sprites-os"; mkdir -p "$R"
           for side in ${SIDES:-after before}; do
             (cd $side && exec python3 -m http.server 8765 >/dev/null 2>&1) & sleep 2
             cd $side; git log --oneline -1 > "$R/$side-head.txt"
@@ -42,12 +42,12 @@ jobs:
               [ -f tools/$t.cjs ] || continue
               (timeout 900 node tools/$t.cjs 2>&1; echo "exit $?") | tail -30 >> "$R/$side-$t.txt"
             done
-            mkdir -p "$R/$side-output" && cp output/named-*.png output/god-of-war-*.png output/death-note-*.png output/fma-*.png output/jjk-*.png output/fairy*.png "$R/$side-output/" 2>/dev/null || true
+            mkdir -p "$R/$side-output" && cp output/named-*.png output/god-of-war-*.png output/death-note-*.png output/fma-*.png output/jjk-*.png output/fairy*.png output/one-punch-man-*.png output/souls*.png "$R/$side-output/" 2>/dev/null || true
             cd ..; pkill -f "http.server 8765" || true; sleep 2
           done
       - name: Keep the results on this scratch branch
         if: always()
         run: |
-          cd scratch && mkdir -p shots/named-sprites-fj2 && cp -r ../shots/named-sprites-fj2/. shots/named-sprites-fj2/
+          cd scratch && mkdir -p shots/named-sprites-os && cp -r ../shots/named-sprites-os/. shots/named-sprites-os/
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shots && git commit -q -m "Scratch: named sprites results" && git push -q origin HEAD:claude/scratch-named-sprites-tests
