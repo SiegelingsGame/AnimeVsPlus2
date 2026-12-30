@@ -145,7 +145,7 @@
       const shot = super.orbitShot(); if (!this.dynamic) return shot;
       const wide = shot.fn, mid = this.mid ||= V3(0, 0, 0); this.lens ||= TUNE.lens[0];
       shot.fn = (k, t) => {
-        const p = wide(k, t), all = this.units ? this.standing() : [];
+        const p = wide(k, t), all = this.units ? this.standing() : []; p.look.y -= 0.9; // the fight sits a little high, above the raised turn card
         if (all.length) {
           const lo = V3(99, 0, 99), hi = V3(-99, 0, -99); for (const x of all) { lo.min(x.home); hi.max(x.home); }
           mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
@@ -162,10 +162,11 @@
       cam.fov = p.fov * (this.fovBoost || 1); cam.aspect = this.camera.aspect; cam.view = this.camera.view && { ...this.camera.view };
       cam.position.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid);
       const look = p.look.clone().add(mid); cam.position.lerp(look, 1 - this.portraitPullback); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      const card = Math.min(96, height * 0.2); // how far the turn card stands up over the party cards
       let over = -1;
       for (const x of all) for (const y of [0, x.size * 1.15]) {
         const q = x.home.clone().setY(y).project(cam), px = (q.x + 1) / 2 * w, py = (1 - q.y) / 2 * h;
-        over = Math.max(over, Math.abs(px - (v.left || 0) - width / 2) / width * 2 - 0.94, Math.abs(py - (v.top || 0) - height / 2) / height * 2 - 0.96);
+        over = Math.max(over, Math.abs(px - (v.left || 0) - width / 2) / width * 2 - 0.94, Math.abs(py - (v.top || 0) - height / 2) / height * 2 - 0.96, x.u.side === 'party' ? (py - (h - (v.bottom || 0) - card)) / height * 2 : -1);
       }
       return over * 0.2;
     }
