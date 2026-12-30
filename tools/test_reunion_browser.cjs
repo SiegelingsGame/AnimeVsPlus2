@@ -86,7 +86,9 @@ const HOOK = `window.ruTest = { start(cutscenes) {
       await page.film(); await page.waitForFunction(() => window.__AVX?.arriving && __AVX.npcs.some(n => n.id === 'sister')); await page.waitForSelector('.cine-black.off', { state: 'attached' }); await page.waitForTimeout(3200); await page.shot('walk'); if (await page.evaluate(() => __AVX.arriving)) await page.locator('.cine > .xskip').click();
       await page.speech(); const holt = await page.says(); assert.equal(holt.name, 'Guard Holt'); assert.match(holt.lines[1], /Two names/); await page.waitForTimeout(700); await page.shot('tally');
       assert.equal(await page.evaluate(() => __AVX.map.id + __AVX.p.x + ',' + __AVX.p.y), 'town:015,20'); await page.read(); await afterwards(page);
-      await page.evaluate(() => ruTest.quests()); await page.waitForSelector('[data-cord="home"]'); await page.waitForTimeout(300); await page.shot('quests');
+      await page.evaluate(() => ruTest.quests()); await page.waitForTimeout(150);
+      while (await page.locator('#gr-done').count()) { await page.click('#gr-done'); await page.waitForTimeout(150); } // growth points of fighters whose Level up page went unread
+      await page.waitForSelector('[data-cord="home"]'); await page.waitForTimeout(300); await page.shot('quests');
       for (const key of ['table', 'home']) { await page.evaluate(() => { AVFilm.run.now = null; }); await page.click(`[data-cord="${key}"]`); await page.film(); await page.waitForSelector(`[data-cord="${key}"]`); await page.waitForFunction(() => !document.querySelector('.cine')); }
       assert.deepEqual(page.errors, []); await page.close(); console.log(`ok    ${w}x${h}: the Orrery, both films, a loss, the win, the walk home and life after`);
     }

@@ -135,6 +135,7 @@ const hook = `
     await page.locator('[data-result-page="Battle results"]').waitFor();
     await page.locator('#result-next').click();
     await page.locator('#result-next').click();
+    await page.locator('[data-summary-group="Loot"]').click(); // the summary opens on the fight itself
     const reward = page.locator('.result-report-item small').filter({ hasText: 'Move Arm' });
     const nextLoot = page.locator('[data-summary-offset="1"]:enabled');
     while (!(await reward.count()) && await nextLoot.count()) await nextLoot.click();
@@ -213,7 +214,7 @@ const hook = `
       await openGear();
       for (const mode of ['gear', 'pick']) {
         if (mode === 'pick') await page.locator('#arm-pick').click();
-        for (const [name, label, ap] of [['Copy Technique', 'Flog: Steal Attack', '15'], ['Crew Morale', 'Atk: Increase Attack', '19']]) {
+        for (const [name, label, ap] of [['Copy Technique', 'Attack Steal: Steals 15% ATK', '15'], ['Crew Morale', 'Attack Up: +19% ATK', '19']]) {
           const row = page.locator('.arm-row').filter({ hasText: name });
           // Short screens paginate the two fixture arms separately.
           if (!await row.count()) await page.locator('[data-pg^="gear-arms|"]:enabled').click();

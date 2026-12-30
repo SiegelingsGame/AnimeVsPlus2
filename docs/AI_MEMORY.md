@@ -153,6 +153,8 @@ Last updated: 2026-12-29 (PR #223, Kratos carries the Leviathan Axe).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+Playtest rules `turnOrder: 'track'` and `ultMeter: true` (`D.BATTLE_RULES`, Settings) are off by default. Standard rules must keep the same `simulate.js` output. With them on, bosses win far more often (Director Null 43% → 3% player wins with both), so retune bosses before making either the default. The owner rejected heavy moves pushing a fighter back on the track and any compensation for slow fighters.
+The Summary opens on Level up, then Battle; tests that need loot must click `[data-summary-group="Loot"]`. Call `askGrowth(c)` before giving XP, or an unasked fighter's plan spends the points. Enhancer wording comes from `tag` / `does` in `ENHANCERS`; use `enhancerTag` / `enhancerDoes`, never the code.
 Abyss opens as 12 floors, then 94, then 100. Crossings sit between floors, including after layer awards. Choose Hero opens Pacts. Run save v3; an 18-floor save is discarded and the gem wallet is kept.
 
 Open-world terrain uses a directional eight-tile extension and a 3 ms painting target during travel. Long jumps use one full section per frame to catch up.
@@ -266,6 +268,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · battle prototypes (draft PR): speed track, Ultimate meter, skippable results, level-up and fight summary, plain enhancer words. `tools/test_battle_rules.js`, `tools/test_battle_summary_browser.cjs`.
 - 2026-12-29 · [PR #223](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/223) (via /gamedeploy): Norse Kratos (`KRATOS` in `tools/named_looks.js`) uses `weapon=axe`; rebuild one card with `node tools/build_named_sprites.js --only=<card>`.
 - 2026-12-29 · [PR #218](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/218) (via /gamedeploy): Axe and Twin axes (`axe`, `dualaxe` in `tools/lpc_kit.js`), the mace repainted by `axe()` in `tools/build_lpc_kit.js`; named sprites still use the mace for axe fighters. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
 - 2026-12-29 · [PR #217](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/217) (via /gamedeploy): named sprites for Death Note (26) and Hitman Reborn (1); Death Note portal fights and guides use `cd_<card>`. Wing colours: gold, silver, black, white.
