@@ -275,6 +275,36 @@
     return pictures.get(ri);
   }
 
+  /** A shop, inn, house or ruin as it stands on the ground, 24 x 19, in its own walls and roof. { type, name, theme } or { ruin, stone }. Godot: baked to an AtlasTexture per key. */
+  const SIGNS = { potion: ['#e8447a', '#ffd9e6'], tool: ['#8f98a8', '#7a4d2c'], heart: ['#e8343f', '#ffb0b0'], bed: ['#4f86c6', '#fff6e0'], blade: ['#d8e0ea', '#8a5a2b'], star: ['#8a63d8', '#ffe27a'], crest: ['#e0a93c', '#33507f'] };
+  const SIGN_OF = { inn: 'bed', item: 'potion', arcana: 'star', dojo: 'blade', guild: 'crest', club: 'star', shop: 'potion', 'General Store': 'potion', Outfitter: 'tool', Clinic: 'heart' };
+  function buildingPicture(b) {
+    const id = b.ruin ? `ruin:${b.ruin}:${b.stone}` : `house:${b.theme}:${SIGN_OF[b.name] || SIGN_OF[b.type] || ''}:${b.type === 'tower'}`;
+    if (!pictures.has(id)) {
+      const c = document.createElement('canvas'), w = 24, h = 19; c.width = w; c.height = h; const g = c.getContext('2d'), px = (color, x, y, a, b) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
+      if (b.ruin) {
+        const [face, shade, lit, green, glow] = root.AVRoadProps.STONE[b.stone], post = (x, y, wide) => { px(INK, x - 1, y - 1, wide + 2, 19 - y); px(face, x, y, wide, 17 - y); px(lit, x, y, wide, 1); px(shade, x + wide - 1, y + 1, 1, 16 - y); };
+        if (b.ruin === 'house') { for (const [x, y, wide] of [[1, 6, 4], [5, 10, 4], [9, 13, 4], [13, 11, 3], [19, 7, 4]]) post(x, y, wide); post(16, 2, 4); px('#5b412c', 4, 14, 9, 1); px(green, 1, 8, 2, 3); }
+        else if (b.ruin === 'hall') { for (const [x, y] of [[1, 4], [6, 9], [15, 7], [20, 2]]) post(x, y, 3); px(INK, 9, 13, 7, 5); px(lit, 10, 14, 5, 2); px(face, 10, 16, 5, 1); px(INK, 18, 1, 6, 2); px(lit, 19, 1, 4, 1); px(INK, 0, 3, 5, 2); px(lit, 1, 3, 3, 1); px(green, 20, 6, 2, 3); }
+        else { post(3, 8, 18); px(INK, 9, 9, 6, 9); px('#120d18', 10, 10, 4, 7); px(glow, 11, 12, 2, 5); post(1, 5, 3); post(5, 5, 3); post(16, 8, 3); post(20, 11, 3); px(INK, 0, 2, 11, 4); px(lit, 1, 3, 9, 1); px(face, 1, 4, 9, 1); px(INK, 2, 0, 6, 3); px(face, 3, 1, 4, 2); px(green, 1, 9, 2, 3); }
+      } else {
+        const t = W.THEMES[b.theme] || W.THEMES.timber, k = t.cottage || {}, flat = k.adobe || k.neon || b.type === 'tower' || ['neon', 'concrete', 'sandstone'].includes(b.theme), snow = !!k.log || b.theme === 'log', glow = k.neon ? k.neon.light : '#ffe39a', sign = SIGN_OF[b.name] || SIGN_OF[b.type];
+        const top = b.type === 'tower' ? 2 : k.neon ? 4 : 8, tile = k.adobe ? k.adobe.tiles : k.neon ? k.neon.light : null;
+        px(INK, 2, top - 1, 20, 19 - top); px(t.wall[0], 3, top, 18, 17 - top); px(t.wall[1], 17, top, 4, 17 - top);
+        if (flat) { px(INK, 1, top - 2, 22, 3); px(k.neon ? t.wall[0] : t.wall[0], 2, top - 1, 20, 1); if (k.adobe?.roof === 'dome') { px(INK, 7, top - 6, 10, 5); px(INK, 9, top - 7, 6, 1); px(tile, 8, top - 5, 8, 4); px('#ffffff66', 9, top - 5, 2, 2); } else if (tile) px(tile, 3, top, 18, 1); if (k.neon) { px(INK, 15, top - 4, 5, 3); px('#7a86a8', 16, top - 3, 3, 2); } }
+        else { const steep = k.gothic ? 1.1 : 1; for (let y = 0; y < 8; y++) { const inset = Math.max(0, Math.round((k.gothic ? 6 : 4) - y * steep)); px(INK, inset, y, 24 - inset * 2, 2); } for (let y = 1; y < 8; y++) { const inset = Math.max(0, Math.round((k.gothic ? 6 : 4) - y * steep)); px(snow && y < 6 ? (y % 3 ? '#f5fbff' : '#d5e4f2') : t.roof[y % 3 === 2 ? 1 : 0], inset + 1, y, 22 - inset * 2, 1); } if (k.smoke) { px(INK, 16, 0, 4, 3); px('#958a7c', 17, 0, 2, 2); } if (k.marble) px('#e0b85a', 4, 1, 16, 1); }
+        if (b.type === 'tower') for (let y = 4; y < 12; y += 3) for (let x = 5; x < 18; x += 4) px(glow, x, y, 2, 1);
+        px(INK, 9, 11, 6, 7); px(t.door, 10, 12, 4, 5); px(glow, 4, 12, 3, 3); if (!sign) px(glow, 17, 12, 3, 3);
+        if (k.awning) for (let x = 3; x < 21; x += 2) px(k.awning[(x - 3) / 2 % 2], x, 9, 2, 2);
+        if (sign) { const [a, d] = SIGNS[sign]; px(INK, 15, 9, 9, 9); px('#fff6e0', 16, 10, 7, 7);
+          if (sign === 'potion') { px(d, 19, 11, 1, 2); px(a, 18, 13, 3, 3); } else if (sign === 'heart') { px(a, 17, 11, 2, 3); px(a, 20, 11, 2, 3); px(a, 18, 12, 3, 3); px(a, 19, 15, 1, 1); } else if (sign === 'tool') { px(a, 17, 11, 5, 2); px(d, 19, 13, 1, 3); }
+          else if (sign === 'bed') { px(a, 17, 13, 5, 2); px(INK, 17, 11, 1, 5); px(INK, 21, 14, 1, 2); } else if (sign === 'blade') { px('#5f6b7c', 19, 11, 1, 4); px(d, 18, 14, 3, 1); } else { px(a, 18, 12, 3, 3); px(a, 19, 11, 1, 5); px(d, 19, 13, 1, 1); } }
+      }
+      px(INK, 1, 17, 22, 1); pictures.set(id, { url: c.toDataURL(), w, h });
+    }
+    return pictures.get(id);
+  }
+
   // ---------------------------------------------------------------- names
   /** The names a view can show, most important first. */
   function names(m, mode, view) {
@@ -372,5 +402,5 @@
       if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { townPicture, sheet, base, fog, names, part, beside, nudge, pinNames, layout };
+  root.AVWorldMap = { townPicture, buildingPicture, sheet, base, fog, names, part, beside, nudge, pinNames, layout };
 })(window);

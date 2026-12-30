@@ -1001,7 +1001,7 @@
       for (const [a, b] of root.AVWorldCaves?.FOOT || []) if (!BLOCKING.has(get(shaped, d.x + a, d.y + b))) { shaped.objs = shaped.objs.filter(o => o.x !== d.x + a || o.y !== d.y + b || o.act || o.uid || o.keep); shaped.objs.push({ x: d.x + a, y: d.y + b, key: 'none', scale: 1, block: true, keep: true }); }
     }
     root.AVWorldCaves?.open(shaped, { key });
-    showOre(shaped);
+    showOre(shaped); buildRoads(shaped);
     if (shaped.tileLook) { standSites(shaped); standVillages(shaped); }
     return shaped;
   }
@@ -1798,6 +1798,25 @@
   // ==========================================================================
   // What each place is for: shown when the player taps the location plate (HUD place panel).
   // Keyed by building type, then by overworld shop name. icon = sprite atlas key.
+  // The buildings along the roads: which house (THEMES) a shop or home of each land gets. Names win over types; homes take turns.
+  const ROAD_HOUSES = {
+    timber: { shop: 'bendShop', Outfitter: 'willowDojo', Clinic: 'willowInn', owhouse: ['willowLettie', 'lampAri', 'bendAnya'] },
+    sandstone: { shop: 'sunShop', Outfitter: 'sunDojo', Clinic: 'sunInn', owhouse: ['sunBashir', 'copperMina'] },
+    log: { shop: 'pineShop', Outfitter: 'rimeShop', Clinic: 'rimeInn', owhouse: ['pineEdda', 'rimeOda', 'pineIvar'] },
+    neon: { shop: 'harborShop', Outfitter: 'harborDojo', Clinic: 'harborInn', owhouse: ['harborImani', 'harborSook'] },
+    gothic: { shop: 'gloamShop', Outfitter: 'gloamDojo', Clinic: 'gloamInn', owhouse: ['gloamTully', 'gloamPell'] },
+    marble: { shop: 'starShop', Outfitter: 'starDojo', Clinic: 'starInn', owhouse: ['starAnsel', 'starCass'] },
+  };
+  ROAD_HOUSES.concrete = ROAD_HOUSES.neon;
+  const RUIN_KIND = { 'Collapsed Hall': 'hall', 'Ruined Archive': 'archive' }, RUIN_STONE = { ember: 'sand', volcanic: 'ash', crypt: 'dark', abyss: 'dark' }; // the rest are houses, in mossy stone (js/road_props.js)
+  /** Shops and homes become houses like the towns', and ruins look ruined. Only how they look: tiles, doors and rooms stay. */
+  function buildRoads(m) {
+    m.buildings.forEach((b, i) => {
+      if (b.type === 'ruin') { b.ruin = RUIN_KIND[b.name] || 'house'; b.stone = RUIN_STONE[m.biomeAt(b.door.x, b.door.y + 1)] || 'moss'; return; }
+      const set = ROAD_HOUSES[b.theme], pick = set && (set[b.name] || set[b.type]); if (!pick) return;
+      b.theme = Array.isArray(pick) ? pick[i % pick.length] : pick; if (b.type === 'shop') b.wallH = 27; // room for the name between the awning and the eaves
+    });
+  }
   const PLACE_INFO = {
     inn: { icon: 'sign_inn', blurb: 'Rest to fully heal and revive your party.' },
     item: { icon: 'sign_item', blurb: 'Herbs, Hi-Potions, Spirit Orbs and Elixirs.' },

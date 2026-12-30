@@ -1424,6 +1424,7 @@
   // front of the player or by the kind of thing; an act that isn't listed says `use`. Six letters at most, so it fits.
   // Godot: a Resource read by the HUD scene.
   const WORLD_HUD = {
+    doors: { shop: 'Shop · Supplies', 'General Store': 'Shop · Seeds, herbs, tents', Outfitter: 'Shop · Tools', Clinic: 'Healing', owhouse: 'Somebody’s home', ruin: 'Ruins', tower: 'Open to visitors' }, // the line under a road building's name, by name or type
     verbs: {
       use: 'Use', next: 'Next', talk: 'Talk', shop: 'Shop', look: 'Look', climb: 'Climb', fish: 'Fish', fight: 'Fight',
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',

@@ -6113,7 +6113,11 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap.is-open .xmap-poi-village.is-place { width: 38px; height: 28px; } /* a village is smaller than a town */
 .xmap .xmap-poi-cave.is-place { width: 24px; height: 18px; }
 .xmap.is-open .xmap-poi-cave.is-place { width: 30px; height: 22px; }
-.xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
+.xmap .xmap-poi-shop.is-place, .xmap .xmap-poi-inn.is-place, .xmap .xmap-poi-ruin.is-place { width: 20px; height: 16px; }
+.xmap.is-open .xmap-poi-shop.is-place, .xmap.is-open .xmap-poi-inn.is-place, .xmap.is-open .xmap-poi-ruin.is-place { width: 29px; height: 23px; }
+.xmap .xmap-poi-house.is-place, .xmap .xmap-poi-tower.is-place, .xmap .xmap-poi-ruin.is-minor { width: 13px; height: 10px; }
+.xmap.is-open .xmap-poi-house.is-place, .xmap.is-open .xmap-poi-tower.is-place, .xmap.is-open .xmap-poi-ruin.is-minor { width: 21px; height: 17px; }
+.xmap-key-place { width: 28px; height: 21px; margin-right: 3px; vertical-align: middle; image-rendering: pixelated; }
 
 /* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
 .xmap.is-open .xmap-poi { width: 30px; height: 30px; border-radius: 9px; }
