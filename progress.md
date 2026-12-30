@@ -4,6 +4,9 @@ Latest request (2026-12-29, player feedback: cramped towns and getting stuck)
 - **Verification** — `tools/test_towns.js` and the other Node tests; browser tests and before/after pictures on GitHub's headless Chromium. No physical phone test.
 - **Godot impact** — camera offset factor and NPC push rules, noted in `docs/GODOT_PORT.md`.
 
+Latest request (2026-12-30, named sprites: One Punch Man, Souls and Demon Slayer)
+- **Implementation** — The owner asked for One Punch Man, Souls and Demon Slayer next. `tools/named_looks.js` adds all 62 One Punch Man and 121 Souls cards and the 26 Demon Slayer cards without art; 16 beasts reuse the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use the cards' own sprites (the Elden Beast keeps the Star Eater).
+- **Verification** — `build_named_sprites.js --check`, the earlier 269 sheets unchanged, the One Punch Man and Souls tests (updated to expect card sprites), `test_world_quests.js` (fixture regenerated for the One Punch Man and Souls maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
 ## 2026-12-29 — Abyss progression and FAB checkout
 
 Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
