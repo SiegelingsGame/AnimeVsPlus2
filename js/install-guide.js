@@ -242,10 +242,68 @@
     }, SHOW_DELAY_MS);
   }
 
+  // ---- The reminder in the world. The sheet above shows once; a player who closed it (or never saw it behind the
+  // opening) still loses a third of a sideways screen to the browser's bars. So, in a phone browser tab only, a small
+  // chip offers the fix each time the world opens, once a visit, while the bars take BARS_PX or more of the screen,
+  // until it has been closed NUDGE_LIMIT times:
+  // Install (Android, when the browser offers it), Full screen (where the page may ask for it), or How (the sheet).
+  var NUDGE_KEY = 'animevsAppNudge.v1', NUDGE_LIMIT = 3, NUDGE_MS = 12000, BARS_PX = 40, nudged = false, chip = null, chipTimer = 0;
+  function nudgeCount() { try { return +window.localStorage.getItem(NUDGE_KEY) || 0; } catch (err) { return NUDGE_LIMIT; } }
+  function nudgeMore() { try { window.localStorage.setItem(NUDGE_KEY, String(nudgeCount() + 1)); } catch (err) { /* no persistence */ } }
+  function canFullscreen() {
+    var el = document.documentElement;
+    return platform() !== 'ios' && !document.fullscreenElement && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+  function goFullscreen() {
+    var el = document.documentElement, ask = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { var p = ask.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { open(); }); } catch (err) { open(); }
+  }
+  /** How many pixels of this screen's height the browser's own bars take (0 when the page has the whole screen). */
+  function barsTake() {
+    var sw = window.screen ? window.screen.width : 0, sh = window.screen ? window.screen.height : 0, wide = window.innerWidth > window.innerHeight;
+    return Math.max(0, (wide ? Math.min(sw, sh) : Math.max(sw, sh)) - window.innerHeight);
+  }
+  function hideNudge() { if (chip) chip.classList.remove('ig-nudge-on'); window.clearTimeout(chipTimer); }
+  function nudge() {
+    if (nudged || isStandalone() || !isMobile() || document.fullscreenElement || nudgeCount() >= NUDGE_LIMIT || barsTake() < BARS_PX) return;
+    if (root && root.classList.contains('ig-open')) return;
+    nudged = true; // once a visit
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.className = 'ig-nudge'; chip.id = 'installNudge'; chip.setAttribute('role', 'status');
+      document.body.appendChild(chip);
+      chip.addEventListener('click', function (event) {
+        var go = event.target.closest('[data-ig-go]');
+        if (event.target.closest('[data-ig-skip]')) { nudgeMore(); hideNudge(); return; }
+        if (!go) return;
+        hideNudge();
+        if (go.dataset.igGo === 'install' && deferredPrompt) { var prompt = deferredPrompt; deferredPrompt = null; prompt.prompt(); }
+        else if (go.dataset.igGo === 'full') goFullscreen();
+        else open();
+      });
+    }
+    window.setTimeout(chipReady, 1500);
+  }
+  function chipReady() {
+    var kind = deferredPrompt ? 'install' : canFullscreen() ? 'full' : 'how';
+    var label = { install: 'Install app', full: 'Full screen', how: 'How' }[kind];
+    chip.innerHTML = '<span class="ig-nudge-text"><b>Browser bars in the way?</b> Play full screen.</span>' +
+      '<button class="ig-nudge-go" type="button" data-ig-go="' + kind + '">' + label + '</button>' +
+      '<button class="ig-nudge-x" type="button" data-ig-skip aria-label="Not now">&times;</button>';
+    var tries = 0;
+    (function show() { // never over a film, the loading card or the sheet itself
+      if (document.querySelector('.cine, .world-loading, .ig-root.ig-open') && tries++ < 40) { window.setTimeout(show, 1500); return; }
+      chip.classList.add('ig-nudge-on');
+      chipTimer = window.setTimeout(hideNudge, NUDGE_MS);
+    })();
+  }
+
   window.AVInstallGuide = {
     open: open,
+    nudge: nudge,
     close: close,
     isStandalone: isStandalone,
+    barsTake: barsTake,
     canInstall: function () { return Boolean(deferredPrompt); },
     reset: function () { store('del'); }
   };
