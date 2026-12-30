@@ -608,14 +608,14 @@
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
-      this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
+      this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = []; this.narrowMemo = null;
       this.objs = m.objs.filter(ob => {
         const gate = ob.hideWhenGateOpen && this.gateAt(ob.x, ob.y);
         if (gate && this.o.gateOpen(gate)) return false;
         return !(ob.uid && this.o.isGone && this.o.isGone(ob.uid));
       });
       this.siteMarkers = null; this.services = m.objs.filter(o => SERVICE_ACTS.has(o.act)); // asked for on every frame, so not looked up among all things
-      this.portal = this.objs.find(o => o.act === 'universePortal');
+      this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
       this.waystone = this.objs.find(o => o.act === 'waystone');
       this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
         .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));
@@ -1343,8 +1343,30 @@
       if (t === K.GATE) { const g = this.gateAt(x, y); if (g && !this.o.gateOpen(g)) return true; }
       const k = W.key(x, y);
       if (this.blockObj.has(k) || this.bldTiles.has(k)) return true;
-      if (!ignoreNpc) for (const n of this.npcs) { if ((n.x === x && n.y === y) || (n.mv && n.mv.tx === x && n.mv.ty === y)) return true; }
+      if (!ignoreNpc) for (const n of this.npcs) { if (n.passUntil > this.t) continue; if ((n.x === x && n.y === y) || (n.mv && n.mv.tx === x && n.mv.ty === y)) return true; }
       return false;
+    }
+    /** A tile a wandering person should not stop on: a one-tile lane, a corner of one, or the step in front of a door.
+     *  Standing there they would shut the player into a dead end. Godot: a navigation-mesh region with a higher cost. */
+    narrowAt(x, y) {
+      const k = W.key(x, y), memo = this.narrowMemo ||= new Map(); if (memo.has(k)) return memo.get(k);
+      const open = ([dx, dy]) => !this.blocked(x + dx, y + dy, true), [u, d, l, r] = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(open);
+      const door = [[0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]].some(([dx, dy]) => this.map.warps[W.key(x + dx, y + dy)]);
+      const narrow = door || (u + d + l + r) <= 2 || (!u && !d) || (!l && !r);
+      memo.set(k, narrow); return narrow;
+    }
+    /** The player is walking into a person: they step aside to a free tile, or, with nowhere to go, let the player by. */
+    makeWay(n) {
+      if (n.path?.length || n.mv || n.passUntil > this.t) return;
+      const p = this.p, free = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [n.x + dx, n.y + dy])
+        .filter(([x, y]) => !(x === p.x && y === p.y) && !this.blocked(x, y) && !this.map.warps[W.key(x, y)])
+        .sort(([ax, ay], [bx, by]) => this.narrowAt(ax, ay) - this.narrowAt(bx, by) || Math.hypot(bx - p.px, by - p.py) - Math.hypot(ax - p.px, ay - p.py));
+      if (free.length && n.home) { // someone without a home (a guest of a story) is not moved off their spot
+        const [tx, ty] = free[0];
+        if (!n.wander && !n.back) n.back = { x: n.x, y: n.y }; // someone who stands still goes back to this spot afterwards
+        n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 };
+        n.next = performance.now() + 4000;
+      } else n.passUntil = this.t + 1600; // squeezed past: nobody gets shut in
     }
     npcAt(x, y) { return this.npcs.find(n => (Math.round(n.px) === x && Math.round(n.py) === y) || (n.x === x && n.y === y)); }
 
@@ -1386,7 +1408,8 @@
       const l = this.ladderAt(tx, ty);
       const stage = this.map.triggers?.[W.key(tx, ty)]?.type === 'stage'; // stepping on it is enough
       const interactTarget = stage ? null : inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
-      const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
+      // People in the way step aside when the player reaches them (makeWay), so a route through them still counts.
+      const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget) || this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget, null, true);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
       return !!path;
     }
@@ -1405,7 +1428,7 @@
       this.$('.xw').appendChild(mark); setTimeout(() => mark.remove(), 700);
     }
     /** `reached` collects every tile the search could stand on. */
-    findPath(sx, sy, tx, ty, adjacent, reached) {
+    findPath(sx, sy, tx, ty, adjacent, reached, throughPeople = false) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
       while (q.length && n++ < 40000) {
@@ -1414,7 +1437,7 @@
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
           if (prev.has(k) || nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
-          if (this.blocked(nx, ny) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
+          if (this.blocked(nx, ny, throughPeople) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
           if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors or battles en route
           prev.set(k, [x, y]); q.push([nx, ny]);
         }
@@ -1444,7 +1467,7 @@
     }
     nearbyPortal() {
       const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
-      return [this.portal, this.waystone].find(beside) || null;
+      return [this.portal, this.waystone].find(beside) || (beside(this.portalSide) ? this.portal : null); // Willowmere's rift covers two tiles
     }
     serviceAt(x, y) { return this.services.find(o => o.x === x && o.y === y && this.objs.includes(o)); }
     /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
@@ -1744,12 +1767,14 @@
           if (Math.abs(lane) > 0.02 && Math.abs(lane) < 0.48 && Math.abs(ux) < 0.7) { const s2 = Math.sign(lane) * Math.min(Math.abs(lane), step); if (!this.boxBlocked(p.px + s2, p.py, p.px, p.py)) p.px += s2; }
         }
         moved = Math.abs(p.px - ox) + Math.abs(p.py - oy) > 1e-6;
-        if (!moved && hit && !pathMode) {
+        const someone = hit && this.npcs.find(n => (n.x === hit[0] && n.y === hit[1]) || (n.mv && n.mv.tx === hit[0] && n.mv.ty === hit[1]));
+        if (someone && !moved) { this._pushT = (this._pushT || 0) + dt; if (this._pushT > 220) { this._pushT = 0; this.makeWay(someone); } } else if (moved) this._pushT = 0;
+        if (!moved && hit && !pathMode && !someone) {
           if (root.AVAudio && !this.o.demo) root.AVAudio.bump();
           const g = this.gateAt(hit[0], hit[1]);
           if (g && !this.o.gateOpen(g) && !this.dialog && (!this._gateAt || this.t - this._gateAt > 1500)) { this._gateAt = this.t; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.say('Sealed Pass', [this.o.gateText(g)]); }
         }
-        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
+        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > (someone ? 1400 : 400)) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
         if (moved) {
           // footsteps by distance, breadcrumb trail for followers
           this._stepD = (this._stepD || 0) + Math.hypot(p.px - ox, p.py - oy);
@@ -1861,11 +1886,17 @@
         } else if (n.path?.length) { // sent somewhere by a story scene (js/game.js), whatever else is going on
           const [tx, ty] = n.path[0];
           if (!(tx === this.p.x && ty === this.p.y || tx === this.p.mv?.tx && ty === this.p.mv?.ty)) { n.path.shift(); n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; }
-        } else if (n.wander && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+        } else if (n.home && (n.wander || n.back) && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+          // Wanderers stay near home; someone who stepped aside for the player (makeWay) walks back. Story scenes place people with neither.
           n.next = now + 1500 + Math.random() * 3000;
-          const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = dirs[Math.floor(Math.random() * 4)];
-          const tx = n.x + dx, ty = n.y + dy;
-          if (Math.abs(tx - n.home.x) <= n.wander && Math.abs(ty - n.home.y) <= n.wander && !this.blocked(tx, ty) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
+          if (n.back && n.x === n.back.x && n.y === n.back.y) { n.back = null; continue; }
+          const w = n.back ? 0 : n.wander, spot = n.back || n.home, away = Math.abs(n.x - spot.x) > w || Math.abs(n.y - spot.y) > w;
+          const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = away
+            ? dirs.sort(([, a], [, b]) => Math.hypot(n.x + a[0] - spot.x, n.y + a[1] - spot.y) - Math.hypot(n.x + b[0] - spot.x, n.y + b[1] - spot.y))[0]
+            : dirs[Math.floor(Math.random() * 4)];
+          const tx = n.x + dx, ty = n.y + dy, home = tx === spot.x && ty === spot.y;
+          const near = Math.hypot(n.px - this.p.px, n.py - this.p.py) < 2.5; // never walk back into a player who just squeezed by
+          if ((away || Math.abs(tx - spot.x) <= w && Math.abs(ty - spot.y) <= w) && !(near && away) && !this.blocked(tx, ty) && (home || !this.narrowAt(tx, ty)) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
             n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; n.dir = dn;
           }
         }
@@ -2750,12 +2781,17 @@
     }
     /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. */
     syncObj(uid) {
-      const o = this.map.objs.find(o => o.uid === uid); if (!o) return;
-      const gone = this.o.isGone(uid), here = this.objs.includes(o); if (gone !== here) return;
-      if (gone) return this.removeObj(o);
-      this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
-      const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
-      this.v3?.addObject(o);
+      const gone = this.o.isGone(uid);
+      for (const o of this.map.objs.filter(o => o.uid === uid)) { // Willowmere's rift is two objects
+        const here = this.objs.includes(o); if (gone !== here) continue;
+        if (gone) { this.removeObj(o); continue; }
+        this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
+        const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
+        this.v3?.addObject(o);
+      }
+      if (uid === this.portal?.uid || this.map.objs.some(o => o.uid === uid && o.act === 'universePortal')) {
+        this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
+      }
     }
     sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
