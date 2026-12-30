@@ -1,1 +1,1 @@
-638362e Reunion test: no explorer while the fight opens
+2f802ff Merge roomier-towns (with main) into npc-conversations
