@@ -1363,6 +1363,7 @@
         .sort(([ax, ay], [bx, by]) => this.narrowAt(ax, ay) - this.narrowAt(bx, by) || Math.hypot(bx - p.px, by - p.py) - Math.hypot(ax - p.px, ay - p.py));
       if (free.length && n.home) { // someone without a home (a guest of a story) is not moved off their spot
         const [tx, ty] = free[0];
+        if (!n.wander && !n.back) n.back = { x: n.x, y: n.y }; // someone who stands still goes back to this spot afterwards
         n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 };
         n.next = performance.now() + 4000;
       } else n.passUntil = this.t + 1600; // squeezed past: nobody gets shut in
@@ -1885,15 +1886,17 @@
         } else if (n.path?.length) { // sent somewhere by a story scene (js/game.js), whatever else is going on
           const [tx, ty] = n.path[0];
           if (!(tx === this.p.x && ty === this.p.y || tx === this.p.mv?.tx && ty === this.p.mv?.ty)) { n.path.shift(); n.dir = tx > n.x ? 'right' : tx < n.x ? 'left' : ty > n.y ? 'down' : 'up'; n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; }
-        } else if (n.home && (n.wander || n.x !== n.home.x || n.y !== n.home.y) && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+        } else if (n.home && (n.wander || n.back) && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
+          // Wanderers stay near home; someone who stepped aside for the player (makeWay) walks back. Story scenes place people with neither.
           n.next = now + 1500 + Math.random() * 3000;
-          const w = n.wander || 0, away = Math.abs(n.x - n.home.x) > w || Math.abs(n.y - n.home.y) > w; // stepped aside for the player: walk back
+          if (n.back && n.x === n.back.x && n.y === n.back.y) { n.back = null; continue; }
+          const w = n.back ? 0 : n.wander, spot = n.back || n.home, away = Math.abs(n.x - spot.x) > w || Math.abs(n.y - spot.y) > w;
           const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = away
-            ? dirs.sort(([, a], [, b]) => Math.hypot(n.x + a[0] - n.home.x, n.y + a[1] - n.home.y) - Math.hypot(n.x + b[0] - n.home.x, n.y + b[1] - n.home.y))[0]
+            ? dirs.sort(([, a], [, b]) => Math.hypot(n.x + a[0] - spot.x, n.y + a[1] - spot.y) - Math.hypot(n.x + b[0] - spot.x, n.y + b[1] - spot.y))[0]
             : dirs[Math.floor(Math.random() * 4)];
-          const tx = n.x + dx, ty = n.y + dy, home = tx === n.home.x && ty === n.home.y;
+          const tx = n.x + dx, ty = n.y + dy, home = tx === spot.x && ty === spot.y;
           const near = Math.hypot(n.px - this.p.px, n.py - this.p.py) < 2.5; // never walk back into a player who just squeezed by
-          if ((away || Math.abs(tx - n.home.x) <= w && Math.abs(ty - n.home.y) <= w) && !(near && away) && !this.blocked(tx, ty) && (home || !this.narrowAt(tx, ty)) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
+          if ((away || Math.abs(tx - spot.x) <= w && Math.abs(ty - spot.y) <= w) && !(near && away) && !this.blocked(tx, ty) && (home || !this.narrowAt(tx, ty)) && !(tx === this.p.x && ty === this.p.y) && !(this.p.mv && tx === this.p.mv.tx && ty === this.p.mv.ty) ) {
             n.mv = { fx: n.x, fy: n.y, tx, ty, t: 0 }; n.dir = dn;
           }
         }
