@@ -1,4 +1,18 @@
-film tall 4500 {"map":"town:0","adv":false,"trees":623,"cut":31,"south":156,"cam":[19,2.3,35.4],"look":[16,24.6],"shot":true,"fov":45,"cuts":38}
-film tall 8000 {"map":"town:0","adv":false,"trees":623,"cut":26,"south":156,"cam":[16.1,1.4,34.6],"look":[16,24.6],"shot":true,"fov":45,"cuts":38}
+ok tall [547,720,true]
+ok wide [1872,720,true]
+film tall 1500 {"map":"town:0","adv":false,"trees":623,"cut":58,"south":156,"cam":[11.8,7.9,42.9],"look":[16,24.6],"shot":true,"fov":47,"cuts":38}
+film tall 4500 {"map":"town:0","adv":false,"trees":623,"cut":35,"south":156,"cam":[19,2.3,35.5],"look":[16,24.6],"shot":true,"fov":45,"cuts":38}
+film tall 8000 {"map":"town:0","adv":false,"trees":623,"cut":37,"south":156,"cam":[16.1,1.4,34.6],"look":[16,24.6],"shot":true,"fov":45,"cuts":38}
+film tall 11500 {"map":"town:0","adv":false,"trees":623,"cut":36,"south":156,"cam":[16.3,1.7,33.7],"look":[16.1,24.6],"shot":true,"fov":47,"cuts":38}
+film tall 14600 {"map":"town:0","adv":false,"trees":623,"cut":37,"south":156,"cam":[15.5,2.7,34.5],"look":[16,24.6],"shot":true,"fov":47,"cuts":39}
+film tall 17800 {"map":"town:0","adv":false,"trees":623,"cut":47,"south":156,"cam":[13.1,7.6,41],"look":[16,24.6],"shot":true,"fov":47,"cuts":39}
 errors film tall []
 ok film tall
+film wide 1500 {"map":"town:0","adv":false,"trees":623,"cut":56,"south":156,"cam":[11.8,6.7,37.5],"look":[16,24.6],"shot":true,"fov":38,"cuts":38}
+film wide 4500 {"map":"town:0","adv":false,"trees":623,"cut":39,"south":156,"cam":[19,2.1,32.3],"look":[16,24.6],"shot":true,"fov":36,"cuts":38}
+film wide 8000 {"map":"town:0","adv":false,"trees":623,"cut":44,"south":156,"cam":[16.1,1.4,31.6],"look":[16,24.6],"shot":true,"fov":36,"cuts":38}
+film wide 11500 {"map":"town:0","adv":false,"trees":623,"cut":44,"south":156,"cam":[16.3,1.8,31],"look":[16.1,24.6],"shot":true,"fov":38,"cuts":38}
+film wide 14600 {"map":"town:0","adv":false,"trees":623,"cut":42,"south":156,"cam":[15.5,2.5,31.5],"look":[16,24.6],"shot":true,"fov":38,"cuts":39}
+film wide 17800 {"map":"town:0","adv":false,"trees":623,"cut":48,"south":156,"cam":[13,6.5,36.2],"look":[16,24.6],"shot":true,"fov":38,"cuts":39}
+errors film wide []
+ok film wide
