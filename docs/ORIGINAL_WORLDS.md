@@ -10,13 +10,15 @@
 
 | World | Idea and look | Traits | Main boss | Names sound like |
 |---|---|---|---|---|
-| **Tungra** | A wild land of tribes, crews and beasts. Jungle, coast and drums. | Bonded, Link Chain | Mother Gorun | Junbari, Makdar; beasts: Snagoth, Horkador |
+| **Anchors** | Tribes, crews and beasts, and the bonds that hold them together. Jungle, coast and drums. | Bonded, Link Chain | Mother Gorun | Junbari, Makdar; beasts: Snagoth, Horkador |
 | **Magik & Curses** | Every spell has a price, and power builds until it changes you. | Crescendo, Phases | Vorath the Cursed | Lyra Witchveil, Corvus Starcraft |
 | **Super City** | Heroes, villains and street fighters who all want the top spot. | Rival, Last Stand | Megaton Brund | Titanium Rhino, Turbo Rebel |
 | **Sinners** | Everyone owes something, and the clock is running. | Final Hour, Counterguard | King Gaspar | Mercy Vane, Saul Debt |
 | **Rifters** | Crews who live between worlds, running full or running empty. | Zero Point, Reservoir | Voidwright | Echo Warpline, Dax Fallborn |
 
-The Siegelings (17 fighters) live in Tungra.
+The Siegelings (17 fighters) live in Anchors.
+
+**Unbound's world is nameless for now.** The story will name it at the very end. Until then, no screen, map, card or line of dialogue may name it. The owner has the name; ask them, and don't write it in this public repository before the ending is built.
 
 **Unbound** keeps Willowmere, the six story regions, their bosses (Gorran to Aurelion), the nine recruits and the search for your sister. All of that is already written for this game. The recruits just need a new home world each.
 
@@ -36,9 +38,9 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 
 | World | Chapter | Boss | Fighters | Reworked from |
 |---|---|---|---|---|
-| Tungra | Beastlands | Mother Gorun | 167 | Pokemon |
-| Tungra | Blackwater | Warlord Karg | 120 | One Piece |
-| Tungra | Shadowfoot | Grand Ozhar | 102 | Naruto |
+| Anchors | Beastlands | Mother Gorun | 167 | Pokemon |
+| Anchors | Blackwater | Warlord Karg | 120 | One Piece |
+| Anchors | Shadowfoot | Grand Ozhar | 102 | Naruto |
 | Magik & Curses | Hexblock | Vorath the Cursed | 60 | Jujutsu Kaisen |
 | Magik & Curses | Wildfire Hall | Mordane | 58 | Fairy Tail |
 | Magik & Curses | The Grimblack | Vexmaw | 51 | Black Clover |
@@ -73,9 +75,9 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 ## Order of work
 
 1. **Tune the traits.** Play the ten, then settle the Reservoir cap and the endless Healer fights.
-2. **Build one chapter completely,** beside the old universes: Shadowfoot in Tungra, because its 14 Five Bells areas are already original. Fighters, looks, moves, Tale, Dungeon, boss, missions and text. This sets the pattern and the cost for the rest.
+2. **Build one chapter completely,** beside the old universes: Shadowfoot in Anchors, because its 14 Five Bells areas are already original. Fighters, looks, moves, Tale, Dungeon, boss, missions and text. This sets the pattern and the cost for the rest.
 3. **Build the other 26 chapters,** one world at a time. Blackwater (the Late Round's islands) and Long Night (the Lamp Road) come next, because their areas are original too.
-4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become Tungra, Magik & Curses, Sinners and Rifters, with Super City optional.
+4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become Anchors, Magik & Curses, Sinners and Rifters, with Super City optional.
 5. **Move saves across.** Each old universe maps to its new world. Levels, gold and Essence carry over. Learned traits become the new world's two, and each premade fighter becomes its own replacement from the list, with the same class and stats.
 6. **Remove the old material** and add a check that fails if a borrowed name comes back.
 
