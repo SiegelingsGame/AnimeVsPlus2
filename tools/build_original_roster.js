@@ -11,7 +11,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'docs', 'original_roster.csv');
 global.window = global;
-for (const f of ['data', 'vs_data', 'siegeling_data', 'siegelings', 'traits', 'universe_progression', 'scenario_data', 'scenario_quests', 'missions']) require(path.join(ROOT, 'js', f));
+for (const f of ['data', 'vs_data', 'siegeling_data', 'siegelings', 'traits', 'engine', 'universe_progression', 'scenario_data', 'scenario_quests', 'missions']) require(path.join(ROOT, 'js', f));
 const KEEP = {};
 const w = s => s.trim().split(/\s+/);
 // old universe: [chapter, its boss]. The first chapter of each world is where it opens and holds the world's own boss.
@@ -167,7 +167,13 @@ for (const e of P.entries) {
   for (const k of ['tale', 'dungeon']) { count[k + 's']++; for (const c of e.towers[k]) need(c.n || c, e.name, k); }
 }
 count.abyssFloors = V.abyss.length;
-for (const f of V.abyss) for (const n of f.en) if (!rows.some(r => r.baseline === n) && !V.cards.some(c => OWN.has(c.u) && c.n === n)) problems.push(`Abyss floor ${f.f} has no replacement for ${n}`);
+// Abyss foes are found the way the game finds them (AVEngine.findCard); the game skips a name that has no card.
+const unknown = new Set();
+for (const f of V.abyss) {
+  const cards = f.en.map(n => AVEngine.findCard(n) || (unknown.add(n), null)).filter(Boolean);
+  if (!cards.length) problems.push(`Abyss floor ${f.f} has no fighter at all`);
+  for (const c of cards) if (!OWN.has(c.u) && c.n !== 'Training Dummy') need(c.n, c.u, `Abyss floor ${f.f}`);
+}
 for (const u of AVMissions.universes()) for (const m of AVMissions.board(u).byId.values()) {
   count.missions++; count.rounds += m.rounds.length; if (m.raid) count.raids++;
   for (const f of m.rounds.flatMap(x => x.foes)) { const c = AVMissions.card(u, f); need(c?.n || f, c?.u || u, m.title); }
@@ -181,4 +187,5 @@ for (const k of Object.keys(WORLDS)) {
   console.log(`${k}: ${l.length} · ${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, n]) => c.slice(0, 4) + ' ' + n).join(' ')} · ${l.filter((_, i) => i % Math.floor(l.length / 7) === 3).map(r => r.name).join(', ')}`);
 }
 console.log(`${rows.length} fighters. References covered: ${Object.entries(count).map(([k, n]) => `${n} ${k}`).join(', ')}.`);
+if (unknown.size) console.log(`Abyss names with no card today, which the game already skips: ${unknown.size}.`);
 const T = {}; for (const r of rows) T[r.trait] = (T[r.trait] || 0) + 1; console.log(T);

@@ -28,7 +28,7 @@
 | World quests and sister memories | 27 worlds' worth | Text rewritten chapter by chapter |
 | Arms, titles, summons | 4,658, 937 and 338 | Plain names such as "Laser Beam" stay; signature ones are renamed |
 
-The full list is [`original_roster.csv`](original_roster.csv), written by `node tools/build_original_roster.js`. The tool refuses any name that reuses a word from a borrowed character's name, or a move name already in the game, and checks that every Tale, Dungeon, boss, mission, raid and Abyss floor still has all its fighters. Names picked by hand go in `KEEP` at the top of the tool.
+The full list is [`original_roster.csv`](original_roster.csv), written by `node tools/build_original_roster.js`. The tool refuses any name that reuses a word from a borrowed character's name, or a move name already in the game, and checks that every Tale, Dungeon, boss, mission, raid and Abyss floor still has all the fighters it has today. Names picked by hand go in `KEEP` at the top of the tool.
 
 ## Chapters
 
