@@ -5,6 +5,20 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #234 · Caves and ore in the open world, hidden rooms, and a safe Abyss retreat
+
+**Shipped:**
+- 20 caves with no keys, each with a timbered mouth, its own tunnels, ore and a chest. The first is just north of Willowmere. The older cave entrances, which were invisible in 3D, look the same.
+- Over 200 ore rocks in the open world. Copper, iron, gold, crystal and diamond look different and pay differently.
+- 34 hidden rooms behind bookcases, wardrobes, clocks, hearths and cracked walls, found in first person. Each holds one named arm, Move Arm or summon.
+- Retreating from an Abyss fight returns to the Abyss room instead of the open world.
+**Compatibility:** save v25 unchanged, no migration. Cave and ore coordinates and secret ids are now save data. New data: `MINING`, `WORLD_HUD.peek.secret`, `js/world_caves.js`, `js/secret_rooms.js`. Tags `caves1` and `secrets1`. Battle rules untouched.
+**Checks:** new tests cover every cave, rock and room being reachable, plus play tests at phone and desktop sizes. All 70 Node checks and 18 browser tests of the world, towns, map and Abyss retreat pass. No physical phone test.
+**Reflect:**
+- The reach test found an ore rock boxed in by a dirt mound that shared code added afterwards; looking at pictures had missed it.
+- Risks: 34 fixed prizes and more gems could speed up early progress, and frame rate at cave mouths on older phones.
+**Next time:** residents who hint at the secrets, and a page that shows which rooms are still unfound.
+
 ## 2026-12-30 · PR #227 · Willowmere rebuilt, a map that points, and quicker battle results
 
 **Shipped:**
