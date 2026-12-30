@@ -844,3 +844,5 @@ Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through flo
 
 ### Roster sprites
 Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
+
+Abyss shops offer Protection Arms, level training, tier promotions, and recruits. Protection Arms share the Arm slot and leave the fighter’s base moves available. Arm checkout previews each affected slot before you confirm. **Auto-Cross** collects automatic crossing rewards, passes optional recruits and skirmishes, and stops at the next numbered floor.

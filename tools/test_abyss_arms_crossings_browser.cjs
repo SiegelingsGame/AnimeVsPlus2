@@ -46,6 +46,7 @@ const assert = require('node:assert/strict');
     });
     assert.match(await p.innerText('#abyss-compare'),new RegExp('Replaces your Special move with a '+expected+' AP Poison','i'));
     await p.click('#abyss-take-loot');
+    await p.click('#abyss-confirm-arm');
     await resume();
     assert.equal(await p.evaluate(()=>AVAbyssView.loadRun().fighters[0].gear.arm),'Miasma');
     await p.click('#abyss-party-btn');
@@ -78,7 +79,7 @@ const assert = require('node:assert/strict');
       }
       const event=await p.evaluate(name=>AVData.ABYSS.crossings.find(e=>e.name===name),before.room.crossing.name);
       assert(await receipt.evaluate((el,t)=>el.classList.contains('tone-'+t),event.tone));
-      assert.match(await receipt.innerText(),/HP|Next stop|gold/);
+      assert.match(await receipt.innerText(),/HP|Next stop|gold|XP|Optional recruit/);
       await shot('Crossing-'+event.tone);
       await p.click('#abyss-roll-go');
     }

@@ -1,4 +1,5 @@
 # Shared AI memory
+Abyss v6 retains paid crossing receipts and saves shop recruit offers. Resolve Arm checkout previews with the engine before applying mutations.
 Souls keeps post-gear moves in battle-only tr.phaseMoves. Use afterAttack for once-per-action strikes and endResolve when clearing Resolve. The settings fixture in test_universe_select.js currently omits mobileMenu.
 Alternate weapon exports repaint the complete held prop before rotation. Mace and knight alternate poses carry the shield at the near hand when borrowed LPC poses lack shield art. Run tools/test_lpc_kit.js.
 Use the Abyss Arm option in combat and its loadout previews. Keep catalog names in saves and keep Adventure training separate. Minor crossings draw independently and store the paid receipt.
