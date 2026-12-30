@@ -13,13 +13,23 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Battle results can be skipped or set to a one-page Summary with a Level up and a Battle tab.
 - Enhancer moves show their name and a keyword badge. Distill shows only the essence gain.
 - Two test rules in Settings, both off: Speed race and Ultimate meter.
-**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites and start tile kept their coordinates; its map grew to 34×29, so the rift moved from (15,24) to (15,27), still the last thing in town. Merged with PR #230's town camera, step-aside and rift. New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
+**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites and start tile kept their coordinates; its map grew to 34×29, so the rift moved from (15,24) to (15,27), still the last thing in town. Merged with PR #230 (town camera, step-aside, rift) and PR #232 (talks until Goodbye; written talks also answer Where is…?). New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
 **Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Willowmere, towns, prologue, map, rift, reunion and arcade-style browser tests pass. `test_reunion_browser.cjs` failed on main as well: it read the world view in the moment before the sister fight opens, so its reader now waits. `test_place_chip_browser.cjs` and four older browser suites fail the same way without this work. No physical phone test.
 **Reflect:**
 - Widening the streets needed a rule in a test, not only a nicer picture: no walkable spot may be one tile wide.
 - A save parked where a new wall or prop stands moves to the nearest open tile (`safeSpot`).
 - Risks: frame rate in Willowmere on older phones, and quick move when someone blocks the road.
 **Next time:** the other five towns, then villages and named places, get the same treatment. Bosses need retuning before either test rule becomes the default.
+
+## 2026-12-30 · PR #232 · Conversations stay open until Goodbye, and talking is easier to start
+
+**Shipped:** press A beside someone, facing them or not (diagonals count), or tap them; after their lines a menu stays open with Where is…?, Say that again, Tell me more when they have more, and Goodbye. Where is…? names the shops, the waystone and the way out with a direction. People stand still while you're close. Quest talks end in the same menu.
+**Compatibility:** save v25 unchanged. Words in `WORLD_HUD.talk`; tags `talk4` (data, explore, game).
+**Checks:** Node town, unbound, reunion, prologue, site scenes and world quests pass. Headless Chromium: the conversation checks in the towns browser test pass (the test still stops later on an old expected save version, as on main); unbound, reunion and sister scenes pass. No physical phone test.
+**Reflect:**
+- Every browser test that read a person's lines had to learn to close the menu with Goodbye.
+- Watch: players who expect a talk to close by itself, and quest givers offering a quest before the menu.
+**Next time:** Tell me more could draw on the town's rumours, so more people have something extra to say.
 
 ## 2026-12-30 · PR #230 · Roomier towns, 3D benches, and Willowmere's rift at the foot of the main street
 

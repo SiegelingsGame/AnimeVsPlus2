@@ -1435,6 +1435,18 @@
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
     peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { auto: 'AutoBattle', sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    // Talking to people. A conversation stays open after their lines and offers these replies until the player picks
+    // `bye`. `reach`: A talks to the nearest person this many tiles away (diagonals count), facing them or not.
+    // `still`: people stop wandering while the player is this close, so they are easy to walk up to.
+    // `where` answers with the place and a direction from the speaker; {place}, {dir}. Godot: a Resource for the dialogue box.
+    talk: {
+      reach: 1.6, still: 2.6,
+      more: 'Tell me more', again: 'Say that again', where: 'Where is…?', back: 'Something else', bye: 'Goodbye',
+      ask: 'Anything else?', which: 'Where do you want to go?',
+      places: { waystone: ['Waystone', 'the waystone'], exit: ['Way out of town', 'the way out of town'] },
+      near: '{place} is just here, a few steps {dir}.', far: '{place} is {dir} of here.',
+      dirs: { n: 'north', ne: 'north-east', e: 'east', se: 'south-east', s: 'south', sw: 'south-west', w: 'west', nw: 'north-west' },
+    },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
       all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],

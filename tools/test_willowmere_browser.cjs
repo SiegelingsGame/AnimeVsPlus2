@@ -27,6 +27,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       await reply('deliver a parcel'); assert.match(await words(), /DIFFERENT KNOT/); assert.match((await replies())[0], /What kind of knot/);
       const box = await page.locator('.xdialog').boundingBox(); assert(box.y >= 0 && box.y + box.height <= height, 'the talk fits the screen');
       await reply('What kind of knot'); assert(await page.evaluate(() => !!__AVX.dialog), 'the talk goes on'); await reply('You saw the portal first'); assert.match(await words(), /Ten steps/);
+      await reply('Where is'); await reply('Inn'); assert.match(await words(), /Inn is .*(north|south|east|west)/); assert((await replies()).length > 2, 'an answer leads back to the talk');
       await reply('Goodbye'); await page.waitForFunction(() => !__AVX.dialog); assert((await page.evaluate(() => willowTest.saved())).includes('talk:t0n2:riftparcel'));
 
       await start({ map: 'world', x: 257, y: 319, dir: 'down' }, 1);
