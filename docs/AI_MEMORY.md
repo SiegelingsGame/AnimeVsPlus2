@@ -230,6 +230,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on the save version (24 vs 23), `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
 - PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
 - 2026-12-26: `tools/test_towns_browser.cjs` stopped at "nine-wells missed 0" on 3a226c2 (before PR #145) as well as with it; its later checks did not run.
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
@@ -268,6 +269,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · [PR #230](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/230) (via /gamedeploy): roomier towns (`WORLD_HUD.townCamera`, `makeWay`/`narrowAt`, `n.back`), 3D benches (`models.t_bench`), Willowmere's rift at (15,24) across both lanes with a film staged there (trees cut when the film camera is outside the map), title stills retaken.
 - 2026-12-29 · [PR #223](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/223) (via /gamedeploy): Norse Kratos (`KRATOS` in `tools/named_looks.js`) uses `weapon=axe`; rebuild one card with `node tools/build_named_sprites.js --only=<card>`.
 - 2026-12-29 · [PR #218](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/218) (via /gamedeploy): Axe and Twin axes (`axe`, `dualaxe` in `tools/lpc_kit.js`), the mace repainted by `axe()` in `tools/build_lpc_kit.js`; named sprites still use the mace for axe fighters. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
 - 2026-12-29 · [PR #217](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/217) (via /gamedeploy): named sprites for Death Note (26) and Hitman Reborn (1); Death Note portal fights and guides use `cd_<card>`. Wing colours: gold, silver, black, white.
