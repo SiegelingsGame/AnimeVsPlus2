@@ -177,7 +177,9 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.locator('.xreplies button', { hasText: 'Inn' }).first().click();
       await page.evaluate(() => { const d = __AVX.dialog; d.shown = d.lines[0].length; __AVX.tickDialog(0); });
       assert.match(await line(), /the Inn is .*(north|south|east|west)/i); assert.equal((await replyText()).at(-1), T.bye, 'back at the menu');
-      await page.locator('.xreplies button', { hasText: T.bye }).click(); assert.equal(await page.evaluate(() => !!__AVX.dialog), false, 'Goodbye closes it');
+      await page.locator('.xreplies button', { hasText: T.bye }).click();
+      // someone with a written talk (js/town_talk.js) says one parting line first
+      assert.equal(await page.evaluate(() => { const d = __AVX.dialog; if (d && !d.choices?.length && d.lines.length === 1) { d.shown = 1e4; __AVX.advanceDialog(); } return !!__AVX.dialog; }), false, 'Goodbye closes it');
       assert(await page.locator('.xgoal').isVisible());
 
       // ---- quest: offer, a wrong answer, the right one, the reward

@@ -74,7 +74,8 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
     const won = async () => { await page.evaluate(() => { document.querySelector('.prebattle [data-duelist]')?.click(); document.querySelector('.prebattle #go, .prebattle [data-format]').click(); }); await page.waitForFunction(() => siteTest.look().battle); const { battle } = await look(); await page.evaluate(() => siteTest.end(true)); return battle; };
     const home = async () => { await page.waitForSelector('.battle-results', { state: 'attached' }); await page.waitForFunction(() => { document.querySelector('.battle-results .btn.primary:last-of-type')?.click(); return document.querySelector('#world-host') && !document.querySelector('.battle-results'); }, null, { polling: 120 }); };
 
-    const all = await page.evaluate(() => Object.keys(AVSiteScenes.scenes)), mine = process.env.SHOTS_ONLY ? [] : all.filter((_, i) => i % shards === shard);
+    // ambushes at story battles (stage:…) are played in tools/test_quest_places_browser.cjs
+    const all = await page.evaluate(() => Object.keys(AVSiteScenes.scenes).filter(k => !k.startsWith('stage:'))), mine = process.env.SHOTS_ONLY ? [] : all.filter((_, i) => i % shards === shard);
     for (const [n, key] of mine.entries()) {
       try {
         const own = await page.evaluate(k => AVSiteScenes.lists(AVSiteScenes.scenes[k]).flat().some(s => s[0] === 'fight' && !s[1]), key);

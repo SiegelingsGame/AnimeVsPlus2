@@ -150,11 +150,30 @@
     saltbright:     { wall: ['#fdf4e2', '#f1e3c9'], beam: '#8a6848', roof: ['#f27a64', '#fff4e0', '#ffa694'], door: '#1f7f86', window: '#9fe2ee', trim: '#e2604e', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
     saltbrightTeal: { wall: ['#f6f4e6', '#e5e4d0'], beam: '#7c6450', roof: ['#2fa3a8', '#f4fbf2', '#66c8c6'], door: '#d9583f', window: '#ffe7a6', trim: '#22858c', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
     saltbrightYolk: { wall: ['#fff6e6', '#f3e4c4'], beam: '#86603f', roof: ['#f2b53c', '#fff6dc', '#ffd273'], door: '#3b5f9c', window: '#a9e4ec', trim: '#d08f22', form: { wall: 'limewash', roof: 'canvas', extras: ['gallery', 'pennants'] } },
+    /* Sunscar's clay houses, built in full like Willowmere's. `adobe` gives them thick plain walls, an arched and tiled doorway and a flat roof
+     *  people live on: roof: 'dome' | 'shade' (a cloth on poles), wind: the inn's wind tower, tower: the Arcana's round one, tiles: the painted band.
+     *  `form` is how the 2D view draws them. */
+    sunInn:    { wall: ['#f0dfc0', '#e0cca6'], beam: '#7d5433', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffe1a0', trim: '#7d5433', form: { wall: 'adobe', roof: 'flat', extras: ['awning'] }, cottage: { adobe: { tiles: '#2f8f98', roof: 'shade', cloth: ['#2f8f98', '#fbe8c4'], wind: true }, shutters: '#3f9aa0', porch: 'posts', flowers: true, lamps: true } },
+    sunShop:   { wall: ['#e3ae6c', '#cf9654'], beam: '#6e4527', roof: ['#cf5238', '#a93f2b', '#e27a5c'], door: '#a5452f', window: '#ffe1a0', trim: '#6e4527', form: { wall: 'adobe', roof: 'flat', extras: ['awning'] }, cottage: { adobe: { tiles: '#cf5238', roof: 'shade', cloth: ['#cf5238', '#fbe8c4'] }, shutters: '#a5452f', porch: 'none', awning: ['#cf5238', '#fbe8c4'], lamps: true } },
+    sunArcana: { wall: ['#f3e9d6', '#dfd0b4'], beam: '#6b5540', roof: ['#3d56a8', '#31468c', '#6f86d0'], door: '#33458f', window: '#cfd4ff', trim: '#4a3c30', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] }, cottage: { adobe: { tiles: '#3d56a8', roof: 'dome' }, shutters: '#3d56a8', porch: 'hood', tower: '#3d56a8', lamps: true } },
+    sunDojo:   { wall: ['#d99a5c', '#c28247'], beam: '#5a3520', roof: ['#8f3a26', '#76301f', '#b25a40'], door: '#7a2f20', window: '#ffe1a0', trim: '#4e2f1c', form: { wall: 'adobe', roof: 'flat', extras: ['awning'] }, cottage: { adobe: { tiles: '#8f3a26', roof: 'shade', cloth: ['#8f3a26', '#f2b63f'] }, shutters: null, porch: 'posts', banner: '#8f3a26', lamps: true } },
+    sunGuild:  { wall: ['#e8c48c', '#d3aa6d'], beam: '#6e4a30', roof: ['#d79a35', '#b97f26', '#edbb62'], door: '#6e4a30', window: '#ffe1a0', trim: '#5c3d26', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] }, cottage: { adobe: { tiles: '#2f8f98', roof: 'dome' }, shutters: '#2f7f86', porch: 'posts', banner: '#2f7f86', lamps: true } },
+    sunYusra:  { wall: ['#f3e3c6', '#e2cda8'], beam: '#7d5433', roof: ['#d8588f', '#b94476', '#e98bb3'], door: '#2f8f98', window: '#ffe1a0', trim: '#7d5433', form: { wall: 'adobe', roof: 'dome', extras: [] }, cottage: { adobe: { tiles: '#d8588f', roof: 'dome' }, shutters: '#2f8f98', porch: 'hood', flowers: true } },
+    sunBashir: { wall: ['#dda668', '#c78d50'], beam: '#6e4527', roof: ['#3d56a8', '#31468c', '#6f86d0'], door: '#d18a2c', window: '#ffe1a0', trim: '#5c3d26', form: { wall: 'adobe', roof: 'flat', extras: ['awning'] }, cottage: { adobe: { tiles: '#3d56a8', roof: 'shade', cloth: ['#3d56a8', '#fbe8c4'] }, shutters: '#3d56a8', porch: 'hood', smoke: true } },
+
+    /* Rimehold's lodges. `log`: round logs, a painted board under the eave (paint), slates (slate) under deep snow, icicles and
+     *  crossed gable boards. hull: Per's house, a boat turned over. porch 'gable': a steep roof on two carved posts. */
+    rimeInn:    { wall: ['#c08a50', '#a87440'], beam: '#5c3a22', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#33628f', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#33628f', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#33628f', porch: 'gable', dormers: 2, smoke: true, flowers: true, lamps: true } },
+    rimeShop:   { wall: ['#a8402f', '#933526'], beam: '#4a2118', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#2d5a49', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#f0e2c6', slate: ['#4f5a68', '#5a6675', '#454f5c'] }, shutters: '#f0e2c6', porch: 'none', awning: ['#2d5a49', '#f7ecd6'], smoke: true, lamps: true } },
+    rimeArcana: { wall: ['#5b7da0', '#4d6d8f'], beam: '#2f435c', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#5a3f8f', window: '#dcd2ff', trim: '#efe6ff', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#6b54a0', slate: ['#544a78', '#5f5586', '#4a416b'] }, shutters: '#6b54a0', porch: 'hood', tower: '#6b54a0', lamps: true } },
+    rimeDojo:   { wall: ['#6b4a35', '#5c3e2b'], beam: '#33221a', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#a8402f', window: '#ffe0a0', trim: '#f2cf6e', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#a8402f', slate: ['#3f4753', '#4a5360', '#363e49'] }, shutters: null, porch: 'gable', banner: '#a8402f', smoke: true, lamps: true } },
+    rimeGuild:  { wall: ['#4d7a63', '#416a55'], beam: '#294438', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#b5762c', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#e0a93c', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#e0a93c', porch: 'gable', banner: '#2f6350', smoke: true, lamps: true } },
+    rimeOda:    { wall: ['#d8a24a', '#c48f3c'], beam: '#6d4520', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#b8402f', window: '#ffe0a0', trim: '#fbf2de', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#b8402f', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#b8402f', porch: 'hood', flowers: true, smoke: true } },
+    rimePer:    { wall: ['#a67a50', '#926a44'], beam: '#4a3020', roof: ['#33628f', '#2a5278', '#ffffff'], door: '#e9b03c', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#e9b03c', slate: ['#33628f', '#2a5278', '#3b6f9f'], hull: true }, shutters: '#33628f', porch: 'none', smoke: false } },
+
     // Town architecture: each main town past Willowmere builds its own way (js/town_layouts.js names the theme per building).
     townAdobe:       { wall: ['#dba568', '#c99355'], beam: '#8d5a30', roof: ['#d08a4a', '#bd7a3e', '#e2a162'], door: '#3f6f78', window: '#ffcf7a', trim: '#9a5f33', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
     townAdobeWhite:  { wall: ['#f0dfc0', '#e0cca6'], beam: '#9b6a3c', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffcf7a', trim: '#b98450', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
-    townLonghouse:   { wall: ['#8a5a36', '#734a2b'], beam: '#4a2f18', roof: ['#eef6ff', '#d4e4f3', '#ffffff'], door: '#3e6a8a', window: '#ffdf8f', trim: '#3e2614', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] } },
-    townLonghouseRed:{ wall: ['#9a4a38', '#823b2c'], beam: '#4a2118', roof: ['#e6f1fb', '#cbdeef', '#fbfeff'], door: '#3a2418', window: '#ffdf8f', trim: '#f1e8da', form: { wall: 'log', roof: 'pitched', extras: ['chimney', 'lanterns'] } },
     townHarborPink:  { wall: ['#4a3f62', '#3f3555'], beam: '#241d36', roof: ['#33304d', '#2b2842', '#3d3a5a'], door: '#17142a', window: '#ffd27a', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'neon', 'tank'] } },
     townHarborRust:  { wall: ['#7a5046', '#69433a'], beam: '#33211d', roof: ['#3c4358', '#343a4e', '#495069'], door: '#1c1f30', window: '#8ff0ff', trim: '#2f7f92', form: { wall: 'brick', roof: 'flat', extras: ['pipes', 'neon'] } },
     townHarborGlass: { wall: ['#1e4a63', '#193f56'], beam: '#0f2536', roof: ['#20374b', '#1a2e40', '#2b475f'], door: '#0b1622', window: '#7ff6ff', trim: '#43e6f5', form: { wall: 'glass', roof: 'flat', extras: ['neon', 'antenna'] } },
@@ -943,13 +962,16 @@
     yield;
     const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
     for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
+    if (shaped.tileLook) standSites(shaped);
     return shaped;
   }
 
-  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (js/willow_props.js draws Willowmere's).
+  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js).
    *  wood: the trees the houses take the place of, [x0, y0, x1, y1] from the gate. Their tiles stay closed, so no path changes.
-   *  solid: open tiles the houses need. paved: the ground before the gate. The next town is one more row and one more model. */
-  const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] } };
+   *  solid: open tiles the houses need, one by one or as a block (built: [x0, y0, x1, y1]), which also clears tall grass. paved: the ground before the gate. The next town is one more row and one more model. */
+  const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] },
+    1: { key: 'ss_town', wood: [-7, -5, 3, -1], solid: [[-5, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1]], paved: [-1, -1, 1, 1] },
+    2: { key: 'rh_town', wood: [-7, -5, 2, -1], built: [-6, -4, 2, -1], solid: [], paved: [-1, 0, 1, 1] } };
   function standTown(m, ri) {
     const site = TOWN_SITES[ri], [tx, ty] = m.pois[ri].town, icons = TOWN_LM[REGION_IDS[ri]];
     const inWood = o => o.x >= tx + site.wood[0] && o.x <= tx + site.wood[2] && o.y >= ty + site.wood[1] && o.y <= ty + site.wood[3];
@@ -958,9 +980,46 @@
       else if (Math.abs(o.x - tx) <= 2 && o.y === ty - 1 && (icons.includes(o.key) || o.key === 't_banner')) Object.assign(o, { key: 'none', light: undefined });
       else if (o.key === 'town_marker' && o.town === ri) o.built = true;
     }
-    for (const [dx, dy] of site.solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
+    const solid = [...site.solid], [bx0, by0, bx1, by1] = site.built || [0, 0, -1, -1];
+    for (let dy = by0; dy <= by1; dy++) for (let dx = bx0; dx <= bx1; dx++) { solid.push([dx, dy]); if (m.tileLook && get(m, tx + dx, ty + dy) === K.TALL) set(m, tx + dx, ty + dy, K.GROUND); }
+    for (const [dx, dy] of solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
     m.objs.push({ x: tx, y: ty, key: site.key, scale: 1, block: false, keep: true, solid: true, title: TOWNS[ri].name });
     if (m.tileLook) for (let y = ty + site.paved[1]; y <= ty + site.paved[3]; y++) for (let x = tx + site.paved[0]; x <= tx + site.paved[2]; x++) if (!BLOCKING.has(get(m, x, y))) set(m, x, y, K.PLAZA);
+  }
+
+  /** How large each story battle's place stands, by region and stage: a cart is a cart, a castle fills the view. From 1.25 on it takes 5 x 3 tiles. */
+  const PLACE_SIZE = [[1, 1.15, 1.1, 1.15, 1.3], [1, 1.2, 1.1, 1.3, 1.3], [1.15, 1.25, 1.15, 1.25, 1.3], [1.2, 1.15, 1.3, 1.25, 1.3], [1.2, 1.2, 1.2, 1.25, 1.3], [1.2, 1.15, 1.2, 1.2, 1.3]];
+  /** The story battles' places (models qp_<region>_<stage>, js/quest_places.js) on the 3 x 2 or 5 x 3 tiles behind each battle ring, in place of its icon.
+   *  A place moves a tile aside to leave the road free. A tile that somebody uses, or that is the only way past, stays open. */
+  function standSites(m) {
+    m.places = [];
+    const used = new Set([...m.npcs, ...m.objs.filter(o => o.act || o.site || o.town != null)].map(o => key(o.x, o.y)));
+    const shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))), open = (x, y) => walkable(m, idx(m, x, y)) && !m.bmask?.[idx(m, x, y)] && !shut.has(key(x, y));
+    const icons = m.objs.filter(o => o.site && o.block), spots = m.pois.flatMap(p => p.stages), by = new Map(); // only what lies around a ring, by tile
+    for (const o of m.objs) if (spots.some(([x, y]) => Math.abs(o.x - x) <= 4 && Math.abs(o.y - y) <= 6)) { const k = key(o.x, o.y); if (by.has(k)) by.get(k).push(o); else by.set(k, [o]); }
+    const around = (x0, x1, y0, y1) => { const list = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) list.push(...by.get(key(x, y)) || []); return list; };
+    m.pois.forEach((p, ri) => p.stages.forEach(([sx, sy], si) => {
+      const size = PLACE_SIZE[ri][si], big = size >= 1.25, plot = dx => (big ? [-2, -1, 0, 1, 2] : [-1, 0, 1]).flatMap(i => (big ? [1, 2, 3] : [1, 2]).map(j => [sx + dx + i, sy - j])), taken = ([x, y]) => used.has(key(x, y)) && !(x === sx && y === sy - 1) || m.warps[key(x, y)] || m.triggers[key(x, y)];
+      const cost = dx => plot(dx).reduce((sum, t) => sum + (taken(t) || m.bmask?.[idx(m, ...t)] ? 9 : m.tileRoad[idx(m, ...t)] || get(m, ...t) === K.ROAD ? 2 : [K.CLIFF, K.WATER].includes(get(m, ...t)) ? 3 : 0), Math.abs(dx)), dx = [0, 1, -1].sort((a, b) => cost(a) - cost(b))[0];
+      const icon = icons.find(o => o.site.ri === ri && o.site.si === si); Object.assign(icon, { key: 'none', light: undefined }); // still what a tap finds
+      for (const o of around(sx - 1, sx + 1, sy, sy + 3)) if (!o.act && !o.site && !o.keep && o.town == null && !/marker/.test(o.key)) { Object.assign(o, { key: 'none', tree: false, block: false, light: undefined }); shut.delete(key(o.x, o.y)); } // nothing between the camera and the door
+      for (const o of around(sx, sx, sy + 1, sy + 5)) if (o.act && o.uid && !o.uid.startsWith('t:') && !o.keep) { // a plant to search steps aside
+        const to = [2, -2, 3, -3].map(i => sx + i).find(x => open(x, o.y) && !used.has(key(x, o.y)) && !m.warps[key(x, o.y)] && !m.triggers[key(x, o.y)]); if (!to) continue;
+        const was = key(o.x, o.y); o.x = to; used.add(key(to, o.y)); if (o.block) { shut.add(key(to, o.y)); if (!by.get(was).some(q => q.block && key(q.x, q.y) === was)) shut.delete(was); }
+      }
+      const REACH = 8, near = () => { const seen = new Set([key(sx, sy)]), q = [[sx, sy]]; for (let i = 0; i < q.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + a, y = q[i][1] + b, k = key(x, y); if (seen.has(k) || Math.abs(x - sx) > REACH || Math.abs(y - sy) > REACH || !open(x, y)) continue; seen.add(k); q.push([x, y]); } return seen; };
+      for (const t of plot(dx)) {
+        const [x, y] = t, k = key(x, y);
+        for (const o of by.get(k) || []) if (key(o.x, o.y) === k && !o.act && !o.site && o.town == null) Object.assign(o, { key: 'none', tree: false, light: undefined, fruit: undefined });
+        if (get(m, x, y) === K.TALL) set(m, x, y, K.GROUND);
+        if (taken(t) || !open(x, y)) continue;
+        const before = near(); shut.add(k); const after = near();
+        if (before.size - after.size > (before.has(k) ? 1 : 0)) { shut.delete(k); continue; }
+        m.objs.push({ x, y, key: 'none', scale: 1, block: true, keep: true });
+      }
+      const place = { x: sx + dx, y: sy - 1, key: `qp_${ri}_${si}`, size, ri, si }; m.places.push(place);
+      m.objs.push({ x: place.x, y: place.y, key: place.key, size, scale: 1, block: false, keep: true, solid: true });
+    }));
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1342,9 +1401,9 @@
     { type: 'house', name: 'House', x: 3, y: 20, w: 5, d: 3, sign: null, house: 0 },
     { type: 'house', name: 'House', x: 24, y: 20, w: 5, d: 3, sign: null, house: 1 },
   ];
-  const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER };
+  const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER, h: K.GROUND };
   const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
-  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
+  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
   /** Townspeople, animals and the gatekeeper, shared by every main town. */
   function addTownsfolk(m, ri, people, animals, gate) {
     const T = TOWNS[ri];
@@ -1365,15 +1424,16 @@
     const T = TOWNS[ri], biome = REGION_IDS[ri];
     const m = makeMap(`town:${ri}`, L.grid[0].length, L.grid.length, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
-    m.region = ri; m.exitNorth = false; m.paving = L.paving;
+    m.region = ri; m.exitNorth = false; m.paving = L.paving; m.fences = L.fences; m.openSouth = L.openSouth; m.surround = L.surround; if (L.waterBiome) m.waterBiome = L.waterBiome;
     if (ri === 3) m.music = D.MUSIC.biome.storm;
     const rnd = mulberry(900 + ri), border = OW_DECO[biome].trees;
     L.grid.forEach((row, y) => [...row].forEach((c, x) => {
       set(m, x, y, TOWN_TILES[c]);
       m.variant[idx(m, x, y)] = Math.floor(rnd() * 4);
-      if (c === 'T') m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: (y === 1 || y === 24) && x % 4 < 2 ? LIGHT_KEYS[border[(x + y) % 2]] : undefined });
+      if (c === 'h') m.objs.push({ x, y, key: L.hedge, scale: 1, block: true });
+      if (c === 'T') m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: (y === 1 || y === m.h - 2) && x % 4 < 2 ? LIGHT_KEYS[border[(x + y) % 2]] : undefined });
     }));
-    for (const x of [15, 16]) m.warps[key(x, 25)] = { to: 'world', town: ri };
+    for (const x of [15, 16]) m.warps[key(x, m.h - 1)] = { to: 'world', town: ri };
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     const names = Object.fromEntries([...BUILDINGS, CLUB].map(b => [b.type, b]));
     for (const plan of L.buildings) {
@@ -1388,7 +1448,7 @@
     const readable = id => id ? { act: 'examine', examine: `${ri}:${id}`, name: EXAMINE_NAMES[id] } : {};
     const mark = L.landmark;
     mark.blocks.forEach(([x, y], i) => prop(x, y, i ? 'none' : mark.key, i ? 1 : mark.scale, 1, { ...readable(mark.examine), name: mark.name, ...(i ? {} : { dx: mark.dx, light: mark.light }) }));
-    for (const [x, y, k, scale, block, examine] of L.props) prop(x, y, k, scale, block, readable(examine));
+    for (const [x, y, k, scale, block, examine, extra] of L.props) prop(x, y, k, scale, block, { ...readable(examine), ...extra });
     addWaystone(m, L.waystone); used.add(key(L.waystone.x, L.waystone.y));
     // Loose scenery keeps clear of paving, doors, people, quest sites and the spot travelers arrive on.
     const content = root.AVWillowmere, keep = new Set([...L.people, ...L.animals, L.waystone.arrive].map(([x, y]) => key(x, y)));
@@ -1399,8 +1459,8 @@
       const roll = rnd(), pickOne = L.scatter[Math.floor(rnd() * L.scatter.length)];
       if (roll < L.density && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => soft(x + dx, y + dy) && !used.has(key(x + dx, y + dy)))) prop(x, y, ...pickOne);
     }
-    addTownsfolk(m, ri, L.people, L.animals, { x: 17, y: 24 });
-    m.spawn = { x: 15, y: 23 };
+    addTownsfolk(m, ri, L.people, L.animals, { x: 17, y: m.h - 2 });
+    m.spawn = { x: 15, y: m.h - 3 };
     addQuestGivers(m);
     return m;
   }

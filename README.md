@@ -71,10 +71,12 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 
 During travel, the renderer loads nearby terrain first and keeps it around for quick turns. The first view of each map still loads together.
 
-Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
+Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks, hearth and frozen lake, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
 
-- **Willowmere** is built from its own cottages (`js/willow_props.js`): every door has a doorstep, a sign and a paved path, and fences stop short of doorways. Streets and alleys are at least two tiles wide with nothing standing in them. On the world road the town stands behind its own gate, and on the map it is drawn as a little town. The other named places still use icons.
-- **Talking in Willowmere:** people hold a conversation until you say goodbye (`js/town_talk.js`). Answers open follow-up questions, they remember what you asked before, and each has something to say when the portal opens and after you’ve used it.
+- **Willowmere** is built from its own cottages (`js/willow_props.js`): every door has a doorstep, a sign and a paved path, and fences stop short of doorways. Streets and alleys are at least two tiles wide with nothing standing in them. On the world road the town stands behind its own gate, and on the map it is drawn as a little town.
+- **Sunscar** is built to the same rules in its own style (`js/sunscar_props.js`): flat-roofed clay houses with tiles, domes and wind towers, four stalls round the First Well, a kiln yard, a pool garden and a caravan yard, with palms and dunes all round.
+- **Rimehold** follows too (`js/rimehold_props.js`): painted log lodges under deep snow with a log by every door, stalls round the hearth that never goes out, a frozen lake you can walk on, Liv's snow fort, and Per's house, which is a boat turned over. The other named places still use icons on the map.
+- **Talking in Willowmere, Sunscar and Rimehold:** people hold a conversation until you say goodbye (`js/town_talk.js`). Answers open follow-up questions, they remember what you asked before, and each has something to say when the portal opens and after you’ve used it.
 - **Goal chip:** the button under your party shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest, read why the current region matters, or show the goal on the map (★). When several clues are open, the star follows the same clue as the chip. For a clue inside a town, look for the star at that town on the World map.
 - **Reading the map:** opening it shows **You are here**. Tap anywhere, or move the mouse, and the pointer names what is there and how far away it is.
 - **Quick move:** the button on the open map walks your party to the goal you follow, through doors and gates. A long walk shows its start and end and skips the middle. Any key, stick push or tap stops it, and wild monsters leave you alone on the way. It only goes where you could walk: shut gates stay shut, and it isn’t offered inside portal universes or during the walking lesson.
@@ -507,7 +509,7 @@ Circuit lines, data streams and crystal shards glow, and glow brighter at night 
 
 ### Crystalfront
 
-Choose **Teleport to Crystalfront** at the Universe Rift east of Willowmere’s fountain. You arrive at the Azure Nexus in the southwest, opposite the Enemy Nexus in the northeast. The Region map shows six jungle settlements, their caves and three crossings over a river that runs northwest to southeast.
+Choose **Teleport to Crystalfront** at the Universe Rift at the foot of Willowmere’s main street. You arrive at the Azure Nexus in the southwest, opposite the Enemy Nexus in the northeast. The Region map shows six jungle settlements, their caves and three crossings over a river that runs northwest to southeast.
 
 Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
 
@@ -643,13 +645,13 @@ Use **Sail to Marley** at the pier to cross the strait. The Marley ferry sails b
 
 ### Shinobi Lands
 
-Choose **Teleport to Shinobi Lands** at the Universe Rift east of Willowmere’s fountain. You arrive inside Konoha's south gate. Visit the Hokage Hall or stop at Ichiraku Ramen to restore the party. From the gate, follow the road west across the river to Cedar Crossing. Take Canal Road north to Amegakure and its sluice, or follow Windcut Pass west to Sunagakure and the Kazekage Hall. Cedar Ridge is the longer route between Konoha and Amegakure.
+Choose **Teleport to Shinobi Lands** at the Universe Rift at the foot of Willowmere’s main street. You arrive inside Konoha's south gate. Visit the Hokage Hall or stop at Ichiraku Ramen to restore the party. From the gate, follow the road west across the river to Cedar Crossing. Take Canal Road north to Amegakure and its sluice, or follow Windcut Pass west to Sunagakure and the Kazekage Hall. Cedar Ridge is the longer route between Konoha and Amegakure.
 
 Open the **Region** map to see both routes and village landmarks. The rift near Konoha's gate returns you to Willowmere.
 
 ### Verdant Reach
 
-Interact with the Universe Rift east of Willowmere’s fountain and choose **Teleport to Verdant Reach**. Start in Alderport, take Bramblebank Trail through Glimmerwood Forest, and cross the river to Copperleaf City. The Region map shows the two side caves, the gym, and outdoor wild Pokémon.
+Interact with the Universe Rift at the foot of Willowmere’s main street and choose **Teleport to Verdant Reach**. Start in Alderport, take Bramblebank Trail through Glimmerwood Forest, and cross the river to Copperleaf City. The Region map shows the two side caves, the gym, and outdoor wild Pokémon.
 
 Win a wild battle and tap **Spin!** on the victory screen. The Pokémon may get away, join as a fighter (active party if there’s room, otherwise reserves) or join as a summon you can equip in Gear. Both cities have free clinics. Challenge Scout Rowan and Hiker Lin along the route, then face Gym Leader Sable for the **Brassleaf Badge**. The Willowmere return portal is in southern Alderport.
 
@@ -709,6 +711,9 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a Move Arm. They line the Ethereal Plane, the mines and the vault.
 - **Story battles** are placed on the adventure maps (5 per region). You can visit the six regions in any order. Defeat all six bosses to complete the story. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
+- **Every story battle has its own place** (`js/quest_places.js`): a wrecked cart at the Road Ambush, a dug-out farm shed at the Boar Den, tents, a log fort, a quarry, a temple, castles, and so on, 30 in all. The same model is used in the world and as the picture on the map, where the goal’s pin shows it too.
+- **Road Ambush** springs by itself: come within three tiles of the cart and a bandit jumps out from behind it. Hit “Jump back!” in time and they start with 25% less HP. Back out, and it springs again once you have walked away and returned.
+- **The camera shows what you can enter.** Stop at or walk up to a door, a town gate, a cave, a rift or a story battle in 3D and the camera sinks, swings a little to the side and frames the entrance; walking past does nothing. It stays still when the device asks for reduced motion.
 - **Movement:** free, omni-directional movement in any direction (not tile by tile).
   - **Touch:** a floating thumbstick appears wherever your thumb lands on the left half of the screen. Push further to go faster.
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
