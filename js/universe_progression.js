@@ -117,35 +117,37 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
-  /* The cinematic that plays when Boggrin, back from Gorran's camp, opens the Old Arch (js/bastion.js; drawn by js/portal_cinematic.js).
+  /* The cinematic that plays at the Old Arch, when the hero's red cord turns out to be a Ranger's key (js/bastion.js; drawn by js/portal_cinematic.js).
    * Times in ms, places in tiles of `map`. crowd: [name or 'hero', x, y, delay]. captions: [from, until, speaker, words].
+   * cord: when it lights up on the hero's wrist; thread: when it reaches for the arch. aside: at that cut, who stands somewhere else.
    * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
    * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
   const PORTAL_SCENE = {
     key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way to the Bastion is open',
-    energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
-    crowd: [['Boggrin', 18, 28, 0], ['Pip', 14, 27, 200], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 17, 28, 400], ['Broker Elwin', 20, 28, 900],
-      ['Maren', 18, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 26, 0]],
+    cord: [2600, 5000], thread: [5600, 9400], energy: [4200, 7600], stir: 4300, walk: 5, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
+    aside: { at: 6500, Boggrin: [19, 28], hero: [18, 28] },
+    crowd: [['Boggrin', 15, 28, 0], ['Pip', 14, 27, 200], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 14, 28, 400], ['Broker Elwin', 20, 28, 900],
+      ['Maren', 18, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 28, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
-      [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
+      [3000, 6500, [0.7, 1.3, 3.8], [0.35, 1.05, 2.7], [0.1, 0.85, -1], [0.2, 0.75, -1], 36],
       [6500, 9600, [-0.3, 1.6, 7.8], [0.3, 1.3, 6.6], [0, 1.1, 0], [0, 1.5, 0], 36],
       [9600, 13000, [0.6, 1.1, 7.6], [0, 1.7, 6], [0, 1.7, 0], [0, 1.75, 0], 38],
       [13000, 15800, [0, 1.9, 6.4], [-0.6, 2.6, 7.8], [0, 1.9, 0], [0, 1.6, 0], 38],
       [15800, 19400, [-1.6, 4.4, 8.6], [-3.4, 7.2, 12.6], [0, 1.1, 0], [0, 0.8, 0], 38]],
-    captions: [[500, 2900, '', 'Willowmere'], [3300, 6200, 'Boggrin', 'I hung this door myself. It knows my hammer.'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
-      [10300, 12800, 'Boggrin', 'That’s it. Open up, you stubborn old thing.'], [15400, 18900, 'Boggrin', 'There. That’s our front door. Wipe your feet.']],
-    sounds: [[1600, 'summon'], [3900, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
+    captions: [[500, 2900, '', 'Willowmere'], [3400, 6300, 'Boggrin', 'Your wrist. That cord’s lit up.'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
+      [10300, 12800, 'Boggrin', 'It only opens for a Ranger’s key.'], [15400, 18900, 'Boggrin', 'Where did you get that cord?']],
+    sounds: [[2700, 'heal'], [4300, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
       [13100, 'whoosh'], [13300, 'thunder'], [14100, 'levelup']],
   };
-  /** What the spot looks like `t` ms in, each 0 to 1: gathering `energy`, the `quake`, the `rift` in space, the `portal` it leaves,
+  /** What the spot looks like `t` ms in, each 0 to 1: the `cord` lighting up and its `thread` reaching the arch, gathering `energy`, the `quake`, the `rift` in space, the `portal` it leaves,
    *  how `dark` the sky is. `burst` counts up from 0 when the rift gives way: the blast is over at 1. */
   function riftAt(t) {
     const S = PORTAL_SCENE, part = ([from, to]) => Math.max(0, Math.min(1, (t - from) / (to - from))), portal = part(S.portal), rift = part(S.rift);
-    return { energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
+    return { cord: part(S.cord) * (1 - 0.7 * portal), thread: part(S.thread) * (1 - portal), energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
       dark: Math.max(part([S.energy[1] - 2500, S.rift[0]]), 0) * (1 - 0.6 * part([S.portal[0], S.portal[1] + 2000])), burst: Math.max(0, t - S.portal[0]) / 900 };
   }
-  /** The portal stands in Willowmere once Boggrin has opened it. `state` is the save. */
+  /** The portal stands in Willowmere once the hero's cord has opened it. `state` is the save. */
   const portalFormed = state => !!state.ws?.keys?.[PORTAL_SCENE.key];
   /** Can anybody go through yet? Rule tests use saves without a hero, and those can. */
   const portalOpen = state => !state.roster?.some(c => c.id === state.heroId) || portalFormed(state);

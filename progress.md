@@ -1,4 +1,11 @@
-Latest request (2026-12-30, the opening film and act one)
+Latest request (2026-12-30, the cord is the key)
+- **Implementation** — Boggrin's key, his sister's bangle, was stolen, so he can't open the Old Arch. The hero's red cord glows, a thread of light reaches the arch, the ground shakes, the villagers gather and the portal opens. Boggrin knows the cord and stops, troubled, then takes the hero in to Domminus, the newest Ranger. The film no longer lets the hero drift off to the right.
+- **Verification** — `test_portal_scene_browser.cjs` has a new part, `ONLY=meet`. Other results are in the pull request. No physical phone test.
+- **Remaining issues** — Who has the bangle isn't decided. The branch conflicts with the rebuilt Willowmere on `main`.
+- **Notes for next change** — Lines are in `rescue` in `js/bastion.js`, film times in `PORTAL_SCENE`.
+- **Godot impact** — Lines and times are data; the port draws the cord's glow and thread. See [the port notes](docs/GODOT_PORT.md).
+
+Earlier request (2026-12-30, the opening film and act one)
 - **Implementation** — Players were confused by the opening. The film now says what is coming, and the sister jumps into the portal to stop it. The fight, Focus, Resolve and the summoning circle happen inside, in a new set. Outside, the child feels three tugs, the cord breaks, and the monster comes through. The hero walks into Willowmere under the Old Arch, which has two ruined towers now. Gorran holds Boggrin in a cage beside his camp; once freed he walks with the party and opens the Old Arch. That replaces level 6 as the way to the Bastion.
 - **Verification** — `test_prologue`, `test_bastion`, `test_unbound`, `test_universe_portal` and their browser tests were updated for this; `test_portal_scene_browser.cjs` now plays the cage, the walk and the door. Results are in the pull request. No physical phone test.
 - **Remaining issues** — The owner left the captive open between Boggrin and Domminus; Boggrin is built. People are still sprites.

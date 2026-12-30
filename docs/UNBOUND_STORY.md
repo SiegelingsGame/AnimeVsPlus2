@@ -11,6 +11,7 @@
 - Boggrin and Domminus are the Bastion's shop. Boggrin sells protections and Domminus sells ability arms.
 - The opening film: something is coming for the universe, she jumps into the portal to stop it, and inside she finds Focus and Resolve and is winning when she is taken. Outside, you feel three tugs, the cord breaks, and it comes through and destroys everything. You then walk into Willowmere under the ruins.
 - The first main quest is still the Bandit King. He is holding one of the Rangers. You bring them back, and they open the door to the Bastion. That is how you reach other worlds. The owner named Boggrin or Domminus as possible captives; **Boggrin** is built.
+- Boggrin can't open the door: his key was stolen. Every Ranger's key is something they hold dear, and his is his sister's bangle. At the arch the hero's red cord glows, the world shakes, the villagers gather and the portal opens. Boggrin knows the cord, stops, clearly troubled, and takes the hero in to meet Domminus, the newest Ranger.
 - Each world also has its own party members to find. They are worked out as each world is built.
 
 Everything else here is a proposal built on the owner's campaign notes and the story already in the game.
@@ -103,9 +104,9 @@ Each Ranger you find joins you and brings back one piece of her. The five worlds
 
 | When | What happens |
 |---|---|
-| Gorran's camp | Boggrin went out for iron and Gorran put him in a cage to make swords. You beat Gorran and let him out. He knows the knot on your red cord and can't say where from. He walks with you to the Old Arch and opens it: it was the Rangers' front door all along. |
+| Gorran's camp | Boggrin went out for iron and Gorran put him in a cage to make swords. You beat Gorran and let him out. He knows the knot on your red cord and can't say where from. He walks with you to the Old Arch, the Rangers' front door. His key is gone, and your cord opens it instead. Nobody says yet that this makes the cord a Ranger's key. Who has the bangle is still open. |
 | Willowmere | People call this place "home". Ask what the world is called and they stop, puzzled. The map has a blank where its name should be. |
-| The Bastion | Xia meets you at the gate and tells you ten Rangers went looking for someone and none returned. Domminus held the rifts shut alone while Boggrin was gone. It takes both of them, so neither can leave again. There is an extra chair at the table, and one leg has the mark of a tied cord. You offer to go. |
+| The Bastion | Xia meets you at the gate and tells you ten Rangers went looking for someone and none returned. First Boggrin takes you to Domminus, who joined last and doesn't know the cord, though the owl does. Xia speaks once you go to the empty chair. Domminus held the rifts shut alone while Boggrin was gone. It takes both of them, so neither can leave again. There is an extra chair at the table, and one leg has the mark of a tied cord. You offer to go. |
 | Five worlds | Find the two Rangers in each and gather that world's own party members. Every pair gives you one piece of her: how she fought, what she laughed at, who she waited for. |
 | About halfway | The pieces fit together. The person they lost is your sister. |
 | After Cora comes home | You find Xia's stone. |

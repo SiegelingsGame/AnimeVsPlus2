@@ -53,6 +53,22 @@
       // the sky darkens; remember the day it was
       this.day = { sky: S.background.clone(), fog: S.fog.color.clone(), sun: v3.sun.intensity, hemi: v3.hemi.intensity, night: v3.post.uniforms.night.value }; this.dark = new T.Color('#1b0f3a');
     }
+    /** The red cord on the hero's wrist, at `w` (from the spot): it lights up, then a thread of it reaches for the arch. Godot: a Line3D, a sprite and GPUParticles3D. */
+    cord(w, lit, reach, t) {
+      const T = T3(), N = 28;
+      if (!this.wrist) {
+        const halo = c => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.glow, color: c, ...ADD(), depthTest: false })); s.renderOrder = 6; this.group.add(s); return s; };
+        this.wrist = [halo('#ff2f4a'), halo('#ffd9dd')];
+        const strip = new T.BufferGeometry(), index = []; strip.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(N * 6), 3)); for (let i = 0; i < N - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); strip.setIndex(index);
+        this.thread = new T.Mesh(strip, new T.MeshBasicMaterial({ color: '#ff4a60', side: T.DoubleSide, transparent: true, depthWrite: false, fog: false })); this.thread.frustumCulled = false; this.thread.renderOrder = 5; this.group.add(this.thread);
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(40 * 3), 3)); this.embers = new T.Points(g, new T.PointsMaterial({ color: '#ff8090', size: 0.045, ...ADD() })); this.embers.frustumCulled = false; this.group.add(this.embers);
+      }
+      const beat = 0.85 + 0.15 * Math.sin(t / 130); this.wrist.forEach((s, i) => { const k = lit * beat * (i ? 0.28 : 1.15); s.visible = lit > 0.01; s.position.set(w.x, w.y, w.z); s.scale.set(k, k, 1); });
+      this.embers.visible = lit > 0.05; this.embers.material.opacity = lit; const e = this.embers.geometry.attributes.position;
+      for (let i = 0; i < 40; i++) { const k = (t / 1700 + i * 0.37) % 1, a = i * 2.4 + t / 700; e.setXYZ(i, w.x + Math.cos(a) * 0.45 * (0.3 + k), w.y - 0.4 + k * 1.3, w.z + Math.sin(a) * 0.3); } e.needsUpdate = true;
+      this.thread.visible = reach > 0.01; if (!this.thread.visible) return; const p = this.thread.geometry.attributes.position;
+      for (let i = 0; i < N; i++) { const k = i / (N - 1) * ease(reach), x = lerp(w.x, 0, k) + Math.sin(k * 9 + t / 160) * 0.12 * k * (1 - k) * 4, y = lerp(w.y, 1.75, k) + Math.sin(k * 7 - t / 210) * 0.16 * k * (1 - k) * 4, z = lerp(w.z, 0.12, k); p.setXYZ(i * 2, x, y + 0.014, z); p.setXYZ(i * 2 + 1, x, y - 0.014, z); } p.needsUpdate = true;
+    }
     /** The portal's own cut-out, once it is on the map. */
     portal(mesh) { this.gate = mesh; const s = mesh.scale.x, art = root.AVRiftArt, m = mesh.userData.rift; this.gateTall = s * (m ? 2 : art.HEIGHT); this.gateWide = s * (m ? 1.36 : art.WIDTH); } // a model fills the arch
     update(f, t) {
@@ -93,26 +109,28 @@
   /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), guests (people who aren't in the town's own list), graphics, speed }. `done` runs once, whatever happens. */
   function play(o, done) {
     const P = root.AVUniverseProgression, { scene, spot } = o, walkers = [];
-    let rift = null, open = false, f = null;
+    let rift = null, open = false, f = null, hero = null, moved = false;
     const stage = ex => {
       ex.npcs = ex.npcs.filter(n => !n.animal); // a sheep once walked into the shot
       for (const [who, x, y, wait] of scene.crowd) {
-        const hero = who === 'hero', n = hero ? o.party?.length && ex.p : ex.npcs.find(n => n.name === who || n.id === who); if (!n) continue;
-        if (hero) { Object.assign(n, { x, y, px: x, py: y }); walkers.push({ n, path: [], x, y, wait }); continue; }
-        n.wander = false; let path = ex.findPath(n.x, n.y, x, y, false) || [[x, y]];
+        const mine = who === 'hero', n = mine ? o.party?.length && ex.p : ex.npcs.find(n => n.name === who || n.id === who); if (!n) continue;
+        if (mine) { hero = n; Object.assign(n, { x, y, px: x, py: y }); walkers.push({ who, n, path: [], x, y, wait }); continue; }
+        n.wander = false; if (scene.aside[who]) { Object.assign(n, { x, y, px: x, py: y, mv: null }); walkers.push({ who, n, path: [], x, y, wait }); continue; } // came here with the hero
+        let path = ex.findPath(n.x, n.y, x, y, false) || [[x, y]];
         const skip = path.length - scene.walk; if (skip > 0) { [n.x, n.y] = path[skip - 1]; n.px = n.x; n.py = n.y; path = path.slice(skip); } // somebody from across town is already on the way
-        n.mv = null; walkers.push({ n, path, x, y, wait });
+        n.mv = null; walkers.push({ who, n, path, x, y, wait });
       }
     };
     const face = (n, x, y) => { const dx = spot.x - x, dy = spot.y - y; n.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; };
     const people = t => {
+      if (!moved && t >= scene.aside.at) { moved = true; for (const w of walkers) if (scene.aside[w.who]) { const [x, y] = scene.aside[w.who]; w.path = []; Object.assign(w, { x, y }); Object.assign(w.n, { x, y, px: x, py: y, mv: null }); } } // out of the way of the tear, while the picture cuts
       for (const w of walkers) {
         const { n } = w; if (n.mv) continue;
         if (t > scene.stir + w.wait && w.path.length) { const [x, y] = w.path.shift(); n.mv = { fx: n.x, fy: n.y, tx: x, ty: y, t: 0 }; n.dir = x > n.x ? 'right' : x < n.x ? 'left' : y > n.y ? 'down' : 'up'; continue; }
         if (t < scene.stir) continue;
-        if (!w.path.length) { // there: watch, stagger while the ground moves, step back when the sky tears
-          const dx = n.x - spot.x, dy = n.y - spot.y, d = Math.hypot(dx, dy) || 1, back = 0.75 * ease(clamp(f.rift * 1.6, 0, 1)) * (1 - 0.6 * f.portal), sway = film.calm ? 0 : f.quake * 0.09;
-          n.px = n.x + dx / d * back + Math.sin(t / 43 + w.x * 7) * sway; n.py = n.y + dy / d * back * 0.6 + Math.sin(t / 57 + w.y * 5) * sway * 0.5;
+        if (!w.path.length) { // there (measured from their own tile, or the hero drifts away: explore.js rounds p.x from p.px): watch, stagger while the ground moves, step back when the sky tears
+          const dx = w.x - spot.x, dy = w.y - spot.y, d = Math.hypot(dx, dy) || 1, back = 0.75 * ease(clamp(f.rift * 1.6, 0, 1)) * (1 - 0.6 * f.portal), sway = film.calm ? 0 : f.quake * 0.09;
+          n.px = w.x + dx / d * back + Math.sin(t / 43 + w.x * 7) * sway; n.py = w.y + dy / d * back * 0.6 + Math.sin(t / 57 + w.y * 5) * sway * 0.5;
         }
         face(n, n.x, n.y);
       }
@@ -121,9 +139,9 @@
       f = P.riftAt(t); people(t);
       if (!open && f.portal > 0) { open = true; film.flash(); const mesh = ex.syncObj(o.uid); if (mesh) rift?.portal(mesh); else ex.sparkle(spot.x, spot.y, scene.color); }
       return { shake: f.quake * 0.11 + f.rift * (1 - f.portal) * 0.035 + (f.burst > 0 && f.burst < 1 ? 0.16 * (1 - f.burst) : 0),
-        now: { ...f, crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length } };
+        now: { ...f, hero: hero && [hero.px, hero.py], crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length } };
     };
-    const light = (v3, at, t) => { rift ||= new Rift(v3, at, scene.color); rift.update(f, t); };
+    const light = (v3, at, t) => { rift ||= new Rift(v3, at, scene.color); rift.update(f, t); if (hero) rift.cord({ x: hero.px - spot.x + 0.2, y: 0.55, z: hero.py - spot.y + 0.3 }, f.cord, f.thread, t); };
     const flat = ex => { if (f.energy > 0 && Math.random() < 0.25 + f.rift) ex.sparkle(spot.x, spot.y, scene.color); };
     const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, world: { isGone: uid => uid === o.uid && !open, guests: () => o.guests || [] } },
       { stage, tick, light, flat, dispose: () => { rift?.dispose(); rift = null; } }, done);

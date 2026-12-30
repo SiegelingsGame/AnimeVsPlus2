@@ -139,7 +139,7 @@
     const status = isHome(state) ? `She’s home. You’ll find her by the south road in Willowmere.${more ? ` ${more} world${more > 1 ? 's' : ''} past the rift still remember${more > 1 ? '' : 's'} her.` : ''}` : !read ? 'A letter is waiting in Willowmere’s mailbox, west of the south road.'
       : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? seen(state, 'table') ? 'She’s waiting past the Orrery in Starfall Sanctum. Get up and try again.' : 'She was at Aurelion’s table, and the cord is pulling again. Follow it to the Orrery in Starfall Sanctum.'
       : sent ? 'She answered. Whatever is behind the six regions, she’s near it.'
-      : !riftFormed(state) ? root.AVBastion?.escort(state) ? 'Boggrin can open a way to other worlds. Walk him to the Old Arch in Willowmere.' : 'The smith in Gorran’s cage says he can open a way to other worlds. Beat Gorran and let him out.'
+      : !riftFormed(state) ? root.AVBastion?.escort(state) ? 'Boggrin’s front door leads to other worlds. Walk him to the Old Arch in Willowmere.' : 'The smith in Gorran’s cage says his front door leads to other worlds. Beat Gorran and let him out.'
       : left.length ? `Follow the postmarks through the Universe Rift, past the Old Arch: ${left.join(', ')}.` : returnLine;
     return { notes, status, read, home: isHome(state), progress: isHome(state) ? 'Found' : read ? `${postmarks.length - left.length} / ${postmarks.length}` : 'Letter',
       trail: read && (riftFormed(state) || found.length) ? { found: universes.length - more, total: universes.length } : null };

@@ -1767,6 +1767,12 @@
       if (!moved && !this.path.length && !this.paused && !this.dialog && !this.switchingView) this.arrived();
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
+    /** Straight after arriving everybody stands on one tile. Fan them out to the side, for a scene in which a follower speaks. */
+    spreadFollowers() {
+      if (this.trail.length > 3) return;
+      const { x, y } = this.p, side = [1, -1].find(d => !this.blocked(x + d, y)); if (!side) return;
+      this.trail = [{ x, y }, { x: x + side, y }, { x: x + side, y: y - 4 }]; this.placeFollowers();
+    }
     placeFollowers() {
       const p = this.p;
       // the walking party can shrink or grow (a fighter faints or is revived) without a map change

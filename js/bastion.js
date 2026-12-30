@@ -1,6 +1,8 @@
 /* The Bastion: where the Phoenix Rangers live, and the way to the five worlds (docs/UNBOUND_STORY.md). Pure data and rules, no drawing.
- * Reached through the Old Arch in Willowmere. It is only an arch until Boggrin opens it (PORTAL in js/universe_progression.js):
- * Gorran, the first region's boss, has him in a cage. Beat Gorran, walk Boggrin home, and he opens the door.
+ * Reached through the Old Arch in Willowmere. It is only an arch until the hero's cord opens it (PORTAL in js/universe_progression.js):
+ * Gorran, the first region's boss, has him in a cage. Beat Gorran and walk Boggrin home. His key, his sister's bangle, was stolen,
+ * so he can't open the door; the red cord on the hero's wrist does. He takes the hero in to meet Domminus.
+ * Every Ranger's key is something they hold dear. Nobody says yet whose the cord was: that is found out later.
  * XIA IS SEEN BY NOBODY BUT THE HERO. No other line in the game may name her, answer her or notice her, and nothing she says is
  * a lie (tools/test_bastion.js checks the first part). Don't explain her in code that a player can see.
  * What has happened is kept as `bastion:<part>` in state.ws.keys. Godot: one scene, a Resource per person, and the flags in the save. */
@@ -15,21 +17,32 @@
   const open = state => P.portalFormed(state);
 
   /* Act one. `held`: Boggrin is in the cage in Gorran's camp. `freeable`: Gorran is beaten and nobody has let him out yet.
-   * `escort`: he is walking with the party. A save whose portal was already open never sees any of it. */
+   * `escort`: he is walking with the party to the arch. `inside`: it is open, and he is taking the hero in to Domminus. A save whose portal was already open never sees any of it. */
   const CAGE = { uid: 'gorran-cage', from: [3, -1] }; // tiles from Gorran's own spot
   const beaten = state => { const r = root.AVData.REGIONS[0]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
-  const held = state => !seen(state, 'freed') && !open(state), freeable = state => held(state) && beaten(state), escort = state => seen(state, 'freed') && !open(state);
+  const held = state => !seen(state, 'freed') && !open(state), freeable = state => held(state) && beaten(state), escort = state => seen(state, 'freed') && !open(state),
+    inside = state => seen(state, 'freed') && open(state) && !seen(state, 'in') && !seen(state, 'met');
   const rescue = {
     captive: ['Psst. Over here. No, don’t shake the bars, he’ll hear you. Gorran keeps the key on his belt.', 'He wants swords. I’ve made him eleven. Not one of them will hold an edge.'],
     here: 'That was you? Good. Stand clear of the door, it sticks.', away: 'You’re the one who beat Gorran. I’ve been trying to catch you up. The leg’s not built for running.',
     freed: ['Boggrin Azureflame. I’m a smith, and I’m one of the Phoenix Rangers. I came out for iron, and he’s had me in there ever since.',
       'That cord on your wrist. I know that knot. I couldn’t tell you where from.',
-      'Walk me home? You know the old arch, south end of Willowmere. That’s our front door, and I’m the one who can open it.'],
+      'Walk me home? You know the old arch, south end of Willowmere. That’s our front door.'],
     note: 'Boggrin is walking with you. Take him to the Old Arch in Willowmere.',
-    door: ['Here we are. Give me some room.', 'Domminus has been holding things shut in there alone, all this time. I’m going to hear about that.'],
-    told: ['Boggrin knocks on the old stones three times with his hammer. The ivy lights up from behind, and the space under the arch tears open.', 'There. That’s our front door. Wipe your feet.'],
+    door: ['Here we are. Only… I can’t open it. I should have told you on the road.',
+      'Every Ranger has a key, and it’s always something we hold dear. Mine’s my sister’s bangle.', 'They had it off my wrist the night they caught me. It wasn’t on Gorran. Somebody’s got it.', 'Without it, this is just an old arch.'],
+    told: 'The red cord on your wrist starts to glow. The ground shakes, and half of Willowmere comes running. A thread of light runs from your wrist to the old stones, and the space under the arch tears open.',
+    troubled: ['That door has never opened for anybody but a Ranger.', 'And I know that cord. I’ve known it since the cage. I just can’t…'], stops: 'Boggrin reaches for the cord, and stops. His hand is shaking.',
+    come: ['Come inside. There’s somebody you should meet.'],
+    // in the Bastion, at Domminus's table: [speaker, lines]
+    meeting: [['boggrin', ['Domminus. I’m back.', 'This is Domminus, the newest of us. Been holding the rifts alone since I got myself caught.']],
+      ['domminus', ['Both halves. I haven’t slept. You look terrible, Boggrin. Where’s your bangle?']],
+      ['boggrin', ['Gone. I didn’t open the door. That cord did.']],
+      ['domminus', ['It only opens for one of us.', '…The owl won’t look at anything else. It’s like it knows you.']],
+      ['boggrin', ['You joined us last. Does that cord mean anything to you?']], ['domminus', ['No. Should it?']],
+      ['boggrin', ['I don’t know. That’s what’s bothering me.', 'Have a look round. I’ll get the forge lit.']]],
   };
-  /** Close enough to the arch for Boggrin to get to work? */
+  /** Close enough to the arch for the scene there? */
   const atDoor = (mapId, x, y) => mapId === 'town:0' && y >= ARCH.y - 3 && Math.abs(x - ARCH.x - 0.5) < 4;
 
   /* The five worlds, in the order their arches stand. `rangers`: who went through. A world gets a `warp` when it is built. */
@@ -51,6 +64,8 @@
       look: { body: 'female', height: 'short', head: 'human', hair: 'long', headwear: 'none', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', torso: 'purple', cape: 'lavender', legs: 'purple', feet: 'brown' } } },
   };
 
+  /** While Boggrin makes the introductions nobody looks at her. After that she is beside the empty chair, until she has spoken. Where the hero stands to meet Domminus: `meetAt`. */
+  const byChair = { x: 21, y: 14, dir: 'right', near: 3.3 }, meetAt = { x: 24, y: 17 };
   const greeting = ['You came through the arch. It’s been a long time since anybody did.',
     'I’m Xia. This is the Bastion. The Phoenix Rangers live here, when they’re home.',
     'There’s somebody missing from that table. They can all feel it. Not one of them can tell you who.',
@@ -88,13 +103,14 @@
       ['The owl keeps staring at that chair on the end. So does the fox. I asked them who they’re looking for.', 'They both say “her”. That’s as far as we ever get.'],
       ['A witch called Maevra raised me. She said where you come from is only where you start.', 'She also said not to eat anything that thanks you. That one’s come up more.'],
       ['I get hungry sometimes. I don’t mean for supper.', 'The animals can tell. They come and sit on my feet until it goes away.']],
-      freed: { 0: ['So you’re who brought Boggrin back. I’ve had both halves of the rifts since he left. I haven’t slept. Don’t tell him that.', 'And you’re thinking about going after the other ten.', 'I hadn’t told you there were ten.', 'Never mind. I’m Domminus. I’m a witch, and I sell things that bite. Only other people, if you hold them right.'] },
+      freed: { 0: ['You’re thinking about going after the other ten.', 'I hadn’t told you there were ten.', 'Never mind. I’m a witch, by the way, and I sell things that bite. Only other people, if you hold them right.'] },
       usual: ['Careful with the jar on the left. No. Your left.', 'That one likes you. Buy it before it changes its mind.', 'New things turn up whenever you win. I don’t ask where from.'] },
   };
   const keeperOf = npc => Object.keys(keepers).find(k => people[k].id === npc.id) || null;
   /** A visit: what the keeper says before showing the goods. Counts the visit. */
   function visit(state, who) {
-    const k = keepers[who], n = count(state, who); remember(state, who);
+    const k = keepers[who]; if (seen(state, 'in') && !seen(state, 'met')) return [k.usual[0]]; // only just introduced: the stories come later
+    const n = count(state, who); remember(state, who);
     return n < k.story.length ? (seen(state, 'freed') && k.freed[n] || k.story[n]).slice() : [k.usual[(n - k.story.length) % k.usual.length]];
   }
 
@@ -127,7 +143,7 @@
   const offer = { lines: ['Ten Rangers are out there, looking for whoever sat here.'], go: 'I’ll find them', stay: 'Not yet',
     boggrin: ['You’d do that? You’ve not even had supper.', 'Take these, then. And come back. I’m not laying another plate for somebody who’s late.'],
     domminus: ['The rifts are stiff. I’ll work on them from here. When one opens far enough for a person, you’ll see it.'], gift: ['potion', 2] };
-  const ready = state => seen(state, 'boggrin') && seen(state, 'domminus');
+  const ready = state => seen(state, 'in') ? seen(state, 'met') : seen(state, 'boggrin') && seen(state, 'domminus');
   const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look, 'It isn’t open far enough for a person yet.'];
   const archLines = ['An old stone arch, where the street leaves town. The ivy is holding most of it up.', 'The road goes on past it. Nobody in Willowmere can tell you where to.'];
 
@@ -135,8 +151,9 @@
   function goal(state) {
     const at = (o, label, map = id) => [{ map, x: o.x, y: o.y, label }];
     if (escort(state)) return { id: 'bastion', name: 'Take Boggrin home', where: 'Willowmere', kind: 'main', ready: true, step: 'Walk him to the Old Arch, at the south end of the street', targets: at(ARCH, 'Old Arch', 'town:0') };
+    if (inside(state)) return { id: 'bastion', name: 'Go in with Boggrin', where: name, kind: 'main', ready: true, step: 'There’s somebody he wants you to meet', targets: [...at(meetAt, 'Domminus'), ...at(ARCH, 'Old Arch', 'town:0')] };
     if (!open(state) || seen(state, 'promised')) return null;
-    const [step, targets] = !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
+    const [step, targets] = seen(state, 'in') ? ['Look at the empty chair', at(CHAIR, 'Empty chair')] : !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
       : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
       : ['Look at the empty chair', at(CHAIR, 'Empty chair')];
     return { id: 'bastion', name: 'The empty chair', where: name, kind: 'side', ready: false, step, targets };
@@ -213,5 +230,5 @@
     return map = m;
   }
 
-  root.AVBastion = { CAGE, held, freeable, escort, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
+  root.AVBastion = { CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

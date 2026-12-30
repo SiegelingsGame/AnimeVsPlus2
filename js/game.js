@@ -4852,10 +4852,11 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
   }
-  /** Act one's turning point (js/bastion.js): Gorran falls, Boggrin is let out of his cage and walks along, and at the Old Arch he
-   *  opens the way to the Bastion. The film of it plays once. Older saves that have been through already just have it open. */
+  /** Act one's turning point (js/bastion.js): Gorran falls, Boggrin is let out of his cage and walks along. At the Old Arch his key is
+   *  gone, and the hero's red cord opens the way instead. The film of it plays once; then Boggrin, shaken, takes the hero in to
+   *  Domminus. Older saves that have been through already just have it open. */
   function watchDoor(exp) {
-    if (P.portalFormed(S)) return;
+    if (P.portalFormed(S)) return BA.inside(S) && exp.map.id === 'town:0' && !BA.seen(S, 'asked') ? boggrinStops(exp) : undefined;
     const formed = () => { S.ws.keys[P.PORTAL_SCENE.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
     const been = () => BA.seen(S, 'met') || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
     if (been()) { formed(); if (exp.map.id === 'town:0') exp.syncObj(P.PORTAL.uid); return; }
@@ -4879,14 +4880,25 @@
     if (near) { AU.sfx('item'); exp.p.dir = Math.abs(CAGE.x - exp.p.x) >= Math.abs(CAGE.y - exp.p.y) ? CAGE.x > exp.p.x ? 'right' : 'left' : CAGE.y > exp.p.y ? 'down' : 'up'; }
     exp.say(people.boggrin.name, [near ? rescue.here : rescue.away, ...rescue.freed], out, null, { skip: true });
   }
-  /** Boggrin at the Old Arch: his film, or his words with cutscenes off. */
+  /** The portal is open. Boggrin looks at the cord, can't say what troubles him, and takes the hero in. */
+  function boggrinStops(exp) {
+    const { rescue, people } = BA, name = people.boggrin.name, skip = { skip: true }; dressBastion(); exp.spreadFollowers();
+    const wait = setInterval(() => {
+      if (VIEW !== exp || exp.map.id !== 'town:0' || BA.seen(S, 'asked')) return clearInterval(wait);
+      if (exp.dialog || exp.paused || exp.switchingView || $modal.firstChild || !BA.atDoor(exp.map.id, exp.p.x, exp.p.y)) return;
+      clearInterval(wait); exp.path = []; exp.keys.clear(); J.follow(S, 'bastion', exp.state());
+      exp.say(name, rescue.troubled, () => exp.say('', [rescue.stops], () => exp.say(name, rescue.come, () => {
+        BA.remember(S, 'asked'); save(); exp.warpTo({ ...BA.ARRIVE });
+      }, null, skip), null, skip), null, skip);
+    }, 900);
+  }
+  /** Boggrin at the Old Arch without his key: the film, or words with cutscenes off. */
   function openDoor(exp, formed) {
     const { rescue, people } = BA, name = people.boggrin.name;
     exp.path = []; exp.keys.clear();
-    if (cutsceneMode() !== 'off') return exp.say(name, rescue.door, () => { formed(); portalCinematic(); }, null, { skip: true });
-    exp.say(name, rescue.door, () => exp.say('', [rescue.told[0]], () => {
-      formed(); exp.syncObj(P.PORTAL.uid); AU.sfx('summon'); exp.updateGoal();
-      exp.say(name, [rescue.told[1]], () => cordPulls(exp), null, { skip: true });
+    if (cutsceneMode() !== 'off') return exp.say(name, rescue.door, () => { formed(); Promise.race([dressBastion(), new Promise(done => setTimeout(done, 3000))]).catch(() => {}).then(() => { if (VIEW === exp) portalCinematic(); }); }, null, { skip: true });
+    exp.say(name, rescue.door, () => exp.say('', [rescue.told], () => {
+      formed(); exp.syncObj(P.PORTAL.uid); AU.sfx('summon'); exp.updateGoal(); boggrinStops(exp);
     }, null, { skip: true }), null, { skip: true });
   }
   function portalCinematic() {
@@ -4961,7 +4973,7 @@
   }
   /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
   function cordPulls(exp) {
-    if (!UB.pullDue(S) || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
+    if (!UB.pullDue(S) || BA.inside(S) || exp.map.id === BA.id || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
     UB.remember(S, 'pull'); if (!S.follow) J.follow(S, UB.id, exp.state()); save(); exp.updateGoal();
     exp.say('Red cord', UB.pull, null, null, { skip: true });
   }
@@ -5223,7 +5235,7 @@
       viewMode: () => S.settings.viewMode ?? 'centered',
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
       // fainted fighters don't walk the overworld; if everyone is down, still show the leader
-      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return [...(up.length ? up : all.slice(0, 1)).map(spriteForChar), ...(BA.escort(S) ? [boggrinKey()] : [])]; }, // Boggrin walks at the back
+      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return [...(up.length ? up : all.slice(0, 1)).map(spriteForChar), ...(BA.escort(S) || BA.inside(S) ? [boggrinKey()] : [])]; }, // Boggrin walks at the back
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
@@ -5240,7 +5252,7 @@
       guests,
       linesFor: npc => {
         if (npc.id === RU.person.id) return sisterTalks();
-        if (npc.id === BA.people.xia.id) { const said = BA.xiaLines(S); save(); return said; }
+        if (npc.id === BA.people.xia.id) { const first = !BA.seen(S, 'met'), said = first ? BA.welcome(S) : BA.xiaLines(S); if (first) BA.remember(S, 'met'); save(); return said; }
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
         if (!op) {
@@ -5930,11 +5942,37 @@
   function arriveAtBastion(m, exp) {
     const wait = ms => new Promise(done => setTimeout(done, ms)), dressed = dressBastion().catch(() => {});
     if (BA.seen(S, 'met')) return;
-    // Godot: an AnimationPlayer call after the fade. The first words wait until the portrait is the right one.
-    Promise.all([wait(900), Promise.race([dressed, wait(5000)])]).then(() => {
-      if (VIEW !== exp || exp.map !== m || exp.dialog || $modal.firstChild || BA.seen(S, 'met')) return;
+    const here = () => VIEW === exp && exp.map === m && !BA.seen(S, 'met'), busy = () => exp.dialog || $modal.firstChild;
+    const xiaSpeaks = () => {
       BA.remember(S, 'met'); if (!S.follow) J.follow(S, 'bastion', exp.state()); save();
       exp.say(BA.people.xia.name, BA.welcome(S), () => exp.updateGoal(), null, { skip: true });
+    };
+    const xiaWaits = () => { // she is beside the empty chair now; nobody saw her walk there
+      const at = BA.byChair, her = exp.npcs.find(n => n.id === BA.people.xia.id); if (her) Object.assign(her, { x: at.x, y: at.y, px: at.x, py: at.y, dir: at.dir, mv: null, path: [] });
+      const wait = setInterval(() => { if (!here()) return clearInterval(wait); if (!busy() && Math.hypot(exp.p.x - at.x, exp.p.y - at.y) <= at.near) { clearInterval(wait); xiaSpeaks(); } }, 300);
+    };
+    const boggrin = BA.inside(S) && exp.npcs.find(n => n.id === BA.people.boggrin.id);
+    if (boggrin) exp.npcs = exp.npcs.filter(n => n !== boggrin); // he is walking with the party, not at his forge
+    // Godot: an AnimationPlayer call after the fade. The first words wait until the portrait is the right one.
+    Promise.all([wait(900), Promise.race([dressed, wait(5000)])]).then(() => {
+      if (!here()) return;
+      if (!boggrin) return !busy() && (BA.seen(S, 'in') ? xiaWaits() : xiaSpeaks());
+      exp.updateGoal(); exp.spreadFollowers(); exp.walkTo(BA.meetAt.x, BA.meetAt.y); // he leads the way; a player who wanders off first can walk over later
+      let still = 0, tries = 5; // an animal in the way can stop the walk
+      const near = setInterval(() => {
+        if (!here() || !BA.inside(S)) return clearInterval(near);
+        still = busy() || exp.p.mv || exp.path.length || exp.keys.size ? 0 : still + 1;
+        if (still > 5 && tries-- > 0) { still = 0; exp.walkTo(BA.meetAt.x, BA.meetAt.y); }
+        if (busy() || exp.p.mv || Math.hypot(exp.p.x - BA.people.domminus.x, exp.p.y - BA.people.domminus.y) > 2) return;
+        clearInterval(near); exp.path = []; const host = exp.npcs.find(n => n.id === BA.people.domminus.id); if (host) host.dir = host.x > exp.p.x ? 'left' : 'right'; exp.p.dir = BA.people.domminus.x > exp.p.x ? 'right' : 'left';
+        const talk = BA.rescue.meeting.slice(), next = () => {
+          const line = talk.shift(); if (line) return exp.say(BA.people[line[0]].name, line[1], next, null, { skip: true });
+          const f = exp.party.at(-1), x = Math.round(f?.px ?? exp.p.x), y = Math.round(f?.py ?? exp.p.y);
+          BA.remember(S, 'in'); save(); exp.npcs.push(Object.assign(boggrin, { x, y, px: x, py: y, mv: null })); guardGoesHome(exp, boggrin.name); // from the party to his forge
+          exp.updateGoal(); xiaWaits();
+        };
+        next();
+      }, 250);
     });
   }
   function bastionLook(o, exp) {
@@ -6495,7 +6533,7 @@
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe bosses</h3></div>
-        <p>Go through Willowmere’s Old Arch, once Boggrin has opened it, and travel to a boss domain. Win to earn the universe trait.</p></section>
+        <p>Go through Willowmere’s Old Arch, once it is open, and travel to a boss domain. Win to earn the universe trait.</p></section>
     </div>`;
   }
 
@@ -6596,7 +6634,7 @@
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
-        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss from level ${P.PORTAL_LEVEL}. Free Boggrin from Gorran and he opens the way there.`),
+        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss from level ${P.PORTAL_LEVEL}. Free Boggrin from Gorran and take him to the Old Arch to open the way there.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
@@ -6625,7 +6663,7 @@
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
       cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
-      intro = `Created fighters start Unbound. Free Boggrin from Bandit King Gorran and he opens the way to the universes. From level ${P.PORTAL_LEVEL} their bosses can teach you traits.`;
+      intro = `Created fighters start Unbound. Free Boggrin from Bandit King Gorran and take him to Willowmere’s Old Arch to open the way to the universes. From level ${P.PORTAL_LEVEL} their bosses can teach you traits.`;
       cards = gSec('🌀 Earning traits', [
         gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
         gCard('🌀', 'Universe Rift', 'The Bastion · after Gorran', [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),

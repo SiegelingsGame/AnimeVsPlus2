@@ -23,9 +23,10 @@ assert.deepStrictEqual([save(1), save(30), save(4, { 'beat:rift': 1 }), { roster
 {
   const P = globalThis.AVUniverseProgression, S = P.PORTAL_SCENE;
   assert.equal(P.portalFormed(save(30)), false); assert.equal(P.portalFormed(save(1, { [S.key]: 1 })), true);
-  assert.deepEqual(P.riftAt(0), { energy: 0, quake: 0, rift: 0, portal: 0, dark: 0, burst: 0 });
+  assert.deepEqual(P.riftAt(0), { cord: 0, thread: 0, energy: 0, quake: 0, rift: 0, portal: 0, dark: 0, burst: 0 });
   const end = P.riftAt(S.end); assert.ok(end.portal === 1 && end.energy === 0 && end.quake === 0 && end.burst > 1, 'it ends with the portal standing and the ground still');
   for (let t = 0; t <= S.end; t += 50) for (const [k, v] of Object.entries(P.riftAt(t))) assert.ok(v >= 0 && (k === 'burst' || v <= 1), `${k} at ${t}`);
+  assert.ok(S.cord[1] <= S.thread[0] && S.cord[0] < S.energy[0] && S.thread[1] <= S.rift[0], 'the cord glows first, and reaches the arch before it opens'); assert.ok(S.shots.some(s => s[0] === S.aside.at), 'people change places on a cut');
   assert.ok(S.stir < S.quake[0] && S.quake[0] < S.rift[0] && S.rift[1] < S.portal[0], 'the crowd comes, the ground shakes, space tears, the portal stands');
   S.shots.forEach((s, i) => assert.equal(s[0], i ? S.shots[i - 1][1] : 0, 'the shots follow each other')); assert.equal(S.shots.at(-1)[1], S.end);
   assert.ok(S.sounds.every(([ms], i) => ms < S.end && (!i || ms >= S.sounds[i - 1][0])), 'sounds are in order');
