@@ -3,4 +3,4 @@ ok    trees, animals, dirt, crystals and walls name the tool they need
 ok    a tapped animal is reached after it moves
 Portal lock and tool hints passed.
 exit 0
-51702b2 Merge main into landscape-tab-cutscene
+0764699 Shared memory: which save version added what

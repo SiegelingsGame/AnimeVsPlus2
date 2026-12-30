@@ -3,4 +3,4 @@ ok    trees, animals, dirt, crystals and walls name the tool they need
 ok    a tapped animal is reached after it moves
 Portal lock and tool hints passed.
 exit 0
-1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations
+2e75907 Deploy notes for PR #232

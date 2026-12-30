@@ -1,7 +1,0 @@
-ok    film 390x844: every part draws, with its words
-page.waitForFunction: Timeout 60000ms exceeded.
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_prologue_browser.cjs:39:22 {
-  log: [],
-  name: 'TimeoutError'
-}
-1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations

@@ -2,4 +2,4 @@ ok    world: the crowd gathers, the rift opens, the portal stands, and the hero 
 ok    town: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were
 Portal cinematic passed.
 exit 0
-1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations
+0764699 Shared memory: which save version added what

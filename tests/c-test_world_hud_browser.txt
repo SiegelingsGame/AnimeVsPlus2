@@ -5,4 +5,4 @@ ok 667x375
 ok 320x568
 World HUD checks passed.
 exit 0
-1c9a921 Merge branch 'claude/roomier-towns' into claude/npc-conversations
+2b9db21 Deploy notes for PR #231
