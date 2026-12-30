@@ -3961,7 +3961,7 @@
           ${equipped ? `<span class="tag">${mastered ? D.SLOT_LABEL[equipped] + ' equipped' : 'Equipped'}</span>` : ''}
           ${slots.map(s => `<button class="btn small" data-equip="${esc(m.id)}" data-move-slot="${s}">${mastered ? D.SLOT_LABEL[s] : 'Equip'}</button>`).join('')}
           ${m.armLevel ? `<button class="btn small ghost" data-rearm="${esc(m.id)}" title="Return to Gear">ReArm</button>`
-            : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}
+            : E.distillBlock(c, m.id) ? '' : `<button class="btn small ghost" data-distill-move="${esc(m.id)}" title="Forget this move and turn it into Essence" aria-label="Distill ${esc(m.name)} for ${E.distillValue(m)} Essence">✨+${E.distillValue(m)}</button>`}
         </span>`);
       }).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
     t.innerHTML = `${rosterChips(c)}${back}${choice || body}`;
