@@ -36,12 +36,18 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       await talk('Old Sefu'); assert.match(await words(), /one road too many|One road too many/i, 'Sunscar has heard of the portal'); await reply('Would you go through'); assert.match(await words(), /carried the chair/);
       await reply('Goodbye'); await page.waitForFunction(() => !__AVX.dialog);
 
+      // Rimehold: lodges, the boat house, and a goat somebody in Sunscar told you about
+      await start({ map: 'town:2', x: 15, y: 22, dir: 'up' }, 30, { 'beat:rift': 1, 'beat:arrive:2': 1 });
+      assert(await page.evaluate(() => __AVX.v3.buildings.length === 7 && !!AVTownArt.models.rh_town), 'Rimehold has its lodges');
+      await talk('Liv'); assert.match(await words(), /TWO moons/, 'Rimehold has heard of the portal'); await reply('no snow there'); assert.match(await words(), /bucket/);
+      await reply('Goodbye'); await page.waitForFunction(() => !__AVX.dialog);
+
       await start({ map: 'world', x: 257, y: 319, dir: 'down' }, 1);
       await page.evaluate(() => __AVX.toggleMap(true)); await page.waitForTimeout(500);
       const point = () => page.evaluate(() => { const el = document.querySelector('.xmap-point'), q = el.querySelector('span').getBoundingClientRect(), m = document.querySelector('.xmap-image').getBoundingClientRect(); return { shown: !el.hidden, name: el.querySelector('b').textContent, what: el.querySelector('small').textContent, inside: q.left >= m.left - 1 && q.right <= m.right + 1 && q.top >= m.top - 1 && q.bottom <= m.bottom + 1 }; });
       for (const mode of ['world', 'region', 'local']) { await page.locator(`[data-map-mode="${mode}"]`).click(); await page.waitForTimeout(250); await page.waitForFunction(() => !document.querySelector('.xmap-point').hidden, null, { timeout: 5000 }); /* the pointer comes with the next drawn frame, which can be late on a busy machine */ const p = await point(); assert.equal(p.name, 'You are here', mode); assert(p.shown && p.inside, mode); }
       await page.locator('[data-map-mode="world"]').click(); await page.waitForTimeout(300);
-      assert.equal(await page.locator('.xmap-poi.is-place').count(), 2, 'Willowmere and Sunscar are drawn as towns');
+      assert.equal(await page.locator('.xmap-poi.is-place').count(), 3, 'Willowmere, Sunscar and Rimehold are drawn as towns');
       for (const el of await page.locator('.xmap-poi').all()) { const b = await el.boundingBox(); assert(b.width >= 28, 'pins are large enough to see'); }
       const me = await page.locator('.xmap-player').boundingBox(); assert(me.width >= 32);
       for (const pin of await page.locator('.xmap-poi').all()) {

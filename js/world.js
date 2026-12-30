@@ -161,11 +161,19 @@
     sunYusra:  { wall: ['#f3e3c6', '#e2cda8'], beam: '#7d5433', roof: ['#d8588f', '#b94476', '#e98bb3'], door: '#2f8f98', window: '#ffe1a0', trim: '#7d5433', form: { wall: 'adobe', roof: 'dome', extras: [] }, cottage: { adobe: { tiles: '#d8588f', roof: 'dome' }, shutters: '#2f8f98', porch: 'hood', flowers: true } },
     sunBashir: { wall: ['#dda668', '#c78d50'], beam: '#6e4527', roof: ['#3d56a8', '#31468c', '#6f86d0'], door: '#d18a2c', window: '#ffe1a0', trim: '#5c3d26', form: { wall: 'adobe', roof: 'flat', extras: ['awning'] }, cottage: { adobe: { tiles: '#3d56a8', roof: 'shade', cloth: ['#3d56a8', '#fbe8c4'] }, shutters: '#3d56a8', porch: 'hood', smoke: true } },
 
+    /* Rimehold's lodges. `log`: round logs, a painted board under the eave (paint), slates (slate) under deep snow, icicles and
+     *  crossed gable boards. hull: Per's house, a boat turned over. porch 'gable': a steep roof on two carved posts. */
+    rimeInn:    { wall: ['#c08a50', '#a87440'], beam: '#5c3a22', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#33628f', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#33628f', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#33628f', porch: 'gable', dormers: 2, smoke: true, flowers: true, lamps: true } },
+    rimeShop:   { wall: ['#a8402f', '#933526'], beam: '#4a2118', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#2d5a49', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#f0e2c6', slate: ['#4f5a68', '#5a6675', '#454f5c'] }, shutters: '#f0e2c6', porch: 'none', awning: ['#2d5a49', '#f7ecd6'], smoke: true, lamps: true } },
+    rimeArcana: { wall: ['#5b7da0', '#4d6d8f'], beam: '#2f435c', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#5a3f8f', window: '#dcd2ff', trim: '#efe6ff', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#6b54a0', slate: ['#544a78', '#5f5586', '#4a416b'] }, shutters: '#6b54a0', porch: 'hood', tower: '#6b54a0', lamps: true } },
+    rimeDojo:   { wall: ['#6b4a35', '#5c3e2b'], beam: '#33221a', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#a8402f', window: '#ffe0a0', trim: '#f2cf6e', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#a8402f', slate: ['#3f4753', '#4a5360', '#363e49'] }, shutters: null, porch: 'gable', banner: '#a8402f', smoke: true, lamps: true } },
+    rimeGuild:  { wall: ['#4d7a63', '#416a55'], beam: '#294438', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#b5762c', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#e0a93c', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#e0a93c', porch: 'gable', banner: '#2f6350', smoke: true, lamps: true } },
+    rimeOda:    { wall: ['#d8a24a', '#c48f3c'], beam: '#6d4520', roof: ['#f3f9ff', '#dcebf8', '#ffffff'], door: '#b8402f', window: '#ffe0a0', trim: '#fbf2de', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#b8402f', slate: ['#5b6b7c', '#667789', '#50606f'] }, shutters: '#b8402f', porch: 'hood', flowers: true, smoke: true } },
+    rimePer:    { wall: ['#a67a50', '#926a44'], beam: '#4a3020', roof: ['#33628f', '#2a5278', '#ffffff'], door: '#e9b03c', window: '#ffe0a0', trim: '#f7ecd6', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] }, cottage: { log: { paint: '#e9b03c', slate: ['#33628f', '#2a5278', '#3b6f9f'], hull: true }, shutters: '#33628f', porch: 'none', smoke: false } },
+
     // Town architecture: each main town past Willowmere builds its own way (js/town_layouts.js names the theme per building).
     townAdobe:       { wall: ['#dba568', '#c99355'], beam: '#8d5a30', roof: ['#d08a4a', '#bd7a3e', '#e2a162'], door: '#3f6f78', window: '#ffcf7a', trim: '#9a5f33', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
     townAdobeWhite:  { wall: ['#f0dfc0', '#e0cca6'], beam: '#9b6a3c', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffcf7a', trim: '#b98450', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
-    townLonghouse:   { wall: ['#8a5a36', '#734a2b'], beam: '#4a2f18', roof: ['#eef6ff', '#d4e4f3', '#ffffff'], door: '#3e6a8a', window: '#ffdf8f', trim: '#3e2614', form: { wall: 'log', roof: 'pitched', extras: ['chimney'] } },
-    townLonghouseRed:{ wall: ['#9a4a38', '#823b2c'], beam: '#4a2118', roof: ['#e6f1fb', '#cbdeef', '#fbfeff'], door: '#3a2418', window: '#ffdf8f', trim: '#f1e8da', form: { wall: 'log', roof: 'pitched', extras: ['chimney', 'lanterns'] } },
     townHarborPink:  { wall: ['#4a3f62', '#3f3555'], beam: '#241d36', roof: ['#33304d', '#2b2842', '#3d3a5a'], door: '#17142a', window: '#ffd27a', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'neon', 'tank'] } },
     townHarborRust:  { wall: ['#7a5046', '#69433a'], beam: '#33211d', roof: ['#3c4358', '#343a4e', '#495069'], door: '#1c1f30', window: '#8ff0ff', trim: '#2f7f92', form: { wall: 'brick', roof: 'flat', extras: ['pipes', 'neon'] } },
     townHarborGlass: { wall: ['#1e4a63', '#193f56'], beam: '#0f2536', roof: ['#20374b', '#1a2e40', '#2b475f'], door: '#0b1622', window: '#7ff6ff', trim: '#43e6f5', form: { wall: 'glass', roof: 'flat', extras: ['neon', 'antenna'] } },
@@ -957,11 +965,12 @@
     return shaped;
   }
 
-  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (js/willow_props.js draws Willowmere's, js/sunscar_props.js Sunscar's).
+  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (models: js/willow_props.js, js/sunscar_props.js, js/rimehold_props.js).
    *  wood: the trees the houses take the place of, [x0, y0, x1, y1] from the gate. Their tiles stay closed, so no path changes.
-   *  solid: open tiles the houses need. paved: the ground before the gate. The next town is one more row and one more model. */
+   *  solid: open tiles the houses need, one by one or as a block (built: [x0, y0, x1, y1]), which also clears tall grass. paved: the ground before the gate. The next town is one more row and one more model. */
   const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] },
-    1: { key: 'ss_town', wood: [-7, -5, 3, -1], solid: [[-5, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1]], paved: [-1, -1, 1, 1] } };
+    1: { key: 'ss_town', wood: [-7, -5, 3, -1], solid: [[-5, -2], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [-1, -1]], paved: [-1, -1, 1, 1] },
+    2: { key: 'rh_town', wood: [-7, -5, 2, -1], built: [-6, -4, 2, -1], solid: [], paved: [-1, 0, 1, 1] } };
   function standTown(m, ri) {
     const site = TOWN_SITES[ri], [tx, ty] = m.pois[ri].town, icons = TOWN_LM[REGION_IDS[ri]];
     const inWood = o => o.x >= tx + site.wood[0] && o.x <= tx + site.wood[2] && o.y >= ty + site.wood[1] && o.y <= ty + site.wood[3];
@@ -970,7 +979,9 @@
       else if (Math.abs(o.x - tx) <= 2 && o.y === ty - 1 && (icons.includes(o.key) || o.key === 't_banner')) Object.assign(o, { key: 'none', light: undefined });
       else if (o.key === 'town_marker' && o.town === ri) o.built = true;
     }
-    for (const [dx, dy] of site.solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
+    const solid = [...site.solid], [bx0, by0, bx1, by1] = site.built || [0, 0, -1, -1];
+    for (let dy = by0; dy <= by1; dy++) for (let dx = bx0; dx <= bx1; dx++) { solid.push([dx, dy]); if (m.tileLook && get(m, tx + dx, ty + dy) === K.TALL) set(m, tx + dx, ty + dy, K.GROUND); }
+    for (const [dx, dy] of solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
     m.objs.push({ x: tx, y: ty, key: site.key, scale: 1, block: false, keep: true, solid: true, title: TOWNS[ri].name });
     if (m.tileLook) for (let y = ty + site.paved[1]; y <= ty + site.paved[3]; y++) for (let x = tx + site.paved[0]; x <= tx + site.paved[2]; x++) if (!BLOCKING.has(get(m, x, y))) set(m, x, y, K.PLAZA);
   }
@@ -1356,7 +1367,7 @@
   ];
   const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER, h: K.GROUND };
   const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
-  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
+  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', kiln: 'Ilya’s Kiln', cloths: 'Damp Cloths', camels: 'Resting Camels', broth: 'Brynja’s Broth', fish: 'Tove’s Stall', lamp: 'Brynja’s Lamp', sled: 'Red Sled', snowman: 'Liv’s Snowman', goat: 'A Goat', cords: 'Trail Cords', blocks: 'Lake Ice', icefish: 'Ice Fish', bells: 'Camel Bells', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
   /** Townspeople, animals and the gatekeeper, shared by every main town. */
   function addTownsfolk(m, ri, people, animals, gate) {
     const T = TOWNS[ri];

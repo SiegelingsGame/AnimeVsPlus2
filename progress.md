@@ -1,3 +1,8 @@
+Latest request (2026-12-30, Rimehold)
+- **Implementation** — Rimehold got the same treatment as Willowmere and Sunscar: layout in `js/town_layouts.js` (32 by 28, lake kept under the lamp quest's marks), props and map model in `js/rimehold_props.js`, log lodges through `cottage.log`, firs and drifts round the town (`surround: 'drifts'`), `TOWN_SITES[2]` (its `built` block also clears tall grass), a drawn place on the map, examine texts, and talks for eight people. Old Sefu's goat from Sunscar lives here.
+- **Fix for every town** — the ground sheet under a town showed through the streets as thin stripes; it is now pushed back with a polygon offset.
+- **Notes for next change** — title stills of a town come from `tools/capture_title_still.cjs <0-5>`; bump `?v=` in `css/style.css`.
+
 Latest request (2026-12-30, Sunscar)
 - **Implementation** — The owner asked for Willowmere's treatment in the other named places, Sunscar next. Layout in `js/town_layouts.js` (32 by 28), props and map model in `js/sunscar_props.js`, clay houses through `cottage.adobe` (`adobeRoof`), dunes and palms round the town (`surround`, `addDunes`), `TOWN_SITES[1]`, a drawn place on the map, and talks for eight people. `questNpc` now opens a written talk for people without a quest too.
 - **Verification** — `tools/test_willowmere.js` holds both towns to the same rules; `tools/test_willowmere_browser.cjs` talks to Old Sefu. No physical phone test.

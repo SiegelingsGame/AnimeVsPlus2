@@ -822,7 +822,7 @@
       if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
       const g = c.getContext('2d');
-      const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
+      const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: m.paving?.road?.pattern === 'ice' ? '#a9d9ee' : '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
       const img = g.createImageData(m.w, m.h);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const t = W.get(m, x, y);
@@ -1072,8 +1072,8 @@
      *  not far from the land's own spot. */
     onLand(m, land, y, x, step) {
       if (Math.hypot(x + step * 2 - land.x, y - land.y) > 100) return false;
-      let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + k * step), Math.round(y)))) n++;
-      return n >= 3;
+      const on = (dx, dy) => { let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + dx + k * step), Math.round(y + dy)))) n++; return n >= 3; };
+      return on(0, 0) && on(0, -1) && on(0, 1) && on(-1, 0) && on(1, 0); // a tile to spare: names are set to whole pixels
     }
     /** The corner map from the frame loop: ten times a second is plenty for its dots, and redrawing it every frame cost
      *  2 to 4 ms. Opened full size, on a new map or in another mode, it draws at once. Godot: a timer on the minimap node. */

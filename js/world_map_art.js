@@ -155,6 +155,20 @@
       clay(7, 17, 10, 8, '#dba064', '#cf5238', '#a5452f'); clay(27, 17, 10, 8, '#e8c48c', '#2f8f98', '#6e4a30', 4);
       for (const x of [17, 24]) { px(INK, x, 15, 4, 14); px('#e6bd80', x + 1, 16, 2, 12); px('#2f8f98', x + 1, 18, 2, 1); } px(INK, 20, 17, 5, 4); for (let i = 0; i < 5; i++) px(i % 2 ? '#fbe8c4' : '#cf5238', 20 + i, 18, 1, 2);
     },
+    2: px => { // Rimehold: steep snowy lodges with smoke, the Arcana's tower, firs, the frozen lake and a lit gate
+      const lodge = (x, y, wide, wall, face, door) => { const mid = x + (wide >> 1), roof = (wide >> 1) - 1;
+        for (let i = 0; i < roof; i++) { px(INK, mid - i - 2, y + i, i * 2 + 4, 1); px(i > roof - 2 ? '#5b6b7c' : '#f6fbff', mid - i - 1, y + i, i * 2 + 2, 1); if (i && i < roof - 1) px('#cfe0f0', mid + i - 1, y + i, 2, 1); }
+        px(INK, x, y + roof, wide, wall + 1); px(face, x + 1, y + roof, wide - 2, wall); for (let i = 1; i < wall; i += 2) px('rgba(0,0,0,.2)', x + 1, y + roof + i, wide - 2, 1);
+        px(door, mid - 1, y + roof + wall - 3, 2, 3); px('#ffdf96', x + 2, y + roof + 1, 1, 2); px('#ffdf96', x + wide - 3, y + roof + 1, 1, 2); };
+      const fir = (x, y) => { px(INK, x + 2, y + 9, 3, 3); for (const [i, w] of [[0, 1], [1, 3], [2, 5], [3, 3], [4, 5], [5, 7], [6, 5], [7, 7], [8, 7]]) { px(INK, x + 3 - (w >> 1) - 1, y + i, w + 2, 1); px([1, 3, 6].includes(i) || !i ? '#f6fbff' : '#3f7a5e', x + 3 - (w >> 1), y + i, w, 1); } };
+      px('#eaf4fc', 1, 20, 40, 9); px('#cfe0f0', 5, 27, 33, 3); px('#b98a5f', 20, 21, 4, 9);
+      px('#8fcbe6', 31, 23, 10, 6); px('#c4ecf8', 32, 24, 5, 1); px('#c4ecf8', 35, 26, 5, 1);
+      fir(0, 11); for (const [x, y] of [[14, 0], [15, 2], [14, 4]]) px('rgba(255,255,255,.85)', x, y, 2, 2);
+      lodge(6, 5, 12, 6, '#c08a50', '#33628f'); lodge(22, 6, 12, 6, '#5b7da0', '#5a3f8f');
+      px(INK, 34, 8, 6, 14); px('#5b7da0', 35, 11, 4, 10); for (let i = 0; i < 6; i++) { px(INK, 37 - i / 2 - 1.5, 3 + i, i + 3, 1); px(i < 3 ? '#f6fbff' : '#6b54a0', 37 - i / 2 - 0.5, 3 + i, i + 1, 1); } px('#dcd2ff', 36, 13, 2, 3);
+      lodge(5, 15, 10, 5, '#a8402f', '#2d5a49'); lodge(27, 14, 10, 5, '#d8a24a', '#b8402f');
+      for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px('#7a5233', x + 1, 17, 1, 11); px('#b8402f', x + 1, 20, 1, 1); } px(INK, 15, 14, 14, 4); px('#f6fbff', 16, 14, 12, 1); px('#7a5233', 16, 16, 12, 1); px('#ffb04a', 21, 18, 2, 3); px('#ffe9a8', 21, 19, 1, 1);
+    },
   };
   /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {
