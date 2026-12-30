@@ -22,7 +22,7 @@ const sites = list => list.map(s => `${s.id}:${s.index}@${s.x},${s.y}`);
 const shapes = new Set();
 for (let ri = 0; ri < 6; ri++) {
   const m = W.getMap(`town:${ri}`), seen = W.reachable(m), at = `${m.name}: `;
-  assert.equal(m.w, 32); assert.equal(m.h, 26);
+  assert.deepEqual([m.w, m.h], ri ? [32, 26] : [34, 29], at);
   shapes.add([...m.tiles].join(''));
   for (const b of m.buildings) assert(b.noDoor || seen.has(W.key(b.door.x, b.door.y)) || near(seen, b.door.x, b.door.y), `${at}${b.name} door is reachable`);
   for (const type of ['inn', 'item', 'arcana', 'dojo', 'guild']) assert(m.buildings.some(b => b.type === type), `${at}has a ${type}`);

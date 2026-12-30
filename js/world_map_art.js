@@ -137,6 +137,32 @@
     fogs.set(key, { stamp, reader, c }); return c;
   }
 
+  // ---------------------------------------------------------------- towns
+  const pictures = new Map(), PLACES = {
+    0: (px, house) => { // Willowmere: its willow, the round Arcana tower, and coloured roofs behind the gate
+      px('#8fbf5a', 3, 20, 38, 9); px('#7aad4a', 6, 27, 32, 3); px('#e3cf9f', 20, 21, 4, 9);
+      px(INK, 3, 14, 3, 9); px('#7b5a3a', 4, 14, 1, 8); for (const [x, y, w, h] of [[1, 5, 8, 9], [0, 7, 10, 9], [0, 14, 2, 4], [8, 14, 2, 4], [3, 14, 1, 3], [6, 14, 1, 3]]) px(INK, x, y, w, h); for (const [c, x, y, w, h] of [['#7fae4e', 1, 7, 8, 8], ['#9ac765', 2, 6, 4, 4], ['#86b653', 1, 14, 1, 3], ['#86b653', 8, 14, 1, 3]]) px(c, x, y, w, h);
+      house(10, 9, 10, 6, 5, '#c95a49', '#f3e6c8', '#3f7a4d'); house(25, 8, 10, 6, 5, '#4a6fae', '#e6e0d6', '#7b4a26');
+      px(INK, 34, 7, 7, 15); px('#e9e0ea', 35, 11, 5, 10); px('#cdbfd6', 38, 11, 2, 10); for (let i = 0; i < 6; i++) { px(INK, 37 - i / 1.6 - 1, 2 + i, 1 + i * 1.25 + 2, 1); px('#6b54a0', 37 - i / 1.6, 2 + i, 1 + i * 1.25, 1); } px('#ffdf96', 36, 13, 2, 3);
+      house(8, 17, 9, 5, 5, '#d9b04e', '#f2e4c0', '#2f7f86'); house(27, 17, 9, 5, 5, '#4a949c', '#f0e0c4', '#b0533a');
+      for (const x of [18, 24]) { px(INK, x, 16, 3, 13); px('#a97a4a', x + 1, 17, 1, 11); } px(INK, 16, 14, 13, 5); px('#c95a49', 17, 15, 11, 1); px('#f3e3bd', 18, 16, 9, 2);
+    },
+  };
+  /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
+  function townPicture(ri) {
+    if (!PLACES[ri]) return null;
+    if (!pictures.has(ri)) {
+      const c = document.createElement('canvas'), w = 42, h = 31; c.width = w; c.height = h; const g = c.getContext('2d');
+      const px = (color, x, y, a, b) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
+      const house = (x, y, wide, roof, wall, top, face, door) => {
+        for (let i = 0; i < roof; i++) { const inset = Math.max(0, 3 - i); px(INK, x + inset - 1, y + i, wide - inset * 2 + 2, 1); if (i) px(top, x + inset, y + i, wide - inset * 2, 1); } px('rgba(255,255,255,.35)', x + 3, y + 1, wide - 6, 1); px('rgba(0,0,0,.18)', x, y + roof - 1, wide, 1);
+        px(INK, x, y + roof, wide, wall + 1); px(face, x + 1, y + roof, wide - 2, wall); const mid = x + Math.floor(wide / 2); px(door, mid - 1, y + roof + wall - 3, 2, 3); px('#ffdf96', x + 2, y + roof + 1, 1, 2); px('#ffdf96', x + wide - 3, y + roof + 1, 1, 2);
+      };
+      PLACES[ri](px, house); pictures.set(ri, { url: c.toDataURL(), w, h });
+    }
+    return pictures.get(ri);
+  }
+
   // ---------------------------------------------------------------- names
   /** The names a view can show, most important first. */
   function names(m, mode, view) {
@@ -234,5 +260,5 @@
       if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { sheet, base, fog, names, part, beside, nudge, pinNames, layout };
+  root.AVWorldMap = { townPicture, sheet, base, fog, names, part, beside, nudge, pinNames, layout };
 })(window);

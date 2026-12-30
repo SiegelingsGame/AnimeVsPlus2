@@ -5,6 +5,32 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #227 · Willowmere rebuilt, a map that points, and quicker battle results
+
+**Shipped:**
+- Willowmere is a larger, lived-in town: cottages with real doors, wide clear streets, and twelve people who hold a conversation and react to the rift.
+- The map has bigger pins, a player badge and a pointer that names what you tap. Willowmere is drawn as a town instead of an icon. Quick move walks the party to the followed goal.
+- Battle results can be skipped or set to a one-page Summary with a Level up and a Battle tab.
+- Enhancer moves show their name and a keyword badge. Distill shows only the essence gain.
+- Two test rules in Settings, both off: Speed race and Ultimate meter.
+**Compatibility:** save v25 unchanged, no migration. Willowmere's quest sites and start tile kept their coordinates; its map grew to 34×29, so the rift moved from (15,24) to (15,27), still the last thing in town. Merged with PR #231 (sideways phones), PR #230 (town camera, step-aside, rift) and PR #232 (talks until Goodbye; written talks also answer Where is…?). New data: `BATTLE_RULES`, `QUICK_MOVE`. Standard battles match the previous simulator output exactly.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Willowmere, towns, prologue, map, rift, reunion and arcade-style browser tests pass. `test_reunion_browser.cjs` failed on main as well: it read the world view in the moment before the sister fight opens, so its reader now waits. `test_place_chip_browser.cjs` and four older browser suites fail the same way without this work. No physical phone test.
+**Reflect:**
+- Widening the streets needed a rule in a test, not only a nicer picture: no walkable spot may be one tile wide.
+- A save parked where a new wall or prop stands moves to the nearest open tile (`safeSpot`).
+- Risks: frame rate in Willowmere on older phones, and quick move when someone blocks the road.
+**Next time:** the other five towns, then villages and named places, get the same treatment. Bosses need retuning before either test rule becomes the default.
+
+## 2026-12-30 · PR #229 · Three battle cameras, battle menus on the side of a wide screen, and city street fights
+
+**Shipped:** a Battle camera setting, also in the battle menu mid-fight: Classic (your team left, foes right, still camera), Vs (the circling camera, still the default) and Action (fighters run at the pace of their SPD, use cover, and a Blitz flashes behind an enemy). Wide screens put the battle menus in a column on the right. Enemy cards show ATK, DEF and SPD. City maps fight at a street crossing.
+**Compatibility:** save v25 unchanged; `settings.battleView` is optional and missing means `vs`. No rules or balance touched. Tags `cameras1` (style, battle-hud, data, battle3d, game) and new `battle_motion.js`, `battle_city.js`.
+**Checks:** the new camera test plays every battle map, plus a boss with a Summoner, in all three cameras; movement on and off gives the same fight log. Landing settings, roster and fab docks browser tests fail the same way on main. No physical phone test.
+**Reflect:**
+- Playing every map by script found fighters standing in rocks and party cards covering the moves, which looking at a few maps had missed.
+- Watch: Action's frame rate on older phones, and the side column on unusual window sizes.
+**Next time:** PR #228's redesigned maps were tried together with this and work; expect small conflicts in `index.html`, `README.md`, `progress.md` and the top of `consume()` in `js/battle3d.js`.
+
 ## 2026-12-30 · PR #231 · No film bars on a sideways phone, a compact HUD for short screens, and an install hint
 
 **Shipped:** cutscenes on a phone held sideways have no black bars; below 370 px tall the world HUD packs into a row; once a visit, in a browser whose bars take room, a small chip offers Install (Android), Full screen, or How to install (iPhone), and it stops after three closes. The install guide sheet fits a sideways phone.

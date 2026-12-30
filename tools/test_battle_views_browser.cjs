@@ -26,10 +26,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       for (const biome of Object.keys(R.BIOMES)) { add(biome, battlePlace({ type: 'wild', biome }, S)); for (const type of ['stage', 'rift']) { const p = battlePlace({ type, biome }, S); add(`${biome} ${p.site}`, p); } }
       for (const [id, { area }] of AR.byMap) for (const f of area.fights) { const place = AR.battlePlace(S, id, f.key); add(`area ${place.id}`, { ...battlePlace({ type: 'wild', biome: 'outskirts', mapId: id }, S), place }); }
       add('city day', { biome: 'outskirts', site: 'wild', place: null, city: true }); add('city night', { biome: 'storm', site: 'town', place: null, city: true });
+      add('boss and summoner', { ...battlePlace({ type: 'rift', biome: 'outskirts' }, S), boss: true });
       window.play = (name, view) => {
         window.scene?.destroy(); document.body.innerHTML = '<div style="position:fixed;inset:0"><canvas id="arena"></canvas></div>';
-        E.seed(3); const party = [make('Kaede', 'SWORDSMAN', 'SWORD'), make('Rei', 'RANGER', 'RANGED'), make('Lumi', 'MAGE', 'FIRE')].map(c => E.makeUnit(c, 'party')), F = D.REGIONS[0].enemies;
-        const B = window.B = E.newBattle(party, [F[1], F[2], { name: 'Flame Cultist', cls: 'MAGE', element: 'FIRE' }].map(f => E.makeEnemy(f, 12, { hpMult: 1.1 })));
+        E.seed(3); const party = [make('Kaede', 'SWORDSMAN', 'SWORD'), make('Rei', 'RANGER', 'RANGED'), make('Lumi', maps.get(name).boss ? 'SUMMONER' : 'MAGE', 'FIRE')].map(c => E.makeUnit(c, 'party')), F = D.REGIONS[0].enemies;
+        const B = window.B = E.newBattle(party, maps.get(name).boss ? [E.makeEnemy(D.REGIONS[0].stages.find(s => s.boss).boss, 12, { isBoss: true })] : [F[1], F[2], { name: 'Flame Cultist', cls: 'MAGE', element: 'FIRE' }].map(f => E.makeEnemy(f, 12, { hpMult: 1.1 })));
         const s = window.scene = new R.Battle3D(document.getElementById('arena'), B, { ...maps.get(name), view, spriteFor: spriteForUnit, summonSpriteFor, renderHeight: shots ? 400 : 60 });
         s.setInsets({ top: 40, bottom: 0, right: 0 });
         if (!shots) s.renderer.render = () => {}; // positions only: drawing in software is slow
