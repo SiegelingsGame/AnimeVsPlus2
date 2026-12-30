@@ -3207,6 +3207,20 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 :has(> .win-spin) > .results-header h2 { font-size: clamp(32px, 9vw, 60px); }
 :has(> .win-spin) > .results-header p { margin-top: 2px; }
 
+/* Wide results stay readable without changing the portrait report or covering the safe edges. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .modal.battle-results-modal { width:min(900px, 100%); }
+  .battle-results-modal .result-page { overflow-y:auto; }
+  .battle-results-modal .result-steps li { font-size:14px; }
+  .battle-results-modal .win-spin .ws-slot { font-size:12px; }
+  .battle-results-modal .results-actions .btn, .battle-results-modal #win-spin { min-height:44px; font-size:15px; }
+}
+@media (orientation: landscape) and (min-width: 1080px) {
+  .modal.battle-results-modal { width:min(980px, 72vw); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle-results-modal .result-page { gap:8px; padding-block:10px; }
+}
 /* Gear › Arms: one compact two-line row per arm on its element backdrop (name on top; info + buttons below).
    Dismantle is a small 🔨 icon with the Essence it pays. */
 .hub-shell .mv.arm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "sub acts"; align-items: center; column-gap: 6px; row-gap: 2px; padding: 5px 8px; min-height: 0; }

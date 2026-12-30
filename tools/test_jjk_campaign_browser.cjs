@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
 // The Jujutsu Kaisen campaign: the Universe Rift teleports to Tokyo Jujutsu High, every map draws in 2D and 3D
-// without errors, each fight builds its foe with its borrowed sprite, the train to Shibuya stays shut until the
+// without errors, each fight builds its foe with its card's own sprite, the train to Shibuya stays shut until the
 // Finger Bearer is beaten, and Sukuna's boss battle starts. Screenshots go to output/jjk-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -96,12 +96,12 @@ const AREAS = ['jujutsuhigh', 'shibuyanight', 'shrine'];
       assert.deepEqual(errors, []);
     }
 
-    // 3. Each fight builds its foe from its card with its borrowed sprite; Sukuna is the boss.
+    // 3. Each fight builds its foe from its card with that card's own sprite (cd_<card>); Sukuna is the boss.
     const foes = await page.evaluate(() => jjk.foes());
     assert.deepEqual(foes.map(f => f.key), ['spar', 'finger', 'hanami', 'jogo', 'mahito', 'uraume', 'sukuna']);
     for (const f of foes) {
       console.log(`fight ${f.key}: ${f.title} (${f.enemy}, ${f.sprite}${f.boss ? ', boss' : ''})`);
-      assert.ok(f.sprite && !f.sprite.startsWith('cd_'), `${f.key} has a borrowed sprite`);
+      assert.equal(f.sprite, 'cd_' + f.enemy, `${f.key} uses its card's own sprite`);
     }
     const sukuna = foes.find(f => f.key === 'sukuna');
     assert.ok(sukuna.boss, 'Sukuna is the boss');
