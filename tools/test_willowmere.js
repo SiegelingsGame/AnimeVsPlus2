@@ -1,10 +1,10 @@
-/* Willowmere, and Sunscar, Rimehold and Neon Harbor built to the same rules, in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
+/* Willowmere, and Sunscar, Rimehold, Neon Harbor and Gloamhaven built to the same rules, in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
 const assert = require('assert');
 const W = require('./portal_tiles').load(['town_life', 'town_talk', 'journal', 'site_scenes', 'sister_scenes', 'unbound']);
 const { AVTownTalk: T, AVTownLife: TL, AVJournal: J, AVData: D, AVWorldQuests: Q, AVUniverseProgression: P } = globalThis;
 
 // ---- the towns
-const key = W.key, BUILT = ['town:0', 'town:1', 'town:2', 'town:3']; let doors = 0;
+const key = W.key, BUILT = ['town:0', 'town:1', 'town:2', 'town:3', 'town:4']; let doors = 0;
 for (const id of BUILT) {
   const m = W.getMap(id), reach = (() => { const seen = new Set([key(m.spawn.x, m.spawn.y)]), q = [m.spawn], shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y)); for (const p of q) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const x = p.x + dx, y = p.y + dy, k = key(x, y); if (x < 0 || y < 0 || x >= m.w || y >= m.h || seen.has(k) || shut.has(k) || W.BLOCKING.has(W.get(m, x, y))) continue; seen.add(k); q.push({ x, y }); } return seen; })();
   for (const b of m.buildings) {
@@ -34,7 +34,7 @@ const state = (over = {}) => ({ progress: {}, quests: {}, ws: { keys: {} }, ...h
 const opened = () => state({ ...hero(30), ws: { keys: { [P.PORTAL_SCENE.key]: 1 } } });
 const away = () => { const s = opened(); s.ws.keys[Q.seenKey([...Q.byUniverse.keys()][0])] = 1; return s; };
 assert.deepEqual([state(), opened(), away()].map(T.rift), ['before', 'open', 'been']);
-const speakers = new Set([0, 1, 2, 3].flatMap(ri => [`town:${ri}`, `int:${ri}:house0`, `int:${ri}:house1`]).flatMap(id => W.getMap(id).npcs.map(n => n.id)));
+const speakers = new Set([0, 1, 2, 3, 4].flatMap(ri => [`town:${ri}`, `int:${ri}:house0`, `int:${ri}:house1`]).flatMap(id => W.getMap(id).npcs.map(n => n.id)));
 let lines = 0;
 for (const [id, who] of Object.entries(T.people)) {
   assert(speakers.has(id), `${id} lives in a built town`);
@@ -66,7 +66,7 @@ assert.notDeepEqual(TL.examineFor('0:board', state()), TL.examineFor('0:board', 
 
 // ---- the towns on the world map
 const world = W.overworld();
-for (const [ri, model] of [[0, 'wm_town'], [1, 'ss_town'], [2, 'rh_town'], [3, 'nh_town']]) {
+for (const [ri, model] of [[0, 'wm_town'], [1, 'ss_town'], [2, 'rh_town'], [3, 'nh_town'], [4, 'gl_town']]) {
   const [tx, ty] = world.pois[ri].town, near = world.objs.filter(o => Math.abs(o.x - tx) < 8 && Math.abs(o.y - ty) < 6);
   assert(near.some(o => o.key === model) && !near.some(o => /^lm_(house|castle|pyramid|cave)$|^t_banner$/.test(o.key)), 'built, not icons');
   assert(world.triggers[key(tx, ty)] || world.warps[key(tx, ty)] || world.objs.some(o => o.key === 'town_marker' && o.town === ri));

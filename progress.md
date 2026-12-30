@@ -4,6 +4,11 @@ Latest request (2026-12-30, people hint at the hidden rooms)
 - **Godot impact** — pure data and lookups; one row in `docs/GODOT_PORT.md`.
 Notes for next change: a phone shows about four replies before scrolling, so a new rumor is placed second in a scripted talk.
 
+Latest request (2026-12-30, Gloamhaven)
+- **Implementation** — Gloamhaven got the same treatment as the four towns before it: layout in `js/town_layouts.js` (32 by 28; the bell quest's tile 16,6 is unchanged), props and map model in `js/gloam_props.js`, stone houses through `cottage.gothic`, dark hills, bare woods and mist round the town (`surround: 'gloom'`, `addOldStones`, `bareCrown`), an evening light (`GLOAM`), a drawn place on the map and conversations for its eight people.
+- **Verification** — `tools/test_willowmere.js` and `tools/test_towns.js` cover it. No physical phone test.
+- **Notes for next change** — a prop with an `examine` id needs a neighbour tile one can stand on. Topics after the bell quest use `when: { quest: 'still-here' }`.
+
 Latest request (2026-12-30, Neon Harbor)
 - **Implementation** — Neon Harbor got the same treatment as Willowmere, Sunscar and Rimehold: layout in `js/town_layouts.js` (32 by 28; the freight quest's marks stay at 20,13 and 26,10), props and map model in `js/harbor_props.js`, flat-roofed houses through `cottage.neon` (`neonRoof`), a city round the town (`surround: 'skyline'`, `addSkyline`), a drawn place on the map and conversations for its eight people. Its own follow camera is gone; it follows like every rebuilt town.
 - **Fix** — a flat roof between the party and the camera fades by its back edge (`flat` in `fillsView`), so the Guild no longer covers the quay on a phone.
