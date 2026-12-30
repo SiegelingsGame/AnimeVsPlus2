@@ -1691,9 +1691,10 @@
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
         if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
-        const mesh = this.addCutout(key, 0, 0, 1.25, false, null);
+        const bulk = root.AVWildBulk?.(key) || 1;
+        const mesh = this.addCutout(key, 0, 0, 1.25 * bulk, false, null);
         mesh.userData.faceCamera = false;
-        const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+        const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * bulk, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
         shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
         a = { key, mesh, shadow, frameKey: key, flip: false, lpc: LPC_ID(key) }; this.actors.set(id, a);
       }
