@@ -8,7 +8,7 @@
   'use strict';
   const { box, cyl, ball, each, LIT } = root.AVBattlePlaces.tools, TAU = Math.PI * 2;
   // Layout, in tiles from the middle of the crossing.
-  const ROAD = 6.5, WALL = 9.8, FAR = 74;
+  const ROAD = 9, WALL = 12.4, FAR = 74;
   const FACADES = { // wall, trim
     day: [['#c9b196', '#8f7760'], ['#a9654e', '#6f3f33'], ['#b7bcc2', '#7e858e'], ['#d8cdb8', '#a3957c'], ['#8c9aa6', '#5f6c78']],
     night: [['#5a5570', '#3a364e'], ['#6b4a58', '#46303c'], ['#4c5a72', '#323e54'], ['#625c6c', '#423d4c'], ['#46506a', '#2d354a']]
@@ -65,10 +65,10 @@
     }
     for (let arm = 0; arm < 4; arm++) { // the four arms: crosswalk, stop line, middle line
       const c = Math.cos(arm * Math.PI / 2), s = Math.sin(arm * Math.PI / 2), put = (along, across, x, z, m) => flat(c ? along : across, c ? across : along, x * c - z * s, -0.012, x * s + z * c, m);
-      for (let i = 0; i < 10; i++) put(2.6, 0.62, ROAD + 1.9, -5.7 + i * 1.265, paint);
+      for (let z = -ROAD + 0.8; z < ROAD - 0.4; z += 1.265) put(2.6, 0.62, ROAD + 1.9, z, paint);
       put(0.26, ROAD - 0.5, ROAD + 4.2, ROAD / 2, paint);
-      for (const z of [-0.14, 0.14]) put(FAR - 12, 0.1, 12 + (FAR - 12) / 2, z, yellow);
-      for (let x = 14; x < 60; x += 4) for (const z of [-3.3, 3.3]) put(1.8, 0.12, x, z, paint);
+      for (const z of [-0.14, 0.14]) put(FAR - ROAD - 5, 0.1, (FAR + ROAD + 5) / 2, z, yellow);
+      for (let x = ROAD + 7; x < 60; x += 4) for (const z of [-ROAD / 2, ROAD / 2]) put(1.8, 0.12, x, z, paint);
     }
     const lid = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), lambert({ color: night ? '#2a2c35' : '#474a50' })); lid.rotation.x = -Math.PI / 2; lid.position.set(1.1, -0.01, -0.7); S.add(lid);
 
@@ -100,7 +100,7 @@
       const w = 7 + rnd() * 2, d = 7 + rnd() * 2; building(a * WALL, b * WALL, w, d, storeys(3, 4), [[1, -a], [0, -b]], true); // the corner itself
       let x = WALL + w + 0.05; for (let i = 0; i < 3; i++) { const k = 6 + rnd() * 4; building(a * x, b * WALL, k, 8, storeys(2 + i, 5), [[0, -b]], true); x += k + (i === 1 ? 1.6 : 0.05); }
       let z = WALL + d + 0.05; for (let i = 0; i < 3; i++) { const k = 6 + rnd() * 4; building(a * WALL, b * z, 8, k, storeys(2 + i, 5), [[1, -a]], true); z += k + (i === 0 ? 1.6 : 0.05); }
-      building(a * 24, b * 24, 13, 13, storeys(9, 6), [], false);
+      building(a * 27, b * 27, 13, 13, storeys(9, 6), [], false);
     }
     for (const s of [-1, 1]) { building(s * 62, 0.001, 10, 30, storeys(8, 5), [], false); building(0.001, s * 62, 30, 10, storeys(8, 5), [], false); }
     for (const t of things.slice(-4)) { t.g.position.set(Math.abs(t.g.position.x) > 40 ? t.g.position.x : 0, 0, Math.abs(t.g.position.z) > 40 ? t.g.position.z : 0); } // these close the view down each road
@@ -115,17 +115,17 @@
     };
     const pool = night ? new THREE.MeshBasicMaterial({ map: shadowGlow(THREE), color: '#ffcf86', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending }) : null;
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      stand(signal, a * 7.2, b * 7.2, a * b > 0 ? 0 : Math.PI / 2);
-      for (const [x, z, yaw] of [[a * 18, b * 7.1, b > 0 ? Math.PI / 2 : -Math.PI / 2], [a * 7.1, b * 22, a > 0 ? Math.PI : 0]]) { stand(lamp(night), x, z, yaw); if (pool) flat(8, 8, x - (Math.abs(x) < 8 ? a * 1.1 : 0), 0.1, z - (Math.abs(z) < 8 ? b * 1.1 : 0), pool); }
-      stand(tree(night ? '#3d5a52' : ['#5f8f48', '#6f9c4e'][rnd() * 2 | 0]), a * 15, b * 8.1, rnd() * 6); if (a * b > 0) stand(tree(night ? '#3d5a52' : '#5f8f48'), a * 8.1, b * 16, rnd() * 6);
+      stand(signal, a * (ROAD + 0.7), b * (ROAD + 0.7), a * b > 0 ? 0 : Math.PI / 2);
+      for (const [x, z, yaw] of [[a * 20, b * (ROAD + 0.6), b > 0 ? Math.PI / 2 : -Math.PI / 2], [a * (ROAD + 0.6), b * 24, a > 0 ? Math.PI : 0]]) { stand(lamp(night), x, z, yaw); if (pool) flat(8, 8, x - (Math.abs(x) < ROAD + 1 ? a * 1.1 : 0), 0.1, z - (Math.abs(z) < ROAD + 1 ? b * 1.1 : 0), pool); }
+      stand(tree(night ? '#3d5a52' : ['#5f8f48', '#6f9c4e'][rnd() * 2 | 0]), a * 17, b * (ROAD + 1.6), rnd() * 6); if (a * b > 0) stand(tree(night ? '#3d5a52' : '#5f8f48'), a * (ROAD + 1.6), b * 18, rnd() * 6);
     }
-    stand(car('#7f8a96', '#3f454d'), 20, 5.4, 0, 0); stand(car('#8f3f3a', '#4a2422'), -19, -5.4, Math.PI, 0); stand(van('#c8c4b8', '#5d6670'), 5.3, -20, Math.PI / 2, 0); stand(car('#3d5f7a', '#26394a'), -5.4, 24, -Math.PI / 2, 0);
+    stand(car('#7f8a96', '#3f454d'), 22, ROAD - 1.1, 0, 0); stand(car('#8f3f3a', '#4a2422'), -21, 1.1 - ROAD, Math.PI, 0); stand(van('#c8c4b8', '#5d6670'), ROAD - 1.2, -22, Math.PI / 2, 0); stand(car('#3d5f7a', '#26394a'), 1.1 - ROAD, 26, -Math.PI / 2, 0);
     // the cover: a taxi and a car that braked in the crossing, and a stretch of road works with a barrier at each end
     const shade = new THREE.MeshBasicMaterial({ map: shadowGlow(THREE), color: '#000000', transparent: true, depthWrite: false, opacity: 0.5 });
-    const cover = [[car('#e2ab32', '#7a5a1c', true), -3.6, -1.5, 1.95, [1.8, 0.8]], [car(night ? '#5f7fa8' : '#b4bcc4', '#3a4452'), 3.7, 1.7, 1.2, [1.8, 0.8]], [barrier, 0.7, -4.3, 0.12, [1.25, 0.4]], [barrier, -1.5, 4.3, -0.2, [1.25, 0.4]]].map(([parts, x, z, yaw, half]) => {
+    const cover = [[car('#e2ab32', '#7a5a1c', true), -5.3, -2.2, 1.95, [1.8, 0.8]], [car(night ? '#5f7fa8' : '#b4bcc4', '#3a4452'), 5.2, 2.7, 1.2, [1.8, 0.8]], [barrier, 1.2, -6.2, 0.12, [1.25, 0.4]], [barrier, -2.3, 6.1, -0.2, [1.25, 0.4]]].map(([parts, x, z, yaw, half]) => {
       const g = stand(parts, x, z, yaw, 0, true), m = new THREE.Mesh(new THREE.PlaneGeometry(half[0] * 2.9, half[1] * 3.4), shade); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; g.add(m); return { g, at: new THREE.Vector3(x, 0, z), half, yaw };
     });
-    stand([...conePart(0, 0), ...conePart(0.7, -0.5)], 2.5, -4.9, 0, 0);
+    stand([...conePart(0, 0), ...conePart(0.7, -0.5)], 3.1, -6.8, 0, 0);
 
     return { cover, look(cam, target, dt) { // whatever stands between the camera and the fight fades
       const p = cam.position;

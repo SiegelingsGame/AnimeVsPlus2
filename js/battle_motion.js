@@ -19,7 +19,10 @@
   const off = /[?&]stillbattle\b/.test(root.location ? root.location.search : '');
   // Tuning. Distances in world units (1 = one tile), speeds in units a second, times in ms.
   const TUNE = {
-    reach: 5.7, melee: 0.95, safe: 4.6, run: 8.5, jog: 3.4, longestRun: 1100, crouch: 0.4,
+    reach: 5.7, melee: 0.95, safe: 6, run: 10.5, jog: 3.8, longestRun: 1300, crouch: 0.4,
+    // how much wider the battlefield is than the old line-up needed: cover, scenery and reach spread by `room` (areas with props of
+    // their own close by take `areaRoom`), and the wide camera stands back as far as it needs to within `lens`
+    room: 1.45, areaRoom: 1.2, lens: [1.05, 1.75],
     leanBefore: 430, leanAfter: 330,
     // where cover stands, by terrain: x, z, and what it is (none: the map's own small pieces). Open country has next to none and is
     // fought in the open; woods have trunks and boulders; caves have rock walls and boulders. Never a ring: unevenly spread.
@@ -84,13 +87,14 @@
       return site === 'cave' ? 'cave' : site === 'town' || site === 'castle' ? 'built' : this.biome === 'grove' ? 'forest' : 'open';
     }
     build() {
-      super.build(); this.cover = []; this.reach = TUNE.reach;
+      super.build(); this.cover = []; this.room = this.place ? TUNE.areaRoom : TUNE.room; this.reach = TUNE.reach * this.room;
       if (!this.dynamic) return;
       if (this.city) { this.cover = this.city.cover; return; } // a street brings its own (js/battle_city.js)
       // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
       const gone = new THREE.Matrix4().makeScale(0, 0, 0);
-      (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 10) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
-      const land = this.terrain(); if (land === 'forest' || land === 'cave') this.reach = TUNE.roam;
+      (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 12) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
+      const land = this.terrain(); if (land === 'forest' || land === 'cave') this.reach = TUNE.roam * this.room;
+      this.widen();
       const P = this.P, site = this.o.site || 'wild', wall = this.place && this.place.wall;
       const grain = { rough: pixels(g => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#0000001f' : '#ffffff40'; g.fillRect((i * 37) % 32, (i * 53 + i * i) % 32, 2, 1 + i % 2); } }),
         brick: pixels(g => { for (let y = 0; y < 32; y += 8) { g.fillStyle = '#00000055'; g.fillRect(0, y + 7, 32, 1); for (let x = y % 16 ? 4 : 12; x < 32; x += 16) g.fillRect(x, y, 1, 8); g.fillStyle = '#ffffff44'; g.fillRect(0, y, 32, 1); } }),
@@ -102,7 +106,8 @@
       const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
       const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
       const own = this.dressing && (land === 'open' || land === 'built') ? setPieces(this.biome, site) : [], jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
-      TUNE.cover[land].forEach(([px, pz, big], i) => {
+      TUNE.cover[land].forEach(([bx, bz, big], i) => {
+        const px = bx * this.room, pz = bz * this.room;
         if (big) return this.landmark(big, px + jog() * 0.6, pz + jog() * 0.6, { rock: land === 'cave' ? [mat('#8a7059'), mat('#6d5846')] : [mat('#8b8f86'), mat('#767b70')], moss, wood, cut, leaf, wet: land === 'cave' });
         if (own.length && i >= own.length) return; // each thing once
         const x = px + jog(), z = pz + jog();
@@ -126,6 +131,43 @@
         this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: piece ? piece.r : 0.92, g });
       });
       if (own.length) for (let i = this.dressing.pieces.length; i--;) if (this.dressing.pieces[i].gone) this.dressing.pieces.splice(i, 1);
+    }
+    /** Move the ring of scenery (js/battle_dressing.js) out with the battlefield. */
+    widen() {
+      if (this.o.site === 'cave' && !this.place) this.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry' && Math.hypot(o.position.x, o.position.z) < 27) o.visible = false; }); // where the wide shot now stands
+      const D = this.dressing; if (!D || !D.pieces) return; const k = 1 + (this.room - 1) * 0.75;
+      for (const p of D.pieces) { p.x *= k; p.z *= k; for (const t of p.mats) t._mesh.position.set(p.x, 0, p.z); }
+      for (const w of D.animals || []) w.r *= k;
+      this.scene.traverse(o => { if (o.isMesh && o.renderOrder === -1 && o.geometry.type === 'PlaneGeometry') o.scale.setScalar(this.room); }); // the worn ground
+    }
+    /** The wide shot leans toward where the fight is, and stands back just far enough to keep everyone clear of the menus. */
+    orbitShot() {
+      const shot = super.orbitShot(); if (!this.dynamic) return shot;
+      const wide = shot.fn, mid = this.mid ||= V3(0, 0, 0); this.lens ||= TUNE.lens[0];
+      shot.fn = (k, t) => {
+        const p = wide(k, t), all = this.units ? this.standing() : [];
+        if (all.length) {
+          const lo = V3(99, 0, 99), hi = V3(-99, 0, -99); for (const x of all) { lo.min(x.home); hi.max(x.home); }
+          mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
+          this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), -0.004, 0.02), ...TUNE.lens);
+        }
+        p.pos.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid); p.look.add(mid); return p;
+      };
+      return shot;
+    }
+    /** How far the outermost fighter is over the edge of the open part of the screen (above 0) or inside it (below 0), seen from the wide shot. */
+    crowding(p, mid, all) {
+      const cam = this.scout ||= new THREE.PerspectiveCamera(), v = this.insets || {}, w = this.W || 1, h = this.H || 1;
+      const width = Math.max(1, w - (v.left || 0) - (v.right || 0)), height = Math.max(1, h - (v.top || 0) - (v.bottom || 0));
+      cam.fov = p.fov * (this.fovBoost || 1); cam.aspect = this.camera.aspect; cam.view = this.camera.view && { ...this.camera.view };
+      cam.position.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid);
+      const look = p.look.clone().add(mid); cam.position.lerp(look, 1 - this.portraitPullback); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      let over = -1;
+      for (const x of all) for (const y of [0, x.size * 1.15]) {
+        const q = x.home.clone().setY(y).project(cam), px = (q.x + 1) / 2 * w, py = (1 - q.y) / 2 * h;
+        over = Math.max(over, Math.abs(px - (v.left || 0) - width / 2) / width * 2 - 0.94, Math.abs(py - (v.top || 0) - height / 2) / height * 2 - 0.96);
+      }
+      return over * 0.2;
     }
     /** Something big: a tree, a boulder, a fallen giant or a stretch of rock wall. Taller than a fighter, so it turns to glass when it hides one. */
     landmark(kind, x, z, { rock, moss, wood, cut, leaf, wet }) {
@@ -165,6 +207,7 @@
     }
     makeUnits() {
       super.makeUnits();
+      if (this.dynamic) for (const x of this.units.values()) { x.home.multiplyScalar(1 + (this.room - 1) * 0.6); x.g.position.copy(x.home); }
       for (const x of this.units.values()) x.move = { path: null, vel: V3(0, 0, 0), crouch: 0, crouchTo: 0, foe: null, cover: null, next: performance.now() + between(900, 2200), puff: 0, plans: [] };
     }
 
