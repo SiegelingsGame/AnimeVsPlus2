@@ -24,8 +24,8 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 ## 2026-12-30 · PR #229 · Three battle cameras, battle menus on the side of a wide screen, and city street fights
 
 **Shipped:** a Battle camera setting, also in the battle menu mid-fight: Classic (your team left, foes right, still camera), Vs (the circling camera, still the default) and Action (fighters run at the pace of their SPD, use cover, and a Blitz flashes behind an enemy). Wide screens put the battle menus in a column on the right. Enemy cards show ATK, DEF and SPD. City maps fight at a street crossing.
-**Compatibility:** save v25 unchanged; `settings.battleView` is optional and missing means `vs`. No rules or balance touched. Tags `cameras1` (style, battle-hud, data, battle3d, game) and new `battle_motion.js`, `battle_city.js`.
-**Checks:** the new camera test plays every battle map, plus a boss with a Summoner, in all three cameras; movement on and off gives the same fight log. Landing settings, roster and fab docks browser tests fail the same way on main. No physical phone test.
+**Compatibility:** save v25 unchanged; `settings.battleView` is optional and missing means `vs`. No rules or balance touched. Tags `cameras1` (style, battle-hud, data, battle3d, battle_places, game) and new `battle_motion.js`, `battle_city.js`.
+**Checks:** the new camera test plays every battle map, plus a boss with a Summoner, in all three cameras; movement on and off gives the same fight log. Node tests 67 of 68 (`test_universe_select.js` also fails on main). Landing settings, roster and fab docks browser tests fail the same way on main. No physical phone test.
 **Reflect:**
 - Playing every map by script found fighters standing in rocks and party cards covering the moves, which looking at a few maps had missed.
 - Watch: Action's frame rate on older phones, and the side column on unusual window sizes.
