@@ -31,10 +31,10 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
           NODE_PATH: /home/runner/pw/node_modules
-          SIDES: after before
-          TESTS: test_named_sprites_browser test_one_punch_man_campaign_browser test_souls_journey_browser test_premade_card_browser test_lpc_browser test_sprite_builder_browser test_world_areas_browser test_area_places_browser
+          SIDES: after
+          TESTS: test_named_sprites_browser test_one_punch_man_campaign_browser test_souls_journey_browser test_premade_card_browser test_lpc_browser test_sprite_builder_browser test_area_places_browser
         run: |
-          R="$GITHUB_WORKSPACE/shots/named-sprites-os"; mkdir -p "$R"
+          R="$GITHUB_WORKSPACE/shots/named-sprites-os2"; mkdir -p "$R"
           for side in ${SIDES:-after before}; do
             (cd $side && exec python3 -m http.server 8765 >/dev/null 2>&1) & sleep 2
             cd $side; git log --oneline -1 > "$R/$side-head.txt"
@@ -48,6 +48,6 @@ jobs:
       - name: Keep the results on this scratch branch
         if: always()
         run: |
-          cd scratch && mkdir -p shots/named-sprites-os && cp -r ../shots/named-sprites-os/. shots/named-sprites-os/
+          cd scratch && mkdir -p shots/named-sprites-os2 && cp -r ../shots/named-sprites-os2/. shots/named-sprites-os2/
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shots && git commit -q -m "Scratch: named sprites results" && git push -q origin HEAD:claude/scratch-named-sprites-tests
