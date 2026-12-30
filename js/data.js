@@ -1466,7 +1466,7 @@
     rest: 'Tap a tile to change it. Saved at once.',
     tiles: [
       { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
-      { key: 'battleView', group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on attacks.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
+      { key: 'battleView', group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
       { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
