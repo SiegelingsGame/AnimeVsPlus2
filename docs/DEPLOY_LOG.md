@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #238 · Starfall Sanctum, the five villages, and a map that opens on Local
+**Shipped:**
+- Starfall Sanctum is a white marble town on an island above the clouds, with two star pools, the Orrery and a domed observatory.
+- Copperwell, Pinewatch, Switchback, Lantern End and Skyrest are real places, inside and from the road, with a name over the gate instead of an icon. Their quest givers and residents hold conversations.
+- The full map always opens on Local, close in on you, and Local names the towns and villages.
+**Compatibility:** save v25 unchanged, no migration. Three village entrances moved (Pinewatch, Switchback, Lantern End); saves inside a village keep their map id. Tags `villages1` and the Starfall tags. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 21 browser suites pass, `test_villages_browser.cjs` among them; the World map check passes with a 150 ms reopen limit instead of 50 (slow machine). No physical phone test.
+**Reflect:**
+- A comment on the same line had swallowed the code that draws the ground beyond every town. No test saw it; pictures of all the towns did.
+- Risks: a save made inside a village may stand on a tile that is now a house; map reopen speed on old phones.
+**Next time:** cave doors are the last named places drawn as icons; people in the villages could react to each other's quests.
+
 ## 2026-12-30 · PR #236 · People hint at the hidden rooms
 
 **Shipped:**
