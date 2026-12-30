@@ -180,6 +180,17 @@
       block(3, 17, 9, 9, '#9a6250', '#ffc35a', '#2f7f92'); px(INK, 31, 22, 10, 5); px('#eef2fa', 35, 21, 4, 3); px('#2f9aa6', 32, 24, 8, 2);
       for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px(x < 20 ? '#ff5fa8' : '#5feaff', x + 1, 17, 1, 11); } px(INK, 15, 14, 14, 4); px('#ff5fa8', 16, 15, 12, 2); px('#ffe0f0', 18, 15, 8, 1); for (const x of [20, 22]) px('#ffc35a', x, 18, 1, 1);
     },
+    4: px => { // Gloamhaven: the bell tower over steep violet and moss roofs, stones with their lights, a bare tree and the lychgate
+      px('#77808a', 1, 20, 40, 9); px('#5f6874', 5, 27, 33, 3); px('#c4bbca', 20, 21, 4, 9);
+      const steep = (x, y, wide, roof, wall, top, top2, face, door) => { const mid = x + (wide >> 1); for (let i = 0; i < roof; i++) { const a = Math.round((i + 1) * (wide / 2) / roof); px(INK, mid - a - 1, y + i, a * 2 + 2, 1); if (i) px(i % 2 ? top : top2, mid - a, y + i, a * 2, 1); } px(INK, mid - 0.5, y - 3, 1, 3);
+        px(INK, x, y + roof, wide, wall + 1); px(face, x + 1, y + roof, wide - 2, wall); px(door, mid - 1, y + roof + wall - 3, 2, 3); for (const a of [x + 2, x + wide - 3]) px('#ffc46a', a, y + roof + 1, 1, 2); };
+      px(INK, 17, 6, 9, 16); px('#a29dba', 18, 7, 7, 14); px('#827c9c', 18, 11, 7, 1); px('#827c9c', 18, 15, 7, 1); px(INK, 19, 7, 5, 4); px('#e0a94e', 20, 8, 3, 3); for (let i = 0; i < 6; i++) { px(INK, 21 - i * 0.8 - 1, i, i * 1.6 + 3, 1); px('#7a4f9c', 21 - i * 0.8, i, i * 1.6 + 1, 1); } px('#ffc46a', 21, 13, 1, 2);
+      steep(4, 5, 11, 7, 6, '#7b5fb0', '#6a509c', '#a79fbe', '#8f3f5a'); steep(27, 5, 11, 7, 6, '#a5546c', '#91465d', '#b0a9b4', '#2f5a52');
+      px(INK, 1, 11, 2, 11); px('#6d5b70', 1, 12, 1, 9); px(INK, 0, 9, 1, 3); px(INK, 3, 8, 1, 4);
+      steep(5, 15, 10, 5, 5, '#5c9478', '#4e8269', '#9ba8a2', '#5c3b7c');
+      for (const [x, y] of [[28, 20], [32, 19], [36, 20], [30, 24], [34, 24]]) { px(INK, x - 1, y, 4, 4); px('#bdb8d0', x, y + 1, 2, 3); px('#ffc46a', x + 3, y + 3, 1, 1); }
+      for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#a29dba', x + 1, 18, 1, 10); px('#ffc46a', x + 1, 21, 1, 1); } for (let i = 0; i < 4; i++) { px(INK, 21 - i * 2 - 1, 13 + i, i * 4 + 4, 1); if (i) px('#7a4f9c', 21 - i * 2, 13 + i, i * 4 + 2, 1); } px(INK, 14, 17, 16, 1);
+    },
   };
   /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {

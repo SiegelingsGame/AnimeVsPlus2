@@ -17,6 +17,7 @@
   const burning = { held: 'ember' }, dark = { cleared: 'ember' }; // Sunscar, before and after Ignis
   const winter = { held: 'frost' }, thaw = { cleared: 'frost' }; // Rimehold, before and after Glaciera
   const wired = { held: 'storm' }, unplugged = { cleared: 'storm' }; // Neon Harbor, before and after Director Null
+  const grieving = { held: 'abyss' }, atRest = { cleared: 'abyss' }; // Gloamhaven, before and after Morrigan
   const news = when => ({ when, news: true });
 
   const people = {
@@ -377,6 +378,88 @@
       topic('fix', 'How did you learn to fix them?', ['By breaking them. You take it apart, you put it back, there’s a screw left over. I’ve a whole jar of those. They all still work without it.'], { again: 'Take it apart, put it back, keep the screw.' }),
       topic('rift', 'Can you pick up the Rift on those?', ['Between two stations, very faint. It isn’t words. It’s like when somebody’s about to speak. I’ve got a pencil ready.'], { ...news(open), again: 'Still about to speak. Still got the pencil.' }),
       topic('been', 'Did you hear me when I went through?', ['There was a click, and for a moment it was perfectly quiet. All nineteen. Then it went on again. I wrote it down. It says: “Oh! There they go.”'], { ...news(been), again: 'It’s in the book. “Oh! There they go.” And under it, “Back.”' }),
+    ] },
+    // ---- Gloamhaven
+    t4n0: { back: 'Back again, and upright. Best way to visit.', still: 'Still here? So are they. Good company, though.', bye: 'Mind the lane. Left at the ribbons, right at the lamp.', brief: 'No time for an old man? They all come back in the end.', topics: [
+      topic('lamps', 'Why light a lamp for every grave?', ['People finish work and come up here in the dark. Nobody should have to hunt for their mother by feel.'], { again: 'For the ones who come after work. It’s a long day, and then it’s a hill.' }),
+      topic('oil', 'Doesn’t that take a lot of oil?', ['Half a barrel a week. I’ve never bought any. It’s on the step every Monday. I’ve stopped wondering and started saying thank you to the step.'], { after: 'lamps' }),
+      topic('job', 'How did you become the gravekeeper?', ['My father had the shovel. I was holding it when he sat down for a rest. That’s how it’s done, mostly.'], { again: 'I was holding the shovel. Mind what you hold, that’s my advice.' }),
+      topic('stones', 'Which stone is your favorite?', ['Third row. It says “I told you I was cold.” She had. She’d told everybody.'], { from: { job: 'You want to see the good ones?' }, again: '“I told you I was cold.” I put a scarf on it in winter.' }),
+      topic('eleven', 'What will you do with the eleven stones?', ['Pell’s turning one into a doorstep and one into a cheese board. The fellow on the third kept his. He says it’s the best review he’s had.'], { when: { quest: 'still-here' } }),
+      topic('morrigan', 'What’s down in the Hollow?', ['Morrigan. She gets up again, the first time. It’s bad manners in a place like this. Keep something back for the second go.'], { when: grieving }),
+      topic('after', 'Is it a quieter job these days?', ['I raked leaves for a whole afternoon and nothing raked back. I sat down on my own bench. I’d forgotten it was a bench.'], { when: atRest }),
+      topic('rift', 'What do you make of the Rift?', ['I’ve spent my life telling people nobody comes back through a door like that. I’ll have to have some cards reprinted.'], { ...news(open), again: 'I’m still working on the wording. “Usually” is a good word.' }),
+      topic('been', 'I went through and came back.', ['Then you’re the first I’ve ever had to cross OUT of the book. Hold still. There. That’s the nicest line I’ve drawn in years.'], { ...news(been), again: 'You’re crossed out. It’s a compliment. Ask anyone.' }),
+    ] },
+    t4n1: { back: 'Hello again. You’ve brought the night air in with you.', still: 'I’m still tying. I can listen and tie.', bye: 'Go gently. If a ribbon’s come loose, tie it back.', brief: 'Of course. The ribbons will keep.', topics: [
+      topic('ribbons', 'What are the white ribbons for?', ['A ribbon means the family still lives in town. So if you see somebody sitting by one, you don’t ask. You just nod, and go round.'], { again: 'Ribbon means family. Nod, and go round.' }),
+      topic('none', 'What about graves without a ribbon?', ['I sit with those. It’s Tuesdays and Fridays. I read them the notices. They’re very up to date.'], { after: 'ribbons' }),
+      topic('tree', 'Why does the tree have ribbons too?', ['That’s for people who aren’t anywhere. Lost at sea, or under the hill, or only gone. You can’t put a lamp on a maybe. You can tie a ribbon to one.'], { from: { none: 'You’ve seen the tree up by the bell?' }, again: 'For the maybes. There’s always room for another.' }),
+      topic('tie', 'Could I tie one for somebody?', ['You don’t have to tell me who. Double knot, so the wind can’t have it. There. Now somebody’s expected.'], { after: 'tree', again: 'It’s held. I check it every morning.' }),
+      topic('sleeve', 'Why do some people wear ribbons now?', ['They came up out of the hill, and they squint. So if you see a ribbon on a sleeve, you walk on the sunny side for them.'], { when: { quest: 'still-here' } }),
+      topic('fear', 'Are you ever frightened up here?', ['Of the dead? No. They’re very considerate. It’s what’s been waking them that I don’t care for. That’s Morrigan, and that’s down, not here.'], { when: grieving }),
+      topic('after', 'Do people stay later in the evenings?', ['They bring supper. There’s a man who plays cards with his brother’s stone. The stone is winning.'], { when: atRest }),
+      topic('rift', 'Should I be worried about the Rift?', ['I tied a ribbon near it, to see. In the morning it was tied to the other side, in a better bow than mine. So I wouldn’t say worried.'], { ...news(open), again: 'A better bow than mine! I’ve been practicing since.' }),
+      topic('been', 'I think I’ve met whoever tied that bow.', ['Oh! Then would you take them this one? It’s blue. I thought they’d like a change.'], { ...news(been), again: 'Did they like the blue?' }),
+    ] },
+    t4n2: { back: 'All quiet. I say that every night. Tonight it’s nearly true.', still: 'Still quiet. Quieter with you talking, oddly.', bye: 'Stay where the lamps can see you.', brief: 'Move along, then. Slowly. Nothing chases a slow walker.', topics: [
+      topic('watch', 'What do you watch for?', ['Things coming out of the fog. It’s mostly fog. I challenged a bush last week. It didn’t have the password.'], { again: 'Fog. Bushes. No change on the bush.' }),
+      topic('password', 'What’s the password?', ['“Good evening.” You’d be amazed. Nothing that wants to eat you ever says good evening first.'], { after: 'watch' }),
+      topic('cart', 'What’s that sound on the wind?', ['Like a cart that never quite arrives? That’s the wind off the far north. I used to wait up for it. I’d put the kettle on and everything.'], { again: 'That cart’s still not here. The kettle’s on, though.' }),
+      topic('hollow', 'Which way is the Hollow?', ['Out of the gate and down. When your lamp burns purple, you’re close. When it goes out, you’re there.'], { when: grieving, from: { cart: 'If you’re going out in it, listen.' } }),
+      topic('morrigan', 'Any advice on Morrigan?', ['Don’t cheer. Everybody cheers. She falls down, and they cheer, and then she gets up.'], { after: 'hollow', when: grieving }),
+      topic('after', 'What will you guard, now it’s over?', ['The same bush. I’ve got attached. I’ve trimmed it into a guard. We do shifts.'], { when: atRest }),
+      topic('rift', 'Could something come out of the Rift?', ['Could do. So I’ve written “Good evening?” on a card, big letters, and sent it to the guard at Willowmere. Best I can do from here.'], { ...news(open), again: 'Holt says the card’s up. No replies so far.' }),
+      topic('been', 'I said good evening on the other side.', ['And? They said it back? …Then that’s that. Open the gate. That’s the whole test. It’s always been the whole test.'], { ...news(been), again: 'Good evening. See? Works every time.' }),
+    ] },
+    t4n3: { back: 'It’s you! I saved you the good listening stone.', still: 'Shh a second. …No. It was my own tummy.', bye: 'If you hear anything, knock back. It’s only polite.', brief: 'Okay. I’ll listen for both of us.', topics: [
+      topic('bells', 'Can you really hear bells from here?', ['Put your ear on the wall. Not that ear, that one’s for talking. There. It’s like when a cup’s still ringing after you’ve put it down.'], { again: 'Other ear! Everyone gets it wrong the first time.' }),
+      topic('games', 'What do you play up here?', ['Hide and seek. It’s the best town in the WORLD for hide and seek. You’re not allowed in the crypt. I’m not saying how I know.'], { again: 'Not the crypt. Behind the crypt is allowed. I asked a lawyer.' }),
+      topic('crypt', 'What’s in the crypt?', ['The Bellringers. Nine of them. They’re buried in the order they pull the rope, so nobody has to swap. I say hello by number.'], { after: 'games' }),
+      topic('raven', 'Is that your raven?', ['He’s Button. He’s not mine, he’s his own. He brings me a button and I bring him a crust. I’ve got forty-one buttons and no coat.'], { from: { crypt: 'Button sits up there by them. He’s the raven.' }, again: 'Forty-two now! It’s a gold one. I don’t ask.' }),
+      topic('wick', 'How’s your friend from under the hill?', ['Wick! She sleeps over. She can’t sleep if it’s too quiet, so I tap on the bedframe. Three and one. She taps it back.'], { when: { quest: 'still-here' } }),
+      topic('scared', 'Do the noises scare you?', ['The knocking doesn’t. It’s the OTHER one. It goes up the stairs, and we haven’t got stairs.'], { when: grieving }),
+      topic('after', 'Is it still noisy at night?', ['Only the nice ones are left. I had to make up a scary one to go to sleep. It’s a duck.'], { when: atRest }),
+      topic('rift', 'Have you listened to the Rift?', ['Not yet! Nobody’ll take me. Would you put your ear on it and tell me? Not IN. On.'], { ...news(open), again: 'Did you put your ear on it? ON it?' }),
+      topic('been', 'I listened. Somebody was humming.', ['A nice hum or a stairs hum? …A NICE one. I knew it. I’m going to hum back. It’ll get there. Things do.'], { ...news(been), again: 'I hummed all of supper. I think it’s about halfway.' }),
+    ] },
+    t4n4: { back: 'There you are, dear. I kept my good shoes on in case.', still: 'Still nattering? Lovely. So am I.', bye: 'High path, dear. Always the high path.', brief: 'Off you trot. I’ve only said it all before.', topics: [
+      topic('path', 'What’s wrong with the low path?', ['It’s slick before it looks wet. My first husband went down it whistling. My second went down it looking for him. Both fine! Both furious.'], { again: 'Slick before it’s wet, dear. Like my second husband.' }),
+      topic('husbands', 'Tell me about your husbands.', ['Arlo could sing, and Bram could cook. If I’d met them the other way round I’d have been thin and deaf.'], { after: 'path', again: 'Arlo sang. Bram cooked. I sat down and enjoyed it.' }),
+      topic('town', 'Have you lived here all your life?', ['So far. I went away once, to Sunscar. Lovely. Dry. Nobody knew when to be quiet. I came home on the next cart.'], { again: 'So far! Ask me again in ten years.' }),
+      topic('sunny', 'Isn’t it sad, living by the graves?', ['Other towns put theirs outside the wall and don’t mention it. We say good morning to ours. I know which one I’d call sad.'], { from: { town: 'People do ask me that.' } }),
+      topic('ring', 'How did your mother know the ring?', ['Her mother, and hers. Nobody could remember what it was for. We only knew you mustn’t lose half of it. That’s most of what mothers are for.'], { when: { quest: 'still-here' } }),
+      topic('low', 'Why is the low path so wet?', ['It’s been weeping since Morrigan sat down in the Hollow. Ground knows when there’s a bad guest in the house.'], { when: grieving }),
+      topic('after', 'Is the low path safe now?', ['Bone dry. I walked it in my slippers, dear. I’d been careful for forty years, and it turned out I was quite good at it.'], { when: atRest }),
+      topic('rift', 'Would you go through the Rift, Hester?', ['At my age you don’t go through doors unless there’s a chair on the other side. Go and look for a chair, dear. Then come and tell me.'], { ...news(open), again: 'Did you find a chair? With arms?' }),
+      topic('been', 'There was a chair. It had arms.', ['…Did it, now. Well. Don’t tell Ode, he’ll want me to fill in something. I’ll get my good shoes.'], { ...news(been), again: 'I’ve got the shoes on. I’m only waiting for a dry day.' }),
+    ] },
+    t4gate: { back: 'Welcome in. You were expected. Everybody is.', still: 'In, out, or leaning? Leaning’s fine.', bye: 'There’ll be a lamp here when you come back.', brief: 'On you go. Lamp’s lit.', topics: [
+      topic('lamp', 'Do you light that lamp every night?', ['Every night since I got the job. If it’s lit, somebody’s expected. If somebody’s expected, they turn up. It works out better than you’d think.'], { again: 'Lit. You’re expected. See how it works?' }),
+      topic('missed', 'Has it ever gone out?', ['Once, in a storm. I stood here and held up a match. And then another match. A woman walked in at the ninety-first.'], { after: 'lamp' }),
+      topic('ways', 'Where do the roads go?', ['North, past the Hollow, and it’s a long way to Neon Harbor. Willowmere’s nearer. If you smell turnips you’re on the right road.'], { from: { missed: 'You’ll want to know the roads, in the dark.' }, again: 'North for the harbor. Turnips for Willowmere.' }),
+      topic('hollow', 'How bad is the Hollow?', ['People go in talking and come out whispering. Take food. Take somebody louder than you are.'], { when: grieving }),
+      topic('after', 'Do more people come through now?', ['Visitors! With a map! One asked me what there is to DO here. I said, well, you could sit down. She stayed a week.'], { when: atRest }),
+      topic('rift', 'Do you get people asking for the Rift?', ['All day. I point at the road, I say “north, turnips, big purple hole.” Then I light a second lamp, in case they come back the long way.'], { ...news(open), again: 'North, turnips, big purple hole. You can’t miss it.' }),
+      topic('been', 'I went through. Your lamp was lit.', ['…You could see it from THERE? Right. I’m getting a bigger lamp.'], { ...news(been), again: 'It’s on order. It’s enormous.' }),
+    ] },
+    'int:4:house0res': { back: 'Mind the dust. It’s mostly other people’s names.', still: 'Still here. Good. Hold this end.', bye: 'I’ve got your name written down. For a mug! For a mug.', brief: 'Quick visit. I’ll put “briefly”.', topics: [
+      topic('carve', 'What’s the hardest word to carve?', ['“Forever.” Two Rs and two Es, and you start thinking about it halfway. I once had to go for a walk in the middle of “forever”.'], { again: 'Still “forever”. I take a flask.' }),
+      topic('mistake', 'What if you make a mistake?', ['There’s one up there that says BELOVED HUSBAND AND FARTHER. She said leave it. She said he always was.'], { after: 'carve' }),
+      topic('pumpkin', 'Why the pumpkins?', ['They’re soft, they’re orange, and nobody cries. I do one after every stone. It’s like a biscuit after medicine.'], { from: { mistake: 'You need something for your hands, after that.' }, again: 'One stone, one pumpkin. It keeps me level.' }),
+      topic('busy', 'Has it been busy lately?', ['Since Morrigan? I’ve worn out three chisels. I’d like to be a man who wears out no chisels.'], { when: grieving }),
+      topic('after', 'What are you carving, now it’s quiet?', ['House signs! Mugs! A duck for young Ashling. She said to make it frightening. I’ve given it eyebrows.'], { when: atRest }),
+      topic('rift', 'What would you carve for the Rift?', ['I went to measure it. Couldn’t find the edge. So I’ll do a little stone for beside it. MIND THE STEP. That’s always true.'], { ...news(open), again: 'MIND THE STEP. I’m on the second M.' }),
+      topic('been', 'I did mind the step. It helped.', ['Did it? …Nobody’s ever told me one of mine helped. They’re not usually in a position to. Thank you.'], { ...news(been), again: 'It helped, you said. I wrote that down.' }),
+    ] },
+    'int:4:house1res': { back: 'Sit, sit. There’s a slice with your name on it. I’ve iced it.', still: 'More? That’s what I like to hear.', bye: 'Take one for the road. Take one for the gate, too.', brief: 'Not even a bun? Take a bun.', topics: [
+      topic('bake', 'What’s that wonderful smell?', ['Seed cake. It’s for a wake at four. They’ll say they can’t eat a thing. Then somebody tells a story, and it’s gone in ten minutes.'], { again: 'Seed cake again. It’s always seed cake at four.' }),
+      topic('secret', 'What’s your secret ingredient?', ['You bake it for the person who isn’t there. Then everyone who IS there can taste them. That, and a lot of butter.'], { after: 'bake' }),
+      topic('mushrooms', 'Do you cook with the local mushrooms?', ['The ones from the left basket. The stall’s very clear. There’s a third basket, with no label. That’s for the raven. Don’t ask him, either.'], { from: { secret: 'And I’ll tell you what I don’t use.' }, again: 'Left basket. LEFT.' }),
+      topic('tired', 'Don’t you get tired of wakes?', ['I get tired of not having anything else to bake for. I’ve got a tin shaped like a star in that cupboard. It’s never been out.'], { when: grieving }),
+      topic('after', 'Did you ever use the star tin?', ['Twice this week! A birthday, and a girl from under the hill who’d never had a cake. She ate it with her eyes shut.'], { when: atRest }),
+      topic('rift', 'Would you send a cake through the Rift?', ['I’ve thought about it. You don’t turn up at a new neighbor’s with your hands empty. What do they like? Find out what they like.'], { ...news(open), again: 'Have you found out what they like? Nuts? Everybody’s funny about nuts.' }),
+      topic('been', 'They looked like they’d enjoy a cake.', ['Then that’s settled. I’ll do two. One plain, in case. You’ll carry it level, won’t you, dear? Both hands.'], { ...news(been), again: 'Both hands, mind. Level.' }),
     ] },
   };
 
