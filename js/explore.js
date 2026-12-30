@@ -244,7 +244,7 @@
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.markerNodes = new Map();
-      this.mapMode = 'world'; this.mapExpanded = false; this.mapBases = new Map(); this.lastWorldPosition = null;
+      this.mapMode = 'local'; this.mapExpanded = false; this.mapBases = new Map(); this.lastWorldPosition = null;
       this.stepsSince = 0;
       this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -555,8 +555,10 @@
       };
     }
 
-    toggleMap(open = !this.mapExpanded) {
+    /** Open or close the full map. It opens on Local, close in on where the player stands, unless asked for another scale. */
+    toggleMap(open = !this.mapExpanded, mode = 'local') {
       if (!open && this.o.mapOnly) return this.o.onMapBack();
+      if (open && !this.mapExpanded) this.mapMode = mode;
       this.freeMap();
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
@@ -599,12 +601,11 @@
     }
     /** Open the World map on the followed goal. */
     showGoalOnMap() {
-      this.mapMode = 'world';
-      this.toggleMap(true);
+      this.toggleMap(true, 'world');
     }
     setMapMode(mode) {
       this.freeMap(); this.mapMode = mode;
-      if (!this.mapExpanded) this.toggleMap(true);
+      if (!this.mapExpanded) this.toggleMap(true, mode);
       else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); this.pointHere(); }
     }
     updateMapControls() {
@@ -620,9 +621,6 @@
     // ------------------------------------------------------------ maps
     load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
-      if (m.areaLabels) this.mapMode = 'region';
-      else if (m.kind === 'town') this.mapMode = 'local'; // the way out of town is on the town's own map
-      else if (from?.startsWith('town:') && m.kind === 'world') this.mapMode = 'world';
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
@@ -1168,7 +1166,7 @@
           if (place) { badge.classList.add('is-place'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode === 'region' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -1187,6 +1185,7 @@
           for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');
           for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
+          if (m.kind === 'world') (m.pois || []).forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri)); // Local opens first, so it shows the town you are standing by
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
           for (const [id, d] of Object.entries(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', W.CAVES[id]?.name || 'Cave');

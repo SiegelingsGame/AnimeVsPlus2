@@ -1,5 +1,6 @@
 Latest request (2026-12-30, the villages)
 - **Implementation** — Copperwell, Pinewatch, Switchback, Lantern End and Skyrest each got a drawn layout (`layouts.villages` in `js/town_layouts.js`), houses in their own colours, a landmark, a model by the road, a map picture, and conversations for the giver and both residents (`js/village_talk.js`). Three entrances moved: Pinewatch and Switchback stood on their road, Lantern End against Willowmere's houses. All five now let you out in front of the gate instead of behind it. The missing ground beyond every town's edge (a comment had swallowed the line in the Starfall change) is back.
+- **Map** — the owner asked for the full map to open zoomed in: `toggleMap` starts on Local everywhere, and Local now shows and names towns and villages. “Show goal on map” still opens World.
 - **Verification** — `tools/test_willowmere.js` holds villages to the towns' rules; `tools/test_villages_browser.cjs` walks into and out of all five. No physical phone test.
 - **Godot impact** — layouts, props and talk are data; new light and hill colours are in `js/world3d.js` (see `docs/GODOT_PORT.md`).
 - **Notes for next change** — an interior's id (`int:<region>:house0:village:<id>`) is used by hidden rooms and saves: keep `kind` as it is.

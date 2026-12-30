@@ -32,9 +32,17 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       await page.evaluate(() => { rumorTest.state().ws.discovered = { 'secret:sealed_stacks': true }; __AVX.finishDialog(); __AVX.interact(__AVX.npcs.find(n => n.id === 't0n2')); });
       await reply('I found that place'); assert.match(await said(), /There IS such a thing/); await settled(); assert(!(await labels()).includes('I found that place'), 'thanked once'); await reply('Goodbye');
 
-      // the wellkeeper has a job to give and no script: the rumor sits beside the offer and leads back to it
+      // the wellkeeper has a job to give and a script: "Let's talk" sits beside the offer, the rumor is in it, and the job is still there afterwards
+      const wellkeeper = 'village:copperwell:giver';
+      await meet('village:copperwell', wellkeeper); await settled(); assert((await labels()).includes('I’ll help')); await reply('Let’s talk'); await settled(); list = await labels(); assert.equal(list[1], 'Heard any rumors?', list.join());
+      await reply('Heard any rumors?'); assert.match(await said(), /bookcase/); await reply('Goodbye');
+      await page.evaluate(id => { while (__AVX.dialog) __AVX.finishDialog(); __AVX.interact(__AVX.npcs.find(n => n.id === id)); }, wellkeeper); await settled(); assert((await labels()).includes('I’ll help'), 'the job is still offered');
+
+      // somebody with a job and no script (nobody today, so the wellkeeper's is switched off): the rumor sits beside the offer and leads back to it
+      await page.evaluate(id => { const T = AVTownTalk; T.realHas = T.has; T.has = n => n !== id && T.realHas(n); }, wellkeeper);
       await meet('village:copperwell', 'village:copperwell:giver'); await settled(); assert((await labels()).includes('I’ll help')); await shot('job'); await reply('Heard any rumors?');
       assert.match(await said(), /bookcase/); await reply('Something else'); await settled(); assert((await labels()).includes('I’ll help'), 'back to the job');
+      await page.evaluate(() => { AVTownTalk.has = AVTownTalk.realHas; });
 
       // an everyday talk, far from where the rumor points
       await meet('town:3', 't3n3'); await reply('Heard any rumors?'); assert.match(await said(), /Saltgrave, far to the south-east/); await settled(); await shot('far');

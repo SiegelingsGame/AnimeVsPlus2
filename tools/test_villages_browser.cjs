@@ -19,7 +19,9 @@ assert.notEqual(body, source);
       await page.evaluate(([x, y]) => villageTest.start(x, y), v.at); await on('world');
       const chip = page.locator('.xplace'); await page.waitForFunction(name => { const c = document.querySelector('.xplace'); return !c.hidden && c.querySelector('b').textContent === name; }, v.name, { timeout: 15000 });
       assert.equal(await chip.locator('em').textContent(), 'Enter'); assert.equal(await chip.locator('small').textContent(), 'Village · safe'); assert(await page.evaluate(() => !!__AVX.entranceAhead()), `${v.name}: the camera notices the gate`);
-      await page.evaluate(() => { __AVX.toggleMap(true); __AVX.setMapMode('region'); }); assert(await page.locator('.xmap-poi-village.is-place').count() >= 1, `${v.name} is drawn on the map`); await page.evaluate(() => __AVX.toggleMap(false));
+      await page.evaluate(() => __AVX.setMapMode('world')); await page.evaluate(() => __AVX.toggleMap(false)); await page.locator('.xmini').click(); // whatever was open last, the map opens close in on the player
+      assert.equal(await page.locator('[data-map-mode="local"]').getAttribute('aria-pressed'), 'true', 'the map opens on Local'); assert((await page.locator('.xmap-poi-village b').allTextContents()).includes(v.name), `${v.name} is named on the Local map`);
+      await page.evaluate(() => __AVX.setMapMode('region')); assert(await page.locator('.xmap-poi-village.is-place').count() >= 1, `${v.name} is drawn on the map`); await page.evaluate(() => __AVX.toggleMap(false));
       await chip.click(); await on(`village:${v.id}`); assert.match(await page.locator('.xloc').textContent(), /Village · safe/);
       const talk = await page.evaluate(id => { const n = __AVX.npcs.find(n => n.id === `village:${id}:giver`); return { name: n.name, talks: AVTownTalk.has(n.id) }; }, v.id); assert.deepEqual(talk, { name: v.giver, talks: true });
       await page.evaluate(() => { while (__AVX.dialog) __AVX.finishDialog(); const q = __AVX.p; q.mv = null; __AVX.path = []; q.x = q.px = 11; q.y = q.py = __AVX.map.h - 2; __AVX.walkTo(11, __AVX.map.h - 1); });
