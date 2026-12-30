@@ -1,27 +1,32 @@
-/* Willowmere in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
+/* Willowmere, and Sunscar built to the same rules, in Node: every door can be reached and nothing stands before it, conversations hold together, and quick move lands on open ground. */
 const assert = require('assert');
 const W = require('./portal_tiles').load(['town_life', 'town_talk', 'journal', 'site_scenes', 'sister_scenes', 'unbound']);
 const { AVTownTalk: T, AVTownLife: TL, AVJournal: J, AVData: D, AVWorldQuests: Q, AVUniverseProgression: P } = globalThis;
 
-// ---- the town
-const m = W.getMap('town:0'), key = W.key, reach = (() => { const seen = new Set([key(m.spawn.x, m.spawn.y)]), q = [m.spawn], shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y)); for (const p of q) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const x = p.x + dx, y = p.y + dy, k = key(x, y); if (x < 0 || y < 0 || x >= m.w || y >= m.h || seen.has(k) || shut.has(k) || W.BLOCKING.has(W.get(m, x, y))) continue; seen.add(k); q.push({ x, y }); } return seen; })();
-for (const b of m.buildings) {
-  const x = b.door.x, y = b.door.y + 1, step = W.get(m, x, y);
-  assert([W.K.ROAD, W.K.PLAZA].includes(step), `a path at the door of ${b.name}: ${step}`);
-  assert(reach.has(key(x, y)), `${b.name} can be reached`);
-  for (const o of m.objs) assert(!(o.block && Math.abs(o.x - b.door.x) <= 0 && o.y > b.door.y && o.y <= b.door.y + 2), `${o.key} stands before ${b.name}`);
-  for (const [ax, ay, bx, by] of m.fences) {
-    const dx = b.door.x + 0.5, across = ay === by && ay > b.door.y && ay <= b.door.y + 3 && Math.min(ax, bx) < dx && Math.max(ax, bx) > dx;
-    assert(!across, `a fence crosses the way to ${b.name}`);
+// ---- the towns
+const key = W.key, BUILT = ['town:0', 'town:1']; let doors = 0;
+for (const id of BUILT) {
+  const m = W.getMap(id), reach = (() => { const seen = new Set([key(m.spawn.x, m.spawn.y)]), q = [m.spawn], shut = new Set(m.objs.filter(o => o.block).map(o => key(o.x, o.y))); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) shut.add(key(x, y)); for (const p of q) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const x = p.x + dx, y = p.y + dy, k = key(x, y); if (x < 0 || y < 0 || x >= m.w || y >= m.h || seen.has(k) || shut.has(k) || W.BLOCKING.has(W.get(m, x, y))) continue; seen.add(k); q.push({ x, y }); } return seen; })();
+  for (const b of m.buildings) {
+    const x = b.door.x, y = b.door.y + 1, step = W.get(m, x, y);
+    assert([W.K.ROAD, W.K.PLAZA].includes(step), `${m.name}: a path at the door of ${b.name}: ${step}`);
+    assert(reach.has(key(x, y)), `${b.name} can be reached`);
+    for (const o of m.objs) assert(!(o.block && Math.abs(o.x - b.door.x) <= 0 && o.y > b.door.y && o.y <= b.door.y + 2), `${o.key} stands before ${b.name}`);
+    for (const [ax, ay, bx, by] of m.fences) {
+      const dx = b.door.x + 0.5, across = ay === by && ay > b.door.y && ay <= b.door.y + 3 && Math.min(ax, bx) < dx && Math.max(ax, bx) > dx;
+      assert(!across, `a fence crosses the way to ${b.name}`);
+    }
   }
-}
 
-{ // room to walk: every tile one can stand on is part of an open square of two by two, and the streets are clear
-  const open = (x, y) => reach.has(key(x, y)), tight = [];
-  for (const k of reach) { const [x, y] = k.split(',').map(Number); if (y < 2) continue; if (![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([c, d]) => open(x + a + c, y + b + d)))) tight.push(k); }
-  assert.deepEqual(tight, [], 'nowhere is one tile wide');
-  for (const o of m.objs) if (o.block && !['t_fountain', 'none', 'lm_portal'].includes(o.key) && o.y > 1) assert.notEqual(W.get(m, o.x, o.y), W.K.PLAZA, `${o.key} stands in the street at ${o.x},${o.y}`);
+  { // room to walk: every tile one can stand on is part of an open square of two by two, and the streets are clear
+    const open = (x, y) => reach.has(key(x, y)), tight = [];
+    for (const k of reach) { const [x, y] = k.split(',').map(Number); if (y < 2) continue; if (![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([c, d]) => open(x + a + c, y + b + d)))) tight.push(k); }
+    assert.deepEqual(tight, [], `nowhere in ${m.name} is one tile wide`);
+    for (const o of m.objs) if (o.block && !['t_fountain', 'tp_well', 'none', 'lm_portal'].includes(o.key) && o.y > 1) assert.notEqual(W.get(m, o.x, o.y), W.K.PLAZA, `${o.key} stands in the street of ${m.name} at ${o.x},${o.y}`);
+  }
+  doors += m.buildings.length;
 }
+const m = W.getMap('town:0');
 
 // ---- conversations
 const hero = level => ({ heroId: 'h', roster: [{ id: 'h', level }] });
@@ -29,10 +34,10 @@ const state = (over = {}) => ({ progress: {}, quests: {}, ws: { keys: {} }, ...h
 const opened = () => state({ ...hero(30), ws: { keys: { [P.PORTAL_SCENE.key]: 1 } } });
 const away = () => { const s = opened(); s.ws.keys[Q.seenKey([...Q.byUniverse.keys()][0])] = 1; return s; };
 assert.deepEqual([state(), opened(), away()].map(T.rift), ['before', 'open', 'been']);
-const speakers = new Set(['town:0', 'int:0:house0', 'int:0:house1'].flatMap(id => W.getMap(id).npcs.map(n => n.id)));
+const speakers = new Set([0, 1].flatMap(ri => [`town:${ri}`, `int:${ri}:house0`, `int:${ri}:house1`]).flatMap(id => W.getMap(id).npcs.map(n => n.id)));
 let lines = 0;
 for (const [id, who] of Object.entries(T.people)) {
-  assert(speakers.has(id), `${id} lives in Willowmere`);
+  assert(speakers.has(id), `${id} lives in a built town`);
   const ids = who.topics.map(t => t.id); assert.equal(new Set(ids).size, ids.length, id);
   for (const k of ['back', 'still', 'bye', 'brief']) assert(who[k], `${id}.${k}`);
   for (const t of who.topics) {
@@ -59,10 +64,13 @@ for (const [id, who] of Object.entries(T.people)) {
 }
 assert.notDeepEqual(TL.examineFor('0:board', state()), TL.examineFor('0:board', opened()));
 
-// ---- the town on the world map
-const world = W.overworld(), [tx, ty] = world.pois[0].town, near = world.objs.filter(o => Math.abs(o.x - tx) < 8 && Math.abs(o.y - ty) < 6);
-assert(near.some(o => o.key === 'wm_town') && !near.some(o => /^lm_(house|castle)$|^t_banner$/.test(o.key)), 'built, not icons');
-assert(world.triggers[key(tx, ty)] || world.warps[key(tx, ty)] || world.objs.some(o => o.key === 'town_marker' && o.town === 0));
+// ---- the towns on the world map
+const world = W.overworld();
+for (const [ri, model] of [[0, 'wm_town'], [1, 'ss_town']]) {
+  const [tx, ty] = world.pois[ri].town, near = world.objs.filter(o => Math.abs(o.x - tx) < 8 && Math.abs(o.y - ty) < 6);
+  assert(near.some(o => o.key === model) && !near.some(o => /^lm_(house|castle|pyramid|cave)$|^t_banner$/.test(o.key)), 'built, not icons');
+  assert(world.triggers[key(tx, ty)] || world.warps[key(tx, ty)] || world.objs.some(o => o.key === 'town_marker' && o.town === ri));
+}
 
 // ---- quick move
 const opt = { closed: () => false }, free = (id, p) => { const q = W.getMap(id); return !W.BLOCKING.has(W.get(q, p.x, p.y)) && !q.objs.some(o => o.block && o.x === p.x && o.y === p.y) && !q.npcs.some(n => n.x === p.x && n.y === p.y) && !q.warps[key(p.x, p.y)]; };
@@ -75,4 +83,4 @@ assert.equal(J.quickSpot(null, from, state(), opt), null);
   const box = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy, block: true, key: 'none' })); world.objs.push(...box);
   assert.equal(J.quickSpot({ id: 'x', targets: [{ map: 'world', x: from.x, y: from.y - 40 }] }, from, state(), opt), null); world.objs.splice(-4);
 }
-console.log(`Willowmere test passed: ${m.buildings.length} doors, ${Object.keys(T.people).length} people with ${lines} lines, ${moved} quick moves`);
+console.log(`Willowmere and Sunscar test passed: ${doors} doors, ${Object.keys(T.people).length} people with ${lines} lines, ${moved} quick moves`);

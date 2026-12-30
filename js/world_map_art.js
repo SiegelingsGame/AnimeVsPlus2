@@ -147,6 +147,14 @@
       house(8, 17, 9, 5, 5, '#d9b04e', '#f2e4c0', '#2f7f86'); house(27, 17, 9, 5, 5, '#4a949c', '#f0e0c4', '#b0533a');
       for (const x of [18, 24]) { px(INK, x, 16, 3, 13); px('#a97a4a', x + 1, 17, 1, 11); } px(INK, 16, 14, 13, 5); px('#c95a49', 17, 15, 11, 1); px('#f3e3bd', 18, 16, 9, 2);
     },
+    1: (px, house, clay) => { // Sunscar: flat clay houses, the inn's wind tower, blue domes and a palm behind the gate
+      px('#e9c27e', 2, 20, 38, 9); px('#d6a860', 6, 27, 32, 3); px('#f4dba6', 20, 21, 4, 9);
+      px(INK, 12, 1, 6, 9); px('#f0dfc0', 13, 2, 4, 8); for (const x of [13, 15]) px('#4a2f1d', x, 3, 1, 4);
+      clay(9, 8, 11, 9, '#f0dfc0', '#2f8f98', '#2f6f78'); clay(24, 9, 12, 8, '#f3e9d6', '#3d56a8', '#33458f', 5);
+      px(INK, 2, 12, 5, 15); px('#8a5c34', 4, 12, 2, 14); for (const [x, y, w] of [[0, 8, 5], [5, 8, 5], [1, 5, 4], [5, 5, 4], [3, 4, 4]]) { px(INK, x, y - 1, w + 1, 4); px(y > 6 ? '#5f9a4a' : '#83b95c', x + (x ? 0 : 1), y, w - (x ? 0 : 1), 2); }
+      clay(7, 17, 10, 8, '#dba064', '#cf5238', '#a5452f'); clay(27, 17, 10, 8, '#e8c48c', '#2f8f98', '#6e4a30', 4);
+      for (const x of [17, 24]) { px(INK, x, 15, 4, 14); px('#e6bd80', x + 1, 16, 2, 12); px('#2f8f98', x + 1, 18, 2, 1); } px(INK, 20, 17, 5, 4); for (let i = 0; i < 5; i++) px(i % 2 ? '#fbe8c4' : '#cf5238', 20 + i, 18, 1, 2);
+    },
   };
   /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {
@@ -158,7 +166,12 @@
         for (let i = 0; i < roof; i++) { const inset = Math.max(0, 3 - i); px(INK, x + inset - 1, y + i, wide - inset * 2 + 2, 1); if (i) px(top, x + inset, y + i, wide - inset * 2, 1); } px('rgba(255,255,255,.35)', x + 3, y + 1, wide - 6, 1); px('rgba(0,0,0,.18)', x, y + roof - 1, wide, 1);
         px(INK, x, y + roof, wide, wall + 1); px(face, x + 1, y + roof, wide - 2, wall); const mid = x + Math.floor(wide / 2); px(door, mid - 1, y + roof + wall - 3, 2, 3); px('#ffdf96', x + 2, y + roof + 1, 1, 2); px('#ffdf96', x + wide - 3, y + roof + 1, 1, 2);
       };
-      PLACES[ri](px, house); pictures.set(ri, { url: c.toDataURL(), w, h });
+      const clay = (x, y, wide, wall, face, band, door, dome = 0) => { // a flat roof with raised corners, and a dome on some
+        for (let i = 0; i < dome; i++) { const a = Math.round(Math.sqrt(1 - ((dome - i - 0.5) / dome) ** 2) * dome), X = x + Math.floor(wide / 2); px(INK, X - a - 1, y - dome + i, a * 2 + 2, 1); px(band, X - a, y - dome + i, a * 2, 1); if (i === 1) px('rgba(255,255,255,.5)', X - a + 1, y - dome + i, 1, 1); }
+        px(INK, x, y, wide, wall + 1); px(INK, x, y - 1, 3, 1); px(INK, x + wide - 3, y - 1, 3, 1); px(face, x + 1, y + 1, wide - 2, wall - 1); px(face, x + 1, y, 1, 1); px(face, x + wide - 2, y, 1, 1); px(band, x + 1, y + 2, wide - 2, 1);
+        const mid = x + Math.floor(wide / 2); px(door, mid - 1, y + wall - 3, 2, 3); px('#ffdf96', x + 2, y + 4, 1, 2); px('#ffdf96', x + wide - 3, y + 4, 1, 2);
+      };
+      PLACES[ri](px, house, clay); pictures.set(ri, { url: c.toDataURL(), w, h });
     }
     return pictures.get(ri);
   }
@@ -211,13 +224,13 @@
    *  together, the rest one by one. A town with no clear place may cover boxes that have a `cost`; the caller then moves what
    *  they stand for. Returns [dx, dy, covered boxes] of the name's centre from its pin, or null. Adds the boxes to `taken`. */
   function pinNames(items, taken, towns, width, height) {
-    const away = (box, p) => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.y, 0, p.y - box[3]));
+    const away = (box, p) => { const v = p.tall || p.r; return Math.hypot(Math.max(box[0] - p.x - p.r, 0, p.x - p.r - box[2]), Math.max(box[1] - p.y - v, 0, p.y - v - box[3])); }; // to the pin's edge: a drawn town is wider than a badge
     const places = (q, clear = 5) => {
       const list = [];
       GAPS.forEach((gap, g) => EIGHT.forEach(([ux, uy], side) => {
         const corner = ux && uy, slides = corner ? q.must ? [0, -0.15 * ux, -0.3 * ux] : [0] : q.must ? [0, -0.2, 0.2, -0.4, 0.4] : [0, -0.4, 0.4];
         for (const slide of slides) {   // a name beside a pin may slide along it a little, one at its corner towards it
-          const x = q.x + ux * (q.w / 2 + q.r + (uy ? -q.r * 0.3 : gap)) + (ux && !uy ? 0 : slide * q.w), y = q.y + uy * (q.h / 2 + q.r + (corner ? slide ? 1.6 : -2 : gap)) + (uy ? 0 : slide * q.h), box = boxOf(x, y, q.w, q.h, 1.5);
+          const x = q.x + ux * (q.w / 2 + q.r + (uy ? -q.r * 0.3 : gap)) + (ux && !uy ? 0 : slide * q.w), y = q.y + uy * (q.h / 2 + (q.tall || q.r) + (corner ? slide ? 1.6 : -2 : gap)) + (uy ? 0 : slide * q.h), box = boxOf(x, y, q.w, q.h, 1.5);
           if (box[0] < 1 || box[1] < 1 || box[2] > width - 1 || box[3] > height - 1) continue;
           const under = taken.filter(t => touch(t, box)); if (under.some(t => !q.must || !t.cost)) continue;
           const own = away(box, q); if (towns.some(p => (p.x !== q.x || p.y !== q.y) && away(box, p) < own + clear)) continue;

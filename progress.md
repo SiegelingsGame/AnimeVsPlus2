@@ -1,3 +1,8 @@
+Latest request (2026-12-30, Sunscar)
+- **Implementation** — The owner asked for Willowmere's treatment in the other named places, Sunscar next. Layout in `js/town_layouts.js` (32 by 28), props and map model in `js/sunscar_props.js`, clay houses through `cottage.adobe` (`adobeRoof`), dunes and palms round the town (`surround`, `addDunes`), `TOWN_SITES[1]`, a drawn place on the map, and talks for eight people. `questNpc` now opens a written talk for people without a quest too.
+- **Verification** — `tools/test_willowmere.js` holds both towns to the same rules; `tools/test_willowmere_browser.cjs` talks to Old Sefu. No physical phone test.
+- **Notes for next change** — Take title stills again with `node tools/capture_title_still.cjs <town>` after changing a town. The checklist for the next town is in `docs/AI_MEMORY.md` under Named places.
+
 Latest request (2026-12-30, Willowmere, the map and battle results)
 - **Implementation** — The owner asked for battle prototypes, then a lived-in Willowmere, a clearer map and a quick move. Rules are in `js/engine.js` with numbers in `BATTLE_RULES`; the town is `town(0)` in `js/world.js` with `js/willow_props.js` and `addCottage`; talks are `js/town_talk.js`; the pointer and `march` are in `js/explore.js`.
 - **Verification** — `tools/test_battle_rules.js`, `tools/test_willowmere.js`, their browser tests, every `tools/test_*.js` and `simulate.js 1 20`. No physical phone test.

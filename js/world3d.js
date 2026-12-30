@@ -325,6 +325,15 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(gi); g.computeVertexNormals(); return g;
   }
 
+  /** The crown of a palm: seven drooping fronds, each a folded strip. */
+  function frondCrown() {
+    const pos = [], V = [[0, 0, 0.06], [0.45, 0.16, 0.17], [0.9, 0, 0.14], [1.25, -0.38, 0.01]]; // out, up, half width
+    for (let f = 0; f < 7; f++) {
+      const a = f * Math.PI * 2 / 7, c = Math.cos(a), n = Math.sin(a), at = ([o, u, h], side) => [o * c - side * h * n, u - Math.abs(side) * h * 0.45, o * n + side * h * c];
+      for (let i = 0; i < 3; i++) for (const side of [-1, 1]) { const A = at(V[i], 0), B = at(V[i + 1], 0), C = at(V[i], side), D2 = at(V[i + 1], side); pos.push(...A, ...B, ...C, ...B, ...D2, ...C); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); return geo;
+  }
   /** Many small parts ([shape, dimensions, colour, x, y, z, turn], the format of js/town_props.js) as one mesh coloured per corner,
    *  so a street full of props costs one draw call. `sets`: [parts, x, y, z]. Godot: a merged mesh per town, or a MultiMesh per prop. */
   function bakeParts(sets, transparent = false) {
@@ -367,11 +376,17 @@
   }
   /** A Willowmere wall: plaster, a timber frame and the glass of its windows. `wins`: [centre x, centre y, width, height] in tiles, y from the ground. */
   function cottageWall(theme, w, h, wins, seed, glow) {
+    const adobe = theme.cottage.adobe;
     const U = 24, W2 = Math.round(w * U), H = Math.round(h * U);
     const paint = lit => g => {
       const r = rng(seed), px = (c, x, y, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
       px(lit ? '#3d3426' : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
-      if (!lit) {
+      if (!lit && adobe) { // hand-smoothed clay, bricks where it has worn off, and a painted band along the top
+        for (let i = 0; i < w * h * 5; i++) px(r() < 0.6 ? theme.wall[1] : 'rgba(255,255,255,.22)', r() * W2, r() * H, 5 + r() * 12, 1 + r() * 2);
+        for (let i = 0; i < w * 0.6; i++) { const x = r() * (W2 - 16), y = H * (0.3 + r() * 0.55); for (let j = 0; j < 3; j++) for (let k = 0; k < 2 + (j === 1); k++) px(theme.beam + '88', x + k * 6 + (j % 2) * 3, y + j * 3, 5, 2); }
+        px('rgba(90,50,20,.16)', 0, H - 7, W2, 7); px(adobe.tiles, 0, 5, W2, 7); px('rgba(255,255,255,.35)', 0, 5, W2, 1);
+        for (let x = 0; x < W2; x += 8) { px('#fbe8c4', x + 3, 7, 2, 1); px('#fbe8c4', x + 2, 8, 4, 1); px('#fbe8c4', x + 3, 9, 2, 1); }
+      } else if (!lit) {
         for (let i = 0; i < w * h * 9; i++) px(r() < 0.75 ? theme.wall[1] : 'rgba(255,255,255,.3)', r() * W2, r() * H, 2 + r() * 5, 1);
         for (let i = 0; i < w * 5; i++) px('rgba(70,60,40,.13)', r() * W2, H - 5 - r() * 9, 3 + r() * 6, 2); // damp above the footing
         const beam = (x, y, ww, hh) => { px(theme.beam, x, y, ww, hh); px('rgba(255,230,190,.18)', x, y, ww, 1); px('rgba(0,0,0,.22)', x, y + hh - 1, ww, 1); };
@@ -687,10 +702,11 @@
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
           this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
         }
+        if (trees.includes(o.key) && m.surround === 'dunes' && (o.x * 7 + o.y * 5) % 6) continue; // the rest of the town's edge is sand (addDunes)
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        if (o.key.startsWith('wm_') && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
+        if (/^(wm|ss)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
         const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
         if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
@@ -701,13 +717,15 @@
         if (x >= m.w && this.seaEast) continue;
         if (y >= m.h && y < m.h + (m.openSouth || 0)) continue; // a meadow, so the forest never stands between the camera and the last street
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
+        if (m.surround === 'dunes') { if (rnd() < 0.1 && y < m.h) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 1.4]); continue; }
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
       if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
-      this.addTrees(treeSpots, L, rnd);
+      this.addTrees(treeSpots, L, rnd, m.surround === 'dunes');
+      if (m.surround === 'dunes') this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
       if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
       else if (!m.paving) this.addFences(m, L, rnd);
@@ -1503,13 +1521,13 @@
       }
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top: wallH + rise });
     }
-    /** A house of Willowmere (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
+    /** A house of Willowmere, or of Sunscar with cottage.adobe (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
      *  boxes, a porch, roof windows, a chimney that smokes. Everything belongs to `parts`, so the house still fades as one.
      *  Godot: one scene per house; the options are its exported properties. */
     addCottage(b, theme, L) {
       const S = this.scene, o = theme.cottage, h = b.wallH / 10, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2, zf = b.y + d;
       const seed = hash(b.theme), glow = L.night > 0.5 ? '#ffd27a' : '#ffcf7a', em = L.night > 0.5 ? 1 : 0.5, twoFloors = h > 2.5;
-      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [];
+      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [], adobe = o.adobe;
       const put = (shape, dims, color, x, y, z, turn) => small.push([shape, dims, color, x, y, z, turn]), box = (bw, bh, bd, c, x, y, z, turn) => put('box', [bw, bh, bd], c, x, y, z, turn);
       const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
       const lit = (bw, bh, bd, c, x, y, z) => { const mesh = add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshBasicMaterial({ color: col(c), transparent: true })), x, y, z); mesh.castShadow = false; };
@@ -1520,14 +1538,21 @@
       const plain = new THREE.MeshLambertMaterial({ color: col(theme.wall[1]), transparent: true }), side = () => wall(d, [[d * 0.5, low, ww, wh], ...(twoFloors ? [[d * 0.5, 2.12, ww, 0.54]] : [])], 1);
       add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side(), side(), plain, plain, wall(w, wins, 0), wall(w, wins, 2)]), cx, h / 2, cz);
       // stone footing, one course of blocks along the front that stops at the steps
-      const stones = ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
-      box(w + 0.1, FLOOR, d + 0.06, '#857c70', cx, FLOOR / 2, cz - 0.02);
+      const stones = adobe ? ['#c79b66', '#b58753', '#d3aa76', '#bd915d'] : ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
+      box(w + 0.1, FLOOR, d + 0.06, stones[1], cx, FLOOR / 2, cz - 0.02);
       for (let x = b.x - 0.05; x < b.x + w; x += 0.36) if (Math.abs(x + 0.18 - door) > 0.62) box(0.34, FLOOR + 0.05, 0.1, pick(r, stones), x + 0.18, FLOOR / 2 + 0.02, zf + 0.04);
       // the way in: two steps down to the path, a mat, the frame, the door itself
       box(1.3, 0.1, 0.5, '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
       const DH = 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
-      for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, '#f0e4cb', door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
-      box(DW + 0.42, 0.14, 0.2, '#f0e4cb', door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+      if (adobe) { // a tiled surround with a round arch over the door
+        box(DW + 0.42, DH + 0.06, 0.1, adobe.tiles, door, FLOOR + DH / 2, zf + 0.01); put('cyl', [DW / 2 + 0.21, DW / 2 + 0.21, 0.1, 20], adobe.tiles, door, FLOOR + DH, zf + 0.01, { rx: Math.PI / 2 });
+        for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8; put('ball', 0.045, '#fbe8c4', door + Math.cos(a) * (DW / 2 + 0.11), FLOOR + DH + Math.sin(a) * (DW / 2 + 0.11), zf + 0.06); }
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(0.08, 0.08, 0.03, '#fbe8c4', door + s * (DW / 2 + 0.11), FLOOR + 0.2 + i * 0.34, zf + 0.06, { rz: Math.PI / 4 });
+        put('cyl', [DW / 2, DW / 2, 0.06, 20], dark, door, FLOOR + DH, zf + 0.04, { rx: Math.PI / 2 }); for (const a of [0.6, 1.57, 2.54]) box(0.03, DW / 2 - 0.02, 0.02, light, door + Math.cos(a) * DW / 4, FLOOR + DH + Math.sin(a) * DW / 4, zf + 0.08, { rz: a - Math.PI / 2 });
+      } else {
+        for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, '#f0e4cb', door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
+        box(DW + 0.42, 0.14, 0.2, '#f0e4cb', door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+      }
       box(DW, DH, 0.06, theme.door, door, FLOOR + DH / 2, zf + 0.03);
       for (let i = 1; i < 4; i++) box(0.025, DH, 0.02, dark, door - DW / 2 + i * DW / 4, FLOOR + DH / 2, zf + 0.06);
       for (const y of [0.24, 0.86]) { box(DW - 0.08, 0.09, 0.03, light, door, FLOOR + y, zf + 0.07); box(0.26, 0.05, 0.02, '#3b3a40', door - DW / 2 + 0.15, FLOOR + y, zf + 0.09); }
@@ -1541,16 +1566,20 @@
         if (o.flowers && y === low) { box(fw + 0.1, 0.14, 0.18, '#8a5a3a', X, bottom - 0.12, zf + 0.13); for (let i = 0; i < 5; i++) { put('ball', 0.075, i % 2 ? '#5f9a41' : '#7fb655', X - 0.24 + i * 0.12, bottom - 0.02, zf + 0.14); put('ball', 0.05, ['#ee86a6', '#fff6e8', '#f2c14a', '#d8503f', '#ee86a6'][i], X - 0.24 + i * 0.12, bottom + 0.06, zf + 0.17); } }
       }
       // roof
-      const rise = Math.min(1.9, d * 0.4 + 0.45), over = o.eaves || 0.34, rg = roofGeo(w, d, rise, over), slopeAt = back => rise * (over + back) / (d / 2 + over);
-      add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
-      add(new THREE.Mesh(gableGeo(w, d, rise), new THREE.MeshLambertMaterial({ color: col(theme.wall[0]), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
-      const edge = o.thatch ? '#a8843c' : theme.beam;
-      box(w + over * 2 + 0.06, 0.12, 0.1, edge, cx, h - 0.03, zf + over); if (o.thatch) put('cyl', [0.17, 0.17, w + over * 2 + 0.1, 8], '#a8843c', cx, h + rise, cz, { rz: Math.PI / 2 }); else box(w + over * 2 + 0.1, 0.14, 0.2, theme.roof[1], cx, h + rise + 0.02, cz);
-      for (const s of [-1, 1]) for (const f of [-1, 1]) box(0.09, 0.14, rg.userData.slope, edge, cx + s * (w / 2 + over), h + rise / 2, cz + f * (d / 2 + over) / 2, { rx: f * Math.atan2(rise, d / 2 + over) });
-      for (let i = 0; i < (o.dormers || 0); i++) { // a window in the roof under its own little gable
-        const x = cx + (i - (o.dormers - 1) / 2) * w * (o.dormers === 2 ? 0.46 : 0.31), y = h + slopeAt(0.2), z = zf - 0.2;
-        box(0.72, 0.62, 0.9, theme.wall[0], x, y + 0.28, z - 0.42); box(0.46, 0.42, 0.05, '#f0e4cb', x, y + 0.3, z + 0.04); lit(0.36, 0.32, 0.02, '#ffe0a0', x, y + 0.3, z + 0.07); box(0.03, 0.32, 0.03, theme.trim, x, y + 0.3, z + 0.08);
-        for (const s of [-1, 1]) box(0.58, 0.07, 1.1, theme.roof[s > 0 ? 0 : 2], x + s * 0.23, y + 0.72, z - 0.36, { rz: -s * 0.62 });
+      const rise = adobe ? 0.34 : Math.min(1.9, d * 0.4 + 0.45), over = o.eaves || 0.34;
+      if (adobe) this.adobeRoof({ theme, adobe, w, d, h, cx, cz, zf, x0: b.x, door, put, box, r, tower: !!o.tower });
+      else {
+        const rg = roofGeo(w, d, rise, over), slopeAt = back => rise * (over + back) / (d / 2 + over);
+        add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
+        add(new THREE.Mesh(gableGeo(w, d, rise), new THREE.MeshLambertMaterial({ color: col(theme.wall[0]), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
+        const edge = o.thatch ? '#a8843c' : theme.beam;
+        box(w + over * 2 + 0.06, 0.12, 0.1, edge, cx, h - 0.03, zf + over); if (o.thatch) put('cyl', [0.17, 0.17, w + over * 2 + 0.1, 8], '#a8843c', cx, h + rise, cz, { rz: Math.PI / 2 }); else box(w + over * 2 + 0.1, 0.14, 0.2, theme.roof[1], cx, h + rise + 0.02, cz);
+        for (const s of [-1, 1]) for (const f of [-1, 1]) box(0.09, 0.14, rg.userData.slope, edge, cx + s * (w / 2 + over), h + rise / 2, cz + f * (d / 2 + over) / 2, { rx: f * Math.atan2(rise, d / 2 + over) });
+        for (let i = 0; i < (o.dormers || 0); i++) { // a window in the roof under its own little gable
+          const x = cx + (i - (o.dormers - 1) / 2) * w * (o.dormers === 2 ? 0.46 : 0.31), y = h + slopeAt(0.2), z = zf - 0.2;
+          box(0.72, 0.62, 0.9, theme.wall[0], x, y + 0.28, z - 0.42); box(0.46, 0.42, 0.05, '#f0e4cb', x, y + 0.3, z + 0.04); lit(0.36, 0.32, 0.02, '#ffe0a0', x, y + 0.3, z + 0.07); box(0.03, 0.32, 0.03, theme.trim, x, y + 0.3, z + 0.08);
+          for (const s of [-1, 1]) box(0.58, 0.07, 1.1, theme.roof[s > 0 ? 0 : 2], x + s * 0.23, y + 0.72, z - 0.36, { rz: -s * 0.62 });
+        }
       }
       // porch, awning or a small hood
       const cover = (bw, y, depth, color) => box(bw, 0.07, depth, color, door, y, zf + depth / 2 - 0.02, { rx: 0.42 });
@@ -1561,14 +1590,15 @@
       if (o.banner) for (const s of [-1, 1]) { const x = door + s * 1.22; box(0.42, 0.05, 0.05, '#3b2a20', x, 2.12, zf + 0.09); box(0.34, 0.86, 0.03, o.banner, x, 1.67, zf + 0.08); box(0.34, 0.07, 0.04, '#f2cf6e', x, 1.3, zf + 0.08); put('ball', 0.09, '#f2cf6e', x, 1.8, zf + 0.09); }
       if (o.tower) { // the Arcana's round reading room
         const x = b.x + 0.82, z = zf - 0.42, th = h + 0.95; put('cyl', [0.82, 0.86, th, 14], theme.wall[0], x, th / 2, z); put('cyl', [0.9, 0.92, 0.22, 14], '#857c70', x, 0.11, z); for (const y of [1.45, h, th - 0.08]) put('cyl', [0.86, 0.86, 0.1, 14], theme.beam, x, y, z);
-        put('cone', [1.12, 1.7, 14], o.tower, x, th + 0.85, z); put('ball', 0.12, '#f4cf6a', x, th + 1.75, z);
+        if (adobe) { put('ball', 0.84, o.tower, x, th, z); put('cyl', [0.03, 0.03, 0.4, 6], '#f4cf6a', x, th + 0.98, z); put('ball', 0.1, '#f4cf6a', x, th + 1.16, z); }
+        else { put('cone', [1.12, 1.7, 14], o.tower, x, th + 0.85, z); put('ball', 0.12, '#f4cf6a', x, th + 1.75, z); }
         for (const y of [0.98, 2.1, h + 0.5]) { box(0.42, 0.56, 0.08, '#f0e4cb', x, y, z + 0.83); lit(0.3, 0.44, 0.03, '#d9c4ff', x, y, z + 0.89); box(0.03, 0.44, 0.03, theme.trim, x, y, z + 0.91); }
       }
       if (o.smoke) { // a chimney, and somebody home
-        const x = cx + w * 0.27, z = cz - d * 0.12, y = h + rise; box(0.5, 1.25, 0.46, '#958a7c', x, y - 0.15, z); for (let i = 0; i < 6; i++) box(0.2, 0.13, 0.03, pick(r, stones), x + (i % 2 ? 0.12 : -0.12), y - 0.3 + i * 0.13, z + 0.24); box(0.6, 0.1, 0.56, '#7a7065', x, y + 0.5, z); put('cyl', [0.12, 0.14, 0.2, 8], '#b5653f', x, y + 0.63, z);
+        const x = cx + w * 0.27, z = cz - d * 0.12, y = h + rise; box(0.5, 1.25, 0.46, adobe ? theme.wall[1] : '#958a7c', x, y - 0.15, z); for (let i = 0; i < 6; i++) box(0.2, 0.13, 0.03, pick(r, stones), x + (i % 2 ? 0.12 : -0.12), y - 0.3 + i * 0.13, z + 0.24); box(0.6, 0.1, 0.56, '#7a7065', x, y + 0.5, z); put('cyl', [0.12, 0.14, 0.2, 8], '#b5653f', x, y + 0.63, z);
         this.addSmoke(x, y + 0.75, z);
       }
-      if (b.type === 'inn') for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy
+      if (b.type === 'inn') for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, adobe ? ['#d8588f', '#5f9a41', '#e98bb3'] : ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy, or bougainvillea in the desert
       // the name over the door, large enough to read from the street
       if (b.sign) {
         add(signBoard(b.name, Math.min(2.1, 0.62 + b.name.length * 0.15), 0.42), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
@@ -1583,6 +1613,31 @@
     }
     /** Journey-region buildings from theme.form: the wall texture's surface, then the roof shape
      *  (pitched, eaves, flat with a parapet, or a dome) and extras (chimney, stack, tank, antenna, crystal, lanterns). */
+    /** The flat clay roof of a Sunscar house: a parapet with raised corners, beam ends, and what the people keep up there.
+     *  It stays low at the front, so nothing hides the street behind it. */
+    adobeRoof({ theme, adobe, w, d, h, cx, cz, zf, x0, door, put, box, r, tower }) {
+      const wall = theme.wall[0], cap = theme.wall[1], lip = 0.3, back = cz - d / 2;
+      box(w, 0.08, d, cap, cx, h + 0.04, cz);
+      for (const z of [zf - 0.09, back + 0.09]) { box(w + 0.08, lip, 0.2, wall, cx, h + lip / 2, z); box(w + 0.12, 0.06, 0.26, cap, cx, h + lip + 0.02, z); }
+      for (const x of [x0 + 0.08, x0 + w - 0.08]) { box(0.2, lip, d, wall, x, h + lip / 2, cz); box(0.26, 0.06, d, cap, x, h + lip + 0.02, cz); for (const z of [zf - 0.1, back + 0.1]) { box(0.36, 0.5, 0.36, wall, x, h + 0.25, z); box(0.22, 0.16, 0.22, wall, x, h + 0.56, z); } }
+      for (let x = x0 + 0.45; x < x0 + w - 0.2; x += 0.62) if (Math.abs(x - door) > 1.05) put('cyl', [0.065, 0.065, 0.3, 7], theme.beam, x, h - 0.36, zf + 0.1, { rx: Math.PI / 2 }); // beam ends, not through the name board
+      if (adobe.roof === 'dome') {
+        const R = Math.min(w, d) * (w > 5 ? 0.34 : 0.32), x = tower ? cx + 0.5 : cx, z = cz - 0.25;
+        put('cyl', [R + 0.08, R + 0.12, 0.34, 18], wall, x, h + 0.2, z); put('cyl', [R + 0.1, R + 0.1, 0.1, 18], '#fbe8c4', x, h + 0.36, z); put('ball', R, adobe.tiles, x, h + 0.36, z);
+        put('cyl', [0.035, 0.035, 0.42, 6], '#f4cf6a', x, h + 0.5 + R, z); put('ball', 0.1, '#f4cf6a', x, h + 0.62 + R, z);
+      } else { // a cloth on four poles, with cushions and jars in its shade
+        const x = cx + w * 0.2, z = cz - 0.2, a = Math.min(2.4, w * 0.42), n = Math.round(a / 0.3);
+        for (const s of [-1, 1]) for (const f of [-1, 1]) put('cyl', [0.045, 0.05, 1.15, 7], theme.beam, x + s * a / 2, h + 0.62, z + f * 0.75);
+        for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; box(a / n + 0.01, 0.04, 1.8, adobe.cloth[i % 2], x - a / 2 + k * a, h + 1.2 - Math.sin(k * Math.PI) * 0.16, z); }
+        for (const [q, c] of [[-0.3, adobe.tiles], [0.2, '#f2b63f']]) box(0.42, 0.14, 0.42, c, x + q * a, h + 0.16, z + 0.1);
+        for (const [q, k, c] of [[0, 1, '#c0683a'], [0.34, 0.8, '#a5552f'], [0.62, 0.9, '#d3a565']]) { const X = x0 + 0.62 + q; if (adobe.wind) break; put('cyl', [0.17 * k, 0.11 * k, 0.24 * k, 9], c, X, h + 0.2, z + 0.5); put('cyl', [0.09 * k, 0.17 * k, 0.2 * k, 9], c, X, h + 0.2 + 0.22 * k, z + 0.5); }
+      }
+      if (adobe.wind) { // the wind tower that cools the inn: slots high up catch the breeze
+        const x = x0 + 1.15, z = cz - 0.35, H = 1.75; box(1.05, H, 1.05, wall, x, h + H / 2, z); box(1.2, 0.12, 1.2, cap, x, h + H, z); box(1.07, 0.12, 1.07, adobe.tiles, x, h + 0.62, z);
+        for (let i = 0; i < 4; i++) { box(0.13, 0.78, 0.03, '#4a2f1d', x - 0.33 + i * 0.22, h + 1.2, z + 0.53); box(0.03, 0.78, 0.13, '#4a2f1d', x + 0.53, h + 1.2, z - 0.33 + i * 0.22); }
+        for (const s of [-1, 1]) for (const f of [-1, 1]) box(0.24, 0.24, 0.24, wall, x + s * 0.45, h + H + 0.16, z + f * 0.45);
+      }
+    }
     addStyledBuilding(b, theme, L, rnd) {
       const S = this.scene, form = theme.form, has = k => form.extras?.includes(k);
       const wallH = b.wallH ? b.wallH / 10 : 2.4, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2;
@@ -1762,15 +1817,32 @@
       const gone = new Set(group.userData.moving);
       this.flames = this.flames.filter(mesh => !gone.has(mesh)); this.orbits = this.orbits.filter(o => !gone.has(o.mesh));
     }
-    addTrees(spots, L, rnd) {
+    /** Open desert round a town: a low bank of sand and rock on its closed edge, and dunes that rise toward the horizon behind it.
+     *  Godot: a MultiMesh of one low dune mesh. */
+    addDunes(m, rnd) {
+      const heaps = [], SAND = ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], STONE = ['#b98552', '#a8754a', '#c4935d'];
+      const heap = (x, z, wide, high, colors) => heaps.push([x, z, wide * (0.85 + rnd() * 0.4), high * (0.75 + rnd() * 0.5), wide * (0.6 + rnd() * 0.25), rnd() * 0.8 - 0.4, pick(rnd, colors)]);
+      for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
+        if (W.get(m, x, y) !== K.GROUND || (x > 0 && x < m.w - 1 && y > 1)) continue;
+        if (rnd() < 0.55) heap(x + 0.5, y + 0.5, 1.05, 0.5, SAND); if (rnd() < 0.3) heap(x + 0.3 + rnd() * 0.4, y + 0.5, 0.42, 0.5, STONE);
+      }
+      for (let i = 0; i < 15; i++) heap(-3 + i * (m.w + 6) / 14, -3 - (i % 3) * 2, 4.2, 1.5 + (i % 3) * 0.7, SAND);
+      for (let y = 0; y < m.h - 2; y += 4) for (const side of [-1, 1]) heap(side < 0 ? -3.6 - (y % 8) * 0.4 : m.w + 3.6 + (y % 8) * 0.4, y + 1, 3, 1.3, SAND);
+      const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshLambertMaterial({ flatShading: true }), heaps.length);
+      const at = new THREE.Matrix4(), turn = new THREE.Quaternion();
+      heaps.forEach(([x, z, w, h, d, ry, c], i) => { turn.setFromEuler(new THREE.Euler(0, ry, 0)); at.compose(V3(x, -0.06, z), turn, V3(w, h, d)); mesh.setMatrixAt(i, at); mesh.setColorAt(i, col(c)); });
+      mesh.castShadow = mesh.receiveShadow = true; this.scene.add(mesh);
+    }
+    /** `palms`: tall stems with a crown of fronds in place of round leafy trees. */
+    addTrees(spots, L, rnd, palms = false) {
       if (!spots.length) return;
       const S = this.scene;
       const leafTex = canvasTex(16, 16, (g) => { const r = rng(5); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = r(); g.fillStyle = v < 0.5 ? '#ffffff' : v < 0.8 ? '#dcdcdc' : '#b8b8b8'; g.fillRect(x, y, 1, 1); } });
-      const trunkG = new THREE.CylinderGeometry(0.14, 0.22, 1.4, 6); trunkG.translate(0, 0.7, 0);
-      const blobG = new THREE.IcosahedronGeometry(1, 1);
-      const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: col(L.trunk) }), spots.length);
-      const blobsN = spots.length * 4;
-      const blobs = new THREE.InstancedMesh(blobG, new THREE.MeshLambertMaterial({ map: leafTex, flatShading: true }), blobsN);
+      const trunkG = palms ? new THREE.CylinderGeometry(0.09, 0.15, 2.3, 6) : new THREE.CylinderGeometry(0.14, 0.22, 1.4, 6); trunkG.translate(0, palms ? 1.15 : 0.7, 0);
+      const blobG = palms ? frondCrown() : new THREE.IcosahedronGeometry(1, 1), per = palms ? 2 : 4;
+      const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: col(palms ? '#8f6238' : L.trunk) }), spots.length);
+      const blobsN = spots.length * per;
+      const blobs = new THREE.InstancedMesh(blobG, new THREE.MeshLambertMaterial({ map: palms ? null : leafTex, flatShading: true, side: palms ? THREE.DoubleSide : THREE.FrontSide }), blobsN);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
       let bi = 0;
       this.treeData = [];
@@ -1778,7 +1850,10 @@
         const s = 0.75 + (sc - 1) * 0.35 + rnd() * 0.25;
         m4.compose(V3(x, 0, z), q, V3(s, s, s)); trunks.setMatrixAt(i, m4);
         const td = { x, z, i, b0: bi, full: [], size: s, scale: 1 }; this.treeData.push(td); td.trunk = m4.clone();
-        for (let k = 0; k < 4; k++) {
+        if (palms) for (let k = 0; k < per; k++) { // two crowns, one a little higher and turned
+          q.setFromEuler(new THREE.Euler(0, rnd() * 6.28, 0)); m4.compose(V3(x, (2.24 + k * 0.1) * s, z), q, V3(s * (1 - k * 0.2), s, s * (1 - k * 0.2)));
+          blobs.setMatrixAt(bi, m4); blobs.setColorAt(bi, col(['#5f9a4a', '#83b95c', '#6f8f4a'][Math.floor(rnd() * 3)])); td.full.push(m4.clone()); bi++;
+        } else for (let k = 0; k < 4; k++) {
           const a = rnd() * 6.28, r = k === 0 ? 0 : 0.42 * s;
           const bs = (k === 0 ? 0.85 : 0.55 + rnd() * 0.2) * s;
           q.setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, rnd() * 3));

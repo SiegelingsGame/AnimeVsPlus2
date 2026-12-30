@@ -1,4 +1,4 @@
-/* Conversations with the people of Willowmere: what they can be asked, what follows from it, and what they remember.
+/* Conversations with the people of Willowmere and Sunscar: what they can be asked, what follows from it, and what they remember.
  * Pure data and small lookups (runs in Node); js/game.js townChat puts them on screen, choice by choice, until the player leaves.
  *
  * person: { back: lines on a later visit, still: line when spoken to again at once, bye, brief: goodbye when nothing was asked, topics }
@@ -14,6 +14,7 @@
   'use strict';
   const topic = (id, ask, lines, more = {}) => ({ id, ask, lines: [].concat(lines), ...more });
   const before = { rift: 'before' }, open = { rift: 'open' }, been = { rift: 'been' }, free = { cleared: 'outskirts' }, held = { held: 'outskirts' };
+  const burning = { held: 'ember' }, dark = { cleared: 'ember' }; // Sunscar, before and after Ignis
   const news = when => ({ when, news: true });
 
   const people = {
@@ -123,6 +124,90 @@
       topic('cat', 'Is that your cat outside?', ['She’s nobody’s. She has six names and answers to supper.'], {}),
       topic('rift', 'You’re the seamstress. Can it be sewn up?', ['I did look at it. The edges are clean. That’s not a rip, love. Somebody cut a buttonhole.', 'You don’t sew up a buttonhole. You wait and see what it’s meant to fasten.'], { ...news(open), again: 'Still a buttonhole. Beautiful work, too. I’d like to meet whoever cut it.' }),
       topic('been', 'What do you think of this tear? It’s from another world.', ['Give it here. Oh, now that’s a proper rip. Whatever did that had manners once.', 'There. I’ve used red thread, so you’ll always know which one it was.'], { ...news(been), again: 'The red thread’s holding. Of course it is.' }),
+    ] },
+
+    // ---- Sunscar
+    t1n0: { back: 'Back again. Stand in the shade, it’s free. Everything else has a price.', still: 'Still buying, or still looking? Both are allowed.', bye: 'Fill your skins before you go. I’ll know if you didn’t.', brief: 'Time is water. Off you go.', topics: [
+      topic('trade', 'What do you sell?', ['Shade, mostly. Cloth, dates, and the names of honest well-keepers.', 'Steel too, but only to people who already have water.'], { again: 'Same as before, a little dearer. It’s got hotter.' }),
+      topic('water', 'Is water really worth that much?', ['I’ve seen a man swap a ring for a cup. I gave him the cup and the ring back. He still sends me dates.'], { after: 'trade' }),
+      topic('camel', 'Is that your camel by the gate?', ['The one glaring at you? My lead animal. She has crossed that sand sixty times and never once been wrong.', 'She bites. It’s how she says you’re standing in the wrong place.'], { from: { trade: 'The best thing I own isn’t for sale.' }, again: 'She’s still there. She’s still right.' }),
+      topic('wells', 'Can’t anybody count the wells?', ['I thought I could! Then every driver on the road told me I was wrong, and they can’t all be drunk.'], { from: { water: 'That’s why a number matters out here.' }, again: 'I count them in my sleep now. It isn’t restful.' }),
+      topic('ignis', 'How do I fight in this heat?', ['Bring Water. The cultists can’t stand it. And don’t throw Fire at Ignis. You’d only be feeding him.'], { when: burning, from: { camel: 'Better than she does, I hope. She only kicks.' } }),
+      topic('after', 'How’s trade without the temple fires?', ['Terrible. Nobody’s frightened, so nobody overpays. I’ve never been so happy to lose money.'], { when: dark }),
+      topic('rift', 'Have you heard about the Willowmere Rift?', ['Heard? I’ve had three people try to sell me maps of it. One was a map of Rimehold with the lake colored in.', 'If you find a road through that doesn’t eat the wagon, come to me before you go to anyone.'], { ...news(open), again: 'I’ve bought no maps. I’m rather proud of that.' }),
+      topic('riftgoods', 'What would you sell to another world?', ['Shade. Everybody’s got a sun. Well. I assume. Check that for me.'], { after: 'rift', when: open }),
+      topic('been', 'I’ve been through the Rift.', ['And? What do they use for money? No, don’t tell me. What do they run short of? That’s the real question.'], { ...news(been), again: 'Find out what they run short of. Then we’ll talk.' }),
+      topic('short', 'People they can trust.', ['Ha! Then it’s the same trade as here. I’ll pack a wagon.'], { after: 'been', when: been }),
+    ] },
+    t1n1: { back: 'Mind the shelf. The last visitor took a glaze off with an elbow.', still: 'Yes? I’m listening. I’m also watching the kiln.', bye: 'Walk softly past the pots.', brief: 'Later, then. Clay is patient. I’m learning.', topics: [
+      topic('glaze', 'How do you get that glaze?', ['The temple fires melt the dunes at night, and I sweep up the glass in the morning. Ground fine, it turns the blue of deep water.', 'It’s the only good thing Ignis ever made, and he doesn’t know he made it.'], { again: 'Swept, ground, painted, fired. And then I hold my breath.' }),
+      topic('kiln', 'Is the kiln always this hot?', ['Always. The trick isn’t making it hot. Anyone can make a thing hot. The trick is letting it cool as slowly as it likes.'], { again: 'As hot as it was. Please don’t touch the door.' }),
+      topic('crack', 'What if it cools too fast?', ['Then it cracks, and you learn something. I have a whole wall of things I’ve learned.'], { after: 'kiln' }),
+      topic('study', 'You’re a scholar who makes pots?', ['A pot is a book that holds soup. This one says who dug the clay, how hot the fire was, and whether the potter was in a temper.'], { from: { glaze: 'It’s the same work, really.' } }),
+      topic('ignis', 'What do you know about Ignis?', ['Fire feeds him. I’ve seen the scorch marks: they run toward the throne, not away from it.', 'So put your fires out before you go in. All of them, tempers included.'], { when: burning, from: { glaze: 'More than I’d like. I sweep up after him.' } }),
+      topic('after', 'What will you do without the temple’s glass?', ['Run out. I have two jars of the powder left. I’ve decided I like knowing which pot will be the last.'], { when: dark }),
+      topic('rift', 'What do you think the Willowmere Rift is?', ['I asked a driver to bring me a stone from beside it. It rang like a fired pot. Something heated that ground very quickly and then took the heat away.', 'And it didn’t crack. I’ve been awake for two nights about that.'], { ...news(open), again: 'It didn’t crack. I don’t have anything better than that yet.' }),
+      topic('riftmade', 'You think somebody made it?', ['I think somebody was careful. Accidents are never that round.'], { after: 'rift', when: open }),
+      topic('been', 'I’ve walked on another world.', ['What was the ground like? Red? Grey? Did it hold a footprint? You can’t have not looked down.'], { ...news(been), again: 'Next time, look down. Please.' }),
+      topic('ground', 'It held a footprint.', ['Clay, then. Oh, good. Wherever there’s clay, somebody has made a cup for somebody.'], { after: 'been', when: been }),
+    ] },
+    t1n2: { back: 'You’re upright and you’re not sunburned. That’s a good report.', still: 'Something you forgot to tell me?', bye: 'Drink before you’re thirsty. That’s an order.', brief: 'Keep to the shade.', topics: [
+      topic('post', 'Do you ever leave the gate?', ['Twice a day, to walk the wells. If a gate guard doesn’t know how much water there is, she’s only guarding a door.'], { again: 'Twice a day, still. My boots know the way without me.' }),
+      topic('wells', 'How low are the wells?', ['A hand a week while the temple burns. I tie a knot in the rope where the water was. There are a lot of knots.'], { after: 'post', when: burning }),
+      topic('wellsnow', 'Are the wells filling up again?', ['Two knots’ worth, and rising. I untie one each time. It’s the best part of my day and I’ll deny I said so.'], { after: 'post', when: dark }),
+      topic('road', 'How should I cross the sand?', ['Early, or late. Wrap your neck. And if the rock turns pale, turn round, because there’s no water past it.'], { from: { wells: 'With more water than you think you need.' }, again: 'Early or late. Never noon. Noon is for lizards.' }),
+      topic('temple', 'What’s between here and the temple?', ['Scorpions, then vipers, then people who should know better. They get worse in that order.', 'Rest at the inn first. He’s been burning for years. He’ll still be burning after breakfast.'], { when: burning, from: { road: 'If you’re asking for the reason I think you are, listen.' } }),
+      topic('stars', 'What do you watch for, now it’s dark out there?', ['Carts. Lamps. My own people coming off shift. I hadn’t noticed how long I’d been looking at only one thing.'], { when: dark }),
+      topic('rift', 'Is the Rift a worry for you?', ['It’s at Willowmere, and Holt has it. If anything comes out that he can’t handle, it’ll have to cross my desert, and good luck to it.', 'He wrote to me about it. Four pages. The man never writes more than a line.'], { ...news(open), again: 'No word from Holt today. From Holt, that’s good news.' }),
+      topic('riftholt', 'What did Holt write?', ['Mostly about who has gone in, and at what hour. Your name was in it. He’d underlined it.'], { after: 'rift', when: open }),
+      topic('been', 'I came back from the other side.', ['Then write to Holt, or go and stand where he can see you. Some of us sleep better for a line through a name.'], { ...news(been), again: 'Have you shown Holt your face yet? Go on, then.' }),
+    ] },
+    t1n3: { back: 'Ah, the clever feet. They’ve brought you round again.', still: 'You haven’t gone. Good. Neither has the shade.', bye: 'Go well. Pick a stone and walk to it. Then pick another.', brief: 'In a hurry? The sand isn’t.', topics: [
+      topic('dunes', 'Do the dunes really move?', ['Every night. I’ve gone to bed behind one and woken up on top of it.', 'You don’t have to worry about them. You only have to not believe them when they look like yesterday.'], { again: 'They moved again last night. I waved.' }),
+      topic('stone', 'So how do you find your way?', ['By things that can’t walk. Stones. Stars. The smell of the inn.'], { after: 'dunes' }),
+      topic('forty', 'How long did you walk that road?', ['Forty years, with camels, and one summer with a goat who thought he was one. He was better at it than I was.'], { from: { stone: 'Long enough to stop looking at my feet.' }, again: 'Forty years. It’s not got any shorter since you asked.' }),
+      topic('goat', 'What happened to the goat?', ['Retired. Opened an inn. No, no. He slept under a cart in Rimehold one night and wouldn’t come home. He liked the snow.'], { after: 'forty' }),
+      topic('earth', 'Teach me something about fighting.', ['Fight like a dune. Earth moves go straight through a parry and leave you with a shield. You needn’t be quick if you can’t be shifted.'], { from: { dunes: 'You already know it, then.' }, again: 'Be a dune. I can’t put it shorter.' }),
+      topic('after', 'Where are the dunes going now?', ['Nowhere. They’ve sat down. After forty years I could draw a map of this place, and it’d be true for a week.'], { when: dark }),
+      topic('rift', 'They’ve found a door to other worlds.', ['Found? The old drivers always said there was one road too many out there. You’d count the tracks at dusk, and one set only went one way.', 'I thought it was a story to make boys behave. It never worked on me.'], { ...news(open), again: 'One road too many. I should’ve counted roads and not wells.' }),
+      topic('riftgo', 'Would you go through?', ['At my age? Tomorrow, if somebody carried the chair.'], { after: 'rift', when: open }),
+      topic('been', 'I walked one of those roads.', ['Then you’ve walked further than I have, and you did it in an afternoon. I’ll be annoyed about that until supper.', 'Did you pick a stone to walk to?'], { ...news(been), again: 'I’ve stopped being annoyed. Mostly.' }),
+      topic('yes', 'I did. It was still there when I came back.', ['Then you’ll be all right. That’s the whole of what I know, and now you know it too.'], { after: 'been', when: been }),
+    ] },
+    t1n4: { back: 'You’re back! Don’t lean on that, it’s wet. That’s the point of it.', still: 'What else, what else? I’ve got both hands free for once.', bye: 'Bye! Walk on the shady side!', brief: 'Okay! Come back when it’s cooler!', topics: [
+      topic('cloth', 'Why do you hang wet cloth?', ['The wind goes through it hot and comes out cold! It’s not magic. I checked. I asked Ilya and got a very long answer.'], { again: 'Hot wind in, cold wind out. I still think it’s a bit magic.' }),
+      topic('tower', 'What’s the tower on the inn for?', ['It catches wind! The slots are up high, where the breeze is, and it falls all the way down into the bedrooms.', 'If you sleep in the end room you can hear it breathing.'], { from: { cloth: 'That’s the other half of the trick!' }, again: 'It catches wind. It’s caught loads today.' }),
+      topic('roof', 'Do people really live on the roofs?', ['At night, everybody does! You can talk to the whole street lying down. Yusra tells stories, and Bashir falls asleep before the end and then argues about it.'], { after: 'tower' }),
+      topic('rest', 'Is it worth staying the night?', ['The coolest beds in the desert! And it’s the only inn in the desert, so nobody can say we’re wrong.'], { from: { roof: 'You should! Then you’d hear one of the stories.' } }),
+      topic('after', 'Is there less to do, now it’s cooler?', ['Loads less! I learned to juggle. I learned to juggle two things. That’s just throwing, isn’t it.'], { when: dark }),
+      topic('hot', 'Which is the hottest day you remember?', ['The day the temple bell melted. It went dong, and then it went dunnnng, and then it didn’t go.'], { when: burning }),
+      topic('rift', 'Did you hear about the Rift?', ['A driver told me! He said the air there goes all wobbly. Like over a hot road, but COLD. That’s backwards! Nobody can do that!', 'I want to hang a cloth on it.'], { ...news(open), again: 'One cloth. Just to see. I’d ask first.' }),
+      topic('riftcloth', 'What would happen to the cloth?', ['Either it’d dry, or it’d get wetter, or it’d come out in a different color. I’ve got a cloth ready for each.'], { after: 'rift', when: open }),
+      topic('been', 'I went through it!', ['What was the wind like? Everybody asks what you saw. Nobody ever asks about the wind!'], { ...news(been), again: 'I told everybody about your wind. They said “is that all?” They don’t understand.' }),
+      topic('wind', 'It smelled of somewhere else.', ['I KNEW it. That’s the best answer anybody’s ever given me about anything.'], { after: 'been', when: been }),
+    ] },
+    t1gate: { back: 'Gate’s open. Mind the camels. Mostly mind the one with the opinion.', still: 'It’s still that way.', bye: 'Safe sand.', brief: 'Through you go.', topics: [
+      topic('gate', 'Is it a quiet post?', ['At noon, yes. Nobody sane walks at noon. At dusk it’s all bells and shouting and somebody’s lost a shoe.'], { again: 'Quiet now. Ask me at dusk.' }),
+      topic('camels', 'Are the camels always here?', ['They come in, they fold up, and they look at me like I’m the one in the way. I’ve started saying sorry.'], { from: { gate: 'Quieter than them, anyway.' } }),
+      topic('ways', 'Where do the roads go?', ['East to Willowmere, northeast to Frostpeak. Anything else is a camel track, and they don’t always agree.'], { again: 'East, northeast, or lost.' }),
+      topic('rift', 'Any news from Willowmere?', ['Only the Rift. Every cart that comes in from there has seen it bigger than the last cart did. By now it must be the size of the moon.'], { ...news(open), again: 'Today’s cart says it’s the size of two moons.' }),
+      topic('been', 'It’s about as wide as a barn door.', ['You’ve stood that close? You’ve been IN? Huh. Well, I’m not telling the carts. They’re enjoying themselves.'], news(been)),
+    ] },
+    'int:1:house0res': { back: 'Shoes. Thank you. Now come in properly.', still: 'You may as well sit down. The floor won’t mind.', bye: 'Go gently. Shut the door before the heat notices.', brief: 'In and out! You’ve let the warm in.', topics: [
+      topic('floor', 'How do you keep it so cool in here?', ['Thick walls, small windows, and nobody running about. Half of staying cool is not arguing with the day.'], { again: 'Thick walls. No arguing. It hasn’t changed.' }),
+      topic('stories', 'I hear you tell stories on the roof.', ['Somebody has to, or Bashir talks about bells. I only know nine. I change the names and nobody has caught me yet.'], { again: 'Nine stories, forty names. Don’t tell the children.' }),
+      topic('story', 'Tell me a short one.', ['A woman dug for water and found a door. She shut it again and dug somewhere else, because she was thirsty, not curious.', 'The children always hate that ending. The mothers never do.'], { after: 'stories' }),
+      topic('husband', 'What was your husband like?', ['He planned everything. He even planned what I should say when he was gone. I didn’t say it. I said something better.'], { from: { story: 'He hated that one too.' } }),
+      topic('rift', 'What do you make of the Rift at Willowmere?', ['A door in the ground? I’ve been telling that story for thirty years, and nobody warned me it was a true one.', 'Now they all want to know what was behind it. I never thought that far.'], { ...news(open), again: 'I’m working on the second half of that story. It’s slow.' }),
+      topic('been', 'I know what’s behind the door.', ['Then you’ll sit on my roof tonight and tell it, and I shall listen for once. Bring a cushion.'], news(been)),
+    ] },
+    'int:1:house1res': { back: 'I heard you coming. It’s your left boot. It squeaks.', still: 'Hm? Say it again, I had a bell in my ear.', bye: 'Walk loudly. It’s good manners in a desert.', brief: 'Off already? Mind the big bell. Everybody hits the big bell.', topics: [
+      topic('bells', 'Why does every camel need a bell?', ['Sand gets in your eyes. It never gets in your ears. When you can’t see the caravan, you can still walk to it.'], { again: 'Because of the sand. And because camels like to be noticed.' }),
+      topic('names', 'Do the bells have names?', ['Each one has its camel’s name inside the rim. You can’t see it when it’s hanging. The camel knows.'], { after: 'bells' }),
+      topic('tune', 'Can you tell them apart by ear?', ['Every one. Low and high together is Qasim’s lead. If I hear that one coming fast, I open the gate and stand well back.'], { from: { names: 'I don’t need to read them.' } }),
+      topic('yusra', 'Yusra says you fall asleep in her stories.', ['I close my eyes to listen. She does the same names every week, you know. I’ve been too polite to say.'], { again: 'My eyes were closed. My ears were wide open.' }),
+      topic('rift', 'Does the Rift make a sound?', ['A driver hummed it for me. One low note that never stops. You can’t make a bell do that. A bell always stops.', 'I’ve been trying to cast one that doesn’t. The neighbors are being very kind about it.'], { ...news(open), again: 'Bell number six stopped after an hour. I’m getting closer.' }),
+      topic('been', 'It sounds different from the other side.', ['Higher or lower? No. Don’t say. Hum it to me next time, when I’ve got my good ear free.'], news(been)),
     ] },
   };
 

@@ -4547,7 +4547,7 @@
     const step = talkStep(npc);
     if (step) { talkAbout(npc, exp, step); return true; }
     const id = npc.quest;
-    if (id == null) return false;
+    if (id == null) return townChat(npc, exp);
     const localQuest = typeof id === 'number' ? WD.overworld().sideQuests[id] : null;
     const topics = localQuest
       ? (localQuest.points.length && !S.quests[id]?.done ? [[id, localQuest]] : [])

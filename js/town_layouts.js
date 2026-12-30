@@ -1,73 +1,88 @@
-/* Town layouts: one drawn 32x26 grid per town, with its buildings, props, paving and where people stand.
+/* Town layouts: one drawn grid per town, 32 wide with the gate at x 15 and 16 in its last row, with its buildings, props, paving and where people stand.
  * Pure data, read by town() in js/world.js. Willowmere (town 0) keeps the layout in js/world.js, because the
  * tutorial, the Universe Rift and its quest sites are placed on it.
  *
  * Grid letters: T border tree, '.' open ground, '#' paving, '-' second surface (ice, asphalt, mosaic),
- * '=' boardwalk, '~' water. Doors face south; the path from a door to the nearest paving is painted by town().
- * Props: [x, y, sprite key, scale, blocks, examine id]. `examine` ids look up js/town_life.js.
+ * '=' boardwalk, '~' water, 'h' the layout's `hedge` prop. Doors face south; the path from a door to the nearest paving is painted by town().
+ * Props: [x, y, sprite key, scale, blocks, examine id, extra fields]. `examine` ids look up js/town_life.js.
  * Godot: each grid is a TileMap layer, `buildings` and `props` are scene instances on it. */
 (function (root) {
   'use strict';
 
   const layouts = {
-    // A ring market round one shaded well.
+    // A ring of shaded stalls round one well, clay houses with roofs people live on, and a yard for the caravans inside the gate.
+    // Built like Willowmere: streets and alleys at least two tiles wide with nothing standing in them (tools/test_willowmere.js checks).
     1: {
       paving: {
-        plaza: { pattern: 'brick', colors: ['#d98f57', '#c97d48', '#e4a46c', '#bd7340'], mortar: '#95552d' },
+        plaza: { pattern: 'brick', colors: ['#e0a870', '#d49a60', '#e9b780', '#c98d54'], mortar: '#a9723f' },
+        road: { pattern: 'mosaic', colors: ['#2f8f98', '#f4e2bd', '#e0a24c', '#5fb8ba'], mortar: '#c9a877' },
       },
+      hedge: 'ss_scrub', surround: 'dunes', waterBiome: 'outskirts', openSouth: 5, fences: [], // 'h' in the grid: low scrub, so the last street can be seen from the south
       grid: [
         'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
         'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
         'T..............................T',
+        'T.......~~~~...................T',
+        'T.......~~~~...................T',
         'T..............................T',
         'T..............................T',
-        'T..............................T',
-        'T..............##..............T',
+        'T##############################T',
+        'T##############################T',
+        'T##############################T',
+        'T.....###.############.###.....T',
+        'T.....####...######...####.....T',
+        'T.....####...######...####.....T',
+        'T#############----#############T',
+        'T############------############T',
+        'T############------############T',
+        'T.......######----######.......T',
+        'T........#...######...#........T',
+        'T........#...######...#........T',
+        'T.........############.........T',
         'T..........##########..........T',
-        'T........##############........T',
-        'T......#######.##.#######......T',
-        'T.....#####....##....#####.....T',
-        'T....####....######....####....T',
-        'T.############################.T',
-        'T.############################.T',
-        'T....####...########...####....T',
-        'T....####....######....####....T',
-        'T.....#####....##....#####.....T',
-        'T......#######.##.#######......T',
-        'T........##############........T',
-        'T..........##########..........T',
-        'T..............##..............T',
-        'T..............##..............T',
-        'T...########################...T',
-        'T..............##..............T',
-        'T..............##..............T',
-        'TTTTTTTTTTTTTTT##TTTTTTTTTTTTTTT',
+        'T##############################T',
+        'T##############################T',
+        'T##############################T',
+        'T.............####.............T',
+        'T.............####.............T',
+        'T.............####.............T',
+        'Thhhhhhhhhhhhhh##hhhhhhhhhhhhhhT',
       ],
       buildings: [
-        { type: 'item', x: 13, y: 2, w: 6, d: 4, theme: 'townAdobe' },
-        { type: 'inn', x: 5, y: 4, w: 6, d: 4, theme: 'townAdobeWhite' },
-        { type: 'arcana', x: 21, y: 4, w: 6, d: 4, theme: 'townAdobeWhite' },
-        { type: 'dojo', x: 3, y: 18, w: 6, d: 4, theme: 'townAdobe' },
-        { type: 'guild', x: 22, y: 18, w: 6, d: 4, theme: 'townAdobe' },
-        { type: 'house', house: 0, x: 1, y: 9, w: 3, d: 3, theme: 'townAdobeWhite' },
-        { type: 'house', house: 1, x: 28, y: 9, w: 3, d: 3, theme: 'townAdobe' },
+        { type: 'inn', x: 1, y: 2, w: 7, d: 5, theme: 'sunInn' },
+        { type: 'item', x: 12, y: 2, w: 8, d: 5, theme: 'sunShop' },
+        { type: 'arcana', x: 24, y: 2, w: 7, d: 5, theme: 'sunArcana' },
+        { type: 'dojo', x: 1, y: 16, w: 6, d: 5, theme: 'sunDojo' },
+        { type: 'guild', x: 25, y: 16, w: 6, d: 5, theme: 'sunGuild' },
+        { type: 'house', house: 0, name: 'Yusra’s House', x: 1, y: 10, w: 5, d: 3, theme: 'sunYusra' },
+        { type: 'house', house: 1, name: 'Bashir’s House', x: 26, y: 10, w: 5, d: 3, theme: 'sunBashir' },
       ],
-      landmark: { key: 'tp_well', name: 'The First Well', x: 15, y: 13, dx: 0.5, scale: 3, blocks: [[15, 13], [16, 13]], examine: 'landmark' },
-      waystone: { x: 13, y: 21, arrive: [13, 22] },
+      landmark: { key: 'tp_well', name: 'The First Well', x: 15, y: 14, dx: 0.5, scale: 3, blocks: [[15, 14], [16, 14]], examine: 'landmark' },
+      waystone: { x: 8, y: 20, arrive: [8, 21] },
       props: [
-        [10, 11, 'tp_awning', 1.5, 1, 'stall'], [21, 11, 'tp_awning_blue', 1.5, 1, 'stall2'],
-        [10, 14, 'tp_awning_blue', 1.5, 1, 'stall2'], [21, 14, 'tp_awning', 1.5, 1, 'stall'],
-        [11, 15, 'tp_jars', 1.2, 1], [20, 15, 'tp_jars', 1.2, 1], [9, 11, 'tp_jars', 1.1, 1], [22, 11, 'f_sack', 1, 1],
-        [12, 10, 't_torch', 1.2, 1], [19, 10, 't_torch', 1.2, 1], [12, 16, 't_torch', 1.2, 1], [19, 16, 't_torch', 1.2, 1],
-        [14, 23, 't_signpost', 1.2, 1, 'signpost'], [9, 20, 't_mailbox', 1, 1, 'mailbox'],
-        [14, 7, 'tp_jars', 1.1, 1], [18, 7, 't_bench', 1, 1], [21, 21, 't_cart', 1.5, 1], [20, 24, 'map_ember_c', 1.2, 1],
-        [2, 4, 'tp_palm', 2.4, 1], [29, 4, 'tp_palm', 2.4, 1], [3, 15, 'tp_palm', 2.4, 1], [28, 15, 'tp_palm', 2.4, 1],
-        [12, 20, 'tp_palm', 2.2, 1], [19, 20, 'tp_palm', 2.2, 1], [2, 6, 'map_ember_a', 1.3, 1], [29, 7, 'map_ember_a', 1.3, 1],
-        [4, 24, 'map_ember_d', 1.1, 1], [10, 24, 'map_ember_a', 1.3, 1], [27, 24, 'map_ember_a', 1.3, 1],
+        // the four islands of the market ring: a stall each, and what its keeper sells
+        [10, 11, 'ss_palms', 1, 1], [11, 11, 'ss_sacks', 1, 1], [12, 11, 'ss_jars', 1, 1], [10, 12, 't_torch', 1.2, 1], [11, 12, 'ss_stall_dates', 1, 1, 'stall'], [12, 12, 'ss_sacks', 1, 1],
+        [21, 11, 'ss_palms', 1, 1], [20, 11, 'ss_rugs', 1, 1], [19, 11, 'ss_jars', 1, 1], [21, 12, 't_torch', 1.2, 1], [20, 12, 'ss_stall_cloth', 1, 1, 'stall2'], [19, 12, 'ss_rugs', 1, 1],
+        [10, 17, 'ss_palm', 1, 1], [11, 17, 'ss_jars', 1, 1], [12, 17, 'ss_jars', 1, 1], [10, 18, 't_torch', 1.2, 1], [11, 18, 'ss_stall_pots', 1, 1, 'stall'], [12, 18, 'ss_shelf', 1, 1],
+        [21, 17, 'ss_palm', 1, 1], [20, 17, 'ss_sacks', 1, 1], [19, 17, 'ss_sacks', 1, 1], [21, 18, 't_torch', 1.2, 1], [20, 18, 'ss_stall_spice', 1, 1, 'stall2'], [19, 18, 'ss_jars', 1, 1],
+        // the oasis garden between the inn and the shop
+        [8, 2, 'ss_palms', 1, 1], [9, 2, 'ss_reeds', 1, 1], [10, 2, 'ss_reeds', 1, 1], [11, 2, 'ss_palm', 1, 1], [8, 5, 'ss_reeds', 1, 1], [9, 5, 'ss_scrub', 1, 1], [10, 5, 'ss_rock', 1, 1], [11, 5, 'ss_reeds', 1, 1],
+        // Ilya's kiln yard between the shop and the Arcana
+        [20, 2, 'ss_scrub', 1, 1], [21, 2, 'ss_palm', 1, 1], [22, 2, 'ss_scrub', 1, 1], [23, 2, 'ss_scrub', 1, 1], [20, 3, 'ss_rock', 1, 1], [21, 3, 'ss_scrub', 1, 1], [22, 3, 'ss_rock', 1, 1], [23, 3, 'ss_scrub', 1, 1],
+        [20, 4, 'none', 1, 1], [21, 4, 'none', 1, 1], [22, 4, 'none', 1, 1], [23, 4, 'none', 1, 1], [20, 5, 'ss_shelf', 1, 1], [21, 5, 'ss_kiln', 1, 1, 'kiln', { dx: 0.5 }], [22, 5, 'none', 1, 1, 'kiln'], [23, 5, 'ss_jars', 1, 1],
+        // against the walls: planters under the windows, Yusra's bench, Bashir's bells, the dojo's yard, the guild's board
+        [7, 16, 'ss_cactus', 1, 1], [7, 17, 'wm_dummy', 1, 1], [7, 18, 'wm_dummy', 1, 1], [7, 19, 'wm_rack', 1, 1], [7, 20, 'ss_scrub', 1, 1],
+        [24, 16, 'ss_cactus', 1, 1], [24, 17, 'ss_bench', 1, 1], [24, 18, 'ss_scrub', 1, 1], [24, 19, 'ss_board', 1, 1, 'board'], [24, 20, 'ss_planter', 1, 1],
+        // the caravan yard: tents, camels and their trough along the scrub
+        [1, 26, 'ss_scrub', 1, 1], [2, 26, 'none', 1, 1], [3, 26, 'ss_tent', 1, 1], [4, 26, 'none', 1, 1], [5, 26, 'ss_jars', 1, 1], [6, 26, 'none', 1, 1], [7, 26, 'ss_camel', 1, 1, 'camels'], [8, 26, 'none', 1, 1],
+        [9, 26, 'ss_trough', 1, 1], [10, 26, 'none', 1, 1], [11, 26, 'ss_camel_pale', 1, 1, 'camels'], [12, 26, 'ss_palm', 1, 1], [13, 26, 't_signpost', 1.2, 1, 'signpost'],
+        [18, 26, 't_mailbox', 1, 1, 'mailbox'], [19, 26, 'ss_palms', 1, 1], [20, 26, 'none', 1, 1], [21, 26, 'ss_cart', 1, 1], [22, 26, 'ss_sacks', 1, 1], [23, 26, 'none', 1, 1], [24, 26, 'ss_cloths', 1, 1, 'cloths'], [25, 26, 'none', 1, 1],
+        [26, 26, 'ss_bells', 1, 1, 'bells'], [27, 26, 'none', 1, 1], [28, 26, 'ss_tent', 1, 1], [29, 26, 'none', 1, 1], [30, 26, 'ss_scrub', 1, 1],
+        [13, 25, 't_lamp', 1, 1], [18, 25, 't_lamp', 1, 1], [15, 25, 'wm_bunting_5', 1, 0, null, { dx: 0.5 }],
       ],
-      people: [[13, 10], [8, 13], [18, 23], [18, 14], [10, 8]],
-      animals: [[24, 23], [12, 19]],
-      scatter: [['map_ember_c', 1, 1], ['map_ember_a', 1.2, 1], ['t_stump', 0.8, 0]], density: 0.05,
+      people: [[14, 16], [21, 7], [19, 25], [18, 14], [6, 8]],
+      animals: [[24, 24], [8, 14]],
+      scatter: [['ss_tuft', 1, 0], ['ss_flowers', 1, 0]], density: 0.3,
     },
 
     // A huddle of longhouses round one hearth, with the lake frozen beside it.

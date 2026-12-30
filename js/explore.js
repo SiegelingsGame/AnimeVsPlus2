@@ -1035,13 +1035,13 @@
     placeMapNames(m, mode, view, width, goal, me, marks, seen) {
       const Art = root.AVWorldMap, scale = width / view.w, height = view.h * scale, lands = this.$('.xmap-area-labels');
       const at = (x, y) => [(x - view.x + 0.5) * scale, (y - view.y + 0.5) * scale], keep = (v, size) => Math.max(0.035 * size, Math.min(0.965 * size, v));
-      const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
+      const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), tall: el.classList.contains('is-place') ? el.offsetHeight / 2 : 0, must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
       if (goal) { const [x, y] = at(goal.x, goal.y); badges.push({ el: this.$('.xmap-goal'), x: keep(x, width), y: keep(y, height), r: this.$('.xmap-goal').offsetWidth / 2 + 1 }); }
       { const [x, y] = at(me.x, me.y); badges.push({ el: this.$('.xmap-player'), x, y, r: this.$('.xmap-player').offsetWidth / 2 + 1 }); }
       const all = [...pins, ...badges], home = all.map(p => [p.x, p.y]);
       if (mode === 'world') Art.part(towns, 1);
       if (mode !== 'local') Art.beside(badges, mode === 'world' ? pins : towns, width, height);
-      const solid = p => Object.assign([p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r], { pin: p, cost: p.cost });
+      const solid = p => { const v = p.tall || p.r; return Object.assign([p.x - p.r, p.y - v, p.x + p.r, p.y + v], { pin: p, cost: p.cost }); }; // a drawn place is wider than it is tall
       const signs = marks.map(q => { const [x, y] = at(q.x, q.y), r = q.size * scale * 0.7; return Object.assign([x - r, y - r, x + r, y + r], { cost: 60 }); });   // story, boss and quest marks on the sheet
       const named = pins.filter(p => p.el.querySelector('b')).map(p => { const name = p.el.querySelector('b'); return { ...p, name, w: name.offsetWidth, h: name.offsetHeight }; });
       let taken = [...all.map(solid), ...signs], spots = Art.pinNames(named, taken, towns, width, height);
