@@ -230,6 +230,32 @@
     },
   };
   /** A town (by its number) or village (by its id) drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
+  // Cave entrances by look, keyed as AVCaveProps.mouthFor names them: a hill in the colour of its rock, a dark way in, and what tells it apart.
+  const cavern = (px, [rock, shade, lit], cap, door = '#140d18') => {
+    const rows = [[13, 16], [10, 22], [8, 26], [6, 30], [5, 32], [4, 34], [3, 36], [3, 36], [2, 38], [2, 38], [1, 40], [1, 40]];
+    rows.forEach(([x, w], i) => { const y = 4 + i * 2; px(INK, x - 1, y - 1, w + 2, 3); }); rows.forEach(([x, w], i) => { const y = 4 + i * 2; px(rock, x, y, w, 2); px(shade, x + w * 0.72, y, w * 0.28, 2); px(lit, x + 1, y, 3, 1); if (cap && i < 3) px(cap, x, y, w, 2); });
+    px(INK, 1, 28, 40, 1); px(INK, 14, 12, 14, 17); px(door, 15, 13, 12, 15); px(INK, 14, 12, 2, 2); px(INK, 26, 12, 2, 2);
+  };
+  const mine = (rock, cap, ore) => px => {
+    cavern(px, rock, cap); px('#7a5233', 14, 13, 2, 15); px('#7a5233', 26, 13, 2, 15); px('#a8794a', 13, 11, 16, 3); px('#ffd56a', 23, 15, 2, 3); px('#565c6b', 18, 24, 1, 5); px('#565c6b', 23, 24, 1, 5);
+    for (const [i, [x, y]] of [[7, 17], [9, 23], [32, 16], [35, 22]].entries()) px(ore[i % 2], x, y, 3, 3);
+  };
+  Object.assign(PLACES, {
+    cv_mouth: mine(['#8d8478', '#6f675d', '#b3aa9c'], '#6f9c4b', ['#e8772e', '#5fd8ff']), cv_mouth_sand: mine(['#cf9b62', '#ab7a47', '#ecc592'], null, ['#ffd23d', '#e8772e']),
+    cv_mouth_snow: mine(['#7f8da3', '#64728a', '#a9b7cb'], '#f2f8ff', ['#5fd8ff', '#ffffff']), cv_mouth_dark: mine(['#5a5068', '#443b52', '#7d718e'], null, ['#c77dff', '#ffd23d']),
+    cv_tunnel: px => { cavern(px, ['#8d8478', '#6f675d', '#b3aa9c'], '#6f9c4b'); for (let i = 0; i < 5; i++) for (const x of [11, 27]) px(i % 2 ? '#d5cec0' : '#b0a898', x, 14 + i * 3, 4, 3); px('#d5cec0', 13, 11, 16, 3); px('#b0a898', 18, 10, 6, 4); px('#ffd56a', 8, 17, 2, 3); px('#ffd56a', 32, 17, 2, 3); px('#cbb891', 16, 26, 10, 3); },
+    cv_den: px => { cavern(px, ['#7a5f45', '#5d4732', '#9c7d5c'], '#6f9c4b', '#1d120c'); for (const [x, y, w, h] of [[12, 13, 3, 16], [27, 13, 3, 16], [13, 11, 16, 2], [18, 13, 1, 5], [24, 13, 1, 4]]) px('#553a24', x, y, w, h); px('#ffe27a', 18, 20, 2, 2); px('#ffe27a', 22, 20, 2, 2); px(INK, 28, 0, 7, 6); px('#7b5a3a', 29, 1, 5, 5); px('#d0a871', 29, 1, 5, 1); },
+    cv_crypt: px => {
+      px(INK, 3, 10, 36, 19); px('#6b6480', 4, 11, 34, 17); px('#534c66', 28, 11, 10, 17); for (let i = 0; i < 7; i++) { px(INK, 3 + i * 2.4, 9 - i, 36 - i * 4.8, 2); px('#8a83a2', 5 + i * 2.4, 9 - i, 32 - i * 4.8, 1); }
+      for (const x of [6, 11, 28, 33]) { px(INK, x - 1, 12, 5, 16); px('#b3acc6', x, 13, 3, 14); } px(INK, 16, 13, 10, 16); px('#33204a', 17, 14, 8, 14); px('#e9e2d2', 19, 5, 4, 4); px(INK, 19, 6, 1, 1); px(INK, 22, 6, 1, 1); for (const x of [15, 26]) px('#c77dff', x, 19, 2, 4); px('#77708c', 13, 28, 16, 2); },
+    cv_barrow: px => { cavern(px, ['#7c8862', '#5f6a4c', '#a0ad80'], '#8a9a62', '#1f2a33'); px('#a3a1ae', 12, 13, 4, 15); px('#a3a1ae', 26, 13, 4, 15); px('#8b8996', 11, 10, 20, 4); for (const [x, y, h] of [[4, 15, 14], [34, 14, 15]]) { px(INK, x - 1, y - 1, 6, h + 1); px('#918f9c', x, y, 4, h - 1); px('#8fd8ff', x + 1, y + 3, 2, 5); } },
+    cv_volcano: px => { cavern(px, ['#4b4350', '#322b36', '#6d6374'], null, '#ff9a3a'); px('#ffe08a', 18, 20, 6, 8); px(INK, 15, 1, 12, 4); px('#ff7a2a', 16, 2, 10, 3); for (const [x, y, h] of [[17, 4, 7], [24, 4, 6], [8, 14, 14], [33, 15, 13]]) px('#ff7a2a', x, y, 2, h); px('#ffb03a', 8, 18, 1, 8); px('#ffb03a', 33, 18, 1, 8); },
+    cv_vault: px => {
+      px(INK, 8, 8, 26, 21); px('#d9aa6c', 9, 9, 24, 19); for (const x of [2, 28]) { px(INK, x, 4, 12, 25); px('#e3b87a', x + 1, 5, 10, 23); px('#c98f4e', x + 8, 5, 3, 23); px('#c98f4e', x, 3, 12, 2); px('#2f7f98', x + 1, 10, 10, 2); px('#b8432f', x + 1, 13, 10, 1); }
+      px(INK, 16, 13, 10, 16); px('#2a190c', 17, 14, 8, 14); px(INK, 17, 2, 8, 8); px('#ffd23d', 18, 3, 6, 6); px('#fff0a0', 19, 4, 2, 2); px('#c98f4e', 14, 28, 14, 2); },
+    cv_ice: px => { cavern(px, ['#a5c4dc', '#7a9dbd', '#d8ecf8'], '#f4faff', '#2f6f9c'); for (const [x, y, w] of [[4, 13, 3], [9, 9, 4], [29, 8, 4], [35, 14, 3]]) { px(INK, x - 1, y - 1, w + 2, 30 - y); px('#c4f0ff', x, y, w, 28 - y); px('#ffffff', x, y, 1, 28 - y); } for (let i = 0; i < 4; i++) px('#ffffff', 16 + i * 3, 13, 1, 3 + i % 2 * 2); },
+    cv_grotto: px => { cavern(px, ['#d8c39c', '#b89f76', '#f0e2c2'], null, '#2f9fae'); px('#8fe6ee', 16, 24, 10, 4); px('#5aa9d6', 10, 28, 22, 2); for (const [x, c] of [[6, '#e8756a'], [34, '#f0a04a']]) { px(c, x, 19, 2, 9); px(c, x - 2, 20, 2, 4); px(c, x + 2, 18, 2, 4); } px('#f6b8c0', 18, 8, 6, 3); px('#fff4fb', 20, 9, 2, 1); px('#4f9b7a', 8, 10, 6, 2); px('#4f9b7a', 28, 11, 7, 2); },
+  });
   function townPicture(ri) {
     if (!PLACES[ri]) return null;
     if (!pictures.has(ri)) {

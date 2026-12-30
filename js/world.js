@@ -287,12 +287,12 @@
   // Caves behind 🚪 doors: [area with the door, cave map id, required key or null]
   const CAVE_DOORS = { damp_woodlands: ['large_tunnel', null], frosty_peaks: ['mountain_mines', null], scorched_lands: ['desert_dunes', 'vault'] };
   const CAVES = {
-    large_tunnel:   { name: 'Large Tunnel', region: 0, boost: 2, up: 'crystal_caverns' },
+    large_tunnel:   { name: 'Large Tunnel', look: 'tunnel', region: 0, boost: 2, up: 'crystal_caverns' },
     crystal_caverns:{ name: 'Crystal Caverns', region: 0, boost: 6, down: 'large_tunnel' },
     mountain_mines: { name: 'Mountain Mines', region: 2, boost: 2 },
-    desert_dunes:   { name: 'Desert Vault', region: 1, boost: 3 },
-    volcano_cave:   { name: 'Heart of the Volcano', region: 1, boost: 11, biome: 'volcanic' },
-    crypt_cave:     { name: 'Sunken Crypt', region: 4, boost: 6, biome: 'crypt' },
+    desert_dunes:   { name: 'Desert Vault', look: 'vault', region: 1, boost: 3 },
+    volcano_cave:   { name: 'Heart of the Volcano', look: 'volcano', region: 1, boost: 11, biome: 'volcanic' },
+    crypt_cave:     { name: 'Sunken Crypt', look: 'crypt', region: 4, boost: 6, biome: 'crypt' },
     ...root.AVWorldCaves?.CAVES,   // the mines with their own plans (js/world_caves.js)
   };
   const EXTRA_KEYS = [['ancient_ruins', 4, 9, 'vault']]; // where keys are hidden
@@ -996,6 +996,7 @@
     yield;
     const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
     for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
+    for (const [id, d] of Object.entries(shaped.caveDoors)) { const o = shaped.objs.find(o => o.key === 'cave_door' && o.x === d.x && o.y === d.y); if (o) Object.assign(o, { name: CAVES[id].name, look: CAVES[id].look }); } // the older caves
     root.AVWorldCaves?.open(shaped, { key });
     showOre(shaped);
     if (shaped.tileLook) { standSites(shaped); standVillages(shaped); }
@@ -1128,7 +1129,7 @@
     if (region.id === 'north' && n === 2 || region.id === 'south' && n === 7) {
       const id = region.id === 'north' ? 'volcano_cave' : 'crypt_cave', x = cx, y = cy + 11;
       road(x, y); m.warps[key(x, y)] = { to: `cave:${id}`, x: 27, y: 52, dir: 'up' };
-      m.caveDoors[id] = { x, y }; m.objs.push({ x, y, key: 'cave_door', scale: 1.3, block: false, door: true, keep: true });
+      m.caveDoors[id] = { x, y }; m.objs.push({ x, y, key: 'cave_door', scale: 1.08, block: false, door: true, keep: true });
     }
     m.routes.push({ ...center, name: region.areas[n], level: BIOME_DIFFICULTY[biome]?.minLevel || D.REGIONS[region.region].minLevel, dx: region.id === 'west' ? -1 : region.id === 'east' ? 1 : 0, dy: region.id === 'north' ? -1 : region.id === 'south' ? 1 : 0 });
     if (n % 2 === 0) m.npcs.push({ id: `cardinal:${region.id}:${n}`, x: cx + 5, y: cy + 1, home: { x: cx + 5, y: cy + 1 }, key: biome === 'crypt' ? 'npc_oldman' : 'npc_villager', name: 'Traveler', lines: [`Welcome to ${region.areas[n]}. The creatures here start around level ${BIOME_DIFFICULTY[biome]?.minLevel || D.REGIONS[region.region].minLevel}.`], wander: 1 });
