@@ -3838,7 +3838,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) {
   .settings-shell { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
   .settings-shell .arc-head, .settings-grid { grid-column: 1 / -1; }
-  .settings-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .settings-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 560px) { .settings-shell { gap: 9px; } .settings-grid { gap: 9px; } .set-screen { min-height: 46px; padding-block: 3px; } .settings-shell .arc-go { min-width: 150px; } }
 @container (max-height: 47px) { .set-label { top: 2px; font-size: 11px; line-height: 1; } .set-value, [data-group="theatre"] .set-value, [data-group="app"] .set-value { bottom: 9px; font-size: 17px; } }
