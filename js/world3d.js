@@ -58,9 +58,20 @@
   const GLOAM = { sky: '#5a4b82', fog: '#6a5c92', hemiS: '#ddd4f4', hemiG: '#857798', hemiI: 0.98, sun: '#ffe6c8', sunI: 0.5, lampI: 0.75, night: 0.52, grade: [1.03, 1.01, 1.0], grass: ['#5c6a68', '#55625f', '#667472', '#4e5a5c'], dirt: ['#6c6078', '#62566e', '#766a82'] };
   // Starfall Sanctum: the last light on white marble above the clouds. The sky is dark enough for stars, the streets are not.
   const STARLIT = { sky: '#4a4f9e', fog: '#8f8fd0', hemiS: '#eceaff', hemiG: '#9a93c4', hemiI: 0.72, sun: '#ffe2c0', sunI: 0.5, lampI: 0.42, night: 0.5, grade: [1.02, 1, 1.02], grass: ['#5f8aa0', '#577f97', '#6996aa', '#4f7590'], dirt: ['#8a86b4', '#7f7aaa', '#9691be'], leaf: ['#7fb4d8', '#93c4e4', '#6fa2cc', '#b0a2e0'], trunk: '#b9b2d4' };
+  // Lantern End just after sunset, and Skyrest on its ridge on a bright, windy morning.
+  const DUSK = { sky: '#7a6aa8', fog: '#a084a8', hemiS: '#e6daf6', hemiG: '#8a7484', hemiI: 0.88, sun: '#ffd8b4', sunI: 0.5, lampI: 0.8, night: 0.54, grade: [1.04, 1, 0.98], grass: ['#5f8a55', '#55804d', '#6a9560', '#4d7547'], leaf: ['#5a8250', '#6a9358', '#4d7345', '#789f60'] };
+  const HEIGHTS = { sky: '#a8cbe4', fog: '#c3d6e2', hemiS: '#eaf3fb', hemiG: '#7f8a86', hemiI: 0.66, sun: '#fff0d4', sunI: 0.78, lampI: 0.35, night: 0.2, grass: ['#8aa878', '#7d9b6d', '#98b585', '#728f64'], leaf: ['#4f7f62', '#5d8d6c', '#447056', '#6d9a78'], trunk: '#5a4636' };
+  /** What lies round a town or village, by `surround`: the ground heaped up, and the rock. */
+  const BANKS = {
+    dunes: { sand: ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], stone: ['#b98552', '#a8754a', '#c4935d'] }, drifts: { sand: ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'], stone: ['#8a98aa', '#9aa8b8', '#e9f3fb'] }, gloom: { sand: ['#54635f', '#4b5a5a', '#5e6c68', '#5b5870'], stone: ['#8f88a6', '#a29bb8', '#7a7391'] },
+    hills: { sand: ['#6fa84c', '#639a43', '#7db458', '#588d3b'], stone: ['#a59c90', '#938a7e', '#b8afa2'] }, dusk: { sand: ['#557c4c', '#4c7245', '#608855', '#466a42'], stone: ['#9a8f98', '#877d88', '#aaa0a8'] }, heights: { sand: ['#8aa878', '#7c9a6c', '#98b585', '#a2b0ae'], stone: ['#8d9cab', '#7c8b9b', '#a3b0bc'] },
+  };
   const lookFor = (m, biome) => {
     if (m.surround === 'gloom') return { ...LOOK.abyss, ...GLOAM };
     if (m.surround === 'clouds') return { ...LOOK.rift, ...STARLIT };
+    if (m.surround === 'hills') return { ...LOOK.meadow, hemiI: 0.62, sunI: 0.8, sun: '#ffe6c0', hemiS: '#eef0e4', grass: ['#83b45a', '#77a850', '#92c068', '#6c9c48'] };
+    if (m.surround === 'dusk') return { ...LOOK.outskirts, ...DUSK };
+    if (m.surround === 'heights') return { ...LOOK.highlands, ...HEIGHTS };
     const L = LOOK[biome] || LOOK.outskirts;
     if (m.hourAir?.sky) return { ...L, ...m.hourAir, fog: m.hourAir.sky };
     return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
@@ -753,7 +764,8 @@
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })); // pushed back, or it shows through the streets as stripes
-      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); if (m.surround === 'clouds') { outer.material.color = col('#a9a8dc'); outer.position.y = -7; } // the bottom of the cloud sea outer.receiveShadow = true; S.add(outer);
+      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); if (m.surround === 'clouds') { outer.material.color = col('#a9a8dc'); outer.position.y = -7; } // the bottom of the cloud sea
+      outer.receiveShadow = true; S.add(outer);
       // curb: a slight raised edge where plaza meets grass
       const curbG = new THREE.BoxGeometry(1, 0.06, 0.08), curbM = new THREE.MeshLambertMaterial({ color: col(L.mortar) });
       const curbs = [], built = (x, y) => m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d); // no curb against a wall or across a doorstep
@@ -775,11 +787,11 @@
         if (trees.includes(o.key) && m.surround === 'clouds' && (o.y > 1 || (o.x * 7 + o.y * 5) % 4)) continue; // the island's edge is open to the sky (addCloudSea)
         if (trees.includes(o.key) && m.surround === 'skyline') continue; // the city goes on instead (addSkyline)
         if (trees.includes(o.key) && m.surround === 'dunes' && (o.x * 7 + o.y * 5) % 6) continue; // the rest of the town's edge is sand (addDunes)
-        if (trees.includes(o.key) && m.surround === 'gloom' && (o.x * 7 + o.y * 5) % 5 > 1) continue; // hills and old stones between them (addOldStones)
+        if (trees.includes(o.key) && ['gloom', 'hills', 'dusk', 'heights'].includes(m.surround) && (o.x * 7 + o.y * 5) % 5 > 1) continue; // hills between them, and old stones in Gloamhaven (addOldStones)
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
-        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { if (m.surround === 'clouds') { small.push([Art.models.sf_starlamp, o.x + 0.5, 0, o.y + 0.5]); this.addLamp(o.x + 0.5, o.y + 0.5, '#ffe2a0', true); } else this.addLamp(o.x + 0.5, o.y + 0.5, m.surround === 'gloom' ? '#ffb765' : LIGHT_OF(o)); continue; }
+        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { const own = { clouds: 'sf_starlamp', dusk: 'vl_lamp' }[m.surround]; if (own) { small.push([Art.models[own], o.x + 0.5, 0, o.y + 0.5]); this.addLamp(o.x + 0.5, o.y + 0.5, '#ffe2a0', true); } else this.addLamp(o.x + 0.5, o.y + 0.5, m.surround === 'gloom' ? '#ffb765' : LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        if (/^(wm|ss|rh|nh|gl|sf)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
+        if (/^(wm|ss|rh|nh|gl|sf|vl)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
         const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
         if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
@@ -796,9 +808,9 @@
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of m.exitNorth || m.w === 32 ? [15, 16] : [m.w / 2 - 1, m.w / 2]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
-      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare' }[m.surround]);
+      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare', heights: 'fir' }[m.surround]);
       if (m.surround === 'skyline') this.addSkyline(m, rnd); else if (m.surround === 'clouds') this.addCloudSea(m, rnd); else if (m.surround) this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
       if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
@@ -2049,7 +2061,7 @@
     /** Open desert round a town: a low bank of sand and rock on its closed edge, and dunes that rise toward the horizon behind it.
      *  Godot: a MultiMesh of one low dune mesh. */
     addDunes(m, rnd) {
-      const heaps = [], snow = m.surround === 'drifts', gloom = m.surround === 'gloom', SAND = gloom ? ['#54635f', '#4b5a5a', '#5e6c68', '#5b5870'] : snow ? ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'] : ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], STONE = gloom ? ['#8f88a6', '#a29bb8', '#7a7391'] : snow ? ['#8a98aa', '#9aa8b8', '#e9f3fb'] : ['#b98552', '#a8754a', '#c4935d'];
+      const heaps = [], gloom = m.surround === 'gloom', { sand: SAND, stone: STONE } = BANKS[m.surround];
       const heap = (x, z, wide, high, colors) => heaps.push([x, z, wide * (0.85 + rnd() * 0.4), high * (0.75 + rnd() * 0.5), wide * (0.6 + rnd() * 0.25), rnd() * 0.8 - 0.4, pick(rnd, colors)]);
       for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
         if (W.get(m, x, y) !== K.GROUND || (x > 0 && x < m.w - 1 && y > 1)) continue;

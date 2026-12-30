@@ -201,8 +201,35 @@
       temple(2, 7, 11, 7, '#8168cc', '#7058b8', '#33557f'); temple(30, 7, 11, 7, '#4f6fd6', '#4260c2', '#2f6a6a'); temple(4, 15, 10, 6, '#4699ac', '#3c8799', '#7a4a5f'); temple(29, 15, 10, 6, '#4f6fd6', '#4260c2', '#7a4a8f');
       for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#efedfa', x + 1, 18, 1, 10); } px(INK, 16, 15, 12, 3); px('#e0b24a', 17, 16, 10, 1); px(INK, 20, 12, 4, 4); px('#ffe08a', 21, 13, 2, 2);
     },
+    // ---- the villages: two houses and what each is known for. 42 x 31 like the towns, drawn lower and smaller
+    copperwell: (px, house, clay) => {
+      px('#e9c27e', 4, 21, 34, 8); px('#d6a860', 8, 27, 26, 3); px('#f4dba6', 20, 23, 4, 7);
+      clay(5, 11, 12, 10, '#eed8b2', '#5fae98', '#8a4a2a'); clay(26, 12, 12, 9, '#dca76c', '#b8632f', '#2f7f78', 4);
+      px(INK, 16, 12, 1, 13); px(INK, 27, 12, 1, 13); px(INK, 15, 10, 14, 3); px('#8a5c34', 16, 11, 12, 1); px(INK, 21, 13, 2, 5); px('#d8bd86', 21, 13, 1, 5); px(INK, 17, 18, 10, 9); px('#d27d45', 18, 20, 8, 6); px('#eda06a', 18, 19, 8, 1); px('#5aa9d6', 19, 19, 6, 1); for (const x of [19, 22, 25]) px('#b8632f', x, 21, 1, 5);
+    },
+    pinewatch: px => {
+      px('#eaf4fc', 2, 21, 38, 8); px('#cfe0f0', 6, 27, 30, 3);
+      for (const [x, y] of [[0, 10], [35, 11]]) { px(INK, x + 2, y + 9, 3, 3); for (const [i, w] of [[0, 1], [1, 3], [2, 5], [3, 3], [4, 5], [5, 7], [6, 5], [7, 7], [8, 7]]) { px(INK, x + 3 - (w >> 1) - 1, y + i, w + 2, 1); px([1, 3, 6].includes(i) || !i ? '#f6fbff' : '#3f7a5e', x + 3 - (w >> 1), y + i, w, 1); } }
+      for (const [x, y, face, door] of [[6, 7, '#a8643c', '#33628f'], [24, 8, '#c4924f', '#b8402f']]) { for (let i = 0; i < 6; i++) { px(INK, x + 6 - i - 2, y + i, i * 2 + 4, 1); if (i) px('#f6fbff', x + 6 - i - 1, y + i, i * 2 + 2, 1); } px(INK, x, y + 6, 12, 8); px(face, x + 1, y + 6, 10, 7); for (let i = 1; i < 7; i += 2) px('rgba(0,0,0,.2)', x + 1, y + 6 + i, 10, 1); px(door, x + 5, y + 9, 2, 4); px('#ffdf96', x + 2, y + 8, 1, 2); px('#ffdf96', x + 9, y + 8, 1, 2); }
+      px(INK, 17, 24, 8, 3); px('#8d9cab', 18, 25, 6, 1); px(INK, 18, 18, 6, 6); px(INK, 19, 15, 4, 3); px('#ff8a3a', 19, 18, 4, 6); px('#ffb347', 20, 16, 2, 4); px('#fff0b8', 20, 20, 2, 3);
+    },
+    switchback: (px, house) => {
+      px('#8fbf5a', 3, 20, 36, 9); px('#7aad4a', 7, 27, 28, 3); for (const [x, y, w, h] of [[20, 26, 4, 4], [10, 24, 14, 3], [10, 21, 4, 4], [12, 20, 20, 2]]) px('#e3cf9f', x, y, w, h);
+      house(4, 8, 13, 6, 6, '#c9693f', '#f0e0c0', '#33628f'); house(25, 8, 13, 6, 6, '#4f7f8f', '#e8d2ae', '#a5452f');
+      px(INK, 17, 17, 9, 8); px('#a59c90', 18, 21, 7, 3); px('#c4bbac', 19, 19, 5, 2); px('#bdb4a6', 20, 18, 3, 1); px('#8a4fd0', 18, 20, 7, 1); px(INK, 28, 18, 1, 8); px('#8a4fd0', 29, 19, 4, 2);
+    },
+    'lantern-end': (px, house) => {
+      px('#7fae55', 3, 20, 36, 9); px('#6b9b48', 7, 27, 28, 3); px('#dcc7a0', 19, 18, 5, 12);
+      house(4, 8, 12, 6, 6, '#c4a050', '#efdcb8', '#2f7f86'); house(26, 8, 12, 6, 6, '#a5613f', '#ead0b4', '#3f7a4d');
+      for (const [x, y, h] of [[16, 15, 12], [25, 11, 12], [28, 20, 7]]) { px(INK, x, y, 2, h); px(INK, x - 2, y - 1, 6, 6); px('#ffc46a', x - 1, y, 4, 4); px('#fff0b8', x, y + 1, 2, 2); }
+    },
+    skyrest: px => {
+      px('#9db58c', 3, 20, 36, 9); px('#8aa27a', 7, 27, 28, 3); px('#b7c2cc', 19, 22, 5, 8); for (const [x, y, w] of [[1, 25, 9], [33, 26, 8], [5, 28, 10]]) { px('#c8d9e6', x, y, w, 3); px('#f2f8fd', x + 1, y, w - 2, 2); }
+      for (const [x, y, roof, door] of [[4, 9, '#3f6f80', '#a8402f'], [25, 8, '#35616f', '#c69a36']]) { px(INK, x + 2, y, 10, 1); px(INK, x, y + 1, 14, 2); px(INK, x - 1, y + 3, 16, 2); px(roof, x + 2, y + 1, 10, 2); px(roof, x, y + 3, 14, 1); px('rgba(255,255,255,.35)', x + 3, y + 1, 8, 1); px(INK, x + 1, y + 5, 12, 8); px('#e4dfd2', x + 2, y + 5, 10, 7); for (const a of [x + 2, x + 11]) px('#a8402f', a, y + 5, 1, 7); px(door, x + 6, y + 8, 2, 4); px('#ffdf96', x + 4, y + 7, 1, 2); px('#ffdf96', x + 9, y + 7, 1, 2); }
+      px(INK, 14, 11, 15, 3); px('#a8402f', 15, 12, 13, 1); for (const x of [15, 26]) { px(INK, x, 13, 3, 14); px('#a8402f', x + 1, 14, 1, 12); } for (const [i, h] of [5, 7, 9].entries()) { px(INK, 18 + i * 3 - 0.5, 14, 2.5, h + 1); px('#e0b24a', 18 + i * 3, 14, 2, h); }
+    },
   };
-  /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
+  /** A town (by its number) or village (by its id) drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
   function townPicture(ri) {
     if (!PLACES[ri]) return null;
     if (!pictures.has(ri)) {
