@@ -1,33 +1,12 @@
-ok town 0 tall
-ok town 1 tall
-ok town 2 tall
-ok town 3 tall
-ok town 4 tall
-ok town 5 tall
-talk dialog open after reading: true I’ll help45 gold | Maybe later
-ok npc talk
+rift tall [["lm_portal",20,13,0]]
+use rift from 16,23: false
+ok street tall
 errors tall []
-ok town 0 wide
-ok town 1 wide
-ok town 2 wide
-ok town 3 wide
-ok town 4 wide
-ok town 5 wide
+rift wide [["lm_portal",20,13,0]]
+use rift from 16,23: false
+ok street wide
 errors wide []
-ok town 0 tab
-ok town 1 tab
-ok town 2 tab
-ok town 3 tab
-ok town 4 tab
-ok town 5 tab
-errors tab []
-ok title 390
-ok title 1280
-FAIL film 844x390 page.waitForFunction: Timeout 60000ms exceeded.
-FAIL film 740x320 page.waitForFunction: Timeout 60000ms exceeded.
-FAIL film 390x844 page.goto: Timeout 30000ms exceeded.
-FAIL guide android 740 page.goto: Timeout 30000ms exceeded.
-nudge android 390 none
-ok guide android 390
-FAIL guide iphone 740 page.screenshot: Timeout 30000ms exceeded.
-FAIL guide iphone 390 page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot
+errors film tall []
+ok film tall
+errors film wide []
+ok film wide
