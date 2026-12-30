@@ -1,3 +1,9 @@
+Latest request (2026-12-30, battle cameras: Classic, Vs and Action)
+- **Implementation** — The owner wanted fighters to move around the 3D map without changing the rules, then a toggle of three cameras that works on every battle map, with Vs as the default. `js/battle_motion.js` wraps `Battle3D` and reads `view`; changing it mid-fight rebuilds the scene (`cycleView` in `js/game.js`). `js/battle_city.js` is the street for `look: 'city'` maps. Wide screens use the sideways-phone HUD column with larger cards. Enemy cards show ATK, DEF and SPD.
+- **Verification** — `tools/test_battle_views_browser.cjs` (every map, three cameras, a boss and a Summoner) and `tools/test_battle_motion_browser.cjs` (same log with and without movement, SPD pace, Blitz, HUD at seven sizes), on headless Chromium. No physical phone test.
+- **Godot impact** — display only; three camera rigs and two HUD layouts to redo, in `docs/GODOT_PORT.md`.
+Notes for next change: in `js/battle3d.js` use `clock()`, not `performance.now()`; `SIDEWAYS` in `js/game.js` must match the side-column media query in `css/battle-hud.css`; run the views test after adding a battle map.
+
 Latest request (2026-12-30, Willowmere, the map and battle results)
 - **Implementation** — The owner asked for battle prototypes, then a lived-in Willowmere, a clearer map and a quick move. Rules are in `js/engine.js` with numbers in `BATTLE_RULES`; the town is `town(0)` in `js/world.js` with `js/willow_props.js` and `addCottage`; talks are `js/town_talk.js`; the pointer and `march` are in `js/explore.js`.
 - **Verification** — `tools/test_battle_rules.js`, `tools/test_willowmere.js`, their browser tests, every `tools/test_*.js` and `simulate.js 1 20`. No physical phone test.

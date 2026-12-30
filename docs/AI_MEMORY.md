@@ -76,7 +76,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-30 (PR #227, Willowmere, the map and battle results).
+Last updated: 2026-12-30 (three battle cameras and the side battle HUD; before that Willowmere rebuilt, roomier towns).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -238,6 +238,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
 - 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on an expected save version that is older than the game, `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
 - PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
 - 2026-12-26: `tools/test_towns_browser.cjs` stopped at "nine-wells missed 0" on 3a226c2 (before PR #145) as well as with it; its later checks did not run.
@@ -279,6 +280,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-30 · [PR #229](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/229) (via /gamedeploy): `settings.battleView` classic / vs (default) / action (`js/battle_motion.js`, `js/battle_city.js`), battle HUD on the right on wide screens, enemy ATK/DEF/SPD.
 - 2026-12-30 · [PR #227](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/227) (via /gamedeploy): Willowmere rebuilt (`js/willow_props.js`, `js/town_talk.js`), map pointer and walking quick move, skippable results, plain enhancer words; test rules speed track and Ultimate meter, off by default. `tools/test_willowmere.js`, `tools/test_battle_rules.js`.
 - 2026-12-30 · [PR #231](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/231) (via /gamedeploy): sideways phones: no film bars up to 600 px tall, compact HUD below 370 px, install/full-screen chip (`AVInstallGuide.nudge`).
 - 2026-12-30 · [PR #232](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/232) (via /gamedeploy): conversations (`converse`, `placesToAsk`, `personInReach` in `js/explore.js`, words in `WORLD_HUD.talk`) stay open until Goodbye; browser tests close them with Goodbye.
@@ -289,13 +291,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-29 · [PR #216](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/216) (via /gamedeploy): named sprites for every God of War and League card (`tools/named_looks.js` → `node tools/build_named_sprites.js` → `assets/lpc/named/`, `js/lpc_named_data.js`, `cd_<card>`). Rebuild after any kit change.
 - 2026-12-29 · named sprites for Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen (153 cards, draft PR): the three campaigns' fights now use `cd_<card>`; their campaign tests accept a named alias.
 - 2026-12-30 · named sprites for One Punch Man, Souls and Demon Slayer (209 cards, draft PR): OPM and Souls fights use `cd_<card>`; Demon Slayer area fights already default to card art.
-- 2026-12-29 · [PR #212](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/212) (via /gamedeploy): every weapon has a second way (`AVLpcKit.styles`, `look.grip`, Style row); bare fists `box`/`kick`; Spear, Trident, Floating spell book, Sword & pistol. Rebuild with `node tools/build_lpc_kit.js <lpc>`; pictures with `tools/kit_frames.js`.
-- 2026-12-29 · [PR #208](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/208) (via /gamedeploy): Pistol and Twin pistols attacks built by `GUNPLAY` in `tools/build_lpc_kit.js` (motions `shoot_pistol`, `shoot_twin`); keep `GUN_FIRE` in `js/attack_styles.js` on the shot frames. Rebuild with `node tools/build_lpc_kit.js <lpc>`.
-- 2026-12-29 · [PR #202](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/202) (via /gamedeploy): Settings → Clear data beside the mute chip (`js/device_data.js`, `confirmClearData` in `js/game.js`, `?v=clearData1`). Every storage key must start with `animevs`. Save v24 unchanged.
-- 2026-12-28 · [PR #158](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/158) (via /gamedeploy): Pistol and Twin pistols in the sprite builder (`tools/lpc_kit.js`, `pistolArt()` in `tools/build_lpc_kit.js`, family `gun`). Rebuild the kit with `node tools/build_lpc_kit.js`; older kit PNGs must stay byte-identical.
-- 2026-12-28 · PR #193 · Keep the gold affordable state distinct from dashed prerequisites. Use the updated layered map fixtures in test_abyss_roots_browser.cjs.
-- 2026-12-28 · PR #192 · Merged Abyssal Pacts into the 100-floor descent. Layer awards stay on the boss until the crossing rolls. 18-floor runs are discarded; the gem wallet stays.
-- 2026-12-28 · [PR #191](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/191) (via /gamedeploy): Phone rotation on Adventure now remounts the matching arcade room even when iOS fires orientation events before the viewport size flips, with a short crossfade and instant CRT wake (`?v=arcaderot2`). Save v24 unchanged.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
@@ -315,3 +310,6 @@ Serve the same checkout as the reward recovery test. It injects game.js but load
 
 ### Abyssal Pacts and crossings
 Keep animevs_abyss_run_v1 as the storage key for v4 runs. Older active runs get an empty pacts snapshot. Keep legacy node IDs even when paths change. Roots remains in internal test filenames. A resolved room with no crossing still owes its roll unless it is the final boss. Layer awards stay on the boss floor until that crossing rolls. An 18-floor save from the previous Abyss is discarded on restore; the gem wallet is kept. V1 migration skips an already passed link. animevs_abyss_meta_v1 stores lifetime earnings, unspent gems and owned node IDs separately. A future AVAbyssProfileId() must return a stable owner before entry. Never key this by the random champion. See tools/test_abyss_roots.js and tools/test_abyss_roots_browser.cjs.
+
+### Battlefield movement
+js/battle_motion.js subclasses Battle3D and replaces AVRender.Battle3D; it moves each unit's home inside consume() and never touches the engine, HUD or game.js. Attacks are planned with fighters at their destinations and shifted by Battle3D.after(ms). In battle3d.js use clock(), not performance.now(), or that shift is lost. Cover reuses the near set pieces of js/battle_dressing.js when a scene is dressed, so new pieces there become cover by themselves if they are solid and about waist to head high. Previews and ?stillbattle keep the line-up. Run tools/test_battle_motion_browser.cjs. City maps fight in js/battle_city.js. The owner found six cover pieces plus a ring of scenery too cluttered: keep cover to a few things that belong in the place, unevenly spread. By terrain (TUNE.cover): open fields almost none, forests and caves large trees, walls and boulders. The owner wants three battle cameras (setting battleView: classic, vs, action) that all work on every battle map: after adding or changing a battle map run tools/test_battle_views_browser.cjs, which plays each map in all three (SHOTS=<folder> saves pictures). Only action moves fighters. On wide screens the battle HUD belongs in the right-hand column (--ah-side-layout), and game.js SIDEWAYS must match that CSS media query.

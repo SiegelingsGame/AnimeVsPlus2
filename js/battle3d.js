@@ -15,7 +15,11 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = k => k * k * (3 - 2 * k);
-  const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
+  // While consume() schedules an attack, `staged` holds how long the fighters run into place first (js/battle_motion.js);
+  // everything it plans is that much later. It is 0 the rest of the time, so clock() is then the plain time.
+  let staged = 0;
+  const clock = () => performance.now() + staged;
+  const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, (d || 0) + staged);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   // Effects intensity (Settings): 'reduced' drops screen flashes, shake, flicker and the ultimate vignette.
   const REDUCED = () => root.AVEffectsMode === 'reduced';
@@ -232,7 +236,7 @@
       // particle budget (recycled sprites, fewer on low-end devices) and the element that last hit each fighter
       this.fxBudget = LOW_END ? 70 : 180; this.spritePool = []; this.lastHitEl = {};
       this.targetable = new Set();
-      this.t0 = performance.now(); this.last = this.t0;
+      this.t0 = clock(); this.last = this.t0;
       // overlay for names, bars and damage numbers
       this.ov = document.createElement('canvas'); this.ov.className = 'arena-ov';
       this.box.appendChild(this.ov); this.og = this.ov.getContext('2d');
@@ -571,7 +575,7 @@
     chest(uid) { const x = this.U(uid); return x ? x.g.position.clone().add(V3(0, x.size * 0.5, 0)) : V3(0, 1, 0); }
     teamCenter(side) { const l = [...this.units.values()].filter(x => x.u.side === side && !x.u.dead); if (!l.length) return V3(0, 0.8, 0); const c = V3(0, 0, 0); l.forEach(x => c.add(x.home)); return c.multiplyScalar(1 / l.length).add(V3(0, 0.8, 0)); }
     /** Queue a shot and blend to it when its animation starts. */
-    play(shot, at) { shot.t0 = at || performance.now(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
+    play(shot, at) { shot.t0 = at || clock(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
     orbitShot() {
       const startAngle = this.orbitAngle;
       return { name: 'orbit', dur: Infinity, startAngle, fn: (_, t) => {
@@ -664,14 +668,14 @@
 
     // ------------------------------------------------------------ battle events → animation, camera, sound
     setSpeed(speed) { this.speed = speed || 1; }
-    remainingActionMs() { return Math.max(0, this.busyUntil - performance.now()); }
+    remainingActionMs() { return Math.max(0, this.busyUntil - clock()); }
     attackDuration(actor, type) {
       const spd = clamp((actor && actor.u.spd) || 50, 10, 100);
       const traitPace = clamp(1.28 - (spd - 10) * 0.004, 0.9, 1.28);
       return Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[type] * traitPace / Math.sqrt(this.speed));
     }
     consume() {
-      const B = this.B, now = performance.now();
+      const B = this.B, now = clock();
       let impactAt = now;
       let announced = false;
       const outcomes = new Map();
@@ -861,9 +865,9 @@
     /** Play a pixelfx sheet. o: {mode: 'impact'|'travel'|'cast'|'status', at, from, to, t0, align: 'hit', dur, size, loop}. */
     fxSheet(id, o) {
       const D = FXD(), T = FXT(); const M = D && D[id]; if (!M) return null;
-      let t0 = o.t0 || performance.now();
+      let t0 = o.t0 || clock();
       if (o.align === 'hit') t0 -= M.hit / M.fps * 1000;
-      t0 = Math.max(performance.now(), t0);
+      t0 = Math.max(clock(), t0);
       const img = fxImage(id), tex = nearest(new THREE.Texture(img));
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 });
       const f = { kind: 'sheet', id, M, img, tex, mesh: new THREE.Sprite(mat), mode: o.mode || 'impact', at: o.at, from: o.from, to: o.to, t0,
@@ -973,7 +977,7 @@
         this.motes(buff ? buff[1] : (arm && arm.e) || 'SWORD', buff ? buff[2] : armColor, () => imb.mesh && imb.mesh.visible ? imb.mesh.position : null, start, dur, 5);
       }
       // signature sounds: the teleport zip, the spin whoosh, a whiff on a miss
-      const now0 = performance.now();
+      const now0 = clock();
       if (style && (style.move === 'warp' || style.move === 'shadowstep')) { sfx('zip', start + dur * 0.05 - now0); sfx('zip', start + dur * 0.26 - now0); }
       if (style && (style.move === 'whirl' || style.move === 'leapspin')) sfx('whoosh', start + dur * (style.move === 'whirl' ? 0.4 : 0.12) - now0);
       if (melee && outcome === 'miss') sfx('whoosh', hit - now0);
@@ -1012,7 +1016,7 @@
         times.push(t); hands.push(h); fires[h].push(t);
       }
       if (A && style.holster) A.holster = { from: start, to: away, guns };
-      const now0 = performance.now();
+      const now0 = clock();
       for (let h = 0; h < guns; h++) {
         const t0 = start + h * 60;
         const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.64 : 0.7 };
@@ -1053,7 +1057,7 @@
         f.mesh.material.rotation = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect) - 0.55 + (k < 0.08 ? Math.sin(k * 120) * 0.08 : 0);
         f.mesh.material.opacity = 1 - Math.max(0, (k - 0.8) / 0.2);
       } });
-      sfx('thud', t0 - performance.now());
+      sfx('thud', t0 - clock());
     }
     /** A blocked missile glances off: up and back, tumbling to the ground. */
     bounce(proj, actor, target, t0) {
@@ -1080,7 +1084,7 @@
         } });
       }
       this.addFx({ kind: 'flare', canvas: AS.projectile('flare'), at: uid, to: from || uid, anchor: 'hand', color: '#fff2c0', t0: t, dur: 180, size: 0.7 });
-      sfx('clang', t - performance.now());
+      sfx('clang', t - clock());
     }
     /**
      * The fighter's own shield, raised toward `toward` (a blow being blocked, or the Block action) or carried in
@@ -1103,9 +1107,9 @@
       const X = this.U(uid), AS = root.AVAttackStyle; if (!X || !AS) return;
       const body = () => X.home.clone().add(V3(0, X.size * 0.5, 0));
       if (ko === 'shatter') { this.shards(uid, t0 + 330, '#dff6ff', 16); }
-      else if (ko === 'ash') { this.motes('FIRE', null, body, t0, 900, 8); this.motes('DARK', '#6a6a6a', body, t0 + 450, 1000, 8, 0.32, 'drift'); sfx('sizzle', t0 - performance.now()); }
-      else if (ko === 'dissolve') { this.groundFx(AS.projectile('m_puff'), uid, t0 + 300, 1500, { color: '#5aa83a', additive: false, size: 1.6, grow: true, opacity: 0.75 }); this.motes('POISON', null, body, t0, 900, 8); sfx('dissolve', t0 - performance.now()); }
-      else if (ko === 'fry') { this.motes('ELECTRIC', null, body, t0, 700, 8); sfx('zip', t0 - performance.now()); }
+      else if (ko === 'ash') { this.motes('FIRE', null, body, t0, 900, 8); this.motes('DARK', '#6a6a6a', body, t0 + 450, 1000, 8, 0.32, 'drift'); sfx('sizzle', t0 - clock()); }
+      else if (ko === 'dissolve') { this.groundFx(AS.projectile('m_puff'), uid, t0 + 300, 1500, { color: '#5aa83a', additive: false, size: 1.6, grow: true, opacity: 0.75 }); this.motes('POISON', null, body, t0, 900, 8); sfx('dissolve', t0 - clock()); }
+      else if (ko === 'fry') { this.motes('ELECTRIC', null, body, t0, 700, 8); sfx('zip', t0 - clock()); }
       else if (ko === 'ascend') { this.motes('LIGHT', null, body, t0, 1100, 8); this.addFx({ kind: 'pillar', at: uid, color: '#fff6c8', t0, dur: 1100 }); }
       else if (ko === 'smoke') this.motes('DARK', null, body, t0, 1200, 10, 0.4, 'drift');
       else if (ko === 'crush') this.addFx({ kind: 'ring', at: uid, color: '#9a6aff', t0, dur: 700 });
@@ -1180,12 +1184,12 @@
       } });
       this.addFx({ kind: 'flash', t0: t0 + 20, dur: 120 });
       this.addFx({ kind: 'ring', at: uid, color, t0: t0 + 60, dur: 520 });
-      sfx('thunder', t0 - performance.now());
+      sfx('thunder', t0 - clock());
     }
     /** Ice shards bursting off `uid`. */
     shards(uid, t0, color = '#dff6ff', n = 9) {
       const c = root.AVAttackStyle && root.AVAttackStyle.projectile('shard'); if (!c) return;
-      sfx('shatter', t0 - performance.now());
+      sfx('shatter', t0 - clock());
       n = Math.min(n, Math.max(4, this.budgetLeft()));
       for (let i = 0; i < n; i++) {
         const ang = i / n * Math.PI * 2, d = V3(Math.cos(ang), 0, Math.sin(ang)), up = 0.6 + (i % 3) * 0.25;
@@ -1253,7 +1257,7 @@
             } });
             this.trail(wave, element, glow);
           }
-          sfx('whoosh', W.projStart - performance.now());
+          sfx('whoosh', W.projStart - clock());
           break;
         }
         case 'quake': {
@@ -1268,7 +1272,7 @@
             } });
           }
           ring(actor, W.projStart - 40, 500, '#c9a27a'); shake(W.projStart);
-          sfx('rumble', W.projStart - performance.now());
+          sfx('rumble', W.projStart - clock());
           break;
         }
         case 'thunder':
@@ -1330,7 +1334,7 @@
         }
         case 'boulder':
           if (landed) {
-            ring(target, W.hit, 600, '#c9a27a'); shake(W.hit); sfx('rumble', W.hit - performance.now());
+            ring(target, W.hit, 600, '#c9a27a'); shake(W.hit); sfx('rumble', W.hit - clock());
             // an Ultimate brings a rain of rocks down after it
             if (big) for (let j = 0; j < 6; j++) this.drop(AS.projectile('stone'), target, W.hit - 320 - (5 - j) * 70, 300, { offset: V3(((j * 37) % 11 / 11 - 0.5) * 1.6, 0, ((j * 23) % 7 / 7 - 0.5) * 1.2), color: '#c9a27a', size: 0.7, spin: true });
           }
@@ -1346,7 +1350,7 @@
           falls.forEach(([uid, delay], i) => {
             const m = this.drop(flare, uid, W.hit - 460 + delay, 460, { color: glow, additive: true, size: big ? 1.5 : 1.8, from: V3(-1.8 + (i % 2) * 0.8, 5.5, 0), atChest: true, linger: 120 });
             this.trail(m, element, glow, big ? 5 : 8);
-            ring(uid, W.hit + delay, 700); sfx('rumble', W.hit + delay - performance.now());
+            ring(uid, W.hit + delay, 700); sfx('rumble', W.hit + delay - clock());
           });
           this.addFx({ kind: 'flash', t0: W.hit, dur: 120 }); shake(W.hit);
           this.meteorShot(target, W.hit - 520, 520 + (big ? 600 : 200));
@@ -1382,7 +1386,7 @@
         case 'lift':
           W.noElementProj = true; W.reaction = 'levitate';
           // an Ultimate slams the target down hard enough to crack the ground
-          if (big && landed) { const land = W.hit + 1300 * 0.84; ring(target, land, 700); shake(land); this.quakeRing(target, land); sfx('rumble', land - performance.now()); }
+          if (big && landed) { const land = W.hit + 1300 * 0.84; ring(target, land, 700); shake(land); this.quakeRing(target, land); sfx('rumble', land - clock()); }
           break;
         case 'beam':
           // a column of light (or life) from above; on an Ultimate, onto every foe
@@ -1439,7 +1443,7 @@
           // the last blow of a three-hit Ultimate is an uppercut that launches the target
           if (W.melee && type === 'ultimate' && !st.combo) W.reaction = 'launch';
           // a shield-carrying Fighter leads a physical Special with a shield bash
-          if (st.bash) { W.reaction = 'slide'; this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - performance.now()); }
+          if (st.bash) { W.reaction = 'slide'; this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - clock()); }
           break;
         case 'SWORDSMAN':
           // a gleam runs along the blade before the strike
@@ -1461,7 +1465,7 @@
           break;
         case 'TANK':
           // shield bash: the target is shoved back; an Ultimate ends in a shockwave
-          if (st.bash) { W.reaction = 'slide'; this.addFx({ kind: 'ring', at: target, color: '#d8e4ff', t0: W.hit, dur: 420 }); this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - performance.now()); }
+          if (st.bash) { W.reaction = 'slide'; this.addFx({ kind: 'ring', at: target, color: '#d8e4ff', t0: W.hit, dur: 420 }); this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - clock()); }
           if (type === 'ultimate' && W.melee) {
             this.addFx({ kind: 'ring', at: target, color: glow, t0: W.hit + 40, dur: 800 });
             this.addFx({ kind: 'ring', at: actor, color: glow, t0: W.hit + 120, dur: 900 });
@@ -1502,14 +1506,14 @@
             f.mesh.scale.set(flipF ? -s : s, s, 1); f.mesh.material.opacity = Math.min(1, k * 5) * (1 - Math.max(0, (k - 0.85) / 0.15));
           } });
           this.addFx({ kind: 'flare', canvas: flare, at: actor, to: target, anchor: 'body', color: '#c48bff', t0: start - 200, dur: 300, size: 1.2 });
-          W.origin = () => pos(performance.now());
+          W.origin = () => pos(clock());
           break;
         }
         case 'MONSTROSITY':
           // a roar and a tremor before the attack
           this.addFx({ kind: 'ring', at: actor, color: '#ff7a4a', t0: start - 260, dur: 520 });
           this.pops.push({ uid: actor, text: 'ROAR!', color: '#ff9a6a', big: false, n: 0, t0: start - 280, dur: 700 });
-          sfx('roar', start - 280 - performance.now());
+          sfx('roar', start - 280 - clock());
           if (!REDUCED()) this.shakeAt = start - 220;
           break;
         case 'TACTICIAN':
@@ -1612,7 +1616,7 @@
     }
     loop() {
       if (this._dead || this.covers?.size) return;
-      const now = performance.now();
+      const now = clock();
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       try { this.frame(now, dt); } catch (e) { console.error(e); }
       this._raf = requestAnimationFrame(() => this.loop());
@@ -2112,6 +2116,8 @@
       root.AVLpc?.trimCache?.(LOW_END ? 32 : 128);
     }
   }
+  /** Run `plan` (a consume) with everything it schedules starting `ms` later. */
+  Battle3D.after = (ms, plan) => { staged = ms; try { return plan(); } finally { staged = 0; } };
   Battle3D.supported = supported;
   R.Battle3D = Battle3D;
 })(window);
