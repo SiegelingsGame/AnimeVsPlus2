@@ -16,7 +16,7 @@
   const WQ = window.AVWillowmere;
   const CD = window.AVClassDeeds; // what only some classes can do there
   const SITE = window.AVSiteScenes; // what happens at a quest marker
-  const TL = window.AVTownLife;
+  const TL = window.AVTownLife, TT = window.AVTownTalk;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
@@ -4552,7 +4552,7 @@
     const topics = localQuest
       ? (localQuest.points.length && !S.quests[id]?.done ? [[id, localQuest]] : [])
       : willowmereOffers(id);
-    if (!topics.length) return false;
+    if (!topics.length) return townChat(npc, exp);
     if (topics.length === 1) {
       const [[key, quest]] = topics;
       discussQuest(npc, exp, key, quest);
@@ -4567,8 +4567,25 @@
     }));
     const chat = TL.linesFor(npc, S);
     exp.choose(npc.name, [chat[0], 'What did you want to talk about?'], [
-      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, chat.slice(1)) },
+      ...replies, ...chatReply(npc, exp), { label: 'Just passing through', next: () => exp.say(npc.name, chat.slice(1)) },
     ]);
+    return true;
+  }
+  const chatReply = (npc, exp) => TT.has(npc.id) && !exp.o.lessonOn?.() ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }] : [];
+  /** An open conversation (js/town_talk.js): each answer leads to what can be said next, until the player says goodbye. False for people without one. */
+  let lastChat = { id: null, at: 0 }; // who spoke last and when, only for the greeting
+  function townChat(npc, exp) {
+    if (!TT.has(npc.id) || exp.o.lessonOn?.()) return false;
+    const usual = TL.linesFor(npc, S), hint = Beats.hint(S, npc), atOnce = lastChat.id === npc.id && Date.now() - lastChat.at < 60000;
+    const first = TT.open(npc.id, S, { usual: hint ? [...usual, hint] : usual, atOnce });
+    let asked = 0;
+    const turn = (lines, topic) => {
+      lastChat = { id: npc.id, at: Date.now() }; save();
+      exp.choose(npc.name, lines, [
+        ...TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } })),
+        { label: 'Goodbye', next: () => exp.say(npc.name, [TT.leave(npc.id, asked)]) }]);
+    };
+    turn(first.lines, first.topic);
     return true;
   }
   function discussQuest(npc, exp, id, quest, back) {
@@ -4577,7 +4594,7 @@
     const said = quest.universe ? WQS.thanks(quest, state) : thanks;
     // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
     const greeting = back ? [] : (quest.universe ? !questReady(id, quest) && WQS.greeting(WQS.byId.get(id), S, UI.declined?.[id]) : TL.reactionFor(npc, S)) || [];
-    const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
+    const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : chatReply(npc, exp);
     if (questReady(id, quest)) {
       const next = () => {
         if (!questReady(id, quest)) return;
@@ -4604,7 +4621,7 @@
       const lines = [...greeting, id === 0 && S.ws.discovered?.['woodlands-hatch']
         ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
         : reminder];
-      if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
+      if (otherTopic.length) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
       else exp.say(npc.name, lines);
     } else {
       exp.choose(npc.name, [...greeting, offer], [{
@@ -5225,6 +5242,13 @@
         if (tip) tip.textContent = (J.followed(S, here).id === UB.id ? W.letter : W.go)[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
         return chip;
       }, onGoal: exp => goalPicker(exp),
+      lessonOn, canQuickMove: here => !lessonOn() && !WQS.universeOf(here.map) && !!J.followed(S, here),
+      onQuickMove: exp => { // skip the walk to the followed goal (js/journal.js quickSpot)
+        const here = exp.state(), spot = J.quickSpot(J.followed(S, here), here, S, { closed: t => !exp.o.gateOpen(t), gone: o => !!o.uid && exp.o.isGone(o.uid) });
+        if (!spot) return toast(here.map.startsWith('cave:') ? 'Climb out of the cave first. Quick move only works above ground.' : 'The road there is still shut. Follow the arrow to see what stands in the way.');
+        exp.toggleMap(false); AU.sfx('whoosh');
+        exp.fade(() => exp.load(spot.map, spot.x, spot.y, spot.dir, false));
+      },
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,

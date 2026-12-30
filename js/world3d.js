@@ -325,6 +325,70 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(gi); g.computeVertexNormals(); return g;
   }
 
+  /** Many small parts ([shape, dimensions, colour, x, y, z, turn], the format of js/town_props.js) as one mesh coloured per corner,
+   *  so a street full of props costs one draw call. `sets`: [parts, x, y, z]. Godot: a merged mesh per town, or a MultiMesh per prop. */
+  function bakeParts(sets, transparent = false) {
+    const shapes = {
+      box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n || 10), ball: r => new THREE.SphereGeometry(r, r > 0.5 ? 10 : 6, r > 0.5 ? 7 : 5),
+      cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 5, 16),
+    }, made = new Map(), pos = [], nor = [], color = [], index = [];
+    const at = new THREE.Matrix4(), q = new THREE.Quaternion(), one = V3(1, 1, 1), v = V3(0, 0, 0);
+    for (const [parts, sx, sy, sz] of sets) for (const [shape, dims, paint, x, y, z, o = {}] of parts) {
+      const id = shape + dims; if (!made.has(id)) made.set(id, shapes[shape](dims));
+      const g = made.get(id), P = g.attributes.position, N = g.attributes.normal, from = pos.length / 3, c = col(paint);
+      q.setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)); at.compose(V3(sx + x, sy + y, sz + z), q, one);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(at); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(N, i).applyQuaternion(q); nor.push(v.x, v.y, v.z); color.push(c.r, c.g, c.b);
+      }
+      for (const i of g.index.array) index.push(from + i);
+    }
+    for (const g of made.values()) g.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); geo.setIndex(index);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, transparent })); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+  }
+  /** A painted name board, w x h tiles. Godot: a Label3D on a thin box. */
+  function signBoard(name, w, h) {
+    const text = name.toUpperCase(), tex = canvasTex(Math.round(w * 64), Math.round(h * 64), (g, tw, th) => {
+      g.fillStyle = '#4a3220'; g.fillRect(0, 0, tw, th); g.fillStyle = '#f3e3bd'; g.fillRect(2, 2, tw - 4, th - 4); g.fillStyle = 'rgba(120,80,40,.18)'; g.fillRect(2, Math.round(th / 3), tw - 4, 1); g.fillRect(2, Math.round(th * 2 / 3), tw - 4, 1);
+      g.fillStyle = '#24140c'; g.font = `${Math.round(th * 0.82)}px "Bebas Neue", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, tw / 2, th / 2 + 1.5, tw - 10);
+    });
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
+    const wood = new THREE.MeshLambertMaterial({ color: col('#7a5233'), transparent: true }), face = new THREE.MeshLambertMaterial({ map: tex, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.6, transparent: true });
+    return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]);
+  }
+  /** A picket fence from corner to corner. */
+  function fenceParts([x0, z0, x1, z1]) {
+    const long = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(long / 0.22)), ry = -Math.atan2(z1 - z0, x1 - x0), out = [];
+    for (const y of [0.17, 0.34]) out.push(['box', [long, 0.05, 0.035], '#e6d8bd', (x0 + x1) / 2, y, (z0 + z1) / 2, { ry }]);
+    for (let i = 0; i <= n; i++) { const end = !i || i === n, k = i / n; out.push(['box', [end ? 0.1 : 0.075, end ? 0.54 : 0.43, end ? 0.1 : 0.04], end ? '#cdbb98' : '#f6ecd8', x0 + (x1 - x0) * k, end ? 0.27 : 0.235, z0 + (z1 - z0) * k, { ry }]); }
+    return out;
+  }
+  /** A Willowmere wall: plaster, a timber frame and the glass of its windows. `wins`: [centre x, centre y, width, height] in tiles, y from the ground. */
+  function cottageWall(theme, w, h, wins, seed, glow) {
+    const U = 24, W2 = Math.round(w * U), H = Math.round(h * U);
+    const paint = lit => g => {
+      const r = rng(seed), px = (c, x, y, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
+      px(lit ? '#3d3426' : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
+      if (!lit) {
+        for (let i = 0; i < w * h * 9; i++) px(r() < 0.75 ? theme.wall[1] : 'rgba(255,255,255,.3)', r() * W2, r() * H, 2 + r() * 5, 1);
+        for (let i = 0; i < w * 5; i++) px('rgba(70,60,40,.13)', r() * W2, H - 5 - r() * 9, 3 + r() * 6, 2); // damp above the footing
+        const beam = (x, y, ww, hh) => { px(theme.beam, x, y, ww, hh); px('rgba(255,230,190,.18)', x, y, ww, 1); px('rgba(0,0,0,.22)', x, y + hh - 1, ww, 1); };
+        const mid = H * 0.47; beam(0, 0, W2, 5); if (h > 2.5) beam(0, mid - 2, W2, 4);
+        const posts = Math.max(2, Math.round(w / 1.2)); for (let i = 0; i <= posts; i++) { const x = Math.min(W2 - 4, Math.max(0, W2 * i / posts - 2)); if (!wins.some(([cx, , ww]) => Math.abs(cx * U - x - 2) < (ww / 2 + 0.24) * U)) beam(x, 0, 4, H); }
+        for (const side of [0, 1]) for (let i = 0; i < 20; i++) px(theme.beam, side ? W2 - 7 - i : 4 + i, H - 6 - i * 1.4, 3, 3); // corner braces
+      }
+      for (const [cx, cy, ww, hh] of wins) {
+        const x = (cx - ww / 2) * U, y = H - (cy + hh / 2) * U, a = ww * U, b = hh * U;
+        px(lit ? glow : theme.window, x, y, a, b);
+        if (!lit) { px('rgba(255,255,255,.4)', x + 2, y + 2, a * 0.28, b * 0.3); px('rgba(255,246,228,.85)', x, y, 3, b); px('rgba(255,246,228,.85)', x + a - 3, y, 3, b); } // curtains
+        px(lit ? '#000' : theme.trim, x + a / 2 - 1, y, 2, b); px(lit ? '#000' : theme.trim, x, y + b / 2 - 1, a, 2);
+      }
+    };
+    return { map: canvasTex(W2, H, paint(false)), emissive: canvasTex(W2, H, paint(true)) };
+  }
+
   // ------------------------------------------------------------------ post (tilt-shift DOF + glow + grade + vignette)
   const POST_FS = `
     uniform sampler2D tDiffuse; uniform vec2 res; uniform vec3 grade; uniform float night; uniform float dof; uniform float focus; varying vec2 vUv;
@@ -576,7 +640,7 @@
         });
       };
       const Art = root.AVTownArt;
-      const plaza = Art?.pavingFor(m, K.PLAZA) ? [] : tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
+      const plaza = [K.PLAZA, K.ROAD].filter(kind => !Art?.pavingFor(m, kind)).flatMap(tilesOf), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
       // each 2x2-pixel-tile texture is UV-scaled to one tile: use half of it per tile for 16px density
       const half = t => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -607,11 +671,12 @@
       outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); outer.receiveShadow = true; S.add(outer);
       // curb: a slight raised edge where plaza meets grass
       const curbG = new THREE.BoxGeometry(1, 0.06, 0.08), curbM = new THREE.MeshLambertMaterial({ color: col(L.mortar) });
-      const curbs = [];
-      for (const [x, y] of plaza) for (const [dx, dy, rot] of [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]]) { const t = W.get(m, x + dx, y + dy); if (t === K.GROUND || t === K.TALL) curbs.push([x + 0.5 + dx * 0.46, y + 0.5 + dy * 0.46, rot]); }
+      const curbs = [], built = (x, y) => m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d); // no curb against a wall or across a doorstep
+      for (const [x, y] of plaza) for (const [dx, dy, rot] of [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]]) { const t = W.get(m, x + dx, y + dy); if ((t === K.GROUND || t === K.TALL) && !built(x + dx, y + dy)) curbs.push([x + 0.5 + dx * 0.46, y + 0.5 + dy * 0.46, rot]); }
       if (curbs.length) { const cm = new THREE.InstancedMesh(curbG, curbM, curbs.length); const q = new THREE.Quaternion(); curbs.forEach(([x, z, r], i) => { q.setFromAxisAngle(V3(0, 1, 0), r ? Math.PI / 2 : 0); m4.compose(V3(x, 0.03, z), q, V3(1, 1, 1)); cm.setMatrixAt(i, m4); }); cm.receiveShadow = true; S.add(cm); }
       // ---- buildings
-      this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = [];
+      this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = []; this.smokes = [];
+      const small = []; // Willowmere's props and fences: one mesh for all of them
       for (const b of m.buildings) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
@@ -625,6 +690,7 @@
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
+        if (o.key.startsWith('wm_') && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
         this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
@@ -632,6 +698,7 @@
       if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
         if (x >= m.w && this.seaEast) continue;
+        if (y >= m.h && y < m.h + (m.openSouth || 0)) continue; // a meadow, so the forest never stands between the camera and the last street
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
@@ -641,7 +708,9 @@
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
-      if (!m.paving) this.addFences(m, L, rnd);
+      if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
+      else if (!m.paving) this.addFences(m, L, rnd);
+      if (small.length) S.add(bakeParts(small));
       // ---- characters (player, party followers, NPCs) as shadow-casting cut-outs
       this.actors = new Map();
       // drifting dust motes / fireflies
@@ -1061,6 +1130,14 @@
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
+        if (o.built) continue; // its town stands here
+        if (o.solid && root.AVTownArt?.models[o.key]) { // a town by the road: one mesh, and its name over the gate
+          const Art = root.AVTownArt.models, town = new THREE.Group(), gate = new THREE.Group(), name = signBoard(o.title, 1.9, 0.36), arch = bakeParts([[Art[`${o.key}_gate`], 0, 0, 0]], true);
+          town.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y), o.y + 0.5); name.position.set(0, 1.98, 0.14); gate.add(arch, name); town.add(bakeParts([[Art[o.key], 0, 0, 0]]), gate); group.add(town);
+          const mats = [arch.material, ...name.material];
+          marks.push({ group: town, fade(target, off) { const dz = town.position.z - target.z, hides = !off && dz > 0.2 && dz < 4.5 && Math.abs(town.position.x - target.x) < 2; for (const mat of mats) mat.opacity += ((hides ? 0.22 : 1) - mat.opacity) * 0.2; } });
+          continue;
+        }
         const model = m.kind !== 'world' && root.AVTownArt?.models[o.key];
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
@@ -1383,6 +1460,7 @@
       return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
+      if (theme.cottage) return this.addCottage(b, theme, L);
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
       const S = this.scene;
       const wallH = b.wallH ? b.wallH / 10 : 2.4;
@@ -1421,6 +1499,84 @@
         parts.push(sg);
       }
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top: wallH + rise });
+    }
+    /** A house of Willowmere (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
+     *  boxes, a porch, roof windows, a chimney that smokes. Everything belongs to `parts`, so the house still fades as one.
+     *  Godot: one scene per house; the options are its exported properties. */
+    addCottage(b, theme, L) {
+      const S = this.scene, o = theme.cottage, h = b.wallH / 10, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2, zf = b.y + d;
+      const seed = hash(b.theme), glow = L.night > 0.5 ? '#ffd27a' : '#ffcf7a', em = L.night > 0.5 ? 1 : 0.5, twoFloors = h > 2.5;
+      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [];
+      const put = (shape, dims, color, x, y, z, turn) => small.push([shape, dims, color, x, y, z, turn]), box = (bw, bh, bd, c, x, y, z, turn) => put('box', [bw, bh, bd], c, x, y, z, turn);
+      const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
+      const lit = (bw, bh, bd, c, x, y, z) => { const mesh = add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshBasicMaterial({ color: col(c), transparent: true })), x, y, z); mesh.castShadow = false; };
+      // windows, symmetrical about the door
+      const out = o.banner ? [1.85, 2.95] : [1.5, 2.7], spots = out.flatMap(k => [dx - k, dx + k]).filter(x => x > 0.5 && x < w - 0.5 && !(o.tower && x < 1.7));
+      const low = twoFloors ? 1.0 : 1.2, ww = 0.56, wh = twoFloors ? 0.6 : 0.72, wins = spots.map(x => [x, low, ww, wh]).concat(twoFloors ? spots.map(x => [x, 2.12, ww, 0.54]) : []);
+      const wall = (len, list, k) => { const t = cottageWall(theme, len, h, list, seed + k, glow); return new THREE.MeshLambertMaterial({ map: t.map, emissiveMap: t.emissive, emissive: col('#ffffff'), emissiveIntensity: em, transparent: true }); };
+      const plain = new THREE.MeshLambertMaterial({ color: col(theme.wall[1]), transparent: true }), side = () => wall(d, [[d * 0.5, low, ww, wh], ...(twoFloors ? [[d * 0.5, 2.12, ww, 0.54]] : [])], 1);
+      add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side(), side(), plain, plain, wall(w, wins, 0), wall(w, wins, 2)]), cx, h / 2, cz);
+      // stone footing, one course of blocks along the front that stops at the steps
+      const stones = ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
+      box(w + 0.1, FLOOR, d + 0.06, '#857c70', cx, FLOOR / 2, cz - 0.02);
+      for (let x = b.x - 0.05; x < b.x + w; x += 0.36) if (Math.abs(x + 0.18 - door) > 0.62) box(0.34, FLOOR + 0.05, 0.1, pick(r, stones), x + 0.18, FLOOR / 2 + 0.02, zf + 0.04);
+      // the way in: two steps down to the path, a mat, the frame, the door itself
+      box(1.3, 0.1, 0.5, '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
+      const DH = 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
+      for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, '#f0e4cb', door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
+      box(DW + 0.42, 0.14, 0.2, '#f0e4cb', door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+      box(DW, DH, 0.06, theme.door, door, FLOOR + DH / 2, zf + 0.03);
+      for (let i = 1; i < 4; i++) box(0.025, DH, 0.02, dark, door - DW / 2 + i * DW / 4, FLOOR + DH / 2, zf + 0.06);
+      for (const y of [0.24, 0.86]) { box(DW - 0.08, 0.09, 0.03, light, door, FLOOR + y, zf + 0.07); box(0.26, 0.05, 0.02, '#3b3a40', door - DW / 2 + 0.15, FLOOR + y, zf + 0.09); }
+      box(0.36, 0.28, 0.03, dark, door, FLOOR + 1.12, zf + 0.065); lit(0.28, 0.2, 0.02, '#ffdf9a', door, FLOOR + 1.12, zf + 0.085); box(0.025, 0.2, 0.03, dark, door, FLOOR + 1.12, zf + 0.09);
+      put('ball', 0.05, '#f4cf6a', door + DW / 2 - 0.12, FLOOR + 0.62, zf + 0.1);
+      // window frames, sills, shutters, flower boxes
+      for (const [x, y, fw, fh] of wins) {
+        const X = b.x + x, bottom = y - fh / 2;
+        box(fw + 0.14, 0.07, 0.07, '#f0e4cb', X, y + fh / 2 + 0.02, zf + 0.03); box(fw + 0.2, 0.07, 0.14, '#e3d4b4', X, bottom - 0.03, zf + 0.06);
+        for (const s of [-1, 1]) { box(0.06, fh, 0.07, '#f0e4cb', X + s * (fw / 2 + 0.02), y, zf + 0.03); if (o.shutters) { box(0.2, fh, 0.05, o.shutters, X + s * (fw / 2 + 0.15), y, zf + 0.03); for (let i = 0; i < 3; i++) box(0.14, 0.03, 0.02, '#'+col(o.shutters).multiplyScalar(0.7).getHexString(), X + s * (fw / 2 + 0.15), y - fh * 0.28 + i * fh * 0.28, zf + 0.06); } }
+        if (o.flowers && y === low) { box(fw + 0.1, 0.14, 0.18, '#8a5a3a', X, bottom - 0.12, zf + 0.13); for (let i = 0; i < 5; i++) { put('ball', 0.075, i % 2 ? '#5f9a41' : '#7fb655', X - 0.24 + i * 0.12, bottom - 0.02, zf + 0.14); put('ball', 0.05, ['#ee86a6', '#fff6e8', '#f2c14a', '#d8503f', '#ee86a6'][i], X - 0.24 + i * 0.12, bottom + 0.06, zf + 0.17); } }
+      }
+      // roof
+      const rise = Math.min(1.9, d * 0.4 + 0.45), over = o.eaves || 0.34, rg = roofGeo(w, d, rise, over), slopeAt = back => rise * (over + back) / (d / 2 + over);
+      add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
+      add(new THREE.Mesh(gableGeo(w, d, rise), new THREE.MeshLambertMaterial({ color: col(theme.wall[0]), side: THREE.DoubleSide, transparent: true })), cx, h, cz);
+      const edge = o.thatch ? '#a8843c' : theme.beam;
+      box(w + over * 2 + 0.06, 0.12, 0.1, edge, cx, h - 0.03, zf + over); if (o.thatch) put('cyl', [0.17, 0.17, w + over * 2 + 0.1, 8], '#a8843c', cx, h + rise, cz, { rz: Math.PI / 2 }); else box(w + over * 2 + 0.1, 0.14, 0.2, theme.roof[1], cx, h + rise + 0.02, cz);
+      for (const s of [-1, 1]) for (const f of [-1, 1]) box(0.09, 0.14, rg.userData.slope, edge, cx + s * (w / 2 + over), h + rise / 2, cz + f * (d / 2 + over) / 2, { rx: f * Math.atan2(rise, d / 2 + over) });
+      for (let i = 0; i < (o.dormers || 0); i++) { // a window in the roof under its own little gable
+        const x = cx + (i - (o.dormers - 1) / 2) * w * (o.dormers === 2 ? 0.46 : 0.31), y = h + slopeAt(0.2), z = zf - 0.2;
+        box(0.72, 0.62, 0.9, theme.wall[0], x, y + 0.28, z - 0.42); box(0.46, 0.42, 0.05, '#f0e4cb', x, y + 0.3, z + 0.04); lit(0.36, 0.32, 0.02, '#ffe0a0', x, y + 0.3, z + 0.07); box(0.03, 0.32, 0.03, theme.trim, x, y + 0.3, z + 0.08);
+        for (const s of [-1, 1]) box(0.58, 0.07, 1.1, theme.roof[s > 0 ? 0 : 2], x + s * 0.23, y + 0.72, z - 0.36, { rz: -s * 0.62 });
+      }
+      // porch, awning or a small hood
+      const cover = (bw, y, depth, color) => box(bw, 0.07, depth, color, door, y, zf + depth / 2 - 0.02, { rx: 0.42 });
+      if (o.awning) { const n = 13, aw = w - 0.5; for (let i = 0; i < n; i++) { const x = cx - aw / 2 + (i + 0.5) * aw / n, c = o.awning[i % 2]; box(aw / n, 0.05, 0.52, c, x, 1.78, zf + 0.23, { rx: 0.45 }); box(aw / n, 0.13, 0.03, c, x, 1.62, zf + 0.46); } }
+      if (o.porch === 'posts') { for (const s of [-1, 1]) { const c = o.postColor || theme.beam; box(0.12, 1.66, 0.12, c, door + s * 0.8, 0.83, zf + 0.44); box(0.2, 0.12, 0.2, '#a89e8f', door + s * 0.8, 0.06, zf + 0.44); } box(1.86, 0.1, 0.1, theme.beam, door, 1.68, zf + 0.44); cover(2.0, 1.83, 0.56, theme.roof[0]); }
+      if (o.porch === 'hood') { for (const s of [-1, 1]) { box(0.07, 0.07, 0.34, theme.beam, door + s * 0.56, 1.72, zf + 0.17); box(0.06, 0.34, 0.06, theme.beam, door + s * 0.56, 1.58, zf + 0.12, { rx: 0.7 }); box(0.74, 0.07, 0.46, theme.roof[s > 0 ? 0 : 2], door + s * 0.32, 1.92, zf + 0.2, { rz: -s * 0.45 }); } }
+      if (o.lamps) for (const s of [-1, 1]) { const x = door + s * 0.62; box(0.05, 0.05, 0.16, '#2f2b2b', x, 1.36, zf + 0.12); lit(0.12, 0.17, 0.12, '#ffdf94', x, 1.22, zf + 0.2); box(0.16, 0.04, 0.16, '#2f2b2b', x, 1.33, zf + 0.2); }
+      if (o.banner) for (const s of [-1, 1]) { const x = door + s * 1.22; box(0.42, 0.05, 0.05, '#3b2a20', x, 2.12, zf + 0.09); box(0.34, 0.86, 0.03, o.banner, x, 1.67, zf + 0.08); box(0.34, 0.07, 0.04, '#f2cf6e', x, 1.3, zf + 0.08); put('ball', 0.09, '#f2cf6e', x, 1.8, zf + 0.09); }
+      if (o.tower) { // the Arcana's round reading room
+        const x = b.x + 0.82, z = zf - 0.42, th = h + 0.95; put('cyl', [0.82, 0.86, th, 14], theme.wall[0], x, th / 2, z); put('cyl', [0.9, 0.92, 0.22, 14], '#857c70', x, 0.11, z); for (const y of [1.45, h, th - 0.08]) put('cyl', [0.86, 0.86, 0.1, 14], theme.beam, x, y, z);
+        put('cone', [1.12, 1.7, 14], o.tower, x, th + 0.85, z); put('ball', 0.12, '#f4cf6a', x, th + 1.75, z);
+        for (const y of [0.98, 2.1, h + 0.5]) { box(0.42, 0.56, 0.08, '#f0e4cb', x, y, z + 0.83); lit(0.3, 0.44, 0.03, '#d9c4ff', x, y, z + 0.89); box(0.03, 0.44, 0.03, theme.trim, x, y, z + 0.91); }
+      }
+      if (o.smoke) { // a chimney, and somebody home
+        const x = cx + w * 0.27, z = cz - d * 0.12, y = h + rise; box(0.5, 1.25, 0.46, '#958a7c', x, y - 0.15, z); for (let i = 0; i < 6; i++) box(0.2, 0.13, 0.03, pick(r, stones), x + (i % 2 ? 0.12 : -0.12), y - 0.3 + i * 0.13, z + 0.24); box(0.6, 0.1, 0.56, '#7a7065', x, y + 0.5, z); put('cyl', [0.12, 0.14, 0.2, 8], '#b5653f', x, y + 0.63, z);
+        this.addSmoke(x, y + 0.75, z);
+      }
+      if (b.type === 'inn') for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy
+      // the name over the door, large enough to read from the street
+      if (b.sign) {
+        add(signBoard(b.name, Math.min(2.1, 0.62 + b.name.length * 0.15), 0.42), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
+      }
+      add(bakeParts([[small, -cx, -h / 2, -zf]], true), cx, h / 2, zf); // placed at the front wall, because see-through things are drawn in order of distance
+      this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + b.d, top: h + rise });
+    }
+    /** Chimney smoke: a few soft puffs that rise, drift and thin out. Godot: a GPUParticles3D. */
+    addSmoke(x, y, z) {
+      const puffs = Array.from({ length: 5 }, (_, i) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.softTex(), color: col('#f1e9e2'), transparent: true, opacity: 0, depthWrite: false })); p.userData.at = i / 5; this.scene.add(p); return p; });
+      this.smokes.push({ x, y, z, puffs });
     }
     /** Journey-region buildings from theme.form: the wall texture's surface, then the roof shape
      *  (pitched, eaves, flat with a parapet, or a dome) and extras (chimney, stack, tank, antenna, crystal, lanterns). */
@@ -1516,6 +1672,11 @@
       if (b.sign && !b.noDoor) parts.push(this.addCutout(b.sign, b.door.x + 1.15, cz + d / 2 + 0.06, 0.75, false, null, wallH * 0.55));
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top });
     }
+    /** A soft round glow, shared by lamps and smoke. */
+    softTex() {
+      if (!this.haloTex) { this.haloTex = canvasTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); this.haloTex.minFilter = this.haloTex.magFilter = THREE.LinearFilter; }
+      return this.haloTex;
+    }
     addLamp(x, z, color) {
       const S = this.scene, L = this.L;
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.9, 0.09), new THREE.MeshLambertMaterial({ color: col('#2c2622') }));
@@ -1523,7 +1684,7 @@
       const lan = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), new THREE.MeshBasicMaterial({ color: col(color).lerp(col('#ffffff'), 0.35) }));
       lan.position.set(x, 2.05, z); S.add(lan);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), new THREE.MeshLambertMaterial({ color: col('#2c2622') })); cap.rotation.y = Math.PI / 4; cap.position.set(x, 2.28, z); S.add(cap);
-      if (!this.haloTex) { this.haloTex = canvasTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); this.haloTex.minFilter = this.haloTex.magFilter = THREE.LinearFilter; }
+      this.softTex();
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.haloTex, color: col(color), transparent: true, opacity: 0.35 + L.night * 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.position.set(x, 2.05, z); halo.scale.set(1.3, 1.3, 1); S.add(halo);
       const pl = new THREE.PointLight(col(color), L.lampI, 6, 1.8); pl.position.set(x, 1.95, z); S.add(pl);
@@ -1661,7 +1822,7 @@
       const mat = new THREE.MeshLambertMaterial({ color: col('#8a5a36') });
       const posts = [], rails = [];
       for (let y = 2; y < m.h - 2; y++) for (let x = 1; x < m.w - 1; x++) {
-        if (W.get(m, x, y) !== K.GROUND) continue;
+        if (W.get(m, x, y) !== K.GROUND || m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d)) continue; // never along a house front, where the door is
         if (W.get(m, x, y + 1) === K.PLAZA && y > 18 && (x < 12 || x > 19) && rnd() < 0.9) { posts.push([x, y + 0.9]); rails.push([x + 0.5, y + 0.9]); }
       }
       if (!posts.length) return;
@@ -2035,6 +2196,7 @@
         mp.needsUpdate = true;
       }
       const riftKey = root.AVRiftArt?.KEY; if (this.riftFrame !== ex.riftFrame) { this.riftFrame = ex.riftFrame; for (const k of [riftKey, riftKey + '|f']) sprCache.get(k)?.redraw(); } // portals shimmer
+      this.smokes?.forEach(({ x, y, z, puffs }, n) => puffs.forEach(p => { const k = (now / 5200 + p.userData.at + n * 0.13) % 1, size = 0.22 + k * 0.75; p.position.set(x + k * 0.5 + Math.sin(k * 5 + n) * 0.08, y + k * 1.5, z); p.scale.set(size, size, 1); p.material.opacity = 0.5 * Math.min(1, k * 6) * (1 - k); }));
       this.flames?.forEach((f, i) => { const s = 1 + Math.sin(now / 110 + i * 2) * 0.12; f.scale.set(2 - s, s, 2 - s); });
       this.orbits?.forEach((o, i) => { const a = now / 4200 * o.speed + i * 2; o.mesh.position.x = Math.cos(a) * o.r; o.mesh.position.z = Math.sin(a) * o.r; });
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
@@ -2078,7 +2240,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunkJob = this.streamPosition = this.chunks = this.chunkIndex = this.pendingChunks = this.retiringChunks = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.smokes = null; this.townWater = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }

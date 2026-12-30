@@ -73,7 +73,11 @@ During travel, the renderer loads nearby terrain first and keeps it around for q
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
 
+- **Willowmere** is built from its own cottages (`js/willow_props.js`): every door has a doorstep, a sign and a paved path, and fences stop short of doorways. On the world road the town stands behind its own gate, and on the map it is drawn as a little town. The other named places still use icons.
+- **Talking in Willowmere:** people hold a conversation until you say goodbye (`js/town_talk.js`). Answers open follow-up questions, they remember what you asked before, and each has something to say when the portal opens and after you’ve used it.
 - **Goal chip:** the button under your party shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest, read why the current region matters, or show the goal on the map (★). When several clues are open, the star follows the same clue as the chip. For a clue inside a town, look for the star at that town on the World map.
+- **Reading the map:** opening it shows **You are here**. Tap anywhere, or move the mouse, and the pointer names what is there and how far away it is.
+- **Quick move:** the button on the open map takes you next to the goal you follow. It only goes where you could walk: shut gates stay shut, and it isn’t offered inside portal universes or during the walking lesson.
 - **Waystones:** every main town has one. Touch it to travel, free, to any town you have already walked into.
 - **People notice:** townsfolk change what they say once you beat a region's boss or finish their quests. Signs, stalls and landmarks can be read.
 - **Story scenes:** a short scene plays the first time you walk into a town and when you come back after beating its boss, with one more once all six bosses are down. **Skip** ends a scene.

@@ -59,7 +59,7 @@
       ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal, but your next turn comes with full stamina! Neat, huh?'],
       ['Guard Holt', 'npc_guard', "Morning. If you’re headed north, tell me which road you’re taking. I keep a tally until travelers come home.", "Sunscar and the Ember Wastes are west of here. Carry water."],
       ['Maren', 'npc_girl', "If you see a wagon with a blue cloth on the handle, send it my way. I’ve been waiting on that delivery all morning.", "The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home."],
-    ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },
+    ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog', 'npc_cat'] },
     { name: 'Sunscar', theme: 'sandstone', lines: [
       ['Trader Qasim', 'npc_merchant', "I buy water before I buy steel. Steel can wait in the sun. A caravan can’t.", 'Water beats Fire here. The cultists hate it. Bring a water fighter.'],
       ['Scholar Ilya', 'npc_scholar', "The glaze on these pots comes from sand the temple fires fused overnight.", 'Ignis absorbs fire. Hitting it with flames only heals the tyrant.'],
@@ -106,6 +106,16 @@
     marleyBrick: { wall: ['#a3a7a4', '#888f90'], beam: '#544c4c', roof: ['#53616a', '#414f5c', '#677780'], door: '#434a4c', window: '#f5cf92', trim: '#41434a' },
     leafRed:   { wall: ['#efd3a2', '#d6a872'], beam: '#925a44', roof: ['#cf613e', '#b64b34', '#e6844e'], door: '#6a493a', window: '#ffe3a4', trim: '#693b34' },
     leafBlue:  { wall: ['#f1e0bd', '#d4c4a3'], beam: '#8b775b', roof: ['#5594ad', '#41738f', '#70b5bf'], door: '#5a483b', window: '#c4eef0', trim: '#435363' },
+    /* Willowmere's own houses. `cottage` marks a house built in full (js/world3d.js addCottage): frame, door, steps, windows, roof.
+     * shutters/doorAccent: colours · porch: 'hood' | 'posts' · dormers: windows in the roof · thatch · awning: [stripe, stripe]
+     * tower: a round turret with this roof colour · banner: cloth beside the door · smoke: the hearth is lit. */
+    willowInn:    { wall: ['#f3e6c8', '#e6d5b0'], beam: '#6d4a2e', roof: ['#b8503f', '#9c3d33', '#cb6a53'], door: '#3f7a4d', window: '#a9dcf2', trim: '#4a3220', cottage: { shutters: '#3f7a4d', porch: 'posts', dormers: 2, smoke: true, flowers: true, lamps: true } },
+    willowShop:   { wall: ['#f0e0c4', '#dfcaa6'], beam: '#7a5233', roof: ['#3f8088', '#326a74', '#55989c'], door: '#b0533a', window: '#b6e4f0', trim: '#4b3524', cottage: { shutters: '#b0533a', porch: 'none', awning: ['#e8604c', '#fff1d6'], flowers: false, lamps: true } },
+    willowArcana: { wall: ['#e9e0ea', '#d5c8dc'], beam: '#4f3f63', roof: ['#6b54a0', '#574388', '#8068b8'], door: '#5a3f8f', window: '#c3b8ff', trim: '#3b2f4d', cottage: { shutters: '#6b54a0', porch: 'hood', tower: '#574388', flowers: true, lamps: true } },
+    willowDojo:   { wall: ['#efe2c6', '#ddcba6'], beam: '#4b2d22', roof: ['#4d5563', '#3e4552', '#626b7a'], door: '#a03a2e', window: '#ffe2a6', trim: '#33221b', cottage: { shutters: null, porch: 'posts', postColor: '#a8402f', eaves: 0.55, banner: '#a8402f', lamps: true } },
+    willowGuild:  { wall: ['#dcd6cc', '#c6beb1'], beam: '#53412f', roof: ['#3f5f96', '#334f80', '#5476ad'], door: '#7b4a26', window: '#ffe0a0', trim: '#3a2c20', cottage: { shutters: '#33507f', porch: 'posts', dormers: 3, banner: '#33507f', smoke: true, lamps: true } },
+    willowHobb:   { wall: ['#f2e4c0', '#e2d0a4'], beam: '#71502f', roof: ['#c9a254', '#b48c42', '#d9b76c'], door: '#2f7f86', window: '#a9dcf2', trim: '#54391f', cottage: { shutters: '#2f7f86', porch: 'hood', thatch: true, smoke: true, flowers: true, lamps: false } },
+    willowLettie: { wall: ['#f0d9cb', '#e0c2b2'], beam: '#6d4a36', roof: ['#7a8f4b', '#667a3c', '#90a65e'], door: '#d2862f', window: '#a9dcf2', trim: '#51382a', cottage: { shutters: '#6d8a42', porch: 'hood', dormers: 1, smoke: true, flowers: true, lamps: false } },
     timber:    { wall: ['#efe3c6', '#d9c9a3'], beam: '#6b4a2b', roof: ['#b5473a', '#963629', '#c95a49'], door: '#5a3a20', window: '#8fd3ff', trim: '#4a3220' },
     sandstone: { wall: ['#e8c48a', '#d4ab6c'], beam: '#a8743e', roof: ['#d9823f', '#b86a2f', '#e8954f'], door: '#6b3d1e', window: '#ffd27a', trim: '#8a5a2b' },
     log:       { wall: ['#8a5a36', '#734a2b'], beam: '#5a3a20', roof: ['#f2f8ff', '#d6e6f5', '#ffffff'], door: '#4a2f18', window: '#ffe39a', trim: '#3e2614' },
@@ -931,7 +941,26 @@
     pruneDoors(m);
     // Last: quest sites, ids and the random sequence above are settled, so the land can be reshaped around them.
     yield;
-    return yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
+    const shaped = yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
+    for (const ri of Object.keys(TOWN_SITES)) standTown(shaped, +ri);
+    return shaped;
+  }
+
+  /** Towns that stand on the world map as themselves: a built model instead of icons beside the road (js/willow_props.js draws Willowmere's).
+   *  wood: the trees the houses take the place of, [x0, y0, x1, y1] from the gate. Their tiles stay closed, so no path changes.
+   *  solid: open tiles the houses need. paved: the ground before the gate. The next town is one more row and one more model. */
+  const TOWN_SITES = { 0: { key: 'wm_town', wood: [-7, -4, -2, 4], solid: [[2, -2], [3, -2], [3, -1]], paved: [-1, -2, 1, 1] } };
+  function standTown(m, ri) {
+    const site = TOWN_SITES[ri], [tx, ty] = m.pois[ri].town, icons = TOWN_LM[REGION_IDS[ri]];
+    const inWood = o => o.x >= tx + site.wood[0] && o.x <= tx + site.wood[2] && o.y >= ty + site.wood[1] && o.y <= ty + site.wood[3];
+    for (const o of m.objs) {
+      if (o.tree && inWood(o)) Object.assign(o, { key: 'none', tree: false, light: undefined, fruit: undefined });
+      else if (Math.abs(o.x - tx) <= 2 && o.y === ty - 1 && (icons.includes(o.key) || o.key === 't_banner')) Object.assign(o, { key: 'none', light: undefined });
+      else if (o.key === 'town_marker' && o.town === ri) o.built = true;
+    }
+    for (const [dx, dy] of site.solid) m.objs.push({ x: tx + dx, y: ty + dy, key: 'none', scale: 1, block: true, keep: true });
+    m.objs.push({ x: tx, y: ty, key: site.key, scale: 1, block: false, keep: true, solid: true, title: TOWNS[ri].name });
+    if (m.tileLook) for (let y = ty + site.paved[1]; y <= ty + site.paved[3]; y++) for (let x = tx + site.paved[0]; x <= tx + site.paved[2]; x++) if (!BLOCKING.has(get(m, x, y))) set(m, x, y, K.PLAZA);
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1315,7 +1344,7 @@
   ];
   const TOWN_TILES = { '.': K.GROUND, T: K.GROUND, '#': K.PLAZA, '-': K.ROAD, '=': K.BRIDGE, '~': K.WATER };
   const ANIMAL_LINES = { npc_cat: 'Mrrp.', npc_dog: 'Woof!', npc_chicken: 'Bawk!', npc_sheep: 'Baa.' };
-  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', clockWest: 'West Clock', clockEast: 'East Clock' };
+  const EXAMINE_NAMES = { signpost: 'Signpost', mailbox: 'Mailbox', stall: 'Market Stall', stall2: 'Market Stall', landmark: 'Fountain', board: 'Notice Board', well: 'Old Well', willow: 'The Willow', garden: 'Bram’s Turnips', clockWest: 'West Clock', clockEast: 'East Clock' };
   /** Townspeople, animals and the gatekeeper, shared by every main town. */
   function addTownsfolk(m, ri, people, animals, gate) {
     const T = TOWNS[ri];
@@ -1469,44 +1498,68 @@
     const gateLane = x => x === 15 || x === 16;
     for (let x = 0; x < m.w; x++) if (!gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
     for (let y = 2; y < m.h; y++) for (const x of [0, 31]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < 31; x++) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
+    for (let x = 1; x < 31; x++) m.objs.push({ x, y: 25, key: 'wm_bush', scale: 1, block: true }); // a hedge, low enough to see the back lane over
+    m.openSouth = 5;
     for (const x of [15, 16]) m.warps[key(x, 0)] = { to: 'world', town: ri };
-    // buildings
+    // buildings: each has its own look, and a flagstone path (ROAD) from the street up to its doorstep
     // The former Item Shop footprint covered the north road and hid the exit.
+    const looks = { inn: 'willowInn', item: 'willowShop', arcana: 'willowArcana', dojo: 'willowDojo', guild: 'willowGuild', house0: 'willowHobb', house1: 'willowLettie' };
+    m.paving = { road: { pattern: 'flag', colors: ['#d8c39a', '#c9b184', '#e3d2ac', '#f0e3c4'], mortar: '#7f7a4a' } };
+    const path = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (get(m, x, y) === K.GROUND) set(m, x, y, K.ROAD); };
     const townBuildings = BUILDINGS.map(b => b.type === 'item' ? { ...b, x: 10, w: 5 } : b);
     for (const b of townBuildings) {
-      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
-      m.buildings.push({ ...b, door, theme: T.theme, wallH: b.type === 'house' ? 22 : 28 });
-      m.warps[key(door.x, door.y)] = { to: `int:${ri}:${b.type}${b.house != null ? b.house : ''}`, x: 7, y: 10, dir: 'up', building: b.type };
-      for (let y = door.y + 1; y <= (b.y < 9 ? 9 : b.y < 18 ? 18 : 23); y++) set(m, door.x, y, K.PLAZA);
+      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 }, id = `${b.type}${b.house != null ? b.house : ''}`;
+      m.buildings.push({ ...b, name: { house0: 'Hobb’s House', house1: 'Lettie’s House' }[id] || b.name, door, theme: looks[id], wallH: b.type === 'house' ? 23 : 28 });
+      m.warps[key(door.x, door.y)] = { to: `int:${ri}:${id}`, x: 7, y: 10, dir: 'up', building: b.type };
+      path(door.x, door.y, door.x, b.y < 9 ? 8 : b.y < 18 ? 17 : 22);
+      if (b.type !== 'house') path(door.x - 1, door.y + 1, door.x + 1, door.y + 1); // a forecourt wide enough to stop and talk on
     }
-    // fountain + props
+    path(8, 19, 8, 22); path(23, 19, 23, 22); // the ways between the lower avenue and the back lane
+    // Low fences, in tile corners [x0, y0, x1, y1]. They stand on tiles nobody can enter and always stop short of a doorway.
+    m.fences = [[3, 22.9, 4.75, 22.9], [6.25, 22.9, 8, 22.9], [24, 22.9, 25.75, 22.9], [27.25, 22.9, 29, 22.9],
+      [10, 21.05, 13, 21.05], [10, 22.95, 13, 22.95], [10.05, 21, 10.05, 23], [12.95, 21, 12.95, 23]];
     const readable = id => ({ act: 'examine', examine: `${ri}:${id}`, name: EXAMINE_NAMES[id] });
     const prop = (x, y, k, block = true, scale = 1, extra = {}) => m.objs.push({ x, y, key: k, scale, block, light: LIGHT_KEYS[k], ...extra });
+    // the square
     prop(15, 13, 't_fountain', true, 2, readable('landmark')); prop(16, 13, 'none', true, 1, readable('landmark'));
-    for (const [x, y] of [[14, 9], [17, 9], [14, 18], [17, 18], [2, 9], [29, 9], [2, 18], [29, 18], [14, 23], [17, 23]]) prop(x, y - 1 < 2 ? y : y - 1, 't_lamp');
-    prop(12, 15, 't_bench'); prop(19, 15, 't_bench');
-    prop(11, 19, 't_stall', true, 1, readable('stall')); prop(20, 19, 't_stall', true, 1, readable('stall2'));
-    prop(10, 6, 'f_barrel'); prop(10, 7, 'f_crate'); prop(21, 6, 'f_barrel'); prop(21, 7, 'f_sack');
-    prop(9, 15, 'f_crate'); prop(22, 15, 'f_barrel');
-    prop(13, 21, 't_signpost', true, 1, readable('signpost')); prop(9, 21, 't_mailbox', true, 1, readable('mailbox'));
-    prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
-    prop(18, 2, 't_lamp', false, 1.3);
+    prop(12, 15, 'wm_bench'); prop(19, 15, 'wm_bench');
     const portal = P.PORTAL;
     prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
     set(m, portal.returnX, portal.returnY, K.PLAZA);
+    // street lamps, with bunting strung over the main street between two pairs of them
+    for (const [x, y] of [[14, 8], [17, 8], [14, 17], [17, 17], [2, 8], [29, 8], [2, 17], [29, 17], [14, 22], [17, 22]]) prop(x, y, 't_lamp');
+    prop(15, 8, 'wm_bunting', false, 1, { dx: 0.5 }); prop(15, 17, 'wm_bunting', false, 1, { dx: 0.5 });
+    // north road
+    prop(13, 2, 't_signpost', false, 1.3, readable('signpost')); prop(18, 2, 't_lamp', false, 1.3);
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
-    prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
-    prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false);
-    // scattered greenery on remaining ground
+    // the green: the willow the town is named after, its bench, and the well Wren listens to
+    prop(20, 4, 'wm_willow', true, 1, readable('willow')); prop(18, 6, 'wm_bench'); prop(21, 7, 'wm_well', true, 1, readable('well'));
+    // what stands outside each door
+    prop(8, 7, 'wm_table'); prop(9, 6, 'wm_wood'); prop(9, 4, 'f_barrel');                 // inn
+    prop(10, 7, 'wm_crates'); prop(10, 8, 'f_sack');                                      // shop
+    prop(10, 13, 'wm_dummy'); prop(10, 15, 'wm_dummy'); prop(8, 17, 'wm_rack');           // dojo
+    prop(22, 17, 'wm_board', true, 1, readable('board'));                                // guild
+    prop(2, 20, 'f_barrel'); prop(2, 22, 'wm_wood');                                      // Hobb's house
+    prop(29, 20, 'wm_laundry', true, 1, { dx: 0.5 }); prop(30, 20, 'none'); prop(30, 22, 'wm_hive'); // Lettie's house
+    for (const [x, y] of [[2, 7], [3, 7], [7, 7], [14, 7], [23, 7], [24, 7], [28, 7], [29, 7], [3, 17], [7, 17], [24, 17], [28, 17]]) prop(x, y, 'wm_bed');
+    // market stalls, Pip's parcels, the cart and Bram's vegetable patch
+    prop(11, 19, 'wm_stall', true, 1, readable('stall')); prop(20, 19, 'wm_stall_cloth', true, 1, readable('stall2'));
+    prop(10, 19, 'wm_crates'); prop(14, 20, 'wm_parcels'); prop(21, 21, 'wm_cart'); prop(20, 22, 't_hay');
+    prop(13, 21, 't_signpost', true, 1, readable('signpost')); prop(9, 21, 't_mailbox', true, 1, readable('mailbox'));
+    prop(11, 21, 'wm_scarecrow', true, 1, readable('garden'));
+    for (const [x, y, k] of [[10, 21, 'wm_cabbage'], [12, 21, 'wm_cabbage'], [10, 22, 'wm_turnip'], [11, 22, 'wm_turnip'], [12, 22, 'wm_turnip']]) prop(x, y, k, true, 1, readable('garden'));
+    // greenery is placed by hand, so a tree never hides a door
+    const tree = OW_DECO[biome].trees[0];
+    for (const [x, y, size] of [[22, 3, 1.5], [1, 5, 1.5], [30, 5, 1.5], [1, 14, 1.6], [30, 14, 1.6]]) prop(x, y, tree, true, size);
+    for (const [x, y] of [[1, 8], [30, 8], [10, 11], [1, 17], [30, 17], [1, 19], [30, 19]]) prop(x, y, 'wm_bush');
+    // wild flowers and tufts of grass, only where they can be walked over
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
-    for (let y = 2; y < 24; y++) for (let x = 1; x < 31; x++) {
-      if (get(m, x, y) !== K.GROUND || used.has(key(x, y))) continue;
-      if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
-      else if (rnd() < 0.05) prop(x, y, OW_DECO[biome].trees[0], true, 2);
+    for (let y = 2; y < 25; y++) for (let x = 1; x < 31; x++) {
+      if (get(m, x, y) !== K.GROUND || used.has(key(x, y)) || rnd() >= 0.26) continue;
+      prop(x, y, rnd() < 0.4 ? 'wm_flowers' : 'wm_grass', false);
     }
-    addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
+    addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], [[9, 22], [14, 23], [19, 21], [12, 17], [19, 7]], { x: 17, y: 2 });
     addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });
     m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);

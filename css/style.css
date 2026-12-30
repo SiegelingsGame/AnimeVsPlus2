@@ -6090,3 +6090,41 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
   .result-page .result-grow #result-grow-undo { min-height: 0; padding: 4px 10px; }
   .result-page .result-grow .gr-free b { border-width: 2px; }
 }
+
+/* a town drawn on the map as itself (AVWorldMap.townPicture), standing on the paper with no badge round it */
+.xmap .xmap-poi.is-place, .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { z-index: 0; width: 42px; height: 31px; border: 0; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .35)); }
+.xmap .xmap-poi.is-place i, .xmap.is-open .town-atlas .xmap-poi.is-place i { width: 100%; height: 100%; transform: none; }
+.xmap.is-open .xmap-poi.is-place { width: 46px; height: 34px; }
+.xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
+
+/* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
+.xmap.is-open .xmap-poi { width: 30px; height: 30px; border-radius: 9px; }
+.xmap.is-open .xmap-poi i { transform: scale(1.5); }
+.xmap.is-open .town-atlas .xmap-poi-town { width: 30px; height: 30px; } .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.45); }
+.xmap.is-open .xmap-poi b { font-size: 13px; } .xmap.is-open .xmap-poi-town b { font-size: 14px; }
+.xmap.is-open .xmap-goal { width: 34px; height: 34px; } .xmap.is-open .xmap-goal i { font-size: 20px; }
+.xmap.is-open .xmap-player { width: 34px; height: 34px; border: 3px solid var(--ink); background: var(--arc-yellow); box-shadow: 0 0 0 3px #fff, 0 3px 8px #000a; }
+.xmap.is-open .xmap-player svg { width: 24px; height: 24px; fill: var(--ink); stroke: none; }
+.xmap.is-open .xmap-player.is-moved::after { background: var(--arc-yellow); }
+@media (prefers-reduced-motion: no-preference) { .xmap.is-open .xmap-player { animation: youPulse 1.8s ease-out infinite; } }
+@keyframes youPulse { 0% { box-shadow: 0 0 0 3px #fff, 0 0 0 3px #ffd23dcc; } 70%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 22px #ffd23d00; } }
+.xmap-point { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; }
+.xmap-point[hidden], .xmap:not(.is-open) .xmap-point, .xmap-move[hidden] { display: none; }
+.xmap-point i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border: 3px solid var(--arc-pink); border-radius: 50%; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; }
+.xmap-point span { position: absolute; left: var(--shift, 0px); bottom: 34px; display: grid; justify-items: center; width: max-content; max-width: 230px; transform: translateX(-50%); padding: 5px 11px 6px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 4px 0 var(--ink); }
+.xmap-point.is-low span { bottom: auto; top: 34px; }
+.xmap-point.is-here span { background: var(--arc-yellow); }
+.xmap-point b { font-size: 16px; line-height: 1.15; } .xmap-point small { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--arc-muted); } .xmap-point.is-here small { color: var(--ink); }
+.xmap-move { flex: none; min-height: 40px; padding: 4px 13px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-pink); color: #fff; font: 400 17px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.xmap-move:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xmap-point.is-hello { animation: pointHello 3.2s ease-in forwards; }
+@keyframes pointHello { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.xmap-key .key-you { vertical-align: middle; margin-right: 3px; width: 18px; height: 18px; border: 2px solid var(--ink); background: var(--arc-yellow); }
+.xmap-key .key-art { width: 16px; height: 16px; border-radius: 0; background: none no-repeat; image-rendering: pixelated; vertical-align: middle; }
+/* a phone on its side has a small map: a step smaller, so that the lands keep their names */
+@media (orientation: landscape) and (max-height: 560px) {
+  .xmap.is-open .xmap-poi, .xmap.is-open .town-atlas .xmap-poi-town { width: 23px; height: 23px; border-radius: 7px; } .xmap.is-open .xmap-poi i, .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.1); }
+  .xmap.is-open .xmap-poi b, .xmap.is-open .xmap-poi-town b { font-size: 12px; }
+  .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; }
+  .xmap.is-open .xmap-goal, .xmap.is-open .xmap-player { width: 27px; height: 27px; } .xmap.is-open .xmap-goal i { font-size: 16px; } .xmap.is-open .xmap-player svg { width: 19px; height: 19px; }
+}
