@@ -139,7 +139,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 
 **Each world is a level.** A red feather under a stone starts the trail of the two Rangers who went there. Your goal chip names the next step and points to it. Caves stand barred until the step before opens them, and inside, the thing you came for sits behind a ward: find the lever, deep in the cave, to drop it. Some places are walled until you earn the way in (Karg’s Hold and Ozhar’s Seat in Anchors, the far islands in Rifters, the Brund Arena in Super City). Super City’s metro only goes to stops you have stood at, and the lift to floor 120 wants a key card. Every step pays gold.
 
-**Anchors is the first world written out.** Its six steps are scenes with choices, timed taps and fights: Mother Gorun in her den, Warlord Karg on his wreck, the Drowned Choir, the Root Warden and Grand Ozhar, who is keeping Amnus and Raiz. Its villages have tusk gates, stalls and benches. The other four trails can be walked to the end, but their steps are still read, not acted, and have no fights.
+**Anchors is the first world written out.** Its six steps are scenes with choices, timed taps and fights: Mother Gorun in her den, Warlord Karg on his wreck, the Drowned Choir, the Root Warden and Grand Ozhar. **Whoever you free joins your party, one at a time:** Amnus after the Drowned Choir, Raiz after Grand Ozhar. If three already walk together, you pick who rests on the bench. Its villages have tusk gates, stalls and benches. The other four trails can be walked to the end, but their steps are still read, not acted, and have no fights.
 
 | World | What it is | Caves |
 |---|---|---|

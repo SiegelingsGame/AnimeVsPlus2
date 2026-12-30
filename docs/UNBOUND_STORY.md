@@ -1,6 +1,6 @@
 # Unbound: the Rangers and the one they forgot
 
-**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. Each world has a trail of steps that follows its two Rangers. In Anchors the trail is finished as a first draft: you free Amnus and Raiz from Grand Ozhar, they remember one thing about her (she laughed at Amnus's drumming) and go back to the Bastion. They don't join the party yet and don't stand in the Bastion afterwards. The other four worlds' Rangers and fights aren't in the game yet.
+**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. Once you promise to go, all five arches open, and each leads to a large map of its world (`js/five_worlds.js`) with people, caves and rooms. Each world has a trail of steps that follows its two Rangers. In Anchors the trail is finished as a first draft: Amnus is freed from the Drowned Choir and joins (somebody used to laugh at his drumming), then Raiz from Grand Ozhar ("you're one of us" was her). The other four worlds' Rangers and fights aren't in the game yet.
 
 **Decided by the owner**
 - Unbound's world has a name, and nobody in the story knows it until the end. This file leaves it out on purpose.
@@ -98,7 +98,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 
 Each pair explains why nobody returned: they weren't defeated, they found someone who needed them. That is also why your sister never came home.
 
-Each Ranger you find joins you and brings back one piece of her. The five worlds can be done in any order.
+Everybody who is freed joins the party, one at a time, at a different point of their world's trail, and brings back one piece of her. The five worlds can be done in any order.
 
 ## How you find out
 

@@ -82,6 +82,7 @@ for (const [key, scene] of Object.entries(FS.scenes)) {
   const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk), key + ' is a step of a trail');
   (function walk(steps) { for (const [kind, ...a] of steps) {
     if (['enter', 'leave', 'spring'].includes(kind)) a.forEach(id => assert(scene.cast[id], `${key}: ${id} is in the cast`));
+    if (kind === 'aside') assert(AVData.RECRUITS[a[0]]?.ranger && scene.cast[a[0]] && a[1], `${key}: ${a[0]} walks with you`);
     if (kind === 'say') assert(scene.cast[a[0]] && a[1], `${key}: ${a[0]} speaks`);
     if (kind === 'ask') { if (a[0]) assert(scene.cast[a[0]]); a.slice(2).forEach(([reply, then]) => { assert(reply); walk(then); }); }
     if (kind === 'act') { walk(a[1]); walk(a[2]); }
@@ -90,6 +91,10 @@ for (const [key, scene] of Object.entries(FS.scenes)) {
   for (const [, name] of Object.values(scene.cast)) { assert(!taken.has(name.toLowerCase()), `${name} is nobody else's name`); assert.notEqual(name.toLowerCase(), 'xia'); }
 }
 assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in Anchors is a scene');
+// everybody who is freed joins, one at a time, and nobody speaks as a companion before they have joined
+for (const w of F.worlds) { const joined = []; for (const q of w.level.steps) { const sc = FS.of(w.key, q.k); if (!sc) continue; const text = JSON.stringify(sc.steps); for (const [, who] of text.matchAll(/\["aside","(\w+)"/g)) assert(joined.includes(who), `${w.key}:${q.k}: ${who} has joined already`);
+  if (sc.joins) { assert.equal(typeof sc.joins, 'string', 'one at a time'); assert(AVData.RECRUITS[sc.joins]?.ranger && sc.cast[sc.joins] && !joined.includes(sc.joins)); joined.push(sc.joins); } }
+  if (w.level.steps.every(q => FS.of(w.key, q.k))) assert.deepEqual(joined.map(id => AVData.RECRUITS[id].name).sort(), [...B.worlds.find(b => b.key === w.key).rangers].sort(), w.name + ': both Rangers come along'); }
 { const st = state(), id = F.idOf(F.worlds[0]); assert.equal(F.status(st, id, 'step:mark'), 'next'); assert.equal(F.status(st, id, 'step:bell'), 'early'); assert.equal(F.use(st, id, 'step:bell').opened, undefined);
   const r = F.use(st, id, 'step:mark'); assert(r.opened && r.gold > 0); assert.equal(F.status(st, id, 'step:mark'), 'done'); assert.equal(F.use(st, id, 'step:mark').opened, undefined, 'only once'); assert.deepEqual(F.progress(st, 'anchors'), { done: 1, of: 6 });
   assert.equal(F.gone(st, 'five:anchors:gate:mark:1'), true); assert.equal(F.gone(st, 'five:anchors:gate:horn:3'), false); assert.equal(F.gone(st, 'five:anchors:chest:0'), undefined); assert.equal(F.gone(st, 'ore:1'), undefined);

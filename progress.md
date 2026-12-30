@@ -1,7 +1,7 @@
 Latest request (2026-12-30, the five worlds as levels; Anchors first)
-- **Implementation** — Every world has a trail of five or six steps with barred caves, walled places, a lever and a ward in each cave, and a paid ending. Anchors' steps are scenes with five fights and its two Rangers at the end; its villages got gates, stalls and benches. New lands have their own weather.
+- **Implementation** — Whoever is freed joins the party, one at a time (Amnus, then Raiz), in their own clothes and with Anchors' two traits. Every world has a trail of five or six steps with barred caves, walled places, a lever and a ward in each cave, and a paid ending. Anchors' steps are scenes with five fights and its two Rangers at the end; its villages got gates, stalls and benches. New lands have their own weather.
 - **Verification** — `tools/test_five_worlds.js` plays all 28 steps by flood fill; `tools/test_five_worlds_browser.cjs` plays the mark, the lever and the Mother Gorun fight on phone and desktop.
-- **Remaining issues** — Kept local at the owner's request. Amnus and Raiz use town sprites and don't join the party. The other four trails have no scenes or fights. Fight difficulty not tuned.
+- **Remaining issues** — Kept local at the owner's request. The other four trails have no scenes or fights. Fight difficulty not tuned.
 - **Notes for next change** — Add a world's scenes to `js/five_scenes.js` under `<world>:<step>`; nothing else is needed for them to play.
 - **Godot impact** — Steps, scenes and rules are data and pure functions; only the new prop models are web-only.
 

@@ -770,6 +770,11 @@
     vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
     garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
     onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
+    // The Rangers of the five worlds: they join when they are freed (`joins` in js/five_scenes.js). `trait`: their world's own; `look`: the sprite builder's parts.
+    amnus: { name: 'Amnus', cls: 'TANK', element: 'EARTH', ranger: true, trait: 'bonded', blurb: 'Loud and kind. The last of a city lost on his birthday. His hammer stores anger.',
+      look: { body: 'male', build: 'hulking', height: 'tall', head: 'bearded', hair: 'braid', headwear: 'none', torso: 'warrior', cape: 'none', hands: 'bracers', legs: 'pants', feet: 'boots', weapon: 'mace', colors: { skin: 'light', eye: 'blue', hair: 'ginger', torso: 'brown', hands: 'brown', legs: 'charcoal', feet: 'brown' } } },
+    raiz: { name: 'Raiz', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'linkChain', blurb: 'Raised to be a spy, and thrown out for refusing to hurt anyone. Wants to be a real adventurer.',
+      look: { body: 'male', build: 'lean', height: 'average', head: 'human', hair: 'curtains', headwear: 'hood', torso: 'leather', cape: 'cape', hands: 'gloves', legs: 'leggings', feet: 'boots', weapon: 'dagger', colors: { skin: 'light', eye: 'green', hair: 'black', headwear: 'green', torso: 'charcoal', cape: 'green', hands: 'charcoal', legs: 'charcoal', feet: 'charcoal' } } },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
 
