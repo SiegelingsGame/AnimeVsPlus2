@@ -187,6 +187,28 @@
       b.add('stone', block(1.0, 0.09, 0.46, 0.03), '#a5a396', [0, 0.66, 0, 0, 0, (b.rnd() - 0.5) * 0.02], 0.13);
       for (let i = 0; i < 14; i++) b.add('leaf', new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [0.05, 0.03], [0.045, 0.075], [0, 0.12], [-0.045, 0.075], [-0.05, 0.03]].map(q => V2(...q)))), ['#4f7a3a', '#6a9446', '#3d6432'][i % 3], [(b.rnd() - 0.5) * 0.9, 0.7 - b.rnd() * b.rnd() * 0.5, 0.25, -0.4, (b.rnd() - 0.5), b.rnd() * 6], 0.15);
     },
+    /** A ruined gatehouse tower: courses of old stone with a broken top, fallen blocks at its foot, and ivy. */
+    tower(b, { n = 0 }) {
+      const W = 0.92, rows = n ? 9 : 12, h = 0.27;
+      for (let row = 0; row < rows; row++) for (const [dx, dz, side] of [[0, 1, 0], [0, -1, 0], [1, 0, 1], [-1, 0, 1]]) {
+        const cuts = row % 2 ? [0.3, 0.34, 0.28] : [0.42, 0.22, 0.28]; let at = -W / 2;
+        for (const w of cuts) { const mid = at + w / 2; at += w; const lean = (side ? mid * dx : mid * (n ? -1 : 1)) + dz * 0.12; if (row > rows - 5 && row > rows - 3.2 + lean * 5 + b.rnd() * 0.8) continue; // the top is broken off at a slant
+          const out = W / 2 - 0.1 + (b.rnd() - 0.5) * 0.03; b.add('stone', side ? block(0.22, h - 0.014, w - 0.012, 0.03) : block(w - 0.012, h - 0.014, 0.22, 0.03), row === 0 ? STONED : row % 3 ? '#a19f92' : '#8f8d82', [side ? dx * out : mid, h * (row + 0.5), side ? mid : dz * out, 0, (b.rnd() - 0.5) * 0.04], 0.18); }
+      }
+      b.add('glow', block(0.13, 0.5, 0.02, 0.005), '#120e16', [0, 1.45, W / 2 + 0.012], 0); // an arrow slit
+      for (let i = 0; i < 6; i++) { const s = 0.12 + b.rnd() * 0.16, a = b.rnd() * PI; b.add('stone', block(s * 1.4, s, s, 0.03), STONED, [Math.cos(a) * 0.62, s / 2, 0.36 + Math.sin(a) * 0.32, 0, b.rnd() * 3, (b.rnd() - 0.5) * 0.4], 0.18); }
+      const leaf = new THREE.Shape([[0, 0], [0.05, 0.03], [0.045, 0.075], [0, 0.12], [-0.045, 0.075], [-0.05, 0.03]].map(q => V2(...q)));
+      for (let i = 0; i < 150; i++) { const y = b.rnd() ** 0.8 * (rows - 3) * h, vine = Math.sin(y * 2.1 + n) * 0.22 + (n ? 0.12 : -0.12); b.add('leaf', new THREE.ShapeGeometry(leaf), ['#4f7a3a', '#6a9446', '#3d6432'][i % 3], [vine + (b.rnd() - 0.5) * 0.34, y, W / 2 + 0.03 + b.rnd() * 0.05, -0.4 + b.rnd() * 0.4, (b.rnd() - 0.5) * 0.8, b.rnd() * 6], 0.15); }
+    },
+    /** A bandit cage: iron bars in a timber frame, on a cart bed, with a lock. Big enough for one cross smith. */
+    cage(b) {
+      const R = 0.48, H = 1.62, IRONB = '#4b4a50', TIMBER = '#6b4a30';
+      b.add('wood', block(1.12, 0.1, 1.12, 0.015), TIMBER, [0, 0.06, 0], 0.1); b.add('wood', block(1.12, 0.09, 1.12, 0.015), TIMBER, [0, H, 0], 0.1); b.add('wood', block(0.86, 0.06, 1.16, 0.012), '#5a3d27', [0, H + 0.07, 0, 0, 0.04], 0.1);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.add('wood', block(0.1, H, 0.1, 0.014), '#5a3d27', [x * 0.5, H / 2, z * 0.5], 0.12);
+      for (let i = 0; i < 5; i++) { const p = -0.34 + i * 0.17; for (const [x, z] of [[p, R], [p, -R], [R, p], [-R, p]]) b.add('iron', rod(0.017, H - 0.1, 8), IRONB, [x, H / 2, z], 0.1); }
+      for (const y of [0.55, 1.12]) for (const s of [-1, 1]) { b.add('iron', block(0.94, 0.045, 0.03, 0.006), IRONB, [0, y, s * R], 0.1); b.add('iron', block(0.03, 0.045, 0.94, 0.006), IRONB, [s * R, y, 0], 0.1); }
+      b.add('shine', block(0.13, 0.15, 0.06, 0.014), BRASS, [0.3, 0.8, R + 0.04], 0); b.add('iron', hoop(0.045, 0.013), IRONB, [0.3, 0.9, R + 0.04], 0);
+    },
     /** What the ivy arch gains when the portal opens in it: runes and a lit keystone. The rift itself is added in make(). */
     rift(b, { light }) {
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add('glow', cut([[0, -0.07], [0.022, 0], [0, 0.07], [-0.022, 0]], 0.01, 0.002), light, [s * 0.89, 0.55 + i * 0.24, 0.27], 0);

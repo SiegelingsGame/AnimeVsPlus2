@@ -574,7 +574,7 @@
   function prepare() {
     if (OVERWORLD) return true;
     building ||= buildOverworld();
-    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; } } catch (error) { building = null; throw error; }
+    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; root.AVBastion?.decorateCamp(OVERWORLD); } } catch (error) { building = null; throw error; }
     return !!OVERWORLD;
   }
   function* buildOverworld() {

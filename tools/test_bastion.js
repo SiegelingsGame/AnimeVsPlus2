@@ -10,6 +10,15 @@ const state = (keys = {}) => ({ ws: { keys, gone: {}, visited: [] }, quests: {},
 const formed = { 'beat:rift': 1 }, P = AVUniverseProgression;
 
 // ---- the order of things
+const act = state(); assert(B.held(act) && !B.freeable(act) && !B.escort(act), 'Boggrin starts in the cage'); assert.equal(B.goal(act), null);
+act.progress.outskirts = AVData.REGIONS[0].stages.length; assert(B.freeable(act), 'Gorran is beaten: he can come out'); B.remember(act, 'freed'); assert(!B.held(act) && !B.freeable(act) && B.escort(act));
+assert.match(B.goal(act).step, /Old Arch/); assert.equal(J.goals(act, { map: 'world', x: 247, y: 239 })[0].name, 'Take Boggrin home', 'he comes before the next region'); assert.equal(B.marker(act, 'town:0').label, 'Old Arch');
+assert(B.atDoor('town:0', 15, 26) && B.atDoor('town:0', 16, 29) && !B.atDoor('town:0', 15, 20) && !B.atDoor('world', 15, 26));
+act.ws.keys['beat:rift'] = 1; assert(B.open(act) && !B.escort(act)); assert(B.welcome(act).some(l => /brought Boggrin home/.test(l))); assert.match(B.visit(act, 'boggrin').join(' '), /got me home/); assert.match(B.visit(act, 'domminus').join(' '), /brought Boggrin back/);
+const older = state({ 'beat:rift': 1 }); assert(!B.held(older) && !B.escort(older)); assert.equal(B.welcome(older), B.greeting, 'a save from before the cage is not told about it');
+{ const w = W.overworld(), [gx, gy] = w.pois[0].stages.at(-1), cage = w.objs.find(o => o.uid === B.CAGE.uid), free = (x, y) => !W.BLOCKING.has(W.get(w, x, y)) && !w.objs.some(o => o.block && o.x === x && o.y === y);
+  assert.deepEqual([cage.x, cage.y], [B.CAGE.x, B.CAGE.y]); assert(Math.hypot(cage.x - gx, cage.y - gy) < 5 && free(cage.x, cage.y + 1) && free(cage.x - 1, cage.y), 'beside Gorran, and it can be walked up to'); assert.equal(w.objs.filter(o => o.x === cage.x && o.y === cage.y).length, 1); assert(!W.BLOCKING.has(W.get(w, cage.x, cage.y)) && !w.triggers[W.key(cage.x, cage.y)] && !w.npcs.some(n => n.x === cage.x && n.y === cage.y)); }
+
 const s = state(); assert(!B.open(s)); assert.equal(B.goal(s), null);
 Object.assign(s.ws.keys, { 'beat:unbound:letter': 1 }); assert(!B.open(s), 'the letter alone does not open it'); Object.assign(s.ws.keys, formed); assert(B.open(s)); assert.match(B.goal(s).step, /Old Arch/); assert.equal(B.marker(s, 'town:0').label, 'Old Arch');
 B.remember(s, 'met'); assert.match(B.goal(s).step, /Boggrin/); assert.equal(B.marker(s, B.id), null, 'people carry their own signs');

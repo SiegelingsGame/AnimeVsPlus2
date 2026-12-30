@@ -90,7 +90,7 @@
     dispose() { this.v3.scene?.remove(this.group); this.v3.disposeObjects(this.group); this.space.dispose(); this.glow.dispose(); }
   }
 
-  /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), graphics, speed }. `done` runs once, whatever happens. */
+  /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), guests (people who aren't in the town's own list), graphics, speed }. `done` runs once, whatever happens. */
   function play(o, done) {
     const P = root.AVUniverseProgression, { scene, spot } = o, walkers = [];
     let rift = null, open = false, f = null;
@@ -125,7 +125,7 @@
     };
     const light = (v3, at, t) => { rift ||= new Rift(v3, at, scene.color); rift.update(f, t); };
     const flat = ex => { if (f.energy > 0 && Math.random() < 0.25 + f.rift) ex.sparkle(spot.x, spot.y, scene.color); };
-    const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, world: { isGone: uid => uid === o.uid && !open } },
+    const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, world: { isGone: uid => uid === o.uid && !open, guests: () => o.guests || [] } },
       { stage, tick, light, flat, dispose: () => { rift?.dispose(); rift = null; } }, done);
     return film;
   }

@@ -117,15 +117,15 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
-  /* The cinematic that plays, wherever the hero is, once they reach PORTAL_LEVEL (drawn by js/portal_cinematic.js).
+  /* The cinematic that plays when Boggrin, back from Gorran's camp, opens the Old Arch (js/bastion.js; drawn by js/portal_cinematic.js).
    * Times in ms, places in tiles of `map`. crowd: [name or 'hero', x, y, delay]. captions: [from, until, speaker, words].
    * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
    * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
   const PORTAL_SCENE = {
-    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way is open', away: 'It stands open in Willowmere',
+    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way to the Bastion is open',
     energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
-    crowd: [['Pip', 14, 27, 0], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 18, 28, 400], ['Broker Elwin', 20, 28, 900],
-      ['Maren', 17, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 26, 0]],
+    crowd: [['Boggrin', 18, 28, 0], ['Pip', 14, 27, 200], ['Guard Holt', 13, 28, 300], ['Old Wren', 12, 26, 500], ['Farmer Bram', 11, 28, 200], ['Scout Tessa', 17, 28, 400], ['Broker Elwin', 20, 28, 900],
+      ['Maren', 18, 27, 600], ['Spiritkeeper Neri', 19, 27, 700], ['Quartermaster Reed', 12, 28, 800], ['hero', 16, 26, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
       [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
@@ -133,8 +133,8 @@
       [9600, 13000, [0.6, 1.1, 7.6], [0, 1.7, 6], [0, 1.7, 0], [0, 1.75, 0], 38],
       [13000, 15800, [0, 1.9, 6.4], [-0.6, 2.6, 7.8], [0, 1.9, 0], [0, 1.6, 0], 38],
       [15800, 19400, [-1.6, 4.4, 8.6], [-3.4, 7.2, 12.6], [0, 1.1, 0], [0, 0.8, 0], 38]],
-    captions: [[500, 2900, '', 'Willowmere'], [3300, 6000, 'Pip', 'The Old Arch is glowing! Come and look!'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
-      [10300, 12800, 'Old Wren', 'That’s no storm. The sky is tearing open.'], [15400, 18900, 'Guard Holt', 'It’s a door. And it waited until somebody was strong enough to use it.']],
+    captions: [[500, 2900, '', 'Willowmere'], [3300, 6200, 'Boggrin', 'I hung this door myself. It knows my hammer.'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
+      [10300, 12800, 'Boggrin', 'That’s it. Open up, you stubborn old thing.'], [15400, 18900, 'Boggrin', 'There. That’s our front door. Wipe your feet.']],
     sounds: [[1600, 'summon'], [3900, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
       [13100, 'whoosh'], [13300, 'thunder'], [14100, 'levelup']],
   };
@@ -145,13 +145,10 @@
     return { energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
       dark: Math.max(part([S.energy[1] - 2500, S.rift[0]]), 0) * (1 - 0.6 * part([S.portal[0], S.portal[1] + 2000])), burst: Math.max(0, t - S.portal[0]) / 900 };
   }
-  /** The portal stands in the town once its cinematic has begun. */
-  const portalFormed = state => portalOpen(state) && !!state.ws?.keys?.[PORTAL_SCENE.key];
-  /** Willowmere's portal is not there at all until the hero reaches PORTAL_LEVEL. `state` is the save. */
-  function portalOpen(state) {
-    const hero = state.roster?.find(c => c.id === state.heroId);
-    return !hero || hero.level >= PORTAL_LEVEL; // rule tests use saves without a hero
-  }
+  /** The portal stands in Willowmere once Boggrin has opened it. `state` is the save. */
+  const portalFormed = state => !!state.ws?.keys?.[PORTAL_SCENE.key];
+  /** Can anybody go through yet? Rule tests use saves without a hero, and those can. */
+  const portalOpen = state => !state.roster?.some(c => c.id === state.heroId) || portalFormed(state);
   function canEnter(progress, universe, kind, level) {
     const mode = MODES[kind], entry = byName.get(universe);
     if (!mode || !entry?.towers[kind]?.length) return false;

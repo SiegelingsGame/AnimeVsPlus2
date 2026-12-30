@@ -3400,7 +3400,7 @@
       if (VIEW !== exp) return;
       if (map !== exp.map || exp.dialog || exp.paused || exp.switchingView || exp.arriving || exp.sceneFocus ||
           exp.wildWarningMs > 0 || exp.mapExpanded || exp.p.mv || $modal.firstChild || BT || walking || openingDue ||
-          (P.portalOpen(S) && !P.portalFormed(S)) || document.querySelector('.cine')) {
+          BA.freeable(S) || document.querySelector('.cine')) {
         map = exp.map; since = performance.now();
       }
       if (performance.now() - since < 1250) return setTimeout(check, 300);
@@ -4852,28 +4852,50 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
   }
-  /** Level 6, wherever that happens: the cinematic of the Universe Rift opening plays once, then the hero is back where they
-   *  stood. Without it the portal is simply there: cutscenes off, or somebody who has been through it already (older saves). */
-  function watchPortal(exp) {
+  /** Act one's turning point (js/bastion.js): Gorran falls, Boggrin is let out of his cage and walks along, and at the Old Arch he
+   *  opens the way to the Bastion. The film of it plays once. Older saves that have been through already just have it open. */
+  function watchDoor(exp) {
     if (P.portalFormed(S)) return;
-    const scene = P.PORTAL_SCENE, formed = () => { S.ws.keys[scene.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
-    const quietly = () => {
-      if (!P.portalOpen(S) || cutsceneMode() !== 'off' && ![...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)])) return false;
-      formed(); if (exp.map.id === scene.map) exp.syncObj(P.PORTAL.uid); return true;
-    };
-    const wait = setInterval(() => { // a level can also come from a quest, so keep looking while this view is open
+    const formed = () => { S.ws.keys[P.PORTAL_SCENE.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
+    const been = () => BA.seen(S, 'met') || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
+    if (been()) { formed(); if (exp.map.id === 'town:0') exp.syncObj(P.PORTAL.uid); return; }
+    if (BA.escort(S) || BA.held(S)) dressBastion();
+    const wait = setInterval(() => {
       if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
-      if (!P.portalOpen(S) || exp.dialog || exp.paused || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
-      clearInterval(wait); if (quietly()) return;
-      formed(); portalCinematic(exp.map.id === scene.map);
-    }, 1000);
-    quietly();
+      if (exp.dialog || exp.paused || exp.arriving || exp.sceneFocus || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
+      if (BA.freeable(S) && ['world', 'town:0'].includes(exp.map.id)) return freeBoggrin(exp);
+      if (!BA.escort(S) || !BA.atDoor(exp.map.id, exp.p.x, exp.p.y)) return;
+      clearInterval(wait); openDoor(exp, formed);
+    }, 600);
   }
-  function portalCinematic(inTown) {
+  /** Gorran is beaten: Boggrin comes out and joins the walk. He isn't a fighter, he only follows. */
+  function freeBoggrin(exp) {
+    const { rescue, CAGE, people } = BA, near = exp.map.id === 'world' && Math.hypot(exp.p.x - CAGE.x, exp.p.y - CAGE.y) < 12;
+    BA.remember(S, 'freed'); J.follow(S, 'bastion', exp.state()); save(); // saved before he speaks
+    const out = () => { // Godot: the cage's door AnimationPlayer
+      if (exp.map.id === 'world') { exp.npcs = exp.npcs.filter(n => n.id !== people.boggrin.id); exp.syncObj(CAGE.uid); if (near) exp.sparkle(CAGE.x, CAGE.y, '#ffc27a'); }
+      exp.updateGoal(); toast(esc(rescue.note));
+    };
+    if (near) { AU.sfx('item'); exp.p.dir = Math.abs(CAGE.x - exp.p.x) >= Math.abs(CAGE.y - exp.p.y) ? CAGE.x > exp.p.x ? 'right' : 'left' : CAGE.y > exp.p.y ? 'down' : 'up'; }
+    exp.say(people.boggrin.name, [near ? rescue.here : rescue.away, ...rescue.freed], out, null, { skip: true });
+  }
+  /** Boggrin at the Old Arch: his film, or his words with cutscenes off. */
+  function openDoor(exp, formed) {
+    const { rescue, people } = BA, name = people.boggrin.name;
+    exp.path = []; exp.keys.clear();
+    if (cutsceneMode() !== 'off') return exp.say(name, rescue.door, () => { formed(); portalCinematic(); }, null, { skip: true });
+    exp.say(name, rescue.door, () => exp.say('', [rescue.told[0]], () => {
+      formed(); exp.syncObj(P.PORTAL.uid); AU.sfx('summon'); exp.updateGoal();
+      exp.say(name, [rescue.told[1]], () => cordPulls(exp), null, { skip: true });
+    }, null, { skip: true }), null, { skip: true });
+  }
+  function portalCinematic() {
     const scene = P.PORTAL_SCENE, gate = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { x: gate.x + (gate.dx || 0), y: gate.y };
-    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
+    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, scene.sub); };
     setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
-    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
+    const { id, name, x, y } = { ...BA.people.boggrin, x: 16, y: 25 };
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: partyChars().map(spriteForChar),
+      guests: [{ id, name, key: boggrinKey(), x, y, home: { x, y }, wander: 0, lines: [] }] }, back);
     const playing = { destroy: film.close, pause() {} };
     setView(playing);
   }
@@ -4918,7 +4940,7 @@
     }
     if (!UB.seen(S, 'letter')) {
       UB.remember(S, 'letter'); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
-      return readLetter(() => { exp.updateGoal(); exp.say('', P.portalFormed(S) ? UB.ready : UB.plan(P.PORTAL_LEVEL), () => cordPulls(exp)); });
+      return readLetter(() => { exp.updateGoal(); exp.say('', P.portalFormed(S) ? UB.ready : UB.plan, () => cordPulls(exp)); });
     }
     if (UB.answer(S) || UB.missing(S).length) return exp.say(name, ordinary);
     exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({ label: choice.label, next: () => {
@@ -4990,11 +5012,12 @@
       const sister = exp.npcs.find(n => n.id === RU.person.id), at = PRO.SCENE.arrival.meet;
       if (sister) sister.path = []; exp.say(at.name, A.lines, () => { guardGoesHome(exp, at.name); guardGoesHome(exp, RU.person.name); }, null, { skip: true });
     };
-    enterWorld(true, false, stage && { ...stage, words: A.words, beside: A.sister, met: meet });
+    enterWorld(true, false, stage && { ...stage, words: A.words, beside: A.sister, met: meet, shot: { camera: A.camera, look: A.look } });
     if (!stage) meet(VIEW);
   }
-  /** Who is in a place only for this save: the sister, once she is home. */
+  /** Who is in a place only for this save: Boggrin in his cage, and the sister once she is home. */
   function guests(map) {
+    if (map.id === 'world' && BA.held(S)) { dressBastion(); return [{ ...BA.captive(), key: boggrinKey() }]; }
     if (map.id !== 'town:0' || !UB.isHome(S)) return [];
     const { id, name, home: [x, y] } = RU.person;
     if (!kin?.keys) dressFamily().then(([key]) => { const n = key && VIEW?.npcs?.find(n => n.id === id); if (n) n.key = key; });
@@ -5200,7 +5223,7 @@
       viewMode: () => S.settings.viewMode ?? 'centered',
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
       // fainted fighters don't walk the overworld; if everyone is down, still show the leader
-      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
+      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return [...(up.length ? up : all.slice(0, 1)).map(spriteForChar), ...(BA.escort(S) ? [boggrinKey()] : [])]; }, // Boggrin walks at the back
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
@@ -5258,7 +5281,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         if (m.id === BA.id) arriveAtBastion(m, exp);
-        watchPortal(exp);
+        watchDoor(exp);
         if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
@@ -5349,7 +5372,7 @@
       },
       onShop: (type, ri, npc, exp) => { openShop(type, ri, npc, exp); lessonTalked(npc?.name); },
       onSceneryTree: (o, exp) => exp.say('', [`🌳 This tree is only for show. ${S.ws.tools.axe ? 'Look for trees out in the open world to chop.' : `Trees in the open world can be chopped. ${needTool('axe')}`}`]),
-      isGone: uid => uid === P.PORTAL.uid ? !P.portalFormed(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      isGone: uid => uid === P.PORTAL.uid ? !P.portalFormed(S) : uid === BA.CAGE.uid ? !BA.held(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => { interactObject(o, exp, isNpc); if (isNpc) lessonTalked(o.name); },
       onFish: exp => fish(exp),
@@ -5898,10 +5921,11 @@
   // ---------------- The Bastion (people, words, goods and rules: js/bastion.js) ----------------
   /** Its people are dressed once per session; until then, or if that fails, each has a stand-in sprite. */
   let bastionDressed = null;
+  const boggrinKey = () => dressBastion.keys?.[BA.people.boggrin.id] || BA.people.boggrin.key;
   function dressBastion() {
     const kit = window.AVLpcCustom;
     bastionDressed ||= Promise.all(Object.entries(BA.people).map(([k, p]) => kit.register('bastion_' + k, p.look).then(key => [p.id, key]).catch(() => null)));
-    return bastionDressed.then(keys => { if (VIEW?.map?.id === BA.id) for (const [id, key] of keys.filter(Boolean)) for (const n of [...VIEW.npcs, ...VIEW.map.npcs]) if (n.id === id) n.key = key; });
+    return bastionDressed.then(keys => { dressBastion.keys = Object.fromEntries(keys.filter(Boolean)); if ([BA.id, 'world'].includes(VIEW?.map?.id)) for (const [id, key] of keys.filter(Boolean)) for (const n of [...VIEW.npcs, ...VIEW.map.npcs]) if (n.id === id) n.key = key; });
   }
   function arriveAtBastion(m, exp) {
     const wait = ms => new Promise(done => setTimeout(done, ms)), dressed = dressBastion().catch(() => {});
@@ -5910,7 +5934,7 @@
     Promise.all([wait(900), Promise.race([dressed, wait(5000)])]).then(() => {
       if (VIEW !== exp || exp.map !== m || exp.dialog || $modal.firstChild || BA.seen(S, 'met')) return;
       BA.remember(S, 'met'); if (!S.follow) J.follow(S, 'bastion', exp.state()); save();
-      exp.say(BA.people.xia.name, BA.greeting, () => exp.updateGoal(), null, { skip: true });
+      exp.say(BA.people.xia.name, BA.welcome(S), () => exp.updateGoal(), null, { skip: true });
     });
   }
   function bastionLook(o, exp) {
@@ -5919,6 +5943,7 @@
       if (!BA.open(S)) return exp.say(o.name, BA.archLines);
       return exp.warpTo({ ...BA.ARRIVE });
     }
+    if (part === 'cage') return exp.say(BA.people.boggrin.name, BA.rescue.captive);
     if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
     if (part === 'rift') return exp.say(o.name, BA.riftLines(BA.worlds.find(w => w.key === key)));
     if (part !== 'chair' || !BA.ready(S) || BA.seen(S, 'promised')) return exp.say(o.name, BA.examines[part]);
@@ -6469,8 +6494,8 @@
           </article>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
-      <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe Rift</h3></div>
-        <p>Go through Willowmere’s Old Arch and travel to a boss domain. Win to earn the universe trait.</p></section>
+      <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe bosses</h3></div>
+        <p>Go through Willowmere’s Old Arch, once Boggrin has opened it, and travel to a boss domain. Win to earn the universe trait.</p></section>
     </div>`;
   }
 
@@ -6571,10 +6596,10 @@
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
-        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s rift opens at level ${P.PORTAL_LEVEL}.`),
+        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss from level ${P.PORTAL_LEVEL}. Free Boggrin from Gorran and he opens the way there.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
-        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Rift Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
+        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
       cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
@@ -6600,10 +6625,10 @@
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
       cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
-      intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
+      intro = `Created fighters start Unbound. Free Boggrin from Bandit King Gorran and he opens the way to the universes. From level ${P.PORTAL_LEVEL} their bosses can teach you traits.`;
       cards = gSec('🌀 Earning traits', [
         gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
-        gCard('🌀', 'Universe Rift', `The Bastion · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
+        gCard('🌀', 'Universe Rift', 'The Bastion · after Gorran', [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('first trait equips at once', 'up')], 'Created fighters learn and equip their first boss trait immediately.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend matching Essence to equip another unlocked trait. Created fighters can switch freely between Unbound and any traits they’ve learned in Gear.'),
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
@@ -6650,7 +6675,7 @@
     } else if (sub === 'bosses') {
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
-      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 Universe Rift Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
+      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
         + gSec('🤝 Recruits', Object.values(D.RECRUITS).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
@@ -8604,7 +8629,7 @@
         if (fighter.cls !== 'SUMMONER') grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
       }
       if (crossed(D.TRAIN_UNLOCK)) grant(D.TRAIN_UNLOCK, 'Move training and equipment changes unlocked');
-      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'A rift opened in Willowmere’s Old Arch');
+      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Universe bosses will fight you for their trait');
       if (crossed(P.EQUIP_LEVEL)) grant(P.EQUIP_LEVEL, 'Universe trait equipment unlocked');
       if (fighter.id === S.heroId && crossed(P.MODES.dungeon.level)) grant(P.MODES.dungeon.level, 'Dungeons opened at Willowmere’s rift');
       for (const move of levelUp?.learned || []) grant(move.learnedAt, `${move.name} learned`);

@@ -19,7 +19,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.portalFixture = () => {
         E.seed(1);
         S = newState(E.createCharacter({ name: 'Portal', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'Naruto' }));
-        S.roster[0].level = 25;
+        S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1;
         universePortal({ map: { id: 'town:0' } });
       };
       })();`);

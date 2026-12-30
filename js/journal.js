@@ -86,7 +86,8 @@
     const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
     const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
     const sister = root.AVUnbound?.goal(state);
-    return [mainGoal(state), sister, root.AVBastion?.goal(state), ...open].filter(Boolean);
+    const bastion = root.AVBastion?.goal(state), first = bastion?.kind === 'main'; // Boggrin is waiting to be walked home
+    return [first && bastion, mainGoal(state), sister, !first && bastion, ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.

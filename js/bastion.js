@@ -1,5 +1,6 @@
 /* The Bastion: where the Phoenix Rangers live, and the way to the five worlds (docs/UNBOUND_STORY.md). Pure data and rules, no drawing.
- * Reached through the Old Arch in Willowmere. It is only an arch until the portal opens in it (PORTAL in js/universe_progression.js).
+ * Reached through the Old Arch in Willowmere. It is only an arch until Boggrin opens it (PORTAL in js/universe_progression.js):
+ * Gorran, the first region's boss, has him in a cage. Beat Gorran, walk Boggrin home, and he opens the door.
  * XIA IS SEEN BY NOBODY BUT THE HERO. No other line in the game may name her, answer her or notice her, and nothing she says is
  * a lie (tools/test_bastion.js checks the first part). Don't explain her in code that a player can see.
  * What has happened is kept as `bastion:<part>` in state.ws.keys. Godot: one scene, a Resource per person, and the flags in the save. */
@@ -12,6 +13,24 @@
   const seen = (state, part) => !!state.ws.keys['bastion:' + part];
   const remember = (state, part) => { state.ws.keys['bastion:' + part] = 1; };
   const open = state => P.portalFormed(state);
+
+  /* Act one. `held`: Boggrin is in the cage in Gorran's camp. `freeable`: Gorran is beaten and nobody has let him out yet.
+   * `escort`: he is walking with the party. A save whose portal was already open never sees any of it. */
+  const CAGE = { uid: 'gorran-cage', from: [3, -1] }; // tiles from Gorran's own spot
+  const beaten = state => { const r = root.AVData.REGIONS[0]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
+  const held = state => !seen(state, 'freed') && !open(state), freeable = state => held(state) && beaten(state), escort = state => seen(state, 'freed') && !open(state);
+  const rescue = {
+    captive: ['Psst. Over here. No, don’t shake the bars, he’ll hear you. Gorran keeps the key on his belt.', 'He wants swords. I’ve made him eleven. Not one of them will hold an edge.'],
+    here: 'That was you? Good. Stand clear of the door, it sticks.', away: 'You’re the one who beat Gorran. I’ve been trying to catch you up. The leg’s not built for running.',
+    freed: ['Boggrin Azureflame. I’m a smith, and I’m one of the Phoenix Rangers. I came out for iron, and he’s had me in there ever since.',
+      'That cord on your wrist. I know that knot. I couldn’t tell you where from.',
+      'Walk me home? You know the old arch, south end of Willowmere. That’s our front door, and I’m the one who can open it.'],
+    note: 'Boggrin is walking with you. Take him to the Old Arch in Willowmere.',
+    door: ['Here we are. Give me some room.', 'Domminus has been holding things shut in there alone, all this time. I’m going to hear about that.'],
+    told: ['Boggrin knocks on the old stones three times with his hammer. The ivy lights up from behind, and the space under the arch tears open.', 'There. That’s our front door. Wipe your feet.'],
+  };
+  /** Close enough to the arch for Boggrin to get to work? */
+  const atDoor = (mapId, x, y) => mapId === 'town:0' && y >= ARCH.y - 3 && Math.abs(x - ARCH.x - 0.5) < 4;
 
   /* The five worlds, in the order their arches stand. `rangers`: who went through. A world gets a `warp` when it is built. */
   const worlds = [
@@ -37,6 +56,9 @@
     'There’s somebody missing from that table. They can all feel it. Not one of them can tell you who.',
     'So they went to look. Ten of them, two through each rift. None of them came back.',
     'Boggrin and Domminus are holding the rifts shut. If they let go, there’s no home to come back to. They can’t leave.', 'You could.'];
+  /** What she says first: a hero who walked Boggrin home hears about it. */
+  const welcome = state => !seen(state, 'freed') ? greeting : ['You came through the arch. It’s been a long time since anybody new did.', greeting[1],
+    'You brought Boggrin home. I’ve been counting the days.', greeting[2], greeting[3], 'It takes Boggrin and Domminus together to hold the rifts shut. They can’t both be spared again.', greeting[5]];
   /** What Xia says next. She says each once, in order, then goes round again. */
   const before = [['Go and look at the table. The chair on the end.'], ['Talk to Boggrin and Domminus. They don’t really talk to me.']];
   const after = [['You said you’d go. I’ve waited a long time to hear somebody say that.'],
@@ -58,19 +80,22 @@
       ['I lay twelve plates every night. Ten of them stay clean.', 'You don’t stop laying a place because somebody’s late.'],
       ['See that katana on the wall? I made it one night, half asleep. Best edge I ever put on anything.', 'I know every hand in this hall. It doesn’t fit one of them.'],
       ['I can hold my half of the rifts and swing a hammer at the same time. I can’t do it from the other side. So here I am.']],
+      freed: { 0: ['Mind the step. It’s loose on purpose. Tells me when somebody’s come in.', 'You got me home, so you see the good shelf. I make the things that stand between you and whatever’s coming.', 'The leg’s my work as well. A demon has the old one. I got the better of that trade.'],
+        3: ['I went out for iron once, and you saw how that went.', 'I can hold my half of the rifts and swing a hammer at the same time. I can’t do it from the other side. So here I stay.'] },
       usual: ['Still standing, then. Let’s keep it that way.', 'If it breaks, bring it back. If you break, get carried back.', 'Try the weight first. Everybody forgets the weight.'] },
     domminus: { title: 'Domminus’s Table', note: 'Ability arms. Any fighter can carry one: Gear → Arms → Moves.', story: [
       ['You’re thinking about going after the ten.', 'I hadn’t told you there were ten.', 'Never mind. I’m a witch, by the way. Some people like to hear that first.', 'Domminus. I sell things that bite. Only other people, if you hold them right.'],
       ['The owl keeps staring at that chair on the end. So does the fox. I asked them who they’re looking for.', 'They both say “her”. That’s as far as we ever get.'],
       ['A witch called Maevra raised me. She said where you come from is only where you start.', 'She also said not to eat anything that thanks you. That one’s come up more.'],
       ['I get hungry sometimes. I don’t mean for supper.', 'The animals can tell. They come and sit on my feet until it goes away.']],
+      freed: { 0: ['So you’re who brought Boggrin back. I’ve had both halves of the rifts since he left. I haven’t slept. Don’t tell him that.', 'And you’re thinking about going after the other ten.', 'I hadn’t told you there were ten.', 'Never mind. I’m Domminus. I’m a witch, and I sell things that bite. Only other people, if you hold them right.'] },
       usual: ['Careful with the jar on the left. No. Your left.', 'That one likes you. Buy it before it changes its mind.', 'New things turn up whenever you win. I don’t ask where from.'] },
   };
   const keeperOf = npc => Object.keys(keepers).find(k => people[k].id === npc.id) || null;
   /** A visit: what the keeper says before showing the goods. Counts the visit. */
   function visit(state, who) {
     const k = keepers[who], n = count(state, who); remember(state, who);
-    return n < k.story.length ? k.story[n].slice() : [k.usual[(n - k.story.length) % k.usual.length]];
+    return n < k.story.length ? (seen(state, 'freed') && k.freed[n] || k.story[n]).slice() : [k.usual[(n - k.story.length) % k.usual.length]];
   }
 
   /* Goods. The names are ours. `av: false` keeps them out of random drops and shop pools: they are only sold here. */
@@ -106,10 +131,11 @@
   const riftLines = w => [`${w.name}. ${w.rangers.join(' and ')} went through here.`, w.look, 'It isn’t open far enough for a person yet.'];
   const archLines = ['An old stone arch, where the street leaves town. The ivy is holding most of it up.', 'The road goes on past it. Nobody in Willowmere can tell you where to.'];
 
-  /** What to do next, as a goal to follow (js/journal.js). Null before the arch opens and once the hero has promised to go. */
+  /** What to do next, as a goal to follow (js/journal.js). Null until Boggrin is free, and once the hero has promised to go. */
   function goal(state) {
-    if (!open(state) || seen(state, 'promised')) return null;
     const at = (o, label, map = id) => [{ map, x: o.x, y: o.y, label }];
+    if (escort(state)) return { id: 'bastion', name: 'Take Boggrin home', where: 'Willowmere', kind: 'main', ready: true, step: 'Walk him to the Old Arch, at the south end of the street', targets: at(ARCH, 'Old Arch', 'town:0') };
+    if (!open(state) || seen(state, 'promised')) return null;
     const [step, targets] = !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
       : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
       : ['Look at the empty chair', at(CHAIR, 'Empty chair')];
@@ -129,11 +155,19 @@
   function decorateHome(m, key) {
     const { x, y } = ARCH, see = { name: 'Old Arch', act: 'bastion', part: 'arch' }, at = { dx: 0.5, size: 1.5 };
     m.objs.push({ x, y, key: 'lm_gate', scale: 1.5, block: false, model: 'arch', look: { ivy: true }, ...see, ...at });
-    for (const w of [x - 4, x - 3, x - 2, x + 3, x + 4, x + 5]) m.objs.push({ x: w, y, key: 'map_outskirts_c', scale: 1, block: true, model: 'lowwall', look: { n: w % 3 } });
+    // what is left of a gatehouse: a broken tower on each side. Godot: two PackedScenes
+    for (const [tx, n] of [[x - 3, 0], [x + 4, 1]]) m.objs.push({ x: tx, y, key: 'map_outskirts_c', scale: 1.4, block: true, model: 'tower', look: { n }, size: 1 });
+    for (const w of [x - 5, x - 4, x - 2, x + 3, x + 5, x + 6]) m.objs.push({ x: w, y, key: 'map_outskirts_c', scale: 1, block: true, model: 'lowwall', look: { n: w % 3 } });
     for (const foot of [x - 1, x + 2]) m.objs.push({ x: foot, y, key: 'none', scale: 1, block: true, model: 'none', ...see });
     m.objs.push({ x, y, key: 'lm_portal', scale: 1.7, block: false, light: '#b47bff', model: 'rift', look: { light: '#b47bff' }, uid: P.PORTAL.uid, wide: P.PORTAL.wide, note: 'To the Bastion', ...see, ...at });
     for (let i = 0; i < P.PORTAL.wide; i++) m.warps[key(x + i, y)] = { ...ARRIVE, uid: P.PORTAL.uid };
   }
+  /** The cage in Gorran's camp, a few steps from him. Boggrin stands in it (captive) until he is let out. */
+  function decorateCamp(m) {
+    const [x, y] = m.pois[0].stages.at(-1); CAGE.x = x + CAGE.from[0]; CAGE.y = y + CAGE.from[1];
+    m.objs.push({ x: CAGE.x, y: CAGE.y, key: 'f_crate', scale: 1, block: true, model: 'cage', uid: CAGE.uid, act: 'bastion', part: 'cage', name: 'Iron cage' });
+  }
+  const captive = () => { const { id, name, key } = people.boggrin; return { id, name, key, x: CAGE.x, y: CAGE.y, home: { x: CAGE.x, y: CAGE.y }, wander: 0, lines: rescue.captive.slice() }; };
   let map = null;
   /** `model`, `look`, `turn`, `dx` and `dz` say which 3D model stands there (js/bastion_models.js); `key` is the plain picture for a
    *  device without 3D. Godot: PackedScene names and their exported settings.
@@ -179,5 +213,5 @@
     return map = m;
   }
 
-  root.AVBastion = { id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
+  root.AVBastion = { CAGE, held, freeable, escort, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, riftLines, archLines, goal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

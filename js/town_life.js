@@ -145,7 +145,7 @@
   const beats = [
     { id: 'arrive:0', map: 'town:0', kind: 'arrive', voice: 'Guard Holt', lines: [
       'You’re the first person through from the south in a week, and I’d like to know how you managed it.',
-      'A man called Gorran has the north road. He takes a cut of every cart, and lately he takes the cart.',
+      'A man called Gorran has the north road. He takes a cut of every cart. Last week he took a smith, leg and all.',
       'I’ve nobody to send. So I’m writing your name in my tally, and I’d take it kindly if you came back to be crossed off.'] },
     { id: 'after:0', map: 'town:0', kind: 'after', when: cleared('outskirts'), voice: 'Guard Holt', lines: [
       'Listen. That’s cartwheels. You can go a year without a sound and only notice when it’s back.',
@@ -214,7 +214,7 @@
 
   /** Why the current region matters, for the goal picker. */
   const why = {
-    outskirts: 'Gorran’s bandits hold the north road, and Willowmere is running short of everything that comes by cart.',
+    outskirts: 'Gorran’s bandits hold the north road, and there’s a smith in his cage who says he can open a door to other worlds.',
     ember: 'Ignis keeps the temple fires burning day and night, and Sunscar’s wells are dropping with every week of it.',
     frost: 'Glaciera has held Rimehold in one long winter. Until she falls, the lake will never open.',
     storm: 'Director Null watches everyone in Stormspire and pays for trouble in every region you’ve crossed.',

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// Willowmere's portal is not there until the hero is level 6, and things that need a tool say which one.
+// Willowmere's portal is not there until Boggrin has opened it, whatever the level, and things that need a tool say which one.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
@@ -15,9 +15,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
   window.lockTest = {
-        start(level, world, view = '2d', tools = {}) {
+        start(level, world, view = '2d', tools = {}, open = false) {
           E.seed(1); S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true }));
-          S.roster[0].level = level; S.settings.viewMode = view; S.settings.cutscenes = 'off'; Object.assign(S.ws.tools, tools);
+          S.roster[0].level = level; S.settings.viewMode = view; S.settings.cutscenes = 'off'; if (open) S.ws.keys['beat:rift'] = 1; Object.assign(S.ws.tools, tools);
           S.world = world; save(); enterWorld(true);
         },
         portal: () => universePortal(VIEW), quests: () => hub('quests'), ex: () => VIEW, markers: () => VIEW.o.questMarkers(VIEW.map).map(m => m.label),
@@ -33,22 +33,22 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       for (const add of ['addLandmark', 'addCutout']) { const real = V[add]; V[add] = function (what, x, z, ...rest) { drawn.push([Math.floor(x), Math.floor(z)].join()); return real.call(this, what, x, z, ...rest); }; }
       const build = V.build; V.build = function (m) { drawn.length = 0; return build.call(this, m); }; });
     const by = { map: 'town:0', x: 15, y: 27, dir: 'down' };
-    const town = async (level, view) => {
-      await page.evaluate(([l, w, v]) => lockTest.start(l, w, v), [level, by, view]); await page.waitForTimeout(view === '2d' ? 700 : 2500);
+    const town = async (level, view, open = false) => {
+      await page.evaluate(([l, w, v, o]) => lockTest.start(l, w, v, {}, o), [level, by, view, open]); await page.waitForTimeout(view === '2d' ? 700 : 2500);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `portal_${level}_${view}.png`) });
       return page.evaluate(() => { const ex = lockTest.ex(), uid = AVUniverseProgression.PORTAL.uid, portal = AVWorld.getMap('town:0').objs.find(o => o.uid === uid); lockTest.portal(); const open = !!document.querySelector('.universe-portal'); document.querySelector('#close-portal')?.click();
         return { there: ex.objs.some(o => o.uid === uid), drawn: ex.viewMode === '2d' ? null : drawn.includes(`${portal.x},${portal.y},rift`), arch: ex.blocked(portal.x - 1, portal.y) && !ex.blocked(portal.x, portal.y), marked: lockTest.markers().includes('Old Arch'), open }; });
     };
     for (const view of ['2d', 'centered']) {
-      for (const level of [1, 5]) assert.deepEqual(await town(level, view), { there: false, drawn: view === '2d' ? null : false, arch: true, marked: false, open: false }, `Lv ${level}, ${view}`);
-      assert.deepEqual(await town(6, view), { there: true, drawn: view === '2d' ? null : true, arch: true, marked: true, open: true }, `Lv 6, ${view}`);
+      for (const level of [1, 30]) assert.deepEqual(await town(level, view), { there: false, drawn: view === '2d' ? null : false, arch: true, marked: false, open: false }, `Lv ${level}, ${view}`);
+      assert.deepEqual(await town(5, view, true), { there: true, drawn: view === '2d' ? null : true, arch: true, marked: true, open: true }, `opened, ${view}`);
     }
-    const listed = async level => { await page.evaluate(([l, w]) => { lockTest.start(l, w); lockTest.quests(); }, [level, by]); return /Universe Rift|Beyond the rift/.test(await page.locator('#app').innerText()); };
-    assert.equal(await listed(5), false, 'the quest list keeps quiet about it'); assert.equal(await listed(6), true);
+    const listed = async (level, open) => { await page.evaluate(([l, w, o]) => { lockTest.start(l, w, '2d', {}, o); lockTest.quests(); }, [level, by, open]); return /Universe Rift|Beyond the rift/.test(await page.locator('#app').innerText()); };
+    assert.equal(await listed(5), false, 'the quest list keeps quiet about it'); assert.equal(await listed(5, true), true);
     // somebody already in a portal world can still leave
     await page.evaluate(() => { lockTest.start(3, AVPokemonRegion.arrival.to ? { map: AVPokemonRegion.id, x: AVPokemonRegion.arrival.x, y: AVPokemonRegion.arrival.y, dir: 'down' } : null); lockTest.portal(); });
     assert.equal(await page.locator('#portal-teleport').count(), 1, 'the way home is open at any level');
-    console.log('ok    the portal appears at level 6, in 2D and 3D');
+    console.log('ok    the portal is there once it has been opened, in 2D and 3D');
 
     const spots = await page.evaluate(() => {
       const m = AVWorld.overworld(), free = (x, y) => !AVWorld.BLOCKING.has(AVWorld.get(m, x, y)) && !m.objs.some(o => o.x === x && o.y === y) && !m.npcs.some(n => n.x === x && n.y === y) && !m.triggers[x + ',' + y] && !m.warps[x + ',' + y];

@@ -15,15 +15,14 @@ for (const entry of P.entries) {
 // Only Bleach and Digimon keep the starry rift look on purpose; everyone else has a themed arena.
 const rift = P.entries.filter(entry => entry.biome === 'rift').map(entry => entry.name).sort();
 assert.deepStrictEqual(rift, ['Bleach', 'Digimon']);
-// The portal itself is hidden until the hero, not a helper, reaches PORTAL_LEVEL.
-const save = (hero, ally) => ({ heroId: 'h', roster: [{ id: 'a', level: ally }, { id: 'h', level: hero }] });
+// The portal is hidden until Boggrin has opened it, whatever the hero's level.
+const save = (hero, keys = {}) => ({ heroId: 'h', roster: [{ id: 'h', level: hero }], ws: { keys } });
 assert.strictEqual(P.PORTAL_LEVEL, 6);
-assert.deepStrictEqual([save(1, 1), save(5, 40), save(6, 1), save(30, 1)].map(P.portalOpen), [false, false, true, true]);
+assert.deepStrictEqual([save(1), save(30), save(4, { 'beat:rift': 1 }), { roster: [] }].map(P.portalOpen), [false, false, true, true]);
 // the cinematic in which it forms
 {
-  const P = globalThis.AVUniverseProgression, at = level => ({ heroId: 'h', roster: [{ id: 'h', level }], ws: { keys: {} } }), S = P.PORTAL_SCENE;
-  const six = at(6); assert.equal(P.portalFormed(six), false, 'open, but its cinematic has not played'); six.ws.keys[S.key] = 1; assert.equal(P.portalFormed(six), true);
-  const five = at(5); five.ws.keys[S.key] = 1; assert.equal(P.portalFormed(five), false);
+  const P = globalThis.AVUniverseProgression, S = P.PORTAL_SCENE;
+  assert.equal(P.portalFormed(save(30)), false); assert.equal(P.portalFormed(save(1, { [S.key]: 1 })), true);
   assert.deepEqual(P.riftAt(0), { energy: 0, quake: 0, rift: 0, portal: 0, dark: 0, burst: 0 });
   const end = P.riftAt(S.end); assert.ok(end.portal === 1 && end.energy === 0 && end.quake === 0 && end.burst > 1, 'it ends with the portal standing and the ground still');
   for (let t = 0; t <= S.end; t += 50) for (const [k, v] of Object.entries(P.riftAt(t))) assert.ok(v >= 0 && (k === 'burst' || v <= 1), `${k} at ${t}`);

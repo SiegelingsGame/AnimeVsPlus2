@@ -1069,6 +1069,7 @@
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
+        if (o.model && root.AVBastionModels) { const built = root.AVBastionModels.make(o.model, o.look); built.position.set(o.x + 0.5 + (o.dx || 0), this.terrainTop(m, o.x, o.y), o.y + 0.5 + (o.dz || 0)); built.rotation.y = o.turn || 0; group.add(built); continue; }
         const model = m.kind !== 'world' && root.AVTownArt?.models[o.key];
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
@@ -1375,7 +1376,7 @@
       const indexed = this.chunkIndex.get(key);
       if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
       const chunk = this.chunks.get(key), prop = chunk?.props.get(o);
-      if (!prop && chunk && root.AVTownArt?.models[o.key]) return this.refreshObject(o); // a solid model is part of its chunk
+      if (!prop && chunk && (o.model || root.AVTownArt?.models[o.key])) return this.refreshObject(o); // a solid model is part of its chunk
       if (prop) {
         prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
         prop.mesh.instanceMatrix.needsUpdate = true;

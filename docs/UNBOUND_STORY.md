@@ -1,6 +1,6 @@
 # Unbound: the Rangers and the one they forgot
 
-**Status:** story outline. The Bastion is in the game (`js/bastion.js`): the arch in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. The five rifts stay closed until each world is built. The rest isn't in the game yet.
+**Status:** story outline. The Bastion is in the game (`js/bastion.js`): Boggrin's rescue and the arch he opens in Willowmere, Xia, both keepers and their shops, the empty chair and the offer to go. The five rifts stay closed until each world is built. The rest isn't in the game yet.
 
 **Decided by the owner**
 - Unbound's world has a name, and nobody in the story knows it until the end. This file leaves it out on purpose.
@@ -9,6 +9,8 @@
 - You meet a few Rangers first. The others went into the five worlds to search for her, two to each, and none have come back. The ones you meet must stay and guard the Bastion, so you go.
 - The Ranger you meet is Xia. She has been dead a long time and was never really there. Nobody ever interacts with her, and no Ranger ever has a line about her. She persists in Unbound.
 - Boggrin and Domminus are the Bastion's shop. Boggrin sells protections and Domminus sells ability arms.
+- The opening film: something is coming for the universe, she jumps into the portal to stop it, and inside she finds Focus and Resolve and is winning when she is taken. Outside, you feel three tugs, the cord breaks, and it comes through and destroys everything. You then walk into Willowmere under the ruins.
+- The first main quest is still the Bandit King. He is holding one of the Rangers. You bring them back, and they open the door to the Bastion. That is how you reach other worlds. The owner named Boggrin or Domminus as possible captives; **Boggrin** is built.
 - Each world also has its own party members to find. They are worked out as each world is built.
 
 Everything else here is a proposal built on the owner's campaign notes and the story already in the game.
@@ -101,8 +103,9 @@ Each Ranger you find joins you and brings back one piece of her. The five worlds
 
 | When | What happens |
 |---|---|
+| Gorran's camp | Boggrin went out for iron and Gorran put him in a cage to make swords. You beat Gorran and let him out. He knows the knot on your red cord and can't say where from. He walks with you to the Old Arch and opens it: it was the Rangers' front door all along. |
 | Willowmere | People call this place "home". Ask what the world is called and they stop, puzzled. The map has a blank where its name should be. |
-| The Bastion | Xia meets you at the gate and tells you ten Rangers went looking for someone and none returned. Inside, Boggrin and Domminus are holding the rifts shut and can't leave. There is an extra chair at the table, and one leg has the mark of a tied cord. You offer to go. |
+| The Bastion | Xia meets you at the gate and tells you ten Rangers went looking for someone and none returned. Domminus held the rifts shut alone while Boggrin was gone. It takes both of them, so neither can leave again. There is an extra chair at the table, and one leg has the mark of a tied cord. You offer to go. |
 | Five worlds | Find the two Rangers in each and gather that world's own party members. Every pair gives you one piece of her: how she fought, what she laughed at, who she waited for. |
 | About halfway | The pieces fit together. The person they lost is your sister. |
 | After Cora comes home | You find Xia's stone. |
