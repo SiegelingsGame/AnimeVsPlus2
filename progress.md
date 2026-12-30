@@ -1,3 +1,9 @@
+Latest request (2026-12-30, people hint at the hidden rooms)
+- **Implementation** — The owner wanted dialogue hints about places people have heard of. `js/rumors.js` holds 66 rumors from 45 people, at least one for each of the 34 rooms. “Heard any rumors?” joins scripted talks, everyday talks and job offers through `rumorReply` in `js/explore.js`. Directions are worked out from where the speaker stands. Save version unchanged.
+- **Verification** — `tools/test_rumors.js` (everybody is there to ask, every room covered, place and furniture named, prize never named) and `tools/test_rumors_browser.cjs` (phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — pure data and lookups; one row in `docs/GODOT_PORT.md`.
+Notes for next change: a phone shows about four replies before scrolling, so a new rumor is placed second in a scripted talk.
+
 Latest request (2026-12-30, hidden rooms found in first person)
 - **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
 - **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.

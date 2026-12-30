@@ -16,7 +16,7 @@
   const WQ = window.AVWillowmere;
   const CD = window.AVClassDeeds; // what only some classes can do there
   const SITE = window.AVSiteScenes; // what happens at a quest marker
-  const TL = window.AVTownLife, TT = window.AVTownTalk;
+  const TL = window.AVTownLife, TT = window.AVTownTalk, RM = window.AVRumors;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
@@ -4600,7 +4600,9 @@
     ]);
     return true;
   }
-  const chatReply = (npc, exp) => TT.has(npc.id) && !exp.o.lessonOn?.() ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }] : [];
+  const chatReply = (npc, exp) => exp.o.lessonOn?.() ? [] : TT.has(npc.id) ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }]
+    // people with a job to give have no open talk, so what they heard is asked here, and leads back to the job
+    : exp.rumorReply(npc, say => exp.choose(npc.name, say, [...chatReply(npc, exp), { label: D.WORLD_HUD.talk.back, next: () => questNpc(npc, exp) }, { label: D.WORLD_HUD.talk.bye }]));
   /** An open conversation (js/town_talk.js): each answer leads to what can be said next, until the player says goodbye. False for people without one. */
   let lastChat = { id: null, at: 0 }; // who spoke last and when, only for the greeting
   function townChat(npc, exp) {
@@ -4610,9 +4612,10 @@
     let asked = 0;
     const turn = (lines, topic) => {
       lastChat = { id: npc.id, at: Date.now() }; save();
-      exp.choose(npc.name, lines, [
-        ...TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } })),
-        ...exp.whereReply(npc, say => turn(say, topic)),
+      const rumors = exp.rumorReply(npc, say => { asked++; turn(say, topic); });
+      const topics = TT.choices(npc.id, S, topic, rumors.length ? 4 : 5).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } }));
+      topics.splice(rumors[0]?.detail ? topics.length : 1, 0, ...rumors); // a new one is second: a phone shows about four replies before it scrolls
+      exp.choose(npc.name, lines, [...topics, ...exp.whereReply(npc, say => turn(say, topic)),
         { label: D.WORLD_HUD.talk.bye, next: () => exp.say(npc.name, [TT.leave(npc.id, asked)]) }]);
     };
     turn(first.lines, first.topic);
@@ -5255,6 +5258,7 @@
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
       guests,
+      rumor: (npc, exp) => { const r = !lessonOn() && RM.next(npc.id, S); return r ? { kind: r.kind, heard: r.heard, tell: () => { const say = RM.tell(npc.id, S, exp.map.id); save(); return say; } } : null; },
       linesFor: npc => {
         if (npc.id === RU.person.id) return sisterTalks();
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
