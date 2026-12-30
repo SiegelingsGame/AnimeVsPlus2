@@ -44,7 +44,7 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
   const put = async (page, x, y, dir) => { await page.evaluate(([x, y, dir]) => { const p = __AVX.p; p.x = p.px = x; p.y = p.py = y; p.mv = null; p.dir = dir; __AVX.party?.forEach?.((f, i) => { if (i) { f.x = f.px = x; f.y = f.py = y; } }); }, [x, y, dir]); await page.waitForTimeout(1800); };
   const run = async (label, fn) => { try { await fn(); log('ok', label); } catch (e) { log('FAIL', label, e.message.split('\n')[0]); } };
   const formed = { level: 8, keys: { 'beat:rift': 1 } };
-  for (const [w, h, tag] of process.env.ONLY === 'film' ? [] : [[390, 844, 'tall'], [844, 390, 'wide']]) {
+  for (const [w, h, tag] of ['film', 'talk'].includes(process.env.ONLY) ? [] : [[390, 844, 'tall'], [844, 390, 'wide']]) {
     const page = await open(w, h);
     await run(`street ${tag}`, async () => {
       await start(page, 'town:0', { ...formed, x: 15, y: 20, dir: 'down' });
@@ -57,10 +57,10 @@ const log = (...a) => { console.log(...a); fs.appendFileSync(path.join(OUT, 'log
     log('errors', tag, JSON.stringify(page.errors.slice(0, 5)));
     await page.context().close();
   }
-  if (process.env.ONLY === 'street') await run('talk', async () => {
+  if (process.env.ONLY === 'street' || process.env.ONLY === 'talk') await run('talk', async () => {
     const page = await open(390, 844);
     await start(page, 'town:0', {});
-    await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name === 'Nadia') || __AVX.npcs.find(n => n.name && !n.animal && n.quest == null && !n.shop); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
+    await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name && !n.animal && !n.shop && !/Gate|Guard/.test(n.name) && !__AVX.blocked(n.x + 1, n.y + 1)) || __AVX.npcs.find(n => n.name && !n.animal); const p = __AVX.p; p.x = p.px = n.x + 1; p.y = p.py = n.y + 1; p.mv = null; p.dir = 'down'; n.wander = 0; __AVX.interact(); });
     await page.waitForTimeout(1200); await shot(page, 'talk-1-lines');
     for (let i = 0; i < 12 && await page.evaluate(() => !document.querySelector('.xreplies button')); i++) { await page.evaluate(() => { const d = __AVX.dialog; if (d) { d.shown = 999; __AVX.advanceDialog(); } }); await page.waitForTimeout(250); }
     await page.waitForTimeout(500); await shot(page, 'talk-2-menu');
