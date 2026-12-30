@@ -64,7 +64,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/';
     await page.evaluate(() => document.querySelector('#auto').click()); // manual, on the player's turn: all buttons are up
     for (let i = 0; i < 200 && !await page.evaluate(() => motionBattle.waiting && !!document.querySelector('.ah-move')); i++) await page.clock.runFor(100);
     for (const [w, h, side] of [[1280, 720, true], [1440, 900, true], [1920, 1080, true], [1024, 768, true], [844, 390, true], [390, 844, false], [1000, 900, false]]) {
-      await page.setViewportSize({ width: w, height: h }); await page.clock.runFor(400);
+      await page.setViewportSize({ width: w, height: h });
+      // the resize arrives on a real browser frame, not the virtual clock: wait until the arena has taken the new size
+      for (let i = 0; i < 100 && !await page.evaluate(([w, h]) => motionBattle.scene.W === w && motionBattle.scene.H === h, [w, h]); i++) { await new Promise(r => setTimeout(r, 50)); await page.clock.runFor(50); }
+      assert.deepEqual(await page.evaluate(() => [motionBattle.scene.W, motionBattle.scene.H]), [w, h], 'the arena follows the window');
+      await page.clock.runFor(400);
       out[`${w}x${h}`] = { side, ...await page.evaluate(() => {
         const r = s => [...document.querySelectorAll(s)].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         const ui = [...r('.ah-party .bp'), ...r('.ah-move'), ...r('.ah-flank'), ...r('.ah-fab')], cards = r('.ah-party .bp'), moves = r('.ah-move');
