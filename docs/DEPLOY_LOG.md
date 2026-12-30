@@ -15,6 +15,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Watch: the compact HUD on the smallest phones, and whether the chip ever shows inside the installed app (it shouldn't).
 **Next time:** let a player turn the chip off for good from Settings.
 
+## 2026-12-30 · PR #232 · Conversations stay open until Goodbye, and talking is easier to start
+
+**Shipped:** press A beside someone, facing them or not (diagonals count), or tap them; after their lines a menu stays open with Where is…?, Say that again, Tell me more when they have more, and Goodbye. Where is…? names the shops, the waystone and the way out with a direction. People stand still while you're close. Quest talks end in the same menu.
+**Compatibility:** save v25 unchanged. Words in `WORLD_HUD.talk`; tags `talk4` (data, explore, game).
+**Checks:** Node town, unbound, reunion, prologue, site scenes and world quests pass. Headless Chromium: the conversation checks in the towns browser test pass (the test still stops later on an old expected save version, as on main); unbound, reunion and sister scenes pass. No physical phone test.
+**Reflect:**
+- Every browser test that read a person's lines had to learn to close the menu with Goodbye.
+- Watch: players who expect a talk to close by itself, and quest givers offering a quest before the menu.
+**Next time:** Tell me more could draw on the town's rumours, so more people have something extra to say.
+
 ## 2026-12-30 · PR #230 · Roomier towns, 3D benches, and Willowmere's rift at the foot of the main street
 
 **Shipped:** the town camera stands further back; Willowmere's lanes have no loose trees and no props hugging the streets, and the hay bale by the mailbox is gone; people step aside when walked into; benches are 3D. The Universe Rift stands across both lanes at the bottom of Willowmere's main street, its film plays there, and it goes see-through when you stand right behind it. Willowmere's title stills were retaken.
