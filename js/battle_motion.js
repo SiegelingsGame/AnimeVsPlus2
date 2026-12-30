@@ -157,7 +157,7 @@
         if (all.length) {
           const lo = V3(99, 0, 99), hi = V3(-99, 0, -99); for (const x of all) { lo.min(x.home); hi.max(x.home); }
           if (!classic) mid.lerp(lo.add(hi).multiplyScalar(0.4).setY(0), 0.03);
-          this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), classic ? -0.03 : -0.004, 0.02), ...range);
+          for (let i = classic ? 60 : 1; i--;) this.lens = clamp(this.lens + clamp(this.crowding(p, mid, all), classic ? -0.1 : -0.004, classic ? 0.1 : 0.02), ...range); // classic settles at once and then holds still
         }
         p.pos.set(p.pos.x * this.lens, p.pos.y * (0.75 + this.lens * 0.25), p.pos.z * this.lens).add(mid); p.look.add(mid); return p;
       };

@@ -239,9 +239,37 @@ function acnologia(P, clip, i, n) {
   if (roar > 0.5 || bite > 0.7) for (let k = 0; k < 5; k++) P.sparkle(sx + 6 + k * 4, sy + 2 - k * (roar > 0.5 ? 3 : 0), ACNO.breath);
 }
 
-const DRAW = { garm, hecarim, baron, aurelion, acnologia };
-const RISE = { garm: 14, hecarim: 22, baron: 30, aurelion: 26, acnologia: 30 };
+// ── Palette variants: the same drawn body in another hide (the drawing reads the palette object at draw time) ──
+// [base design, palette object, colours]; used for the Souls dragons and beasts and the One Punch Man centipedes.
+const VARIANTS = {
+  // dragons on the Acnologia body
+  seath: ['acnologia', ACNO, { scale: ['#8a96a8', '#c4cedc', '#eef4fa'], wing: ['#6a7890', '#a4b2c6', '#d6e0ec'], line: '#7ae4ff', horn: ['#5a7ab0', '#9ad0f4', '#e4f8ff'], eye: '#3ad8ff', breath: '#bff4ff' }],
+  midir: ['acnologia', ACNO, { scale: ['#140e1c', '#2a1e36', '#46345a'], wing: ['#0e0a14', '#201628', '#36263e'], line: '#c23a3a', horn: ['#2a2430', '#5a4e64', '#9a8ea6'], eye: '#ff3a2a', breath: '#b06aff' }],
+  wyvern: ['acnologia', ACNO, { scale: ['#3a3424', '#625a3e', '#8e8460'], wing: ['#2e2a1e', '#4e4632', '#6e6448'], line: '#b8a878', horn: ['#4a4436', '#8a826a', '#c6bea2'], eye: '#ff8a2a', breath: '#ffb84a' }],
+  placidusax: ['acnologia', ACNO, { scale: ['#3a1210', '#6e2a1a', '#a04a2a'], wing: ['#2a0e0c', '#4e1c14', '#723020'], line: '#f2c04a', horn: ['#6a4a1a', '#c08a2a', '#f8dc8a'], eye: '#ffd84a', breath: '#ffe48a' }],
+  bayle: ['acnologia', ACNO, { scale: ['#1c1a1c', '#3a3436', '#5a5254'], wing: ['#141214', '#2a2628', '#423c3e'], line: '#ff7a2a', horn: ['#3a3634', '#7a726c', '#bab0a8'], eye: '#ff9a3a', breath: '#ffc04a' }],
+  fortissax: ['acnologia', ACNO, { scale: ['#3a3a42', '#686874', '#9a9aa8'], wing: ['#2a2a32', '#4a4a56', '#6e6e7c'], line: '#ffd84a', horn: ['#5a4a2a', '#a8904a', '#f0dc9a'], eye: '#fff08a', breath: '#fff4a8' }],
+  // Bloodborne and Dark Souls beasts on the Garm body
+  cleric_beast: ['garm', GARM, { fur: ['#4a4038', '#7a6a5a', '#a8967e'], belly: ['#5a4c40', '#8a7a66', '#b6a48c'], eye: '#ffd84a', frost: '#e8d8b8' }],
+  blood_starved: ['garm', GARM, { fur: ['#221c14', '#3e3424', '#5c4e36'], belly: ['#2e2a1c', '#4c442e', '#6a603e'], eye: '#ff3a2a', frost: '#9ad84a' }],
+  paarl: ['garm', GARM, { fur: ['#2a2a30', '#4e4e58', '#7a7a86'], belly: ['#3a3a42', '#5e5e6a', '#868694'], eye: '#7ad8ff', frost: '#9fe8ff' }],
+  amelia: ['garm', GARM, { fur: ['#8a8478', '#bcb4a6', '#e6e0d4'], belly: ['#9a9284', '#c8c0b0', '#eee8dc'], eye: '#ff4a3a', frost: '#f4f0e8' }],
+  laurence: ['garm', GARM, { fur: ['#1a0e0a', '#3a1c12', '#5e2e1a'], belly: ['#2a140c', '#4e2416', '#7a3a1e'], eye: '#ff8a2a', frost: '#ffb84a' }],
+  sulyvahn_beast: ['garm', GARM, { fur: ['#2a1a1a', '#4a2c2a', '#6e4440'], belly: ['#3a2422', '#5a3a36', '#80544e'], eye: '#ffb84a', frost: '#c8f0ff' }],
+  // serpents and centipedes on the Baron body
+  messmer_serpent: ['baron', BARON, { hide: ['#140c0c', '#2e1a18', '#4e2c26'], belly: ['#3a1a14', '#6a2e1e', '#a04a2a'], horn: ['#3a2a1a', '#8a6a3a', '#d8b46a'], eye: '#ff6a2a', spit: '#ff9a3a' }],
+  rykard: ['baron', BARON, { hide: ['#1e1a10', '#3e3620', '#625636'], belly: ['#4a2a14', '#7a4620', '#b06a30'], horn: ['#3a3020', '#7a6a4a', '#bcae8a'], eye: '#ff8a2a', spit: '#ff6a2a' }],
+  centipede: ['baron', BARON, { hide: ['#2a1410', '#5a2a1e', '#8a4a32'], belly: ['#4a2a1a', '#7a4a2e', '#ac7046'], horn: ['#2a2420', '#5a5048', '#9a8e82'], eye: '#ffd84a', spit: '#c8e84a' }],
+  centipede_sage: ['baron', BARON, { hide: ['#121210', '#2c2a24', '#4a463c'], belly: ['#3a2a1a', '#6a4a2e', '#9a7046'], horn: ['#3a3020', '#7a6a4a', '#bcae8a'], eye: '#ff4a3a', spit: '#ff8a3a' }],
+  orochi: ['baron', BARON, { hide: ['#101418', '#22303a', '#3e5260'], belly: ['#2a3a2a', '#4a6a46', '#7a9a6e'], horn: ['#2a2a30', '#6a6a74', '#b0b0ba'], eye: '#ffe84a', spit: '#9ff7ea' }],
+};
+const BASE = { garm, hecarim, baron, aurelion, acnologia };
+const DRAW = { ...BASE }, RISE = { garm: 14, hecarim: 22, baron: 30, aurelion: 26, acnologia: 30 };
 const CLS = { garm: 'MONSTROSITY', hecarim: 'MONSTROSITY', baron: 'TANK', aurelion: 'MAGE', acnologia: 'MONSTROSITY' };
+for (const [id, [base, pal, over]] of Object.entries(VARIANTS)) {
+  DRAW[id] = (P, ...a) => { const save = { ...pal }; Object.assign(pal, over); try { BASE[base](P, ...a); } finally { Object.assign(pal, save); } };
+  RISE[id] = RISE[base]; CLS[id] = base === 'baron' ? 'MONSTROSITY' : CLS[base];
+}
 
 /** Draw a beast's whole sheet: { canvas, record } in the AVLpcData format. */
 function draw(id, label) {

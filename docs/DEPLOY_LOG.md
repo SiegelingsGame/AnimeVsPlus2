@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #230 · Roomier towns, 3D benches, and Willowmere's rift at the foot of the main street
+
+**Shipped:** the town camera stands further back; Willowmere's lanes have no loose trees and no props hugging the streets, and the hay bale by the mailbox is gone; people step aside when walked into; benches are 3D. The Universe Rift stands across both lanes at the bottom of Willowmere's main street, its film plays there, and it goes see-through when you stand right behind it. Willowmere's title stills were retaken.
+**Compatibility:** save v24 unchanged (a save standing on the new rift tile loads on the nearest open tile). Tags `riftmove1`/`riftmove3`/`riftmove4`, `stills2`; title stills `?v=2`. `WORLD_HUD.townCamera` added.
+**Checks:** Node town, portal, quest, unbound, reunion and prologue tests pass. Headless Chromium: portal scene, portal lock, reunion, sister scenes, unbound, view modes, title never empty, world HUD pass; prologue timed out once on a busy runner and passed otherwise; towns browser fails on v24 vs v23 as on main. No physical phone test.
+**Reflect:**
+- The rift film's cameras were written for a spot mid-town; at the map's edge they stood in the forest, so trees in the shot now step aside when the film camera is outside the map.
+- A "walk back home" rule for people who stepped aside also pulled story-scene people home; it now only walks back people who actually stepped aside.
+- Watch: the film framing on very wide screens, and whether the rift fade feels right.
+**Next time:** the other five towns could get the same declutter pass Willowmere got.
+
 ## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
 
 **Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
@@ -24,6 +35,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - LPC's war axe is share-alike only, so the axe is the mace repainted (`axe()`); finding the mace head needed care where its swing streak shares its greys.
 - Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
 **Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
+
+## 2026-12-30 · PR #226 · One Punch Man, Souls and the rest of Demon Slayer get their own sprites
+
+**Shipped:** 209 new sprites from the sprite builder's parts: all 62 One Punch Man cards, all 121 Souls cards and the 26 Demon Slayer cards that had no art (the 17 with atlas art keep it). 16 are the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use them; the Elden Beast keeps the Star Eater.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named4`, `anime_journeys.js?v=named4`, `souls_journey.js?v=named4`; `tools/fixtures/portal_tiles.json` changed for the two One Punch Man maps and the Souls scene maps (sprite keys only). The earlier 269 sheets rebuilt unchanged after catching up with #223 (Kratos axe) and #211.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, One Punch Man campaign, Souls journey, premade card, LPC, sprite builder and area places browser tests passed; `test_world_areas_browser` fails the same way on main. No physical phone test.
+**Reflect:**
+- Palette variants of a drawn beast are cheap; new universes with many monsters can lean on them.
+- Risks: about 9.5 MB more PNGs, loaded only when shown; the recoloured beasts share silhouettes.
+**Next time:** more beast bodies (a spider for Rom, a moon beast); more universes.
 
 ## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
 

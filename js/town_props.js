@@ -161,7 +161,19 @@
   /* Parts: [shape, dimensions, colour, x, y, z, options]. Units are tiles, x/z from the landmark's centre, y up.
    * box: [w, h, d] · cyl: [top radius, bottom radius, height, sides] · ball: radius · ring: [radius, tube] · cone: [radius, height, sides]
    * options: glow (emissive), stone (laid-stone texture), rx/ry/rz (radians), spin (turns slowly). */
+  // A park bench, as in the handheld monster games: chunky wooden slats on dark iron ends, facing the camera (south).
+  const BENCH_WOOD = ['#c98746', '#b8743a', '#d99a55'], BENCH_IRON = '#353a4a', BENCH_IRON_LIT = '#4c5368';
+  const bench = [
+    ...[-0.53, 0.53].flatMap(x => [
+      ['box', [0.08, 0.44, 0.08], BENCH_IRON, x, 0.22, 0.15], ['box', [0.08, 0.86, 0.08], BENCH_IRON, x, 0.43, -0.2],  // front leg, back leg up to the backrest
+      ['box', [0.08, 0.06, 0.5], BENCH_IRON_LIT, x, 0.58, -0.02], ['box', [0.08, 0.06, 0.42], BENCH_IRON, x, 0.1, -0.03],  // armrest, foot rail
+      ['box', [0.14, 0.04, 0.12], BENCH_IRON, x, 0.02, 0.15], ['box', [0.14, 0.04, 0.12], BENCH_IRON, x, 0.02, -0.2],     // feet
+    ]),
+    ...[0.12, 0, -0.12].map((z, i) => ['box', [1.0, 0.055, 0.1], BENCH_WOOD[i], 0, 0.44, z]),                              // seat slats
+    ...[0.6, 0.76].map((y, i) => ['box', [1.0, 0.11, 0.045], BENCH_WOOD[i ? 2 : 1], 0, y, -0.215, { rx: -0.12 }]),           // backrest slats
+  ];
   const models = {
+    t_bench: bench,
     tp_boat: [
       ['box', [2.0, 0.34, 0.95], '#2b7f8a', 0, 0.16, 0], ['cone', [0.67, 0.8, 4], '#2b7f8a', -1.36, 0.16, 0, { rz: Math.PI / 2, rx: Math.PI / 4 }], ['box', [2.06, 0.1, 1.02], '#e8ecf6', 0, 0.36, 0], ['box', [1.86, 0.04, 0.8], '#6e4a30', 0, 0.42, 0],
       ['box', [0.75, 0.62, 0.7], '#d5dbe8', 0.45, 0.74, 0], ['box', [0.5, 0.24, 0.04], '#ffcf7a', 0.45, 0.8, 0.36, { glow: 0.8 }], ['box', [0.88, 0.08, 0.84], '#b03a42', 0.45, 1.09, 0],

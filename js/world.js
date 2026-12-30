@@ -1493,18 +1493,22 @@
     prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
     prop(18, 2, 't_lamp', false, 1.3);
     const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff' });
+    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff', dx: 0.5 });
+    prop(portal.x + 1, portal.y, 'none', true, 1, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift' }); // the swirl covers both lanes of the street
     set(m, portal.returnX, portal.returnY, K.PLAZA);
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
-    prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false);
+    prop(21, 21, 't_cart'); // the hay bale by the mailbox is gone: players got stuck between it, the mailbox and the stall prop(4, 15, 'none', false);
     // scattered greenery on remaining ground
     const used = new Set(m.objs.map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) used.add(key(x, y));
+    // Players found the town cramped: no loose trees inside it, and nothing beside a street, a door or another thing, so
+    // every lane keeps its width. The dice are thrown as before, so what is left stands where it always did.
+    const clear = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => get(m, x + dx, y + dy) === K.GROUND && !used.has(key(x + dx, y + dy)));
     for (let y = 2; y < 24; y++) for (let x = 1; x < 31; x++) {
       if (get(m, x, y) !== K.GROUND || used.has(key(x, y))) continue;
-      if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; prop(x, y, sk, !!bl, sc); }
-      else if (rnd() < 0.05) prop(x, y, OW_DECO[biome].trees[0], true, 2);
+      if (rnd() < 0.07) { const [sk, sc, bl] = OW_DECO[biome].small[Math.floor(rnd() * OW_DECO[biome].small.length)]; if (clear(x, y)) prop(x, y, sk, !!bl, sc); }
+      else rnd(); // where a tree went
     }
     addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], T.animals.map((_, i) => [6 + i * 6, 21]), { x: 17, y: 2 });
     addWaystone(m, { x: 12, y: 12, arrive: [12, 13] });

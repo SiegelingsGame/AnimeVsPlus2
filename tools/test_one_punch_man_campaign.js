@@ -2,16 +2,16 @@
 /* One Punch Man portal campaign (js/anime_journeys.js): Hero Association HQ → ruined A-City → alien mothership.
  * Every area builds, the spawn is walkable, and every travel link, fight, guide, medic and portal can be
  * reached on foot from the spawn. Link arrival tiles are walkable, guards name real fights, card fights use
- * real One Punch Man cards, and every map sprite exists (card fights fall back to their class sprite).
+ * real One Punch Man cards, and every map sprite exists (card fights use their card's own sprite, js/lpc_named_data.js).
  * Walking follows explore.js: blocking tiles, building footprints (except the door) and blocking props.
  * Usage: node tools/test_one_punch_man_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'lpc_data', 'lpc_named_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const custom = new Set(['anime_capsule', 'anime_screen', 'anime_neon', 'anime_train', 'anime_stair']); // drawn in js/anime_journey_art.js
-const hasSprite = k => !!sprites[k] || custom.has(k);
+const hasSprite = k => !!sprites[k] || custom.has(k) || !!AVLpcData.sheets[(globalThis.AVLpcAlias || {})[k]];
 const cards = new Map(AVVS.cards.map(c => [c.n, c]));
 
 const campaign = AJ.campaigns.find(c => c.universe === 'One Punch Man');
@@ -68,7 +68,7 @@ for (const key of keys) {
     if (f.card) {
       assert(cards.has(f.card), `${key}: fight ${f.key} uses a real card (${f.card})`);
       assert.equal(cards.get(f.card).u, 'One Punch Man', `${key}: ${f.card} is a One Punch Man card`);
-      if (!sprites[`cd_${f.card}`]) assert.equal(f.sprite, `cls_${cards.get(f.card).c}`, `${key}: ${f.card} falls back to its class sprite`);
+      assert.equal(f.sprite, `cd_${f.card}`, `${key}: ${f.card} uses its own sprite`);
     }
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${key}: ${f.key} requires a fight here (${f.requires})`);
     checks++;
