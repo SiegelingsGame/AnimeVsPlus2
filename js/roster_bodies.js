@@ -522,7 +522,7 @@
   register('Frost Wolf','hound',1.49,'2c3857 698eae c7f1ff 52eaff','Ice mane and forehead spear',2);
   register('Brown Bear','bear',1.44,'392134 935034 e49652 ffd881','Chestnut hump and honey muzzle',0,'w_bear');
   register('Polar Bear','bear',1.46,'3e536d a1c3d5 f5fcff 56e8ff','Frost coat and shoulder scratches',1,'w_polarbear');
-  register('Volibear','bear',1.51,'233655 6684aa e1f6ff 73fff7','Thunder quills and black claws',2);
+  register('Thunder Bear','bear',1.51,'233655 6684aa e1f6ff 73fff7','Thunder quills and black claws',2);
   register('Tank Shadow','bear',1.5,'18142f 423061 9987df 3cdfff','Violet pelt with three glowing seals',3);
   register('Spider Demon Father','spider',1.54,'321834 8e3151 fbbc74 ff4e3a','Horned crimson carapace',1);
   register('Spider Demon Mom','spider',1.43,'252545 6b4589 d6abff 64ffc5','Three opalescent sacs',2);

@@ -609,7 +609,7 @@
   };
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
-  const ENCOUNTERS = { grace: 6, tall: 0.05625, ground: 0.028125, road: 0.010125, caveGrace: 12, caveChance: 0.04 };
+  const ENCOUNTERS = { grace: 27, tall: 0.028125, ground: 0.0140625, road: 0.0050625, caveGrace: 24, caveChance: 0.02 };
 
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
@@ -1541,15 +1541,21 @@
     mainRooms: 94,             // Floors 1-94 span the 8 Abyssal layers; Floor 94 feels like the end
     gems: { elite: 1, find: 1, loot: 1, milestones: { 4: 2, 6: 2, 8: 2, 12: 3, 24: 3, 36: 3, 48: 4, 60: 4, 72: 4, 84: 5, 94: 5, 96: 4, 100: 8 } },
     crossingStops: 3,
+    crossingFight: { levelOffset: 2, hpMult: 0.38 },
     crossings: [
-      { name: 'Gem seam', gems: 1 },
-      { name: 'Lost purse', gold: 4 },
-      { name: 'Cool spring', heal: 65 },
-      { name: 'Briar snare', damage: 30 },
-      { name: 'Toll bridge', toll: 3 },
-      { name: 'Surveyor’s mark' },
-      { name: 'Quiet overlook' },
-      { name: 'Lantern alcove' },
+      { name: 'Lost adventurer', weight: 3, tone: 'scout', icon: '⚑', sprite: 'ui_flag', recruit: true, story: 'An adventurer offers to join your descent.' },
+      { name: 'Wandering ally', weight: 4, tone: 'rest', icon: '✦', sprite: 'cls_HEALER', xpShare: 0.12, story: 'A passing ally shares techniques with the party.' },
+      { name: 'Sparring patrol', weight: 4, tone: 'hazard', icon: '⚔', sprite: 'cls_SWORDSMAN', fight: true, story: 'Challenge one patrol fighter for XP or continue the descent.' },
+      { name: 'Gem seam', weight: 4, tone: 'crystal', icon: '♦', sprite: 'o_crystal', gems: 1, story: 'A gem shines through a crack in the stone.' },
+      { name: 'Lost purse', weight: 3, tone: 'treasure', icon: '🪙', sprite: 'ui_coin', gold: 4, story: 'A dropped purse still holds a few coins.' },
+      { name: 'Cool spring', weight: 4, tone: 'rest', icon: '💧', sprite: 'fx_WATER', heal: 65, story: 'Cool water eases the lead fighter’s wounds.' },
+      { name: 'Briar snare', weight: 3, tone: 'hazard', icon: '⚠', sprite: 'tool_trap', damage: 30, story: 'The lead fighter pulls free of the snare.' },
+      { name: 'Toll bridge', weight: 4, tone: 'toll', icon: '✦', sprite: 't_signpost', toll: 3, story: 'The bridge keeper collects a small toll.' },
+      { name: 'Surveyor’s mark', weight: 3, tone: 'scout', icon: '✎', sprite: 'i_map', scouts: true, story: 'Chalk marks on the wall give away the route ahead.' },
+      { name: 'Quiet overlook', weight: 2, tone: 'scout', icon: '✦', sprite: 'i_tome', scouts: true, story: 'From a ledge, you spot a clue about the next stop.' },
+      { name: 'Lantern alcove', weight: 3, tone: 'rest', icon: '✧', sprite: 'f_fireplace', heal: 35, story: 'Rest by a sheltered flame before moving on.' },
+      { name: 'Smuggler’s stash', weight: 2, tone: 'treasure', icon: '✦', sprite: 'o_chest_open', gold: 5, story: 'A loose stone hides a smuggler’s cache.' },
+      { name: 'Splintered coffer', weight: 2, tone: 'hazard', icon: '⚠', sprite: 'o_chest', damage: 35, gold: 3, story: 'The coffer snaps shut on the first hand that reaches in.' },
     ],
     // Each constellation forks after the first seal. Both sides unlock the greater seal.
     pacts: ['Blood', 'Ruin', 'Fortune', 'Eternal', 'Void'],
@@ -1598,11 +1604,11 @@
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
     layerGoldScale: 0.18,      // +18% gold payout per deeper layer
-    layerUpgradeScale: 0.25,   // +25% stat upgrade amount per deeper layer
+    layerUpgradeScale: 0.15,   // +15% stat upgrade amount per deeper layer
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
-    shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
-    upgrade: { atk: 8, def: 8, hp: 80 },
+    shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70, level: 55, tier: 65 },
+    upgrade: { atk: 24, def: 24, hp: 160 },
     predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
     weights: [                 // flexible stops across every layer
       ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],

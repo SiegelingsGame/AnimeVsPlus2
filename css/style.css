@@ -987,7 +987,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .lp-loc small { display: block; font-size: 12px; color: #7a5a96; font-weight: 600; }
 /* logo: painted once by index.html, so it never pops in a second time */
 .lp-logo { position: absolute; top: clamp(70px, 12vh, 120px); left: 0; right: 0; text-align: center; pointer-events: none; }
-.lp-title-logo { display: block; width: min(76vw, 760px); height: auto; max-height: 40vh; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(25,0,75,.65)); }
+.lp-title-logo { display: block; width: min(68vw, 670px); height: auto; max-height: 32vh; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(25,0,75,.65)); }
 .landing:not(.boot, .from-boot) .lp-title-logo { animation: lpPop .5s cubic-bezier(.2,1.5,.4,1) both; }
 .lp-boot { position: absolute; inset: auto 0 max(9vh, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; font: 400 26px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .08em; text-shadow: 2px 2px 0 var(--ink); animation: lpFade .2s .4s both; }
 /* Brief first-load gate: keeps the town still and logo visible while the 3D preview builds, then reveals the menu cleanly. */
@@ -1050,7 +1050,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 }
 /* Phone on its side: one row; only the lead button (Adventure) stays horizontal, and every other button stacks icon above label so no text overflows. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .lp-logo { top: 44px; } .lp-title-logo { width: min(56vw, 600px); max-height: 40vh; }
+  .lp-logo { top: 44px; } .lp-title-logo { width: min(50vw, 540px); max-height: 32vh; }
   .lp-band { padding: 24px max(16px, calc(env(safe-area-inset-right) + 8px)) max(14px, env(safe-area-inset-bottom)) max(16px, calc(env(safe-area-inset-left) + 8px)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
   .lp-menu { gap: clamp(6px, 1vw, 10px); grid-template-columns: minmax(0, 1.55fr); }
@@ -3207,6 +3207,20 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 :has(> .win-spin) > .results-header h2 { font-size: clamp(32px, 9vw, 60px); }
 :has(> .win-spin) > .results-header p { margin-top: 2px; }
 
+/* Wide results stay readable without changing the portrait report or covering the safe edges. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .modal.battle-results-modal { width:min(900px, 100%); }
+  .battle-results-modal .result-page { overflow-y:auto; }
+  .battle-results-modal .result-steps li { font-size:14px; }
+  .battle-results-modal .win-spin .ws-slot { font-size:12px; }
+  .battle-results-modal .results-actions .btn, .battle-results-modal #win-spin { min-height:44px; font-size:15px; }
+}
+@media (orientation: landscape) and (min-width: 1080px) {
+  .modal.battle-results-modal { width:min(980px, 72vw); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle-results-modal .result-page { gap:8px; padding-block:10px; }
+}
 /* Gear › Arms: one compact two-line row per arm on its element backdrop (name on top; info + buttons below).
    Dismantle is a small 🔨 icon with the Essence it pays. */
 .hub-shell .mv.arm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "sub acts"; align-items: center; column-gap: 6px; row-gap: 2px; padding: 5px 8px; min-height: 0; }

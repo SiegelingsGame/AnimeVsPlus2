@@ -31,6 +31,35 @@ for (const id of ['young', 'elder', 'zombie', 'elf', 'dwarf', 'robot']) ok(K.opt
 for (const h of K.options.head) ok(!h.skin || K.swatches.body[h.skin], `${h.id}: skin ${h.skin}`);
 // two weapons: one in the far hand (behind the body) and one in the near hand (in front), walking and in the combo
 const { decodePNG } = require(path.join(ROOT, 'pixelforge/cli.js'));
+// Shield colours and silhouettes follow the near hand for every alternate attack pose.
+for (const { id: body } of K.bodies) for (const [weapon, motion] of [['mace', 'twirl'], ['knight', 'reverse']]) {
+  const { n, f } = K.layout.attack[motion].right;
+  const sheets = K.layers[body].weapon[weapon].filter(r => !r.own && r.sheets[motion])
+    .map(r => decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[motion]))));
+  for (const [dir, row] of [['left', 0], ['right', f]]) for (let frame = 0; frame < n; frame++) {
+    ok(sheets.some(img => {
+      for (let y = row; y < row + f; y++) for (let x = frame * f; x < (frame + 1) * f; x++) {
+        if (img.data[(y * img.w + x) * 4 + 3] > 200) return true;
+      }
+      return false;
+    }), `${body} ${weapon}: shield visible facing ${dir} in ${motion} frame ${frame}`);
+  }
+}
+// A held polearm extends through the front and rear grips of the standing body.
+for (const { id: body } of K.bodies) for (const weapon of ['spear', 'trident', 'scythe']) {
+  const walk = 'walk_' + K.walks[weapon], { f } = K.layout[walk].idle.right;
+  const layers = K.layers[body].weapon[weapon];
+  const sheets = layers.filter(layer => layer.sheets[walk]);
+  ok(sheets.length === 1, `${body} ${weapon}: one held shaft`);
+  const img = decodePNG(fs.readFileSync(path.join(ROOT, sheets[0].sheets[walk])));
+  const pad = (f - 64) / 2;
+  for (const dir of ['left', 'right']) {
+    const right = dir === 'right';
+    const alpha = (x, y) => img.data[((y + pad + (right ? f : 0)) * img.w + (right ? x : 63 - x) + pad) * 4 + 3];
+    ok(alpha(21, 48) && alpha(32, 47), `${body} ${weapon} ${dir}: shaft behind and between the hands`);
+    ok(!alpha(25, 48) && !alpha(39, 46), `${body} ${weapon} ${dir}: both fists in front of the shaft`);
+  }
+}
 const duals = K.options.weapon.filter(o => o.dual);
 ok(duals.length >= 5, 'dual weapons are offered');
 for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
@@ -109,6 +138,23 @@ for (const s of SETS) for (const [part, v] of Object.entries(s.look)) {
 }
 for (const [m, sw] of Object.entries(K.swatches)) for (const [name, ramp] of Object.entries(sw)) ok(Array.isArray(ramp) && ramp.length >= 3 && ramp.every(h => /^#[0-9a-f]{6}$/i.test(h)), `${m}/${name} ramp`);
 for (const [p, v] of Object.entries(K.defaults)) if (!['colors', 'body', 'build', 'height'].includes(p)) ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);
+// Axe and twin axes are the mace repainted: no mace head greys left anywhere, and an axe edge in every clip that shows the weapon
+for (const { id: body } of K.bodies) for (const weapon of ['axe', 'dualaxe']) {
+  const sheets = [...new Set(K.layers[body].weapon[weapon].flatMap(r => Object.values(r.sheets)))];
+  ok(sheets.length, `${body} ${weapon}: sheets`);
+  let edge = 0;
+  for (const f of sheets) {
+    const img = decodePNG(fs.readFileSync(path.join(ROOT, f))); let mace = 0;
+    for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] > 200) {
+      const c = img.data[i] + ',' + img.data[i + 1] + ',' + img.data[i + 2];
+      if (c === '58,55,55' || c === '99,91,91') mace++;
+      if (c === '244,248,252') edge++;
+    }
+    ok(!mace, `${f}: no mace head left (${mace} px)`);
+  }
+  ok(edge > 100, `${body} ${weapon}: axe edges drawn`);
+}
+ok(K.styles.axe.some(s => s.id === 'twirl') && K.styles.dualaxe.length === 2 && K.options.weapon.find(o => o.id === 'dualaxe').dual, 'axe twirls; twin axes have both grips');
 ok(fs.existsSync(path.join(ROOT, 'assets/lpc/kit/CREDITS.csv')), 'kit credits');
 console.log(fails ? `${fails} of ${n} kit checks failed` : `all ${n} kit checks passed`);
 process.exit(fails ? 1 : 0);

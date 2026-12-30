@@ -453,7 +453,7 @@
 
   // Jujutsu Kaisen: Tokyo Jujutsu High -> Shibuya at night -> Malevolent Shrine.
   // One self-contained block (pushed onto the shared tables) so other campaigns can be added beside it without merge conflicts.
-  // JJK has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*) through `sprite`.
+  // JJK card fights use each card's own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js).
   Object.assign(areas, {
     jujutsuhigh: {
       name: 'Tokyo Jujutsu High', size: [37, 30], spawn: [18, 26], look: 'field', biome: 'highlands', base: 'GROUND',
@@ -471,8 +471,8 @@
         ['t_statue', 13, 10], ['t_statue', 23, 10], ['t_bench', 10, 20], ['t_bench', 22, 18], ['t_banner', 4, 19]],
       links: [[31, 23, 'Take the train to Shibuya', 'shibuyanight', 'anime_train', 'lm_tower', 'finger']],
       fights: [
-        { key: 'spar', x: 9, y: 19, card: 'Maki Zenin', title: 'Training with Maki', level: 2, repeat: true, sprite: 'cls_FIGHTER' },
-        { key: 'finger', x: 24, y: 10, card: 'Finger Bearer', level: 2, sprite: 'en_Star Eater', victory: 'The finger is sealed. The train to Shibuya is waiting.' },
+        { key: 'spar', x: 9, y: 19, card: 'Maki Zenin', title: 'Training with Maki', level: 2, repeat: true, sprite: 'cd_Maki Zenin' },
+        { key: 'finger', x: 24, y: 10, card: 'Finger Bearer', level: 2, sprite: 'cd_Finger Bearer', victory: 'The finger is sealed. The train to Shibuya is waiting.' },
       ],
       labels: [[14, 3, 'Main Hall'], [9, 14, 'Training Field'], [31, 17, 'Station'], [18, 21, 'Campus Path']],
     },
@@ -488,9 +488,9 @@
       links: [[28, 11, 'Take the train back to Jujutsu High', 'jujutsuhigh', 'anime_train', 'lm_tower', null, [30, 23]],
         [5, 17, 'Enter the Malevolent Shrine', 'shrine', 'lm_portal', 'lm_portal', 'mahito']],
       fights: [
-        { key: 'hanami', x: 18, y: 25, card: 'Hanami', level: 3, sprite: 'en_Moss Sprite' },
-        { key: 'jogo', x: 30, y: 21, card: 'Jogo', level: 4, sprite: 'en_Magma Golem' },
-        { key: 'mahito', x: 9, y: 17, card: 'Mahito', level: 5, requires: 'jogo', sprite: 'en_Shade Stalker',
+        { key: 'hanami', x: 18, y: 25, card: 'Hanami', level: 3, sprite: 'cd_Hanami' },
+        { key: 'jogo', x: 30, y: 21, card: 'Jogo', level: 4, sprite: 'cd_Jogo' },
+        { key: 'mahito', x: 9, y: 17, card: 'Mahito', level: 5, requires: 'jogo', sprite: 'cd_Mahito',
           victory: 'Mahito slipped away into the dark. The way into the domain is open.' },
       ],
       labels: [[25, 4, 'Shibuya Station'], [17, 18, 'Scramble Crossing'], [6, 14, 'Edge of the Veil']],
@@ -505,9 +505,9 @@
         ['t_torch', 14, 22], ['t_torch', 18, 22], ['o_skull', 10, 3], ['o_skull', 22, 3]],
       links: [[16, 26, 'Leave the domain', 'shibuyanight', 'lm_portal', 'lm_portal', null, [6, 17]]],
       fights: [
-        { key: 'uraume', x: 12, y: 13, card: 'Uraume', level: 6, sprite: 'cls_MAGE' },
+        { key: 'uraume', x: 12, y: 13, card: 'Uraume', level: 6, sprite: 'cd_Uraume' },
         { key: 'sukuna', x: 16, y: 6, card: 'Ryomen Sukuna (Heian)', title: 'Ryomen Sukuna', level: 7, boss: true, requires: 'uraume',
-          sprite: 'cls_MONSTROSITY', victory: 'Sukuna’s domain collapses. Shibuya is quiet again.' },
+          sprite: 'cd_Ryomen Sukuna (Heian)', victory: 'Sukuna’s domain collapses. Shibuya is quiet again.' },
       ],
       labels: [[16, 19, 'Pool of Blood'], [16, 10, 'Rib Bridge'], [16, 1, 'Shrine Steps']],
     },
@@ -679,7 +679,8 @@
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
-  // in any order. Fairy Tail has no cd_ fighter art yet, so its foes are named fights with atlas sprites.
+  // in any order. Natsu, Zancrow, Invel Yura and Zeref use their cards' own sprites (cd_<card>, js/lpc_named_data.js);
+  // the Forest Vulcan is a plain monster and keeps an atlas sprite.
   campaigns.push({ start: 'magnolia', name: 'Fairy Tail', universe: 'Fairy Tail', icon: 'sign_guild', detail: 'Magnolia · Magnolia Woods · The Alvarez Throne' });
   grouped.push(['magnolia', 'magnoliawoods', 'alvarez']);
   Object.assign(areas, {
@@ -698,7 +699,7 @@
         ['map_outskirts_a', 24, 6], ['t_lamp', 25, 16], ['t_lamp', 29, 16]],
       links: [[33, 18, 'Take the east road into Magnolia Woods', 'magnoliawoods', 'lm_gate', 'lm_tower']],
       fights: [{ key: 'brawl', x: 17, y: 10, name: 'Natsu Dragneel', title: 'Guild Hall Brawl', cls: 'MAGE', element: 'FIRE', level: 3,
-        sprite: 'sc_pyromancer', repeat: true }],
+        sprite: 'cd_Natsu Dragneel', repeat: true }],
       labels: [[15, 3, 'Fairy Tail Guild'], [6, 4, 'Kardia Cathedral'], [15, 15, 'Magnolia Square'], [31, 16, 'East Bridge']],
     },
     magnoliawoods: {
@@ -714,7 +715,7 @@
       links: [[4, 23, 'Return to Magnolia', 'magnolia', 'lm_portal', 'lm_portal', null, [32, 18]],
         [34, 8, 'Cross the border into Alvarez', 'alvarez', 'lm_portal', 'lm_keep', 'zancrow']],
       fights: [{ key: 'vulcan', x: 12, y: 21, name: 'Forest Vulcan', cls: 'MONSTROSITY', element: 'PHYSICAL', level: 2, sprite: 'en_Yeti Brute' },
-        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'en_Flame Cultist',
+        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'cd_Zancrow',
           victory: 'Zancrow is beaten. The border crossing to Alvarez is open.' }],
       labels: [[6, 18, 'Trailhead'], [23, 14, 'Woodland Pond'], [31, 4, 'Dark Guild Camp']],
     },
@@ -727,11 +728,11 @@
         ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
         ['t_banner', 16, 4], ['t_banner', 20, 4]],
       links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
-      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
+      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'cd_Invel Yura',
           victory: 'The emperor’s shield has fallen. The throne room is open.' },
         // Dark Zeref fights as his own card (stats, Death Orb moves, Ankhseram enhancer, affinities); the knight sprite is a stand-in.
         { key: 'zeref', x: 18, y: 6, card: 'Dark Zeref', level: 7, boss: true, requires: 'invel',
-          sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
+          sprite: 'cd_Dark Zeref', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
       labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
     },
   });
@@ -805,7 +806,7 @@
 
   // ── Fullmetal Alchemist campaign: Central City → Xerxes Ruins → The Gate of Truth ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
-  // in any order. FMA has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*).
+  // in any order. FMA card fights use each card's own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js).
   // The desert uses the field look's sand road as open ground, and egypt_* props draw the Ancient Egypt pack art.
   campaigns.push({ start: 'centralcity', name: 'Fullmetal Alchemist', universe: 'Full Metal Alchemist', icon: 'lm_obelisk',
     detail: 'Central City · Xerxes Ruins · The Gate of Truth' });
@@ -827,10 +828,10 @@
         ['t_bench', 6, 24], ['f_crate', 27, 21], ['f_barrel', 34, 24], ['t_signpost', 26, 22]],
       links: [[31, 24, 'Take the train east to the desert', 'xerxes', 'anime_train', 'lm_tower', 'lust']],
       fights: [
-        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cls_TANK' },
-        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'en_Grave Knight',
+        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cd_Alex Louis Armstrong' },
+        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'cd_Barry the Chopper',
           victory: 'Barry’s armor falls apart in the street. The west side of the city is safe again.' },
-        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'en_Morrigan, Queen of Ends',
+        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'cd_Lust',
           victory: 'Lust is gone. The station platform is clear, and the train east is waiting.' },
       ],
       labels: [[18, 2, 'Central Command'], [6, 8, 'State Military Library'], [11, 16, 'Central Avenue'], [31, 18, 'Central Station'], [8, 18, 'Training Yard']],
@@ -852,9 +853,9 @@
       links: [[4, 25, 'Take the train back to Central City', 'centralcity', 'anime_train', 'lm_tower', null, [31, 23]],
         [28, 6, 'Step into the old transmutation circle', 'truthgate', 'lm_portal', 'lm_portal', 'kimblee']],
       fights: [
-        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'en_Thornback Boar' },
-        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'en_Bandit King Gorran' },
-        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'en_Flame Cultist',
+        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'cd_Zampano' },
+        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'cd_Scar' },
+        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'cd_Solf J. Kimblee',
           victory: 'Kimblee is down. Under your feet, the old circle in the ruins starts to glow.' },
       ],
       labels: [[6, 20, 'Rail Camp'], [17, 19, 'Oasis'], [28, 2, 'Xerxes Ruins'], [11, 3, 'Old Tombs']],
@@ -867,9 +868,9 @@
         ['o_pillar', 12, 5], ['o_pillar', 20, 5], ['o_crystal', 6, 8], ['o_crystal', 26, 8], ['o_crystal', 6, 22], ['o_crystal', 26, 22]],
       links: [[16, 26, 'Return to the Xerxes Ruins', 'xerxes', 'lm_portal', 'lm_portal', null, [28, 8]]],
       fights: [
-        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'en_Star Eater',
+        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'cd_Father',
           victory: 'Father’s body cracks apart. Behind him, the gate stands open.' },
-        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'en_Seraph Sentinel',
+        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'cd_Truth',
           victory: 'Truth grins and steps aside. The gate closes, and you leave with everything you brought.' },
       ],
       labels: [[16, 27, 'Edge of the White'], [16, 11, 'Transmutation Circle'], [16, 1, 'The Gate of Truth']],
@@ -954,9 +955,9 @@
   // ── end Soul Eater campaign ──
   // ── God of War campaign: The Aegean Shore → The Mountain Path → Mount Olympus ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
-  // in any order. God of War has no cd_ fighter art yet, so its card fights borrow a sub-class sprite (sc_*)
-  // or a monster sprite (en_*) through `sprite`. Ares and Cronos shrug off plain blows, so both sit off the
-  // main road as optional fights; Hades holds the stair and Poseidon guards Zeus.
+  // in any order. Every fight shows its own card art (`cd_<card>`, built from the sprite builder's parts by
+  // tools/build_named_sprites.js), and the guides are named sprites too (`nm_*`). Ares and Cronos shrug off plain
+  // blows, so both sit off the main road as optional fights; Hades holds the stair and Poseidon guards Zeus.
   campaigns.push({ start: 'aegean', name: 'God of War', universe: 'God Of War', icon: 'o_statue', detail: 'The Aegean Shore · The Mountain Path · Mount Olympus' });
   grouped.push(['aegean', 'mountainpath', 'olympus']);
   Object.assign(areas, {
@@ -966,7 +967,7 @@
         ['WATER', 2, 24, 34, 27], ['BRIDGE', 8, 24, 9, 26], ['BRIDGE', 32, 24, 33, 26], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
       houses: [[13, 3, 11, 4, 'Temple of Athena', 'marble', 40], [4, 11, 5, 3, 'Oracle’s House', 'sandstone', 24],
         [27, 11, 5, 3, 'Spartan Barracks', 'timber', 24], [26, 20, 5, 3, 'Fishermen’s Market', 'timber', 22]],
-      portal: [5, 22], medic: [7, 21], guide: [12, 21, 'Athena', 'cls_HEALER',
+      portal: [5, 22], medic: [7, 21], guide: [12, 21, 'Athena', 'nm_Athena',
         'Medusa has turned the mountain road to stone. Break her gaze, then climb to Olympus. Zeus will not let you in without a fight.'],
       scenery: [['egypt_pillar', 11, 4], ['egypt_pillar', 25, 4], ['egypt_pillar', 11, 8], ['egypt_pillar', 25, 8],
         ['t_statue', 15, 8], ['t_statue', 21, 8], ['t_torch', 16, 10], ['t_torch', 20, 10], ['t_torch', 16, 16], ['t_torch', 20, 16],
@@ -975,8 +976,8 @@
         ['map_outskirts_e', 22, 23], ['map_outskirts_e', 33, 10]],
       links: [[34, 18, 'Take the mountain path to Olympus', 'mountainpath', 'lm_gate', 'lm_tower', 'medusa']],
       fights: [
-        { key: 'spar', x: 6, y: 18, card: 'God Of War', title: 'Sparring with Kratos', level: 2, repeat: true, sprite: 'sc_ravager' },
-        { key: 'medusa', x: 30, y: 15, card: 'Medusa', level: 3, sprite: 'en_Sand Viper',
+        { key: 'spar', x: 6, y: 18, card: 'God Of War', title: 'Sparring with Kratos', level: 2, repeat: true, sprite: 'cd_God Of War' },
+        { key: 'medusa', x: 30, y: 15, card: 'Medusa', level: 3, sprite: 'cd_Medusa',
           victory: 'Medusa’s gaze breaks. The stone travellers on the road wake up, and the mountain gate is open.' },
       ],
       labels: [[18, 1, 'Temple of Athena'], [18, 12, 'Temple Steps'], [8, 19, 'Harbor Road'], [30, 10, 'Gorgon’s Rocks'], [33, 16, 'Mountain Gate']],
@@ -987,7 +988,7 @@
         ['ROAD', 10, 8, 12, 18], ['ROAD', 10, 8, 30, 10], ['PLAZA', 28, 3, 35, 11],
         ['CLIFF', 3, 12, 8, 20], ['CLIFF', 14, 11, 20, 14], ['CLIFF', 14, 20, 20, 22], ['CLIFF', 27, 13, 35, 19]],
       houses: [[4, 3, 5, 3, 'Hephaestus’ Forge', 'sandstone', 24]],
-      medic: [7, 24], guide: [8, 25, 'Hephaestus', 'cls_TANK',
+      medic: [7, 24], guide: [8, 25, 'Hephaestus', 'nm_Hephaestus',
         'Ares and Cronos both shrug off plain blows. Bring magic or fire for them, or just walk past. Hades holds the stair to Olympus.'],
       scenery: [['lm_campfire', 5, 23], ['f_crate', 3, 27], ['o_boulder', 13, 21], ['o_boulder', 26, 21], ['o_boulder', 21, 6],
         ['map_frost_a', 15, 5], ['map_frost_a', 20, 4], ['map_frost_b', 34, 23], ['map_frost_a', 30, 27], ['map_frost_c', 13, 28],
@@ -996,11 +997,11 @@
       links: [[3, 26, 'Return to the Aegean shore', 'aegean', 'lm_portal', 'lm_portal', null, [32, 18]],
         [33, 4, 'Climb the stair to Mount Olympus', 'olympus', 'lm_gate', 'lm_tower', 'hades']],
       fights: [
-        { key: 'cronos', x: 30, y: 24, card: 'Cronos', level: 4, sprite: 'en_Bone Colossus',
+        { key: 'cronos', x: 30, y: 24, card: 'Cronos', level: 4, sprite: 'cd_Cronos',
           victory: 'Cronos sinks back into the rock. The titan will sleep a while longer.' },
-        { key: 'ares', x: 6, y: 7, card: 'Ares', level: 5, sprite: 'en_Ignis, Ash Tyrant',
+        { key: 'ares', x: 6, y: 7, card: 'Ares', level: 5, sprite: 'cd_Ares',
           victory: 'Ares falls, and his altar fire goes out.' },
-        { key: 'hades', x: 26, y: 9, card: 'Hades', level: 5, sprite: 'sc_nightmare',
+        { key: 'hades', x: 26, y: 9, card: 'Hades', level: 5, sprite: 'cd_Hades',
           victory: 'Hades drops his chains and sinks back to the Underworld. The stair to Olympus is open.' },
       ],
       labels: [[6, 22, 'Trailhead Camp'], [23, 15, 'Switchbacks'], [6, 10, 'Ares’ Altar'], [31, 22, 'Titan’s Hollow'], [32, 2, 'Olympus Stair']],
@@ -1015,9 +1016,9 @@
         ['o_statue', 6, 8], ['o_statue', 26, 8], ['o_statue', 6, 22], ['o_statue', 26, 22], ['egypt_vase', 12, 8], ['egypt_vase', 20, 8]],
       links: [[16, 26, 'Descend the mountain path', 'mountainpath', 'lm_portal', 'lm_portal', null, [31, 7]]],
       fights: [
-        { key: 'poseidon', x: 16, y: 15, card: 'Poseidon', level: 6, sprite: 'sc_tidecaller',
+        { key: 'poseidon', x: 16, y: 15, card: 'Poseidon', level: 6, sprite: 'cd_Poseidon',
           victory: 'Poseidon’s tide breaks against the marble. Only the King of the Gods is left.' },
-        { key: 'zeus', x: 16, y: 7, card: 'Zeus', level: 7, boss: true, requires: 'poseidon', sprite: 'en_Volt Runner',
+        { key: 'zeus', x: 16, y: 7, card: 'Zeus', level: 7, boss: true, requires: 'poseidon', sprite: 'cd_Zeus',
           victory: 'Zeus falls from his throne, and the storm over Olympus goes quiet.' },
       ],
       labels: [[16, 27, 'Gates of Olympus'], [16, 11, 'Court of the Gods'], [16, 1, 'Pantheon of Zeus']],
@@ -1107,8 +1108,8 @@
 
   // ── Death Note campaign: Kira Task Force HQ → Kanto at Night → The Shinigami Realm (Ryuk) ──
   // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaign
-  // blocks in any order. Death Note has no cd_ fighter art yet, so card fights borrow a class sprite (cls_*) or a
-  // monster sprite (en_*) through `sprite`. Godot: one more campaign Resource with three TileMaps.
+  // blocks in any order. Every card fight and both guides show their own card art (`cd_<card>`, built from the sprite
+  // builder's parts by tools/build_named_sprites.js). Godot: one more campaign Resource with three TileMaps.
   campaigns.push({ start: 'taskforcehq', name: 'Death Note', universe: 'Death Note', icon: 'lm_haunted', detail: 'Task Force HQ · Kanto at Night · The Shinigami Realm' });
   grouped.push(['taskforcehq', 'kantonight', 'shinigamirealm']);
   Object.assign(areas, {
@@ -1118,7 +1119,7 @@
         ['PLAZA', 23, 19, 33, 25], ['ROAD', 19, 23, 23, 24]],
       houses: [[11, 3, 15, 4, 'Kira Investigation Headquarters', 'concrete', 44], [4, 9, 5, 4, 'National Police Agency', 'concrete', 30],
         [28, 9, 5, 4, 'To-Oh University', 'marble', 28], [5, 19, 4, 3, 'Yagami Residence', 'timber', 22], [28, 19, 5, 2, 'Yotsuba Car Park Office', 'concrete', 20]],
-      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'npc_detective',
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'cd_L',
         'The Yotsuba executive Higuchi is our third Kira, and he is making a run for his car in the east lot. Stop him and the police car can take you into the city.'],
       scenery: [
         ...[[3, 4], [7, 4], [29, 4], [33, 5], [3, 13], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27], [25, 27]]
@@ -1128,8 +1129,8 @@
         ['o_car', 25, 22], ['o_car', 32, 24], ['o_police', 26, 25], ['t_bench', 5, 24], ['t_signpost', 22, 18]],
       links: [[33, 16, 'Ride the police car into the city', 'kantonight', 'o_police', 'lm_gate', 'higuchi']],
       fights: [
-        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cls_RANGER' },
-        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'en_Director Null',
+        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cd_Matsuda Touta' },
+        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'cd_Higuchi Kyosuke',
           victory: 'Higuchi is in handcuffs and his notebook is in an evidence bag. The police car is ready to take you into the city.' },
       ],
       labels: [[18, 2, 'Kira Investigation HQ'], [6, 8, 'National Police Agency'], [30, 8, 'To-Oh University'], [8, 18, 'Yagami Street'],
@@ -1142,7 +1143,7 @@
       houses: [[10, 10, 6, 3, 'Sakura TV', 'concrete', 32], [28, 3, 6, 3, 'Yellow Box Warehouse', 'gothic', 28],
         [23, 16, 5, 3, 'Yotsuba Group Tower', 'concrete', 40], [4, 10, 4, 3, 'Teru Mikami’s Apartment', 'concrete', 26],
         [28, 24, 5, 2, 'Aoyama Club', 'neon', 22]],
-      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'npc_police',
+      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'cd_Soichiro Yagami',
         'Kira’s spokeswoman is broadcasting from Sakura TV, and the man who does his killing is on the avenue. Get past them both and meet Kira at the Yellow Box Warehouse.'],
       scenery: [['hueco_moon', 35, 16], ['anime_neon', 12, 17], ['anime_neon', 22, 19], ['anime_neon', 31, 20], ['anime_neon', 9, 8],
         ['t_lamp', 10, 20], ['t_lamp', 16, 20], ['t_lamp', 24, 20], ['t_lamp', 30, 20], ['t_lamp', 17, 10], ['t_lamp', 21, 12],
@@ -1151,9 +1152,9 @@
       links: [[3, 23, 'Drive back to Task Force HQ', 'taskforcehq', 'o_police', 'lm_gate', null, [31, 16]],
         [34, 9, 'Follow Ryuk into the Shinigami Realm', 'shinigamirealm', 'lm_portal', 'lm_portal', 'light']],
       fights: [
-        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'en_Psi Agent' },
-        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cls_ASSASSIN' },
-        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cls_TACTICIAN',
+        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'cd_Kiyomi Takada' },
+        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cd_Teru Mikami' },
+        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cd_Light Yagami',
           victory: 'Light’s plan falls apart in the warehouse. Ryuk laughs, and a crack into the Shinigami Realm opens behind the crates.' },
       ],
       labels: [[13, 8, 'Sakura TV'], [25, 14, 'Yotsuba Group'], [31, 1, 'Yellow Box Warehouse'], [6, 16, 'Police Lot'], [30, 27, 'Aoyama'],
@@ -1178,10 +1179,10 @@
         universe: 'Death Note', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
         elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'ICE', 'ELECTRIC', 'SWORD', 'GUN', 'RANGED', 'GRAVITY'] },
       fights: [
-        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'en_Harpy' },
-        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'en_Bone Colossus',
+        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'cd_Sidoh' },
+        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'cd_Rem',
           victory: 'Rem lowers her notebook and steps aside. Ryuk is waiting by the throne.' },
-        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'en_Chrono Wraith',
+        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'cd_Ryuk',
           victory: 'Ryuk tosses you an apple and laughs. “Humans really are interesting.” The notebook stays in the Shinigami Realm.' },
       ],
       labels: [[16, 19, 'Bone Path'], [16, 11, 'Gamblers’ Ring'], [16, 1, 'Dream World']],

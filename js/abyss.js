@@ -33,6 +33,8 @@
     return src.filter(x => x.av && x.n && !(kind === 'arm' && (D.HIDDEN_ARMS || []).includes(x.n)));
   };
 
+  const protectionArms = () => gearPool('arm').filter(arm => ['SHIELD', 'BARRIER', 'PARRY'].includes(arm.k));
+
   function pickGear(rng, kind) {
     const pool = gearPool(kind);
     return pool.length ? rng.pick(pool).n : null;
@@ -71,6 +73,10 @@
       const h = rollBuild(seed, 1 + i * 37, seen);
       seen.add(h.card);
       out.push(h);
+    }
+    if (out.length > 1 && !out.some(f => ['SHIELD', 'BARRIER', 'PARRY'].includes(E.findArm(f.gear.arm)?.k))) {
+      const pool = protectionArms();
+      if (pool.length) out[out.length - 1].gear.arm = rngFrom(roomSeed(seed, 0, 249)).pick(pool).n;
     }
     return out;
   }
@@ -418,7 +424,7 @@
     const hero = choices[0];
     const rooms = planRooms(seed);
     return {
-      v: 5, pactRules: 2, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
+      v: 6, pactRules: 2, pacts: {}, earned: 0, seed, salt: 1, phase: 'build', rerolls: A().rerolls || 0, gold: A().startGold,
       depth: 0, rooms, revealed: planRevealed(seed, rooms), choices, picked: 0, locked: false,
       layer1Revealed: false, finaleRevealed: false, clearedLayers: [], trueVictory: false,
       fighters: [hero], party: [hero.id], heroId: hero.id,
@@ -479,10 +485,15 @@
     run.depth < run.rooms.length - 1 && crossingCount(run) < A().crossingStops;
 
   function crossing(seed, depth, index = 0) {
-    return rngFrom(roomSeed(seed, depth, 9203 + index * 7919)).pick(A().crossings);
+    const pool = A().crossings;
+    const rng = rngFrom(roomSeed(seed, depth, 9203 + index * 7919));
+    const total = pool.reduce((sum, event) => sum + event.weight, 0);
+    let roll = rng.random() * total;
+    return pool.find(event => (roll -= event.weight) < 0) || pool[pool.length - 1];
   }
   function acknowledgeCrossing(run) {
     if (!run.room.crossing?.awaitingContinue) return false;
+    if (run.room.crossing.recruit) run.recruit = null;
     delete run.room.crossing.awaitingContinue;
     run.room.crossingCount = crossingCount(run) + 1;
     return true;
@@ -501,7 +512,21 @@
     }
     run.gold += gold;
     run.earned += event.gems || 0;
-    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0, awaitingContinue: true };
+    const next = run.depth + 1;
+    const scout = event.scouts && next <= revealedDepth(run);
+    const clue = scout ? A().kinds[revealFloor(run, next).kind]?.name : null;
+    let xp = 0;
+    if (event.xpShare && hero) {
+      E.seed(roomSeed(run.seed, run.depth, 9500 + crossingCount(run)));
+      xp = Math.ceil(E.xpToNext(hero.level) * event.xpShare);
+      for (const fighter of living(run)) {
+        E.gainXp(fighter, xp);
+        fighter.classTier = Math.max(fighter.classTier || 1, D.tierForLevel(fighter.level));
+      }
+    }
+    run.room.crossing = { name: event.name, gold, hp, gems: event.gems || 0, clue, xp,
+      fight: !!event.fight, recruit: !!event.recruit, awaitingContinue: true };
+
     return run.room.crossing;
   }
 
@@ -663,6 +688,15 @@
     return { run, event: 'next' };
   }
 
+  function autoCross(run) {
+    if (!pending(run)) return false;
+    while (pending(run)) {
+      if (!run.room.crossing?.awaitingContinue) rollCrossing(run);
+      if (!acknowledgeCrossing(run)) return false;
+    }
+    return tryExit(run).event === 'next';
+  }
+
   function openShop(run) {
     if (run.shop) return run.shop;
     const rng = rngFrom(stopSeed(run, 53));
@@ -676,15 +710,46 @@
       { id: 'arm', kind: 'arm', name: pickGear(rng, 'arm'), price: A().shop.gear, line: 'Replace an arm.' },
       { id: 'pet', kind: 'pet', name: pickGear(rng, 'pet'), price: A().shop.gear, line: 'Replace a summon.' },
     ].filter(item => item.kind === 'heal' || item.kind === 'upgrade' || item.name);
+    const protections = protectionArms();
+    if (protections.length) run.shop.push({ id: 'protection-arm', kind: 'arm', name: rng.pick(protections).n, price: A().shop.gear });
+    run.shop.push(
+      { id: 'level', kind: 'level', name: 'Level training', price: A().shop.level },
+      { id: 'tier', kind: 'tier', name: 'Tier promotion', price: A().shop.tier },
+    );
+    const taken = new Set(run.fighters.map(f => f.card));
+    const recruits = fighters().filter(card => !taken.has(card.n));
+    E.seed(stopSeed(run, 54));
+    const count = Math.min(recruits.length, rng.random() < 0.5 ? 1 : 2);
+    for (let i = 0; i < count; i++) {
+      const card = rng.pick(recruits);
+      recruits.splice(recruits.indexOf(card), 1);
+      const fighter = makeFighter(card, Math.max(A().startLevel, foeLevel(run.depth, 'fight')));
+      run.shop.push({ id: 'recruit-' + i, kind: 'recruit', name: fighter.name, fighter, price: A().shop.recruit });
+    }
     return run.shop;
   }
 
   function buy(run, itemId, fighterId) {
     const item = (run.shop || openShop(run)).find(x => x.id === itemId);
     if (!item || item.sold || run.gold < item.price) return { ok: false, why: 'Cannot buy that.' };
+    const fighter = partyOf(run).find(member => member.id === (fighterId || run.heroId));
+    const full = run.party.length >= A().partyMax;
+    if (item.kind === 'recruit' && full && (!fighter || fighter.id === run.heroId)) return { ok: false, why: 'Choose an ally to replace.' };
+    if (item.kind === 'recruit' && run.fighters.some(member => member.card === item.fighter.card)) return { ok: false, why: 'Already recruited.' };
+    if (item.kind === 'level' && (!fighter || fighter.level >= D.ECONOMY.maxLevel)) return { ok: false, why: 'Level cap reached.' };
+    if (item.kind === 'tier' && (!fighter || fighter.classTier >= D.tierForLevel(D.ECONOMY.maxLevel))) return { ok: false, why: 'Tier cap reached.' };
     run.gold -= item.price;
     item.sold = true;
     if (item.kind === 'heal') restParty(run, 1);
+    else if (item.kind === 'recruit') {
+      run.fighters.push(item.fighter);
+      if (full) run.party = run.party.map(id => id === fighter.id ? item.fighter.id : id);
+      else run.party.push(item.fighter.id);
+    } else if (item.kind === 'level') {
+      E.seed(stopSeed(run, 55));
+      E.gainXp(fighter, E.xpToNext(fighter.level) - fighter.xp);
+      fighter.classTier = Math.max(fighter.classTier || 1, D.tierForLevel(fighter.level));
+    } else if (item.kind === 'tier') fighter.classTier = (fighter.classTier || 1) + 1;
     else wear(run, fighterId || run.heroId, item);
     run.phase = 'room';
     run.room.used = true;
@@ -738,8 +803,9 @@
 
   function offerRecruit(run) {
     if (run.recruit) return run.recruit;
-    const rng = rngFrom(stopSeed(run, 61));
-    E.seed(stopSeed(run, 62));
+    const salt = run.room.crossing?.awaitingContinue && run.room.crossing.recruit ? 300 + crossingCount(run) * 3 : 61;
+    const rng = rngFrom(stopSeed(run, salt));
+    E.seed(stopSeed(run, salt + 1));
     const taken = new Set(run.fighters.map(c => c.card));
     let pool = fighters().filter(c => !taken.has(c.n));
     if (!pool.length) pool = fighters();
@@ -751,7 +817,8 @@
   }
 
   function takeRecruit(run, replaceId) {
-    if (isCurrentResolved(run)) return run;
+    const crossingRecruit = run.room.crossing?.awaitingContinue && run.room.crossing.recruit;
+    if (isCurrentResolved(run) && !crossingRecruit) return run;
     const offer = offerRecruit(run);
     const ally = offer.fighter;
     if (run.party.length < A().partyMax) run.party.push(ally.id);
@@ -762,12 +829,17 @@
     }
     if (!run.fighters.some(c => c.id === ally.id)) run.fighters.push(ally);
     run.recruit = null;
-    resolveCurrent(run);
+    if (crossingRecruit) acknowledgeCrossing(run);
+    else resolveCurrent(run);
     run.phase = 'room';
     return run;
   }
 
   function skipRecruit(run) {
+    if (run.room.crossing?.awaitingContinue && run.room.crossing.recruit) {
+      acknowledgeCrossing(run);
+      return run;
+    }
     if (isCurrentResolved(run)) return run;
     run.recruit = null;
     resolveCurrent(run);
@@ -966,7 +1038,7 @@
       }
       if (b.levels > 0) {
         c.level = (c.level || 1) + b.levels;
-        c.classTier = D.tierForLevel(c.level);
+        c.classTier = Math.max(c.classTier || 1, D.tierForLevel(c.level));
         while (c.pendingChoices?.length) {
           const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
           if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
@@ -1008,8 +1080,12 @@
   }
 
   /** After a battle. `snapshot` is [{id, hp, level, xp, moves, equipped, bonus, gear}]. */
-  function finishFight(run, win, snapshot) {
-    if (run.phase !== 'room' || run.room.used || run.room.resolved) return run;
+  function finishFight(run, win, snapshot, crossingFight = false) {
+    if (run.phase !== 'room') return run;
+    if (crossingFight) {
+      if (!run.room.crossing?.awaitingContinue || !run.room.crossing.fight) return run;
+      acknowledgeCrossing(run);
+    } else if (run.room.used || run.room.resolved) return run;
     for (const row of snapshot || []) {
       const c = run.fighters.find(f => f.id === row.id);
       if (!c) continue;
@@ -1019,12 +1095,13 @@
       if (row.equipped) c.equipped = row.equipped;
       if (row.bonus) c.bonus = row.bonus;
       if (row.gear) c.gear = row.gear;
-      c.classTier = D.tierForLevel(c.level);
+      c.classTier = Math.max(c.classTier || 1, D.tierForLevel(c.level));
     }
     if (!win || !living(run).length) {
       run.phase = 'over';
       return run;
     }
+    if (crossingFight) return run;
     const kind = currentKind(run);
     healStarter(run, (run.pacts.heal || 0) + (kind === 'elite' ? run.pacts.feast || 0 : 0));
     run.gold += goldReward(kind, run.depth) + (run.pacts.bounty || 0);
@@ -1067,7 +1144,14 @@
     return offerLoot(run, kind !== 'fight');
   }
 
-  function encounter(run) {
+  function encounter(run, crossingFight = false) {
+    if (crossingFight) {
+      const rng = rngFrom(roomSeed(run.seed, run.depth, 9700 + crossingCount(run)));
+      const cfg = A().crossingFight;
+      const level = Math.max(1, foeLevel(run.depth, 'fight') - cfg.levelOffset);
+      const card = rng.pick(fighters().filter(c => c.t <= Math.min(7, 3 + layerIdxOf(run.depth))));
+      return { kind: 'crossing', level, foes: [{ card: card.n, level }], hpMult: cfg.hpMult, title: '⚔ Sparring patrol' };
+    }
     const kind = run.rooms[run.depth];
     const foes = roomFoes(run);
     const prof = kind === 'boss' ? bossProfile(run.depth) : null;
@@ -1181,10 +1265,11 @@
         : receipt && !receipt.awaitingContinue ? 1 : 0;
       saved.v = 5;
     }
+    if (saved.v === 5) saved.v = 6;
     return saved;
   }
   function restore(saved) {
-    if (!saved?.room || ![1, 2, 3, 4, 5].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
+    if (!saved?.room || ![1, 2, 3, 4, 5, 6].includes(saved.v) || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     migrate(saved);
     // An 18-floor descent from the previous Abyss cannot resume on the 100-floor map.
     if (saved.rooms.length !== (A().rooms || 100)) return null;
@@ -1204,7 +1289,7 @@
   root.AVAbyss = {
     prerequisites, preparePacts, rerollLoot, profile, bank, purchase, pending, crossing, crossingCount, rollCrossing, acknowledgeCrossing,
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
-    nearFeature, tryExit, currentKind, isCurrentResolved, isMystery, revealFloor,
+    nearFeature, tryExit, autoCross, currentKind, isCurrentResolved, isMystery, revealFloor,
     offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache,
     offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,

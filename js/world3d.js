@@ -1830,7 +1830,7 @@
       // Godot: a dedicated title Camera3D pose for wide screens. Keep the occlusion ray on the actor,
       // lift the lens over nearby roofs, and place the party between the logo and bottom controls.
       if (mode === 'centered' && this.ex.o.demo && this.camera.aspect > 1) {
-        return { pos: target.clone().add(V3(3.4, 12.8, 13)), look: target.clone().add(V3(0, 0.85, 0)), fov: 35 };
+        return { pos: target.clone().add(V3(3.4, 12.8, 13)), look: target.clone().add(V3(0, 1.40, 0)), fov: 35 };
       }
       const conversation = !this.ex.o.demo && this.ex.dialogFocus?.();
       if (conversation) {

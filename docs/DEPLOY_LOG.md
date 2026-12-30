@@ -5,6 +5,56 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-29 · PR #223 · Kratos carries the Leviathan Axe
+
+**Shipped:** Norse Kratos holds the new Axe on the God Of War card and in the Kratos And Atreus and Kratos and Loki pair cards, in place of the mace and round shield stand-in. War Kratos keeps the Blades of Chaos.
+**Compatibility:** save v24 unchanged; tag `lpc_named_data.js?v=kratosaxe1`. Only the three Kratos sheets and their records changed (checked against main after #220).
+**Checks:** `build_named_sprites.js --check` and every `tools/test_*.js` pass except `test_universe_select.js` (fails on main too); named sprites, LPC and arcade style browser tests passed on GitHub's headless Chromium. No physical phone test.
+**Reflect:**
+- After #220, the named data file had to be taken from main and the Kratos sheets rebuilt with `--only`.
+- Risks: Kratos has no shield now; the builder has no axe-and-shield set.
+**Next time:** Darius and Draven (League) could carry axes too.
+
+## 2026-12-29 · PR #218 · Axe and Twin axes in the sprite builder
+
+**Shipped:** two new weapons in the sprite builder. **Axe** swings heavy and twirls as its second way; **Twin axes** hold an axe in each hand with both grips (front-and-back combo, both-forward cyclone). In battle an axe leaps in hard and, when thrown, spins end over end and comes back to the hand.
+**Compatibility:** save v24 unchanged; tags `lpc_kit_data.js?v=axes1`, `attack_styles.js?v=axes1`. 30 new kit sheets; every older kit PNG byte-identical, so the named sprites need no rebuild (`build_named_sprites.js --check` passes). No data or balance tables touched.
+**Checks:** `test_lpc_kit.js` (new axe checks), `test_gun_attacks.js` and the preflight's Node tests; six browser tests (sprite builder with the axes picked and drawn, arcade style, LPC, LPC moves, attack effects, named sprites) passed on GitHub's headless Chromium on the branch and on main. No physical phone test.
+**Reflect:**
+- LPC's war axe is share-alike only, so the axe is the mace repainted (`axe()`); finding the mace head needed care where its swing streak shares its greys.
+- Risks: the heavy swing is the mace's LPC swing, which rises forward rather than chopping straight down.
+**Next time:** Kratos (and Darius, Draven) could carry the axe in their named sprites; an overhead-chop style if the owner wants one.
+
+## 2026-12-29 · PR #220 · Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen characters get their own sprites
+
+**Shipped:** all 153 cards (36 Fullmetal Alchemist, 57 Fairy Tail, 60 Jujutsu Kaisen) have their own sprites from the sprite builder's parts; Acnologia is a drawn black dragon. The three portal campaigns' fights use them (the Forest Vulcan stays an atlas monster).
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named3`, `anime_journeys.js?v=named3`; `tools/fixtures/portal_tiles.json` changed for the nine FMA, Fairy Tail and JJK maps (sprite keys only). All 269 named sheets rebuilt byte-identical after catching up with #218 (axes) and #222.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, FMA, Fairy Tail, JJK and Death Note campaign, premade card and LPC browser tests passed. No physical phone test.
+**Reflect:**
+- Campaign tests that asserted borrowed sprites needed a named-alias check; the next universes' tests will too.
+- Risks: about 6 MB more PNGs, loaded only when shown.
+**Next time:** switch named fighters that hold the mace (Kratos and others) to the new axe; more universes.
+
+## 2026-12-29 · PR #217 · Death Note and Hitman Reborn characters get their own sprites
+
+**Shipped:** all 26 Death Note cards and Tsunayoshi Sawada (Hitman Reborn's one card) have their own sprites from the sprite builder's parts; Death Notes are the floating book and the Shinigami have drawn wings. The Death Note portal's 8 fights and its guides (L, Soichiro Yagami) use them.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named2`, `anime_journeys.js?v=named2`; `tools/fixtures/portal_tiles.json` changed for the three Death Note maps (sprite keys only). The 89 sheets from #216 rebuilt byte-identical.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). On GitHub's headless Chromium: named sprites, Death Note campaign, God of War campaign, premade card and LPC browser tests passed. No physical phone test.
+**Reflect:**
+- Adding a universe is now a data block in `tools/named_looks.js` plus the campaign's sprite keys.
+- Risks: dark Shinigami (Ryuk) read as one silhouette on dark maps.
+**Next time:** the Select A Universe faces could switch to card art (Hitman Reborn still shows a stand-in); more universes.
+
+## 2026-12-29 · PR #216 · God of War and League characters get their own sprites
+
+**Shipped:** every God of War (22) and League (65) card, plus Athena and Hephaestus, has its own animated sprite on premade cards, in battles, on the God of War portal and in icons. 83 are built from the sprite builder's parts, 3 pair cards stand two fighters together, both Valkyries have wings, and Garm, Hecarim, Baron Nashor and Aurelion Sol are drawn beasts.
+**Compatibility:** save v24 unchanged; tags `lpc_named_data.js?v=named1` (new), `lpc_sprites.js?v=named1`, `anime_journeys.js?v=named1`; `tools/fixtures/portal_tiles.json` changed for the three God of War maps (sprite keys only). 4.4 MB of new PNGs, one per character, loaded only when shown. No data or balance tables touched.
+**Checks:** every `tools/test_*.js` and `simulate.js 1 20` pass except `test_universe_select.js` (fails on main too). Seven browser tests passed on GitHub's headless Chromium, including the new `test_named_sprites_browser.cjs`, before the catch-up with #215; the 11 spear, trident and scythe sprites were rebuilt after it and the Node checks passed again. No physical phone test.
+**Reflect:**
+- Running the real `js/lpc_custom.js` in Node (`tools/node_canvas.js`) kept the sheets identical to the builder's; a kit change on main means a rebuild (`node tools/build_named_sprites.js`).
+- Risks: crowded battles with big beasts (Baron, Aurelion Sol), and data use on a slow phone the first time each sprite loads.
+**Next time:** an axe in the builder kit (Kratos, Darius, Draven); sprites for the next universes.
+
 ## 2026-12-29 · PR #209 · First roster bodies
 
 - Add 15 animated designs and keep the fallback battle stage clear of the HUD. Preserve the Digivolution renderer changes from #210.

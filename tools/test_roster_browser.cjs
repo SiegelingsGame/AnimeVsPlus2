@@ -8,6 +8,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   try {
     const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors = [];
+    page.on("console", msg=>{if(msg.text().startsWith("Roster scene")) console.log(msg.text());});
+    page.setDefaultTimeout(90000);
     page.on('pageerror', e=>errors.push(e.stack || e.message));
     await page.addInitScript(()=>localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
     await page.route('**/js/game.js*', route=>route.fulfill({contentType:'text/javascript',
@@ -24,6 +26,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       const boss=D.REGIONS.flatMap(r=>r.stages).find(s=>s.boss?.name===name)?.boss;
       const enemy = boss ? E.makeEnemy(boss,33,{isBoss:true}) : tpl ? E.makeEnemy(tpl,20) : E.makeCardUnit(VS.cards.find(c=>c.n===name),20,{isBoss:true});
       startBattle({type:'explore',ri:0},{title:name,enemies:[enemy],flee:true});
+      console.log("Roster scene", name, R.Battle3D && BT.scene instanceof R.Battle3D ? "WebGL" : "2D");
       return enemy.sprite;
     }
   };
@@ -71,6 +74,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       for(const k of Object.keys(AVSprites.frames)) if (/^(npc_|en_|w_|rec_)/.test(k)) add('atlas|'+k,k,'world');
       for(const k of Object.keys(AVAreaPeopleData)) add('area|'+k,k,'resident');
       const keys=[...Object.keys(AVRosterBodies),'cd_Cat','cd_Dog','cd_Chick','rec_tessa'];
+      if (!AVLpc.resolve("cd_Volibear")?.startsWith("NAMED_") || C.has("cd_Volibear")) throw Error("Named Volibear shadowed");
       const giantKeys=keys.filter(k=>['bear','hound','spider','skeleton','skull'].includes(AVRosterBodies[k]?.family));
       if(giantKeys.length!==14 || AVWildBulk('w_bear')<=1 || AVWildBulk('w_fox')!==1) throw Error('Giant roster');
       // A large bear occupies its own tile and reserves a single destination while walking.
@@ -132,6 +136,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await page.evaluate(()=>probe.seed());
     }
     const fights=process.env.WILD ? [['Aurelion, Dragon of Eternity',844,390],['Elder Centipede',375,667],['Curse Rotted Greatwood',390,844]] : process.env.GIANTS ? [['Cinder Hound',390,844],['Spider Demon Father',844,390],['Tank Shadow',375,667],['Skeletons',390,844],['Star Eater',844,390]] : [['Cerberus',390,844],['Statue Of God',844,390],['Ancient Wyvern',375,667]];
+    if(process.env.DESKTOP) fights.push(["Aurelion, Dragon of Eternity",1280,720]);
     for(const [name,width,height] of fights) {
       await page.setViewportSize({width,height});
       await page.reload({waitUntil:'domcontentloaded'});
@@ -140,8 +145,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await page.locator('.xmenu').waitFor();
       assert.equal(await page.evaluate(n=>probe.fight(n),name),'cd_'+name);
       await page.waitForTimeout(4600);
-      if(width>height && !process.env.GPU) assert(await page.evaluate(()=>document.querySelector("#arena").getBoundingClientRect().right<=document.querySelector(".battle .ah-stage").getBoundingClientRect().left+1));
-      if(dir) await page.screenshot({path:dir+'/'+name.replaceAll(' ','')+'.png'});
+      if(width>height && width<1000 && !process.env.GPU) assert(await page.evaluate(()=>document.querySelector("#arena").getBoundingClientRect().right<=document.querySelector(".battle .ah-stage").getBoundingClientRect().left+1));
+      if(dir) await page.screenshot({path:dir+'/'+name.replaceAll(' ','')+width+'.png'});
       await page.evaluate(()=>probe.seed());
     }
     assert.deepEqual(errors,[]);

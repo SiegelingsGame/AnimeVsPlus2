@@ -6,7 +6,7 @@
  * Usage: node tools/test_anime_journeys.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'world', 'scenario_data', 'scenario_quests', 'souls_overworld', 'souls_journey', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'lpc_data', 'lpc_named_data', 'world', 'scenario_data', 'scenario_quests', 'souls_overworld', 'souls_journey', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const cards = new Set(AVVS.cards.map(c => c.n));
@@ -60,13 +60,14 @@ for (const [id, scene] of AJ.scenes) {
     if (f.card) {
       assert(cards.has(f.card), `${id}: fight ${f.key} uses a real card (${f.card})`);
       // A fight may name its own sprite (JJK cards have no art yet); then that sprite must be drawable instead.
-      if (f.sprite) assert(sprites[f.sprite] || f.sprite.startsWith('cls_'), `${id}: fight ${f.key} has a sprite (${f.sprite})`);
+      // an atlas sprite, a class sprite, or a named character's own card art (js/lpc_named_data.js)
+      if (f.sprite) assert(sprites[f.sprite] || f.sprite.startsWith('cls_') || AVLpcData.sheets[(globalThis.AVLpcAlias || {})[f.sprite]], `${id}: fight ${f.key} has a sprite (${f.sprite})`);
       else assert(sprites[`cd_${f.card}`], `${id}: fight ${f.key} has a sprite (cd_${f.card})`);
     }
     for (const r of [].concat(f.requires || [])) assert(scene.fights.some(g => g.key === r), `${id}: ${f.key} requires a fight here (${r})`);
     checks++;
   }
-  if (scene.guide && scene.guide[3].startsWith('cd_')) assert(sprites[scene.guide[3]], `${id}: guide sprite ${scene.guide[3]} exists`);
+  if (scene.guide && scene.guide[3].startsWith('cd_')) assert(sprites[scene.guide[3]] || AVLpcData.sheets[(globalThis.AVLpcAlias || {})[scene.guide[3]]], `${id}: guide sprite ${scene.guide[3]} exists`);
   areas++;
 }
 for (const c of AJ.campaigns) {

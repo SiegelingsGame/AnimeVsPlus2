@@ -169,10 +169,31 @@
     },
     'Souls': {
       name: 'Combo Recognition · Second Phase',
-      desc: 'When a foe focuses, gain ATK. On Resolve: Basic hits like your Special and Special like your Ultimate. Below 40% HP, attacks add a Basic follow-up.',
+      desc: `Gain ATK when a foe focuses. While resolved, Basic copies Special (${root.AVData.COST.basic} ST), Special copies Ultimate (${root.AVData.COST.special} ST), and Ultimate stays unchanged. Each attack adds one free original Basic. Before Resolve, hits below 40% HP add a Basic.`,
       oppFocus(B, u) { u.atk += 8 * u.tier + B.round; },
-      resolve(B, u, H) { u.tr.originalBasic ||= u.moves.basic; if (u.moves.basic && u.moves.special) u.moves.basic = { ...u.moves.basic, ap: u.moves.special.ap }; if (u.moves.special && u.moves.ultimate) u.moves.special = { ...u.moves.special, ap: u.moves.ultimate.ap }; H.log(B, `🔥 SECOND PHASE!`, 'resolve'); },
-      afterHit(B, u, H, x) { if (!x.follow && u.hp < u.maxHp * 0.4 && u.moves.basic && !x.t.dead) { H.log(B, `⚔️ Phase 3 follow-up!`, 'eff'); const basic = x.el === 'DRACONIC' ? (u.tr.originalBasic || u.moves.basic) : u.moves.basic; H.strikeWith(B, u, x.t, basic, basic.ap, { follow: true }); } },
+      resolve(B, u, H) {
+        // Snapshot the battle loadout after gear and Arm overrides, before either swap.
+        const original = u.tr.phaseMoves = u.moves;
+        u.moves = { ...original };
+        if (original.special?.element) u.moves.basic = { ...original.special, phaseSlot: 'basic' };
+        if (original.ultimate?.element) u.moves.special = { ...original.ultimate, phaseSlot: 'special' };
+        H.log(B, '🔥 SECOND PHASE!', 'resolve');
+      },
+      endResolve(B, u) {
+        if (u.tr.phaseMoves) u.moves = u.tr.phaseMoves;
+        delete u.tr.phaseMoves;
+      },
+      afterAttack(B, u, H, t) {
+        const basic = u.tr.phaseMoves?.basic;
+        if (!u.resolved || !basic?.element || t.dead) return;
+        H.log(B, `⚔️ Second Phase follow-up — ${basic.name}`, 'eff');
+        H.strikeWith(B, u, t, basic, basic.ap);
+      },
+      afterHit(B, u, H, x) {
+        if (u.resolved || x.follow || u.hp >= u.maxHp * 0.4 || !u.moves.basic || x.t.dead) return;
+        H.log(B, '⚔️ Phase 3 follow-up!', 'eff');
+        H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap, { follow: true });
+      },
     },
     'Death Note': {
       name: 'Scheduled Death · Shinigami Eyes',

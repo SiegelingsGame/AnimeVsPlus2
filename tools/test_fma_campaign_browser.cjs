@@ -118,7 +118,7 @@ const AREAS = ['centralcity', 'xerxes', 'truthgate'];
     const truth = foes.find(f => f.key === 'truth');
     assert.ok(truth.boss, 'Truth is the boss');
     assert.equal(truth.enemy, 'Truth');
-    assert.equal(truth.sprite, 'en_Seraph Sentinel', 'Truth uses its stand-in sprite');
+    assert.equal(truth.sprite, 'cd_Truth', 'Truth uses its own sprite');
     await page.evaluate(() => fma.battle('truthgate', 'truth'));
     await page.waitForTimeout(2500);
     await page.screenshot({ path: path.join(OUT, 'fma-truth-battle.png') });

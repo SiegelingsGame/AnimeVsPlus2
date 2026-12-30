@@ -1,9 +1,29 @@
-Third sprite pass
-- Six silhouettes and seven routes. Reuse foot anchors and mirrored clips for Godot. No stat or save changes.
+## 2026-12-29 — Abyss progression and FAB checkout
 
-Giant beasts and undead
-- Draw 14 new 64px sprite variants. Scale wildlife bears visually in both map renderers. Keep encounter data and collision intact.
-- Godot impact — preserve foot anchors, mirrored side animations and independent visual scale.
+Restored the Abyss patch on main after Souls Phase 2. Added Protection Arms, shop training and recruits, optional crossing encounters, Auto-Cross, and move-by-move Arm checkout. Godot impact: port the v6 rules and saves as data, and reimplement FAB trays in the presentation layer.
+
+Souls · Second Phase
+- Resolve copies equipped attacks at destination costs, preserves the original Ultimate and adds one free original Basic per attack. Almighty Will restores the loadout.
+- Checked tools/test_souls.js, Draconic, simulation and Chromium Continue → seeded encounter → Resolve at 390×844. The unrelated test_universe_select.js settings fixture omits mobileMenu.
+
+Latest request (2026-12-29, named sprites: Fullmetal Alchemist, Fairy Tail and Jujutsu Kaisen)
+- **Implementation** — The owner asked for Fullmetal Alchemist, Fairy Tail and JJK next. `tools/named_looks.js` adds all 36 FMA, 57 Fairy Tail and 60 JJK cards; Acnologia is a drawn black dragon (`tools/named_beasts.js`). The FMA, Fairy Tail and JJK campaign fights use their cards' own sprites (`cd_<card>`).
+- **Verification** — `build_named_sprites.js --check`, earlier sheets unchanged, the three campaign tests (updated to accept named sprites), `test_world_quests.js` (fixture regenerated for those campaign maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+
+Latest request (2026-12-29, named sprites: Death Note and Hitman Reborn)
+- **Implementation** — The owner asked to carry the named sprites on to Death Note and Hitman Reborn. `tools/named_looks.js` adds all 26 Death Note cards and Hitman Reborn's one card (Tsunayoshi Sawada); Death Notes are the floating book, and Ryuk, Rem, Sidoh and the Shinigami King get drawn wings (black and white ramps). The Death Note campaign's 8 fights and its guides (L, Soichiro Yagami) use their own sprites.
+- **Verification** — `build_named_sprites.js --check`, the earlier 89 sheets rebuilt byte-identical, `test_death_note_campaign.js`, `test_gun_attacks.js`, `test_world_quests.js` (fixture regenerated for the three Death Note maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — more baked LPC sheets, nothing new to port.
+
+Latest request (2026-12-29, named character sprites: God of War and League of Legends)
+- **Implementation** — The owner asked for sprites for every named character in each universe, built from the create-a-character parts where possible and drawn from lore where not, starting with God of War and League. `tools/named_looks.js` holds 89 looks (87 cards plus Athena and Hephaestus); `tools/build_named_sprites.js` bakes them with `js/lpc_custom.js` on `tools/node_canvas.js` into `assets/lpc/named/` + `js/lpc_named_data.js` (`cd_<card>`). Pair cards share a frame, the Valkyries get drawn wings, and `tools/named_beasts.js` draws Garm, Hecarim, Baron Nashor and Aurelion Sol. God of War portal fights and guides now use them.
+- **Verification** — `node tools/build_named_sprites.js --check`, `test_god_of_war_campaign.js`, `test_anime_journeys.js`, `test_gun_attacks.js` (263 fighter sheets), `test_world_quests.js` (fixture regenerated for the three God of War maps only), all other `tools/test_*.js` and `simulate.js 1 20`; `test_universe_select.js` fails here and on main. New `tools/test_named_sprites_browser.cjs` plus browser tests on GitHub's headless Chromium. No physical phone test.
+- **Godot impact** — baked LPC sheets like the others (`docs/GODOT_PORT.md`).
+- **Notes for next change** — no axe in the kit, so Kratos uses the mace & round shield.
+
+Abyss Arms and crossings
+- Miasma replaces the Special in party and combat. Crossings use themed weighted events with independent draws and preserve receipts.
+
 Abyss descent
 - Three minor stops per floor link, linked receipts, stronger new-run Pacts, and artwork for finds, recruits, and fight previews.
 
@@ -13,6 +33,16 @@ Sprite families · first pass
 - Godot impact — import side clips with foot anchors and visual scale. No combat or save format change.
 Digivolution countdown and chains
 - Show the remaining Focus window above Digimon. A round-two Focus skips one form where the roster has a second link, and each new form with a successor gets its own window.
+
+Latest request (2026-12-29, Kratos carries the axe)
+- **Implementation** — The owner said yes to switching Kratos to the new Axe. `tools/named_looks.js` KRATOS (the God Of War card and the Kratos And Atreus / Kratos and Loki pairs) now uses `weapon=axe` in place of the mace & round shield stand-in; the Guardian Shield is left out because the builder has no axe-and-shield set. War Kratos keeps the Blades of Chaos. Three sheets rebuilt with `node tools/build_named_sprites.js --only=<card>`.
+- **Verification** — `build_named_sprites.js --check`, every `tools/test_*.js` (only `test_universe_select.js` fails, on main too), contact sheet and frame pictures in `shots/kratos-axe/`.
+- **Godot impact** — none: baked sheets only.
+
+Latest request (2026-12-29, Axe and Twin axes)
+- **Implementation** — The owner asked for an Axe and a Twin axes weapon. LPC's war axe is share-alike only, so `tools/lpc_kit.js` adds `axe` (heavy swing, Twirl as its second way) and `dualaxe` (both grips) on the mace, and `axe()` in `tools/build_lpc_kit.js` repaints every mace frame as an axe (wooden haft, bearded steel head, edge forward). `js/attack_styles.js`: axe family blunt, heavy, leaps in, thrown end over end and recalled.
+- **Verification** — `test_lpc_kit.js` (new axe checks: no mace head left, edges drawn), `test_gun_attacks.js`, older kit PNGs byte-identical, frame pictures via `tools/kit_frames.js`.
+- **Godot impact** — baked kit rows only, like the spear and trident.
 
 Latest request (2026-12-29, weapon styles, boxing and kicks, polearms, spell book, sword & pistol)
 - **Implementation** — The owner asked for a gun-and-sword weapon, an alternate wielding style for every weapon, a boxing first attack with a kung fu kicking alternate, spears and tridents with animations, and a floating book. Weapons carry `alt` (tools/lpc_kit.js `styles`), built into `AVLpcKit.styles[weapon]` and picked by `look.grip` in a Style row. `tools/build_lpc_kit.js` adds `FIGHT.box`, `KICK`, `HOLD.reverse`/`HOLD.twirl` (single weapon drawn on the `dual` body frames), `GUNSWORD`, `polearm()` and `tomeArt()`. `js/attack_styles.js` has the spear/trident/gunsword/tome families, javelin missiles and `record.fire` for firing styles.

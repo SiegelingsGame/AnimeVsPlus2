@@ -5,6 +5,9 @@ global.window = global;
 for (const f of ['siegeling_data', 'data', 'vs_data', 'siegelings', 'traits', 'engine', 'abyss']) require(`../js/${f}.js`);
 const X = AVAbyss, A = AVData.ABYSS, E = AVEngine;
 const copy = r => X.restore(JSON.parse(JSON.stringify(r)));
+const sprites = require('../assets/sprites.json').frames;
+for (const event of A.crossings) assert(sprites[event.sprite], event.sprite);
+let repeated = false, diverse = false;
 const seen = new Set(), totals = [0, 0, 0];
 const profile = X.profile('one'), other = X.profile('two');
 assert(!X.purchase(profile, 'purse'));
@@ -12,7 +15,7 @@ const legacy = X.begin(X.newRun(123));
 legacy.v = 1;
 delete legacy.earned;
 legacy.depth = 5;
-assert.equal(copy(legacy).v, 5);
+assert.equal(copy(legacy).v, 6);
 legacy.room.resolved = true;
 const old = copy(legacy);
 assert.equal(X.tryExit(old).event, 'next');
@@ -62,11 +65,15 @@ for (let seed = 1; seed <= 100; seed++) {
     }
     assert.equal(X.tryExit(r).event, 'crossing');
     assert.ok(X.revealedDepth(r) >= d);
+    const outcomes = new Set();
     for (let stop = 0; stop < A.crossingStops; stop++) {
       r.fighters[0].hp = 50;
       const clone = copy(r), gold = r.gold;
       const result = X.rollCrossing(r);
       assert.deepEqual(result, X.rollCrossing(clone));
+      outcomes.add(result.name);
+      assert.equal(result.name, X.crossing(r.seed, d, stop).name);
+      if (result.clue) assert(r.revealed[r.depth + 1]);
       seen.add(result.name);
       assert.equal(r.gold, gold + result.gold);
       assert.equal(r.fighters[0].hp, 50 + result.hp);
@@ -80,12 +87,16 @@ for (let seed = 1; seed <= 100; seed++) {
       assert(X.acknowledgeCrossing(r));
       assert(!X.acknowledgeCrossing(r));
     }
+    repeated ||= outcomes.size < A.crossingStops;
+    diverse ||= outcomes.size === A.crossingStops;
     assert.equal(X.tryExit(r).event, 'next');
   }
   assert(r.won);
   X.bank(profile, r);
 }
 assert.equal(seen.size, A.crossings.length);
+assert(repeated, "a link can repeat events");
+assert(diverse, "a link can draw three different events");
 assert(!X.purchase(profile, 'shell'));
 const capped = X.profile();
 capped.earned = capped.gems = A.branches.flat().reduce((sum,n) => sum + n.cost, 0);
@@ -195,7 +206,7 @@ assert(X.rollCrossing(paid));
 const legacyActive = JSON.parse(JSON.stringify(paid));
 legacyActive.v = 4;
 const resumed = copy(legacyActive);
-assert.equal(resumed.v, 5);
+assert.equal(resumed.v, 6);
 assert.deepEqual(resumed.room.crossing, paid.room.crossing);
 assert(!X.rollCrossing(resumed));
 assert(X.acknowledgeCrossing(resumed));
@@ -228,3 +239,57 @@ assert.deepEqual(recruitRun.party, [recruitRun.heroId, recruit.id, bench[1].id])
 const restoredRecruit = copy(recruitRun);
 X.takeRecruit(restoredRecruit, bench[1].id);
 assert.deepEqual(restoredRecruit.party, recruitRun.party);
+
+const merchantRun = X.begin(X.newRun(91));
+merchantRun.gold = 1000;
+const stock = X.openShop(merchantRun);
+const buyer = X.partyOf(merchantRun)[0];
+assert(stock.some(item => item.id === 'protection-arm' && ['SHIELD', 'BARRIER', 'PARRY'].includes(E.findArm(item.name).k)));
+const level = buyer.level;
+assert(X.buy(merchantRun, 'level', buyer.id).ok);
+assert.equal(buyer.level, level + 1);
+const tierBeforePurchase = buyer.classTier;
+assert(X.buy(merchantRun, 'tier', buyer.id).ok);
+assert.equal(buyer.classTier, tierBeforePurchase + 1);
+const candidates = stock.filter(item => item.kind === 'recruit');
+assert(candidates.length >= 1 && candidates.length <= 2);
+assert(X.buy(merchantRun, candidates[0].id, buyer.id).ok);
+const resumedMerchant = copy(merchantRun);
+assert(resumedMerchant.party.includes(candidates[0].fighter.id));
+assert(!X.buy(resumedMerchant, candidates[0].id, buyer.id).ok);
+
+function crossingFixture(key) {
+  const run = X.begin(X.newRun(9));
+  run.room.resolved = true;
+  while (!X.crossing(run.seed, run.depth)[key]) run.seed++;
+  return run;
+}
+
+const lessonRun = crossingFixture('xpShare');
+assert(X.rollCrossing(lessonRun).xp > 0);
+const resumedLesson = copy(lessonRun);
+assert.deepEqual(resumedLesson.room.crossing, lessonRun.room.crossing);
+assert.equal(X.rollCrossing(resumedLesson), null);
+assert.deepEqual(resumedLesson.fighters, lessonRun.fighters);
+assert(X.autoCross(resumedLesson));
+assert.equal(resumedLesson.depth, 1);
+assert.equal(resumedLesson.room.resolved, false);
+assert(!X.autoCross(resumedLesson));
+
+const sparRun = crossingFixture('fight');
+assert(X.rollCrossing(sparRun).fight);
+assert.equal(X.encounter(sparRun, true).foes.length, 1);
+X.finishFight(sparRun, true, X.partyOf(sparRun), true);
+X.finishFight(sparRun, true, X.partyOf(sparRun), true);
+assert.equal(X.crossingCount(sparRun), 1);
+assert(sparRun.room.resolved);
+
+const allyRun = crossingFixture('recruit');
+assert(X.rollCrossing(allyRun).recruit);
+const allyOffer = X.offerRecruit(allyRun).fighter;
+const resumedAlly = copy(allyRun);
+X.takeRecruit(resumedAlly);
+X.takeRecruit(resumedAlly);
+assert(resumedAlly.party.includes(allyOffer.id));
+assert.equal(resumedAlly.party.length, 2);
+assert.equal(X.crossingCount(resumedAlly), 1);

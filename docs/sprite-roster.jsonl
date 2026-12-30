@@ -342,32 +342,32 @@
 {"id":"Crown Rift Slayers|Yoko","roles":["card","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
 {"id":"Crown Rift Slayers|Yor Forger","roles":["card"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
 {"id":"Crown Rift Slayers|Young Simon","roles":["card","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Death Note|Aizawa Shuichi","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Anthony Rester","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Gelus","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Death Note|Halle Lidne","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Higuchi Kyosuke","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Ide Hideki","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Kiyomi Takada","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|L","roles":["card","scenario","abyss"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Light Yagami","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Matsuda Touta","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Mello","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Minoru Tanaka","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Misa Amane","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Death Note|Mogi Kanzo","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Naomi Misora","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Near","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Raye Penber","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Rem","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Death Note|Ryuk","roles":["card","raid","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Death Note|Shinigami King","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Death Note|Sidoh","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Death Note|Soichiro Yagami","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Death Note|Stephen Gevanni","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Teru Mikami","roles":["card","scenario","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Death Note|Ukita","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Death Note|Watari","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
+{"id":"Death Note|Aizawa Shuichi","roles":["card","scenario"],"key":"cd_Aizawa Shuichi","status":"lpc","source":"NAMED_death_note_aizawa_shuichi"}
+{"id":"Death Note|Anthony Rester","roles":["card","scenario"],"key":"cd_Anthony Rester","status":"lpc","source":"NAMED_death_note_anthony_rester"}
+{"id":"Death Note|Gelus","roles":["card","scenario"],"key":"cd_Gelus","status":"lpc","source":"NAMED_death_note_gelus"}
+{"id":"Death Note|Halle Lidne","roles":["card","scenario"],"key":"cd_Halle Lidne","status":"lpc","source":"NAMED_death_note_halle_lidne"}
+{"id":"Death Note|Higuchi Kyosuke","roles":["card","scenario"],"key":"cd_Higuchi Kyosuke","status":"lpc","source":"NAMED_death_note_higuchi_kyosuke"}
+{"id":"Death Note|Ide Hideki","roles":["card","scenario"],"key":"cd_Ide Hideki","status":"lpc","source":"NAMED_death_note_ide_hideki"}
+{"id":"Death Note|Kiyomi Takada","roles":["card","scenario"],"key":"cd_Kiyomi Takada","status":"lpc","source":"NAMED_death_note_kiyomi_takada"}
+{"id":"Death Note|L","roles":["card","scenario","abyss"],"key":"cd_L","status":"lpc","source":"NAMED_death_note_l"}
+{"id":"Death Note|Light Yagami","roles":["card","scenario"],"key":"cd_Light Yagami","status":"lpc","source":"NAMED_death_note_light_yagami"}
+{"id":"Death Note|Matsuda Touta","roles":["card","scenario"],"key":"cd_Matsuda Touta","status":"lpc","source":"NAMED_death_note_matsuda_touta"}
+{"id":"Death Note|Mello","roles":["card","scenario"],"key":"cd_Mello","status":"lpc","source":"NAMED_death_note_mello"}
+{"id":"Death Note|Minoru Tanaka","roles":["card","scenario"],"key":"cd_Minoru Tanaka","status":"lpc","source":"NAMED_death_note_minoru_tanaka"}
+{"id":"Death Note|Misa Amane","roles":["card","scenario"],"key":"cd_Misa Amane","status":"lpc","source":"NAMED_death_note_misa_amane"}
+{"id":"Death Note|Mogi Kanzo","roles":["card","scenario"],"key":"cd_Mogi Kanzo","status":"lpc","source":"NAMED_death_note_mogi_kanzo"}
+{"id":"Death Note|Naomi Misora","roles":["card","scenario"],"key":"cd_Naomi Misora","status":"lpc","source":"NAMED_death_note_naomi_misora"}
+{"id":"Death Note|Near","roles":["card","scenario"],"key":"cd_Near","status":"lpc","source":"NAMED_death_note_near"}
+{"id":"Death Note|Raye Penber","roles":["card","scenario"],"key":"cd_Raye Penber","status":"lpc","source":"NAMED_death_note_raye_penber"}
+{"id":"Death Note|Rem","roles":["card","scenario","abyss"],"key":"cd_Rem","status":"lpc","source":"NAMED_death_note_rem"}
+{"id":"Death Note|Ryuk","roles":["card","raid","scenario","abyss"],"key":"cd_Ryuk","status":"lpc","source":"NAMED_death_note_ryuk"}
+{"id":"Death Note|Shinigami King","roles":["card","scenario"],"key":"cd_Shinigami King","status":"lpc","source":"NAMED_death_note_shinigami_king"}
+{"id":"Death Note|Sidoh","roles":["card","scenario"],"key":"cd_Sidoh","status":"lpc","source":"NAMED_death_note_sidoh"}
+{"id":"Death Note|Soichiro Yagami","roles":["card","scenario"],"key":"cd_Soichiro Yagami","status":"lpc","source":"NAMED_death_note_soichiro_yagami"}
+{"id":"Death Note|Stephen Gevanni","roles":["card","scenario"],"key":"cd_Stephen Gevanni","status":"lpc","source":"NAMED_death_note_stephen_gevanni"}
+{"id":"Death Note|Teru Mikami","roles":["card","scenario","abyss"],"key":"cd_Teru Mikami","status":"lpc","source":"NAMED_death_note_teru_mikami"}
+{"id":"Death Note|Ukita","roles":["card","scenario"],"key":"cd_Ukita","status":"lpc","source":"NAMED_death_note_ukita"}
+{"id":"Death Note|Watari","roles":["card","scenario"],"key":"cd_Watari","status":"lpc","source":"NAMED_death_note_watari"}
 {"id":"Demon Slayer|Akaza","roles":["card","scenario"],"key":"cd_Akaza","status":"atlas","source":"cd_Akaza"}
 {"id":"Demon Slayer|Aoi Kanzaki","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
 {"id":"Demon Slayer|Daki","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
@@ -509,63 +509,63 @@
 {"id":"Dragon Ball Z|Yamcha","roles":["card","abyss"],"key":"cd_Yamcha","status":"atlas","source":"cd_Yamcha"}
 {"id":"Dragon Ball Z|Zamasu","roles":["card"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
 {"id":"Dragon Ball Z|Zarbon","roles":["card"],"key":"cd_Zarbon","status":"atlas","source":"cd_Zarbon"}
-{"id":"Fairy Tail|Acnologia","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Fairy Tail|Alzack Connell","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|August","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Bacchus Groh","roles":["card"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Fairy Tail|Bickslow","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Bisca Connell","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Fairy Tail|Brandish","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Cana Alberona","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Cobra","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Dark Zeref","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Devil Gray Fullbuster","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Elfman Strauss","roles":["card"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Fairy Tail|Erza Scarlet","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Fairy Tail|Eve Tearm","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Evergreen","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Fairy Heart Zeref","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Flare Corona","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Fried Justine","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Gajeel Redfox","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Gildarts Clive","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Fairy Tail|Gray Fullbuster","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Hibiki Lates","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Ichiya Vandalay Kotobuki","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Invel Yura","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Irene Belserion","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Fairy Tail|Jenny Realight","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Jiemma Orland","roles":["card"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Fairy Tail|Jura Neekis","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Fairy Tail|Juvia Lockser","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Kagura Mikazuchi","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Fairy Tail|Larcade Dragneel","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Laxus Dreyar","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Levy Mcgarden","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Lisanna Strauss","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Lucy Heartfilia","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Fairy Tail|Macao Conbolt","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Makarov Dreyar","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Fairy Tail|Mavis Vermillion","roles":["card","scenario"],"key":"cls_TACTICIAN","status":"fallback","source":"TACTICIAN_rapier"}
-{"id":"Fairy Tail|Max Alors","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Mest Gryder","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Millianna","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Fairy Tail|Minerva Orland","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Mirajane Strauss","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Fairy Tail|Natsu Dragneel","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Orga Nanagear","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Fairy Tail|Ren Akatsuki","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Rogue Cheney","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Romeo Conbolt","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Rufus Lore","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Sherria Blendy","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Sherry Blendy","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Sorano","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Sting Eucliffe","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Ultear Milkovich","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Wendy Marvell","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Fairy Tail|Yukino Agria","roles":["card"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Fairy Tail|Zancrow","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
+{"id":"Fairy Tail|Acnologia","roles":["card","scenario"],"key":"cd_Acnologia","status":"lpc","source":"NAMED_fairy_tail_acnologia"}
+{"id":"Fairy Tail|Alzack Connell","roles":["card"],"key":"cd_Alzack Connell","status":"lpc","source":"NAMED_fairy_tail_alzack_connell"}
+{"id":"Fairy Tail|August","roles":["card","scenario"],"key":"cd_August","status":"lpc","source":"NAMED_fairy_tail_august"}
+{"id":"Fairy Tail|Bacchus Groh","roles":["card"],"key":"cd_Bacchus Groh","status":"lpc","source":"NAMED_fairy_tail_bacchus_groh"}
+{"id":"Fairy Tail|Bickslow","roles":["card"],"key":"cd_Bickslow","status":"lpc","source":"NAMED_fairy_tail_bickslow"}
+{"id":"Fairy Tail|Bisca Connell","roles":["card"],"key":"cd_Bisca Connell","status":"lpc","source":"NAMED_fairy_tail_bisca_connell"}
+{"id":"Fairy Tail|Brandish","roles":["card"],"key":"cd_Brandish","status":"lpc","source":"NAMED_fairy_tail_brandish"}
+{"id":"Fairy Tail|Cana Alberona","roles":["card","scenario"],"key":"cd_Cana Alberona","status":"lpc","source":"NAMED_fairy_tail_cana_alberona"}
+{"id":"Fairy Tail|Cobra","roles":["card","scenario"],"key":"cd_Cobra","status":"lpc","source":"NAMED_fairy_tail_cobra"}
+{"id":"Fairy Tail|Dark Zeref","roles":["card","scenario"],"key":"cd_Dark Zeref","status":"lpc","source":"NAMED_fairy_tail_dark_zeref"}
+{"id":"Fairy Tail|Devil Gray Fullbuster","roles":["card","scenario"],"key":"cd_Devil Gray Fullbuster","status":"lpc","source":"NAMED_fairy_tail_devil_gray_fullbuster"}
+{"id":"Fairy Tail|Elfman Strauss","roles":["card"],"key":"cd_Elfman Strauss","status":"lpc","source":"NAMED_fairy_tail_elfman_strauss"}
+{"id":"Fairy Tail|Erza Scarlet","roles":["card","scenario"],"key":"cd_Erza Scarlet","status":"lpc","source":"NAMED_fairy_tail_erza_scarlet"}
+{"id":"Fairy Tail|Eve Tearm","roles":["card"],"key":"cd_Eve Tearm","status":"lpc","source":"NAMED_fairy_tail_eve_tearm"}
+{"id":"Fairy Tail|Evergreen","roles":["card"],"key":"cd_Evergreen","status":"lpc","source":"NAMED_fairy_tail_evergreen"}
+{"id":"Fairy Tail|Fairy Heart Zeref","roles":["card","scenario"],"key":"cd_Fairy Heart Zeref","status":"lpc","source":"NAMED_fairy_tail_fairy_heart_zeref"}
+{"id":"Fairy Tail|Flare Corona","roles":["card"],"key":"cd_Flare Corona","status":"lpc","source":"NAMED_fairy_tail_flare_corona"}
+{"id":"Fairy Tail|Fried Justine","roles":["card"],"key":"cd_Fried Justine","status":"lpc","source":"NAMED_fairy_tail_fried_justine"}
+{"id":"Fairy Tail|Gajeel Redfox","roles":["card","scenario"],"key":"cd_Gajeel Redfox","status":"lpc","source":"NAMED_fairy_tail_gajeel_redfox"}
+{"id":"Fairy Tail|Gildarts Clive","roles":["card","scenario"],"key":"cd_Gildarts Clive","status":"lpc","source":"NAMED_fairy_tail_gildarts_clive"}
+{"id":"Fairy Tail|Gray Fullbuster","roles":["card","scenario"],"key":"cd_Gray Fullbuster","status":"lpc","source":"NAMED_fairy_tail_gray_fullbuster"}
+{"id":"Fairy Tail|Hibiki Lates","roles":["card"],"key":"cd_Hibiki Lates","status":"lpc","source":"NAMED_fairy_tail_hibiki_lates"}
+{"id":"Fairy Tail|Ichiya Vandalay Kotobuki","roles":["card"],"key":"cd_Ichiya Vandalay Kotobuki","status":"lpc","source":"NAMED_fairy_tail_ichiya_vandalay_kotobuki"}
+{"id":"Fairy Tail|Invel Yura","roles":["card"],"key":"cd_Invel Yura","status":"lpc","source":"NAMED_fairy_tail_invel_yura"}
+{"id":"Fairy Tail|Irene Belserion","roles":["card","scenario"],"key":"cd_Irene Belserion","status":"lpc","source":"NAMED_fairy_tail_irene_belserion"}
+{"id":"Fairy Tail|Jenny Realight","roles":["card"],"key":"cd_Jenny Realight","status":"lpc","source":"NAMED_fairy_tail_jenny_realight"}
+{"id":"Fairy Tail|Jiemma Orland","roles":["card"],"key":"cd_Jiemma Orland","status":"lpc","source":"NAMED_fairy_tail_jiemma_orland"}
+{"id":"Fairy Tail|Jura Neekis","roles":["card"],"key":"cd_Jura Neekis","status":"lpc","source":"NAMED_fairy_tail_jura_neekis"}
+{"id":"Fairy Tail|Juvia Lockser","roles":["card"],"key":"cd_Juvia Lockser","status":"lpc","source":"NAMED_fairy_tail_juvia_lockser"}
+{"id":"Fairy Tail|Kagura Mikazuchi","roles":["card","scenario"],"key":"cd_Kagura Mikazuchi","status":"lpc","source":"NAMED_fairy_tail_kagura_mikazuchi"}
+{"id":"Fairy Tail|Larcade Dragneel","roles":["card","scenario"],"key":"cd_Larcade Dragneel","status":"lpc","source":"NAMED_fairy_tail_larcade_dragneel"}
+{"id":"Fairy Tail|Laxus Dreyar","roles":["card","scenario"],"key":"cd_Laxus Dreyar","status":"lpc","source":"NAMED_fairy_tail_laxus_dreyar"}
+{"id":"Fairy Tail|Levy Mcgarden","roles":["card"],"key":"cd_Levy Mcgarden","status":"lpc","source":"NAMED_fairy_tail_levy_mcgarden"}
+{"id":"Fairy Tail|Lisanna Strauss","roles":["card"],"key":"cd_Lisanna Strauss","status":"lpc","source":"NAMED_fairy_tail_lisanna_strauss"}
+{"id":"Fairy Tail|Lucy Heartfilia","roles":["card","scenario"],"key":"cd_Lucy Heartfilia","status":"lpc","source":"NAMED_fairy_tail_lucy_heartfilia"}
+{"id":"Fairy Tail|Macao Conbolt","roles":["card"],"key":"cd_Macao Conbolt","status":"lpc","source":"NAMED_fairy_tail_macao_conbolt"}
+{"id":"Fairy Tail|Makarov Dreyar","roles":["card","scenario"],"key":"cd_Makarov Dreyar","status":"lpc","source":"NAMED_fairy_tail_makarov_dreyar"}
+{"id":"Fairy Tail|Mavis Vermillion","roles":["card","scenario"],"key":"cd_Mavis Vermillion","status":"lpc","source":"NAMED_fairy_tail_mavis_vermillion"}
+{"id":"Fairy Tail|Max Alors","roles":["card"],"key":"cd_Max Alors","status":"lpc","source":"NAMED_fairy_tail_max_alors"}
+{"id":"Fairy Tail|Mest Gryder","roles":["card"],"key":"cd_Mest Gryder","status":"lpc","source":"NAMED_fairy_tail_mest_gryder"}
+{"id":"Fairy Tail|Millianna","roles":["card"],"key":"cd_Millianna","status":"lpc","source":"NAMED_fairy_tail_millianna"}
+{"id":"Fairy Tail|Minerva Orland","roles":["card","scenario"],"key":"cd_Minerva Orland","status":"lpc","source":"NAMED_fairy_tail_minerva_orland"}
+{"id":"Fairy Tail|Mirajane Strauss","roles":["card","scenario"],"key":"cd_Mirajane Strauss","status":"lpc","source":"NAMED_fairy_tail_mirajane_strauss"}
+{"id":"Fairy Tail|Natsu Dragneel","roles":["card","scenario"],"key":"cd_Natsu Dragneel","status":"lpc","source":"NAMED_fairy_tail_natsu_dragneel"}
+{"id":"Fairy Tail|Orga Nanagear","roles":["card"],"key":"cd_Orga Nanagear","status":"lpc","source":"NAMED_fairy_tail_orga_nanagear"}
+{"id":"Fairy Tail|Ren Akatsuki","roles":["card"],"key":"cd_Ren Akatsuki","status":"lpc","source":"NAMED_fairy_tail_ren_akatsuki"}
+{"id":"Fairy Tail|Rogue Cheney","roles":["card","scenario"],"key":"cd_Rogue Cheney","status":"lpc","source":"NAMED_fairy_tail_rogue_cheney"}
+{"id":"Fairy Tail|Romeo Conbolt","roles":["card"],"key":"cd_Romeo Conbolt","status":"lpc","source":"NAMED_fairy_tail_romeo_conbolt"}
+{"id":"Fairy Tail|Rufus Lore","roles":["card"],"key":"cd_Rufus Lore","status":"lpc","source":"NAMED_fairy_tail_rufus_lore"}
+{"id":"Fairy Tail|Sherria Blendy","roles":["card","scenario"],"key":"cd_Sherria Blendy","status":"lpc","source":"NAMED_fairy_tail_sherria_blendy"}
+{"id":"Fairy Tail|Sherry Blendy","roles":["card"],"key":"cd_Sherry Blendy","status":"lpc","source":"NAMED_fairy_tail_sherry_blendy"}
+{"id":"Fairy Tail|Sorano","roles":["card"],"key":"cd_Sorano","status":"lpc","source":"NAMED_fairy_tail_sorano"}
+{"id":"Fairy Tail|Sting Eucliffe","roles":["card","scenario"],"key":"cd_Sting Eucliffe","status":"lpc","source":"NAMED_fairy_tail_sting_eucliffe"}
+{"id":"Fairy Tail|Ultear Milkovich","roles":["card","scenario"],"key":"cd_Ultear Milkovich","status":"lpc","source":"NAMED_fairy_tail_ultear_milkovich"}
+{"id":"Fairy Tail|Wendy Marvell","roles":["card","scenario"],"key":"cd_Wendy Marvell","status":"lpc","source":"NAMED_fairy_tail_wendy_marvell"}
+{"id":"Fairy Tail|Yukino Agria","roles":["card"],"key":"cd_Yukino Agria","status":"lpc","source":"NAMED_fairy_tail_yukino_agria"}
+{"id":"Fairy Tail|Zancrow","roles":["card"],"key":"cd_Zancrow","status":"lpc","source":"NAMED_fairy_tail_zancrow"}
 {"id":"Fate|Alice","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"Fate|Archer Emiya","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
 {"id":"Fate|Archer Of Black","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
@@ -608,190 +608,190 @@
 {"id":"Fate|Shirou Emiya","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Fate|Sieg","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
 {"id":"Fate|Soichiro Kuzuki","roles":["card"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Full Metal Alchemist|Alex Louis Armstrong","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Full Metal Alchemist|Alphonse Elric","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Full Metal Alchemist|Barry the Chopper","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Full Metal Alchemist|Basque Grand","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Full Metal Alchemist|Dolcetto","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Edward Elric","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Envy","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Full Metal Alchemist|Father","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Frank Archer","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Heinkel","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Heymans Breda","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Isaac McDougal","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Izumi Curtis","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Jean Havoc","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Kimblee","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|King Bradley","roles":["card"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Full Metal Alchemist|Ling Yao","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Lust","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Full Metal Alchemist|Maes Hughes","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Martel","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Full Metal Alchemist|May Chang","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"Full Metal Alchemist|Olivier Mira Armstrong","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Full Metal Alchemist|Riza Hawkeye","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Roa","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Roy Mustang","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Scar","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Full Metal Alchemist|Selim Bradley","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Shou Tucker","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Solf J. Kimblee","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Tim Marcoh","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"Full Metal Alchemist|Truth","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Van Hohenheim","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Full Metal Alchemist|Vato Falman","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Full Metal Alchemist|Wrath","roles":["card"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Full Metal Alchemist|Yoki","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Full Metal Alchemist|Zampano","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Agryboda","roles":["card"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"God Of War|Ares","roles":["card","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Atreus","roles":["card","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"God Of War|Baldur","roles":["card","abyss"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"God Of War|Cronos","roles":["card","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"God Of War|Freya","roles":["card"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"God Of War|Garm","roles":["card"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"God Of War|God Of War","roles":["card","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Hades","roles":["card","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"God Of War|Heimdall","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Kratos And Atreus","roles":["card","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Kratos and Loki","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Loki","roles":["card"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"God Of War|Medusa","roles":["card","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"God Of War|Odin","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"God Of War|Poseidon","roles":["card","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"God Of War|Queen Valkyrie","roles":["card","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"God Of War|Thor","roles":["card"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"God Of War|Thrud","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Valkyrie","roles":["card","abyss"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"God Of War|War Kratos","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"God Of War|Zeus","roles":["card","raid","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Aoi Todo","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Choso","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Cursed Naoya","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Dagon","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Dhruv","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Eso","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Finger Bearer","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Fumihiko Takaba","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Gakukanji","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Grasshopper Curse","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Hagane Daido","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Jujutsu Kaisen|Hana Kurusu","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"Jujutsu Kaisen|Hanami","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Haruta Shigemo","roles":["card"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"Jujutsu Kaisen|Hikari Kinji","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Hiromi Higuruma","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Inumaki Toge","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Jinichi Zenin","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Jiro Awasaka","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"Jujutsu Kaisen|Jogo","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Kashimo Hajime","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Kasumi Miwa","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Jujutsu Kaisen|Kechizu","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Kenjaku","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Kento Nanami","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Koichi Muta","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Jujutsu Kaisen|Kurourushi","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Kussakabe","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Jujutsu Kaisen|Mahito","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Mai Zenin","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Jujutsu Kaisen|Maki Zenin","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Megumi Fushiguro","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Jujutsu Kaisen|Mei Mei","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Jujutsu Kaisen|Miguel","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Momo Nishimiya","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Jujutsu Kaisen|Naobito Zenin","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Naoya Zenin","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Nobara Kugisaki","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Norotoshi Kamo","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"Jujutsu Kaisen|Panda","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Queen Of Curses Rika","roles":["card"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Reggie Star","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Jujutsu Kaisen|Rokujushi Miyo","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Ryomen Sukuna (Heian)","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Ryomen Sukuna (Mahoraga)","roles":["card"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"Jujutsu Kaisen|Ryomen Sukuna","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Ryu Ishigori","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Satoru Gojo","roles":["card","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Shoko Ieri","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"Jujutsu Kaisen|Suguru Geto","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Takako Uro","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Toge Inumaki","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Toji Fushiguro","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Ui Ui","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"Jujutsu Kaisen|Uraume","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"Jujutsu Kaisen|Utahime","roles":["card"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"Jujutsu Kaisen|Yorozu","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Yuji Itadori","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Yuki Tsukumo","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"Jujutsu Kaisen|Yuta Okkotsu","roles":["card","scenario"],"key":"cls_SWORDSMAN","status":"fallback","source":"SWORDSMAN_katana"}
-{"id":"Katekyo Hitman Reborn|Tsunayoshi Sawada","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Aatrox","roles":["card","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Ahri","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Akali","roles":["card","scenario","abyss"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Amumu","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Aphelios","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Ashe","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Aurelion Sol","roles":["card"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Azir","roles":["card","scenario"],"key":"cls_SUMMONER","status":"fallback","source":"SUMMONER_diamond"}
-{"id":"League Of Legends|Baron Nashor","roles":["card","raid","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Braum","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Caitlyn","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Darius","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Draven","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Ekko","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Evelynn","roles":["card"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Ezreal","roles":["card"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Fiora","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Fizz","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Gangplank","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Garen","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Gwen","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Hecarim","roles":["card","scenario","abyss"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"League Of Legends|Irelia","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Jhin","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Jinx","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Kalista","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Katarina","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Kindred","roles":["card"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Kled","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Leblanc","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Lissandra","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Lucian","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Lux","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Malphite","roles":["card","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Master Yi","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Miss Fortune","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Nasus","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Nautilus","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Pantheon","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Pyke","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
-{"id":"League Of Legends|Renekton","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Sejuani","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Senna","roles":["card","scenario"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"League Of Legends|Shen","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Shyvanna","roles":["card","scenario"],"key":"cls_MONSTROSITY","status":"fallback","source":"MONSTROSITY_club"}
-{"id":"League Of Legends|Sion","roles":["card","scenario"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Sivir","roles":["card","scenario"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Soraka","roles":["card","abyss"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"League Of Legends|Swain","roles":["card","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Taric","roles":["card","abyss"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"League Of Legends|Teemo","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Thresh","roles":["card","scenario","abyss"],"key":"cls_TANK","status":"fallback","source":"TANK_longsword"}
-{"id":"League Of Legends|Tryndamere","roles":["card"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Vayne","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Veigar","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Vi","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Viego","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Volibear","roles":["card","scenario"],"key":"cd_Volibear","status":"original-family","source":"cd_Volibear","family":"bear","bulk":1.51,"palette":["#233655","#6684aa","#e1f6ff","#73fff7"],"feature":"Thunder quills and black claws"}
-{"id":"League Of Legends|Warwick","roles":["card"],"key":"cls_HEALER","status":"fallback","source":"HEALER_staff"}
-{"id":"League Of Legends|Xayah And Rakan","roles":["card","scenario","abyss"],"key":"cls_RANGER","status":"fallback","source":"RANGER_bow"}
-{"id":"League Of Legends|Xerath","roles":["card","scenario"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
-{"id":"League Of Legends|Yasuo","roles":["card","scenario","abyss"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Yone","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Yorick","roles":["card","scenario"],"key":"cls_FIGHTER","status":"fallback","source":"FIGHTER_mace"}
-{"id":"League Of Legends|Zed","roles":["card","scenario"],"key":"cls_ASSASSIN","status":"fallback","source":"ASSASSIN_dagger"}
+{"id":"Full Metal Alchemist|Alex Louis Armstrong","roles":["card","scenario"],"key":"cd_Alex Louis Armstrong","status":"lpc","source":"NAMED_full_metal_alchemist_alex_louis_armstrong"}
+{"id":"Full Metal Alchemist|Alphonse Elric","roles":["card","scenario"],"key":"cd_Alphonse Elric","status":"lpc","source":"NAMED_full_metal_alchemist_alphonse_elric"}
+{"id":"Full Metal Alchemist|Barry the Chopper","roles":["card","scenario"],"key":"cd_Barry the Chopper","status":"lpc","source":"NAMED_full_metal_alchemist_barry_the_chopper"}
+{"id":"Full Metal Alchemist|Basque Grand","roles":["card","scenario"],"key":"cd_Basque Grand","status":"lpc","source":"NAMED_full_metal_alchemist_basque_grand"}
+{"id":"Full Metal Alchemist|Dolcetto","roles":["card","scenario"],"key":"cd_Dolcetto","status":"lpc","source":"NAMED_full_metal_alchemist_dolcetto"}
+{"id":"Full Metal Alchemist|Edward Elric","roles":["card"],"key":"cd_Edward Elric","status":"lpc","source":"NAMED_full_metal_alchemist_edward_elric"}
+{"id":"Full Metal Alchemist|Envy","roles":["card","scenario"],"key":"cd_Envy","status":"lpc","source":"NAMED_full_metal_alchemist_envy"}
+{"id":"Full Metal Alchemist|Father","roles":["card","scenario"],"key":"cd_Father","status":"lpc","source":"NAMED_full_metal_alchemist_father"}
+{"id":"Full Metal Alchemist|Frank Archer","roles":["card","scenario"],"key":"cd_Frank Archer","status":"lpc","source":"NAMED_full_metal_alchemist_frank_archer"}
+{"id":"Full Metal Alchemist|Heinkel","roles":["card","scenario"],"key":"cd_Heinkel","status":"lpc","source":"NAMED_full_metal_alchemist_heinkel"}
+{"id":"Full Metal Alchemist|Heymans Breda","roles":["card","scenario"],"key":"cd_Heymans Breda","status":"lpc","source":"NAMED_full_metal_alchemist_heymans_breda"}
+{"id":"Full Metal Alchemist|Isaac McDougal","roles":["card","scenario"],"key":"cd_Isaac McDougal","status":"lpc","source":"NAMED_full_metal_alchemist_isaac_mcdougal"}
+{"id":"Full Metal Alchemist|Izumi Curtis","roles":["card","scenario"],"key":"cd_Izumi Curtis","status":"lpc","source":"NAMED_full_metal_alchemist_izumi_curtis"}
+{"id":"Full Metal Alchemist|Jean Havoc","roles":["card","scenario"],"key":"cd_Jean Havoc","status":"lpc","source":"NAMED_full_metal_alchemist_jean_havoc"}
+{"id":"Full Metal Alchemist|Kimblee","roles":["card"],"key":"cd_Kimblee","status":"lpc","source":"NAMED_full_metal_alchemist_kimblee"}
+{"id":"Full Metal Alchemist|King Bradley","roles":["card"],"key":"cd_King Bradley","status":"lpc","source":"NAMED_full_metal_alchemist_king_bradley"}
+{"id":"Full Metal Alchemist|Ling Yao","roles":["card"],"key":"cd_Ling Yao","status":"lpc","source":"NAMED_full_metal_alchemist_ling_yao"}
+{"id":"Full Metal Alchemist|Lust","roles":["card","scenario"],"key":"cd_Lust","status":"lpc","source":"NAMED_full_metal_alchemist_lust"}
+{"id":"Full Metal Alchemist|Maes Hughes","roles":["card","scenario"],"key":"cd_Maes Hughes","status":"lpc","source":"NAMED_full_metal_alchemist_maes_hughes"}
+{"id":"Full Metal Alchemist|Martel","roles":["card","scenario"],"key":"cd_Martel","status":"lpc","source":"NAMED_full_metal_alchemist_martel"}
+{"id":"Full Metal Alchemist|May Chang","roles":["card","scenario"],"key":"cd_May Chang","status":"lpc","source":"NAMED_full_metal_alchemist_may_chang"}
+{"id":"Full Metal Alchemist|Olivier Mira Armstrong","roles":["card","scenario"],"key":"cd_Olivier Mira Armstrong","status":"lpc","source":"NAMED_full_metal_alchemist_olivier_mira_armstrong"}
+{"id":"Full Metal Alchemist|Riza Hawkeye","roles":["card","scenario"],"key":"cd_Riza Hawkeye","status":"lpc","source":"NAMED_full_metal_alchemist_riza_hawkeye"}
+{"id":"Full Metal Alchemist|Roa","roles":["card","scenario"],"key":"cd_Roa","status":"lpc","source":"NAMED_full_metal_alchemist_roa"}
+{"id":"Full Metal Alchemist|Roy Mustang","roles":["card","scenario"],"key":"cd_Roy Mustang","status":"lpc","source":"NAMED_full_metal_alchemist_roy_mustang"}
+{"id":"Full Metal Alchemist|Scar","roles":["card"],"key":"cd_Scar","status":"lpc","source":"NAMED_full_metal_alchemist_scar"}
+{"id":"Full Metal Alchemist|Selim Bradley","roles":["card","scenario"],"key":"cd_Selim Bradley","status":"lpc","source":"NAMED_full_metal_alchemist_selim_bradley"}
+{"id":"Full Metal Alchemist|Shou Tucker","roles":["card","scenario"],"key":"cd_Shou Tucker","status":"lpc","source":"NAMED_full_metal_alchemist_shou_tucker"}
+{"id":"Full Metal Alchemist|Solf J. Kimblee","roles":["card","scenario"],"key":"cd_Solf J. Kimblee","status":"lpc","source":"NAMED_full_metal_alchemist_solf_j_kimblee"}
+{"id":"Full Metal Alchemist|Tim Marcoh","roles":["card","scenario"],"key":"cd_Tim Marcoh","status":"lpc","source":"NAMED_full_metal_alchemist_tim_marcoh"}
+{"id":"Full Metal Alchemist|Truth","roles":["card"],"key":"cd_Truth","status":"lpc","source":"NAMED_full_metal_alchemist_truth"}
+{"id":"Full Metal Alchemist|Van Hohenheim","roles":["card","scenario"],"key":"cd_Van Hohenheim","status":"lpc","source":"NAMED_full_metal_alchemist_van_hohenheim"}
+{"id":"Full Metal Alchemist|Vato Falman","roles":["card","scenario"],"key":"cd_Vato Falman","status":"lpc","source":"NAMED_full_metal_alchemist_vato_falman"}
+{"id":"Full Metal Alchemist|Wrath","roles":["card"],"key":"cd_Wrath","status":"lpc","source":"NAMED_full_metal_alchemist_wrath"}
+{"id":"Full Metal Alchemist|Yoki","roles":["card","scenario"],"key":"cd_Yoki","status":"lpc","source":"NAMED_full_metal_alchemist_yoki"}
+{"id":"Full Metal Alchemist|Zampano","roles":["card","scenario"],"key":"cd_Zampano","status":"lpc","source":"NAMED_full_metal_alchemist_zampano"}
+{"id":"God Of War|Agryboda","roles":["card"],"key":"cd_Agryboda","status":"lpc","source":"NAMED_god_of_war_agryboda"}
+{"id":"God Of War|Ares","roles":["card","abyss"],"key":"cd_Ares","status":"lpc","source":"NAMED_god_of_war_ares"}
+{"id":"God Of War|Atreus","roles":["card","abyss"],"key":"cd_Atreus","status":"lpc","source":"NAMED_god_of_war_atreus"}
+{"id":"God Of War|Baldur","roles":["card","abyss"],"key":"cd_Baldur","status":"lpc","source":"NAMED_god_of_war_baldur"}
+{"id":"God Of War|Cronos","roles":["card","abyss"],"key":"cd_Cronos","status":"lpc","source":"NAMED_god_of_war_cronos"}
+{"id":"God Of War|Freya","roles":["card"],"key":"cd_Freya","status":"lpc","source":"NAMED_god_of_war_freya"}
+{"id":"God Of War|Garm","roles":["card"],"key":"cd_Garm","status":"lpc","source":"NAMED_god_of_war_garm"}
+{"id":"God Of War|God Of War","roles":["card","abyss"],"key":"cd_God Of War","status":"lpc","source":"NAMED_god_of_war_god_of_war"}
+{"id":"God Of War|Hades","roles":["card","abyss"],"key":"cd_Hades","status":"lpc","source":"NAMED_god_of_war_hades"}
+{"id":"God Of War|Heimdall","roles":["card"],"key":"cd_Heimdall","status":"lpc","source":"NAMED_god_of_war_heimdall"}
+{"id":"God Of War|Kratos And Atreus","roles":["card","abyss"],"key":"cd_Kratos And Atreus","status":"lpc","source":"NAMED_god_of_war_kratos_and_atreus"}
+{"id":"God Of War|Kratos and Loki","roles":["card"],"key":"cd_Kratos and Loki","status":"lpc","source":"NAMED_god_of_war_kratos_and_loki"}
+{"id":"God Of War|Loki","roles":["card"],"key":"cd_Loki","status":"lpc","source":"NAMED_god_of_war_loki"}
+{"id":"God Of War|Medusa","roles":["card","abyss"],"key":"cd_Medusa","status":"lpc","source":"NAMED_god_of_war_medusa"}
+{"id":"God Of War|Odin","roles":["card"],"key":"cd_Odin","status":"lpc","source":"NAMED_god_of_war_odin"}
+{"id":"God Of War|Poseidon","roles":["card","abyss"],"key":"cd_Poseidon","status":"lpc","source":"NAMED_god_of_war_poseidon"}
+{"id":"God Of War|Queen Valkyrie","roles":["card","abyss"],"key":"cd_Queen Valkyrie","status":"lpc","source":"NAMED_god_of_war_queen_valkyrie"}
+{"id":"God Of War|Thor","roles":["card"],"key":"cd_Thor","status":"lpc","source":"NAMED_god_of_war_thor"}
+{"id":"God Of War|Thrud","roles":["card"],"key":"cd_Thrud","status":"lpc","source":"NAMED_god_of_war_thrud"}
+{"id":"God Of War|Valkyrie","roles":["card","abyss"],"key":"cd_Valkyrie","status":"lpc","source":"NAMED_god_of_war_valkyrie"}
+{"id":"God Of War|War Kratos","roles":["card"],"key":"cd_War Kratos","status":"lpc","source":"NAMED_god_of_war_war_kratos"}
+{"id":"God Of War|Zeus","roles":["card","raid","abyss"],"key":"cd_Zeus","status":"lpc","source":"NAMED_god_of_war_zeus"}
+{"id":"Jujutsu Kaisen|Aoi Todo","roles":["card"],"key":"cd_Aoi Todo","status":"lpc","source":"NAMED_jujutsu_kaisen_aoi_todo"}
+{"id":"Jujutsu Kaisen|Choso","roles":["card","scenario"],"key":"cd_Choso","status":"lpc","source":"NAMED_jujutsu_kaisen_choso"}
+{"id":"Jujutsu Kaisen|Cursed Naoya","roles":["card"],"key":"cd_Cursed Naoya","status":"lpc","source":"NAMED_jujutsu_kaisen_cursed_naoya"}
+{"id":"Jujutsu Kaisen|Dagon","roles":["card","scenario"],"key":"cd_Dagon","status":"lpc","source":"NAMED_jujutsu_kaisen_dagon"}
+{"id":"Jujutsu Kaisen|Dhruv","roles":["card"],"key":"cd_Dhruv","status":"lpc","source":"NAMED_jujutsu_kaisen_dhruv"}
+{"id":"Jujutsu Kaisen|Eso","roles":["card","scenario"],"key":"cd_Eso","status":"lpc","source":"NAMED_jujutsu_kaisen_eso"}
+{"id":"Jujutsu Kaisen|Finger Bearer","roles":["card","scenario"],"key":"cd_Finger Bearer","status":"lpc","source":"NAMED_jujutsu_kaisen_finger_bearer"}
+{"id":"Jujutsu Kaisen|Fumihiko Takaba","roles":["card","scenario"],"key":"cd_Fumihiko Takaba","status":"lpc","source":"NAMED_jujutsu_kaisen_fumihiko_takaba"}
+{"id":"Jujutsu Kaisen|Gakukanji","roles":["card","scenario"],"key":"cd_Gakukanji","status":"lpc","source":"NAMED_jujutsu_kaisen_gakukanji"}
+{"id":"Jujutsu Kaisen|Grasshopper Curse","roles":["card","scenario"],"key":"cd_Grasshopper Curse","status":"lpc","source":"NAMED_jujutsu_kaisen_grasshopper_curse"}
+{"id":"Jujutsu Kaisen|Hagane Daido","roles":["card","scenario"],"key":"cd_Hagane Daido","status":"lpc","source":"NAMED_jujutsu_kaisen_hagane_daido"}
+{"id":"Jujutsu Kaisen|Hana Kurusu","roles":["card","scenario"],"key":"cd_Hana Kurusu","status":"lpc","source":"NAMED_jujutsu_kaisen_hana_kurusu"}
+{"id":"Jujutsu Kaisen|Hanami","roles":["card","scenario"],"key":"cd_Hanami","status":"lpc","source":"NAMED_jujutsu_kaisen_hanami"}
+{"id":"Jujutsu Kaisen|Haruta Shigemo","roles":["card"],"key":"cd_Haruta Shigemo","status":"lpc","source":"NAMED_jujutsu_kaisen_haruta_shigemo"}
+{"id":"Jujutsu Kaisen|Hikari Kinji","roles":["card"],"key":"cd_Hikari Kinji","status":"lpc","source":"NAMED_jujutsu_kaisen_hikari_kinji"}
+{"id":"Jujutsu Kaisen|Hiromi Higuruma","roles":["card"],"key":"cd_Hiromi Higuruma","status":"lpc","source":"NAMED_jujutsu_kaisen_hiromi_higuruma"}
+{"id":"Jujutsu Kaisen|Inumaki Toge","roles":["card"],"key":"cd_Inumaki Toge","status":"lpc","source":"NAMED_jujutsu_kaisen_inumaki_toge"}
+{"id":"Jujutsu Kaisen|Jinichi Zenin","roles":["card","scenario"],"key":"cd_Jinichi Zenin","status":"lpc","source":"NAMED_jujutsu_kaisen_jinichi_zenin"}
+{"id":"Jujutsu Kaisen|Jiro Awasaka","roles":["card","scenario"],"key":"cd_Jiro Awasaka","status":"lpc","source":"NAMED_jujutsu_kaisen_jiro_awasaka"}
+{"id":"Jujutsu Kaisen|Jogo","roles":["card","scenario"],"key":"cd_Jogo","status":"lpc","source":"NAMED_jujutsu_kaisen_jogo"}
+{"id":"Jujutsu Kaisen|Kashimo Hajime","roles":["card"],"key":"cd_Kashimo Hajime","status":"lpc","source":"NAMED_jujutsu_kaisen_kashimo_hajime"}
+{"id":"Jujutsu Kaisen|Kasumi Miwa","roles":["card","scenario"],"key":"cd_Kasumi Miwa","status":"lpc","source":"NAMED_jujutsu_kaisen_kasumi_miwa"}
+{"id":"Jujutsu Kaisen|Kechizu","roles":["card","scenario"],"key":"cd_Kechizu","status":"lpc","source":"NAMED_jujutsu_kaisen_kechizu"}
+{"id":"Jujutsu Kaisen|Kenjaku","roles":["card"],"key":"cd_Kenjaku","status":"lpc","source":"NAMED_jujutsu_kaisen_kenjaku"}
+{"id":"Jujutsu Kaisen|Kento Nanami","roles":["card","scenario"],"key":"cd_Kento Nanami","status":"lpc","source":"NAMED_jujutsu_kaisen_kento_nanami"}
+{"id":"Jujutsu Kaisen|Koichi Muta","roles":["card","scenario"],"key":"cd_Koichi Muta","status":"lpc","source":"NAMED_jujutsu_kaisen_koichi_muta"}
+{"id":"Jujutsu Kaisen|Kurourushi","roles":["card","scenario"],"key":"cd_Kurourushi","status":"lpc","source":"NAMED_jujutsu_kaisen_kurourushi"}
+{"id":"Jujutsu Kaisen|Kussakabe","roles":["card","scenario"],"key":"cd_Kussakabe","status":"lpc","source":"NAMED_jujutsu_kaisen_kussakabe"}
+{"id":"Jujutsu Kaisen|Mahito","roles":["card","scenario","abyss"],"key":"cd_Mahito","status":"lpc","source":"NAMED_jujutsu_kaisen_mahito"}
+{"id":"Jujutsu Kaisen|Mai Zenin","roles":["card","scenario"],"key":"cd_Mai Zenin","status":"lpc","source":"NAMED_jujutsu_kaisen_mai_zenin"}
+{"id":"Jujutsu Kaisen|Maki Zenin","roles":["card"],"key":"cd_Maki Zenin","status":"lpc","source":"NAMED_jujutsu_kaisen_maki_zenin"}
+{"id":"Jujutsu Kaisen|Megumi Fushiguro","roles":["card","scenario"],"key":"cd_Megumi Fushiguro","status":"lpc","source":"NAMED_jujutsu_kaisen_megumi_fushiguro"}
+{"id":"Jujutsu Kaisen|Mei Mei","roles":["card","scenario"],"key":"cd_Mei Mei","status":"lpc","source":"NAMED_jujutsu_kaisen_mei_mei"}
+{"id":"Jujutsu Kaisen|Miguel","roles":["card","scenario"],"key":"cd_Miguel","status":"lpc","source":"NAMED_jujutsu_kaisen_miguel"}
+{"id":"Jujutsu Kaisen|Momo Nishimiya","roles":["card","scenario"],"key":"cd_Momo Nishimiya","status":"lpc","source":"NAMED_jujutsu_kaisen_momo_nishimiya"}
+{"id":"Jujutsu Kaisen|Naobito Zenin","roles":["card","scenario"],"key":"cd_Naobito Zenin","status":"lpc","source":"NAMED_jujutsu_kaisen_naobito_zenin"}
+{"id":"Jujutsu Kaisen|Naoya Zenin","roles":["card","scenario"],"key":"cd_Naoya Zenin","status":"lpc","source":"NAMED_jujutsu_kaisen_naoya_zenin"}
+{"id":"Jujutsu Kaisen|Nobara Kugisaki","roles":["card","scenario"],"key":"cd_Nobara Kugisaki","status":"lpc","source":"NAMED_jujutsu_kaisen_nobara_kugisaki"}
+{"id":"Jujutsu Kaisen|Norotoshi Kamo","roles":["card","scenario"],"key":"cd_Norotoshi Kamo","status":"lpc","source":"NAMED_jujutsu_kaisen_norotoshi_kamo"}
+{"id":"Jujutsu Kaisen|Panda","roles":["card","scenario"],"key":"cd_Panda","status":"lpc","source":"NAMED_jujutsu_kaisen_panda"}
+{"id":"Jujutsu Kaisen|Queen Of Curses Rika","roles":["card"],"key":"cd_Queen Of Curses Rika","status":"lpc","source":"NAMED_jujutsu_kaisen_queen_of_curses_rika"}
+{"id":"Jujutsu Kaisen|Reggie Star","roles":["card","scenario"],"key":"cd_Reggie Star","status":"lpc","source":"NAMED_jujutsu_kaisen_reggie_star"}
+{"id":"Jujutsu Kaisen|Rokujushi Miyo","roles":["card","scenario"],"key":"cd_Rokujushi Miyo","status":"lpc","source":"NAMED_jujutsu_kaisen_rokujushi_miyo"}
+{"id":"Jujutsu Kaisen|Ryomen Sukuna (Heian)","roles":["card","scenario"],"key":"cd_Ryomen Sukuna (Heian)","status":"lpc","source":"NAMED_jujutsu_kaisen_ryomen_sukuna_heian"}
+{"id":"Jujutsu Kaisen|Ryomen Sukuna (Mahoraga)","roles":["card"],"key":"cd_Ryomen Sukuna (Mahoraga)","status":"lpc","source":"NAMED_jujutsu_kaisen_ryomen_sukuna_mahoraga"}
+{"id":"Jujutsu Kaisen|Ryomen Sukuna","roles":["card"],"key":"cd_Ryomen Sukuna","status":"lpc","source":"NAMED_jujutsu_kaisen_ryomen_sukuna"}
+{"id":"Jujutsu Kaisen|Ryu Ishigori","roles":["card"],"key":"cd_Ryu Ishigori","status":"lpc","source":"NAMED_jujutsu_kaisen_ryu_ishigori"}
+{"id":"Jujutsu Kaisen|Satoru Gojo","roles":["card","abyss"],"key":"cd_Satoru Gojo","status":"lpc","source":"NAMED_jujutsu_kaisen_satoru_gojo"}
+{"id":"Jujutsu Kaisen|Shoko Ieri","roles":["card","scenario"],"key":"cd_Shoko Ieri","status":"lpc","source":"NAMED_jujutsu_kaisen_shoko_ieri"}
+{"id":"Jujutsu Kaisen|Suguru Geto","roles":["card","scenario"],"key":"cd_Suguru Geto","status":"lpc","source":"NAMED_jujutsu_kaisen_suguru_geto"}
+{"id":"Jujutsu Kaisen|Takako Uro","roles":["card","scenario"],"key":"cd_Takako Uro","status":"lpc","source":"NAMED_jujutsu_kaisen_takako_uro"}
+{"id":"Jujutsu Kaisen|Toge Inumaki","roles":["card"],"key":"cd_Toge Inumaki","status":"lpc","source":"NAMED_jujutsu_kaisen_toge_inumaki"}
+{"id":"Jujutsu Kaisen|Toji Fushiguro","roles":["card"],"key":"cd_Toji Fushiguro","status":"lpc","source":"NAMED_jujutsu_kaisen_toji_fushiguro"}
+{"id":"Jujutsu Kaisen|Ui Ui","roles":["card","scenario"],"key":"cd_Ui Ui","status":"lpc","source":"NAMED_jujutsu_kaisen_ui_ui"}
+{"id":"Jujutsu Kaisen|Uraume","roles":["card","scenario"],"key":"cd_Uraume","status":"lpc","source":"NAMED_jujutsu_kaisen_uraume"}
+{"id":"Jujutsu Kaisen|Utahime","roles":["card"],"key":"cd_Utahime","status":"lpc","source":"NAMED_jujutsu_kaisen_utahime"}
+{"id":"Jujutsu Kaisen|Yorozu","roles":["card"],"key":"cd_Yorozu","status":"lpc","source":"NAMED_jujutsu_kaisen_yorozu"}
+{"id":"Jujutsu Kaisen|Yuji Itadori","roles":["card","scenario"],"key":"cd_Yuji Itadori","status":"lpc","source":"NAMED_jujutsu_kaisen_yuji_itadori"}
+{"id":"Jujutsu Kaisen|Yuki Tsukumo","roles":["card"],"key":"cd_Yuki Tsukumo","status":"lpc","source":"NAMED_jujutsu_kaisen_yuki_tsukumo"}
+{"id":"Jujutsu Kaisen|Yuta Okkotsu","roles":["card","scenario"],"key":"cd_Yuta Okkotsu","status":"lpc","source":"NAMED_jujutsu_kaisen_yuta_okkotsu"}
+{"id":"Katekyo Hitman Reborn|Tsunayoshi Sawada","roles":["card"],"key":"cd_Tsunayoshi Sawada","status":"lpc","source":"NAMED_katekyo_hitman_reborn_tsunayoshi_sawada"}
+{"id":"League Of Legends|Aatrox","roles":["card","abyss"],"key":"cd_Aatrox","status":"lpc","source":"NAMED_league_of_legends_aatrox"}
+{"id":"League Of Legends|Ahri","roles":["card","scenario"],"key":"cd_Ahri","status":"lpc","source":"NAMED_league_of_legends_ahri"}
+{"id":"League Of Legends|Akali","roles":["card","scenario","abyss"],"key":"cd_Akali","status":"lpc","source":"NAMED_league_of_legends_akali"}
+{"id":"League Of Legends|Amumu","roles":["card","scenario"],"key":"cd_Amumu","status":"lpc","source":"NAMED_league_of_legends_amumu"}
+{"id":"League Of Legends|Aphelios","roles":["card"],"key":"cd_Aphelios","status":"lpc","source":"NAMED_league_of_legends_aphelios"}
+{"id":"League Of Legends|Ashe","roles":["card","scenario"],"key":"cd_Ashe","status":"lpc","source":"NAMED_league_of_legends_ashe"}
+{"id":"League Of Legends|Aurelion Sol","roles":["card"],"key":"cd_Aurelion Sol","status":"lpc","source":"NAMED_league_of_legends_aurelion_sol"}
+{"id":"League Of Legends|Azir","roles":["card","scenario"],"key":"cd_Azir","status":"lpc","source":"NAMED_league_of_legends_azir"}
+{"id":"League Of Legends|Baron Nashor","roles":["card","raid","abyss"],"key":"cd_Baron Nashor","status":"lpc","source":"NAMED_league_of_legends_baron_nashor"}
+{"id":"League Of Legends|Braum","roles":["card","scenario"],"key":"cd_Braum","status":"lpc","source":"NAMED_league_of_legends_braum"}
+{"id":"League Of Legends|Caitlyn","roles":["card","scenario"],"key":"cd_Caitlyn","status":"lpc","source":"NAMED_league_of_legends_caitlyn"}
+{"id":"League Of Legends|Darius","roles":["card","scenario","abyss"],"key":"cd_Darius","status":"lpc","source":"NAMED_league_of_legends_darius"}
+{"id":"League Of Legends|Draven","roles":["card","scenario","abyss"],"key":"cd_Draven","status":"lpc","source":"NAMED_league_of_legends_draven"}
+{"id":"League Of Legends|Ekko","roles":["card","scenario"],"key":"cd_Ekko","status":"lpc","source":"NAMED_league_of_legends_ekko"}
+{"id":"League Of Legends|Evelynn","roles":["card"],"key":"cd_Evelynn","status":"lpc","source":"NAMED_league_of_legends_evelynn"}
+{"id":"League Of Legends|Ezreal","roles":["card"],"key":"cd_Ezreal","status":"lpc","source":"NAMED_league_of_legends_ezreal"}
+{"id":"League Of Legends|Fiora","roles":["card","scenario","abyss"],"key":"cd_Fiora","status":"lpc","source":"NAMED_league_of_legends_fiora"}
+{"id":"League Of Legends|Fizz","roles":["card","scenario"],"key":"cd_Fizz","status":"lpc","source":"NAMED_league_of_legends_fizz"}
+{"id":"League Of Legends|Gangplank","roles":["card","scenario","abyss"],"key":"cd_Gangplank","status":"lpc","source":"NAMED_league_of_legends_gangplank"}
+{"id":"League Of Legends|Garen","roles":["card","scenario","abyss"],"key":"cd_Garen","status":"lpc","source":"NAMED_league_of_legends_garen"}
+{"id":"League Of Legends|Gwen","roles":["card","scenario","abyss"],"key":"cd_Gwen","status":"lpc","source":"NAMED_league_of_legends_gwen"}
+{"id":"League Of Legends|Hecarim","roles":["card","scenario","abyss"],"key":"cd_Hecarim","status":"lpc","source":"NAMED_league_of_legends_hecarim"}
+{"id":"League Of Legends|Irelia","roles":["card","scenario"],"key":"cd_Irelia","status":"lpc","source":"NAMED_league_of_legends_irelia"}
+{"id":"League Of Legends|Jhin","roles":["card","scenario","abyss"],"key":"cd_Jhin","status":"lpc","source":"NAMED_league_of_legends_jhin"}
+{"id":"League Of Legends|Jinx","roles":["card","scenario"],"key":"cd_Jinx","status":"lpc","source":"NAMED_league_of_legends_jinx"}
+{"id":"League Of Legends|Kalista","roles":["card","scenario","abyss"],"key":"cd_Kalista","status":"lpc","source":"NAMED_league_of_legends_kalista"}
+{"id":"League Of Legends|Katarina","roles":["card","scenario"],"key":"cd_Katarina","status":"lpc","source":"NAMED_league_of_legends_katarina"}
+{"id":"League Of Legends|Kindred","roles":["card"],"key":"cd_Kindred","status":"lpc","source":"NAMED_league_of_legends_kindred"}
+{"id":"League Of Legends|Kled","roles":["card","scenario"],"key":"cd_Kled","status":"lpc","source":"NAMED_league_of_legends_kled"}
+{"id":"League Of Legends|Leblanc","roles":["card","scenario"],"key":"cd_Leblanc","status":"lpc","source":"NAMED_league_of_legends_leblanc"}
+{"id":"League Of Legends|Lissandra","roles":["card","scenario"],"key":"cd_Lissandra","status":"lpc","source":"NAMED_league_of_legends_lissandra"}
+{"id":"League Of Legends|Lucian","roles":["card","scenario"],"key":"cd_Lucian","status":"lpc","source":"NAMED_league_of_legends_lucian"}
+{"id":"League Of Legends|Lux","roles":["card","scenario","abyss"],"key":"cd_Lux","status":"lpc","source":"NAMED_league_of_legends_lux"}
+{"id":"League Of Legends|Malphite","roles":["card","abyss"],"key":"cd_Malphite","status":"lpc","source":"NAMED_league_of_legends_malphite"}
+{"id":"League Of Legends|Master Yi","roles":["card","scenario","abyss"],"key":"cd_Master Yi","status":"lpc","source":"NAMED_league_of_legends_master_yi"}
+{"id":"League Of Legends|Miss Fortune","roles":["card","scenario"],"key":"cd_Miss Fortune","status":"lpc","source":"NAMED_league_of_legends_miss_fortune"}
+{"id":"League Of Legends|Nasus","roles":["card","scenario"],"key":"cd_Nasus","status":"lpc","source":"NAMED_league_of_legends_nasus"}
+{"id":"League Of Legends|Nautilus","roles":["card","scenario","abyss"],"key":"cd_Nautilus","status":"lpc","source":"NAMED_league_of_legends_nautilus"}
+{"id":"League Of Legends|Pantheon","roles":["card"],"key":"cd_Pantheon","status":"lpc","source":"NAMED_league_of_legends_pantheon"}
+{"id":"League Of Legends|Pyke","roles":["card","scenario"],"key":"cd_Pyke","status":"lpc","source":"NAMED_league_of_legends_pyke"}
+{"id":"League Of Legends|Renekton","roles":["card","scenario"],"key":"cd_Renekton","status":"lpc","source":"NAMED_league_of_legends_renekton"}
+{"id":"League Of Legends|Sejuani","roles":["card","scenario"],"key":"cd_Sejuani","status":"lpc","source":"NAMED_league_of_legends_sejuani"}
+{"id":"League Of Legends|Senna","roles":["card","scenario"],"key":"cd_Senna","status":"lpc","source":"NAMED_league_of_legends_senna"}
+{"id":"League Of Legends|Shen","roles":["card","scenario"],"key":"cd_Shen","status":"lpc","source":"NAMED_league_of_legends_shen"}
+{"id":"League Of Legends|Shyvanna","roles":["card","scenario"],"key":"cd_Shyvanna","status":"lpc","source":"NAMED_league_of_legends_shyvanna"}
+{"id":"League Of Legends|Sion","roles":["card","scenario"],"key":"cd_Sion","status":"lpc","source":"NAMED_league_of_legends_sion"}
+{"id":"League Of Legends|Sivir","roles":["card","scenario"],"key":"cd_Sivir","status":"lpc","source":"NAMED_league_of_legends_sivir"}
+{"id":"League Of Legends|Soraka","roles":["card","abyss"],"key":"cd_Soraka","status":"lpc","source":"NAMED_league_of_legends_soraka"}
+{"id":"League Of Legends|Swain","roles":["card","scenario","abyss"],"key":"cd_Swain","status":"lpc","source":"NAMED_league_of_legends_swain"}
+{"id":"League Of Legends|Taric","roles":["card","abyss"],"key":"cd_Taric","status":"lpc","source":"NAMED_league_of_legends_taric"}
+{"id":"League Of Legends|Teemo","roles":["card","scenario","abyss"],"key":"cd_Teemo","status":"lpc","source":"NAMED_league_of_legends_teemo"}
+{"id":"League Of Legends|Thresh","roles":["card","scenario","abyss"],"key":"cd_Thresh","status":"lpc","source":"NAMED_league_of_legends_thresh"}
+{"id":"League Of Legends|Tryndamere","roles":["card"],"key":"cd_Tryndamere","status":"lpc","source":"NAMED_league_of_legends_tryndamere"}
+{"id":"League Of Legends|Vayne","roles":["card","scenario","abyss"],"key":"cd_Vayne","status":"lpc","source":"NAMED_league_of_legends_vayne"}
+{"id":"League Of Legends|Veigar","roles":["card","scenario"],"key":"cd_Veigar","status":"lpc","source":"NAMED_league_of_legends_veigar"}
+{"id":"League Of Legends|Vi","roles":["card","scenario"],"key":"cd_Vi","status":"lpc","source":"NAMED_league_of_legends_vi"}
+{"id":"League Of Legends|Viego","roles":["card","scenario","abyss"],"key":"cd_Viego","status":"lpc","source":"NAMED_league_of_legends_viego"}
+{"id":"League Of Legends|Volibear","roles":["card","scenario"],"key":"cd_Volibear","status":"lpc","source":"NAMED_league_of_legends_volibear"}
+{"id":"League Of Legends|Warwick","roles":["card"],"key":"cd_Warwick","status":"lpc","source":"NAMED_league_of_legends_warwick"}
+{"id":"League Of Legends|Xayah And Rakan","roles":["card","scenario","abyss"],"key":"cd_Xayah And Rakan","status":"lpc","source":"NAMED_league_of_legends_xayah_and_rakan"}
+{"id":"League Of Legends|Xerath","roles":["card","scenario"],"key":"cd_Xerath","status":"lpc","source":"NAMED_league_of_legends_xerath"}
+{"id":"League Of Legends|Yasuo","roles":["card","scenario","abyss"],"key":"cd_Yasuo","status":"lpc","source":"NAMED_league_of_legends_yasuo"}
+{"id":"League Of Legends|Yone","roles":["card","scenario"],"key":"cd_Yone","status":"lpc","source":"NAMED_league_of_legends_yone"}
+{"id":"League Of Legends|Yorick","roles":["card","scenario"],"key":"cd_Yorick","status":"lpc","source":"NAMED_league_of_legends_yorick"}
+{"id":"League Of Legends|Zed","roles":["card","scenario"],"key":"cd_Zed","status":"lpc","source":"NAMED_league_of_legends_zed"}
 {"id":"My Hero Academia|All For One","roles":["card","raid","scenario","abyss"],"key":"cls_MAGE","status":"fallback","source":"MAGE_staff"}
 {"id":"My Hero Academia|All Might","roles":["card","scenario","abyss"],"key":"cd_All Might","status":"atlas","source":"cd_All Might"}
 {"id":"My Hero Academia|Armored All Might","roles":["card","scenario"],"key":"cd_Armored All Might","status":"atlas","source":"cd_Armored All Might"}
@@ -1973,7 +1973,7 @@
 {"id":"pet|Crown Rift Slayers|Senketsu","roles":["summon"],"key":"en_Psi Agent","status":"fallback","source":"FOE_psi_agent"}
 {"id":"pet|Crown Rift Slayers|Spirit Of Fire","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
 {"id":"pet|Death Note|Ryuk Lite","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
-{"id":"pet|Death Note|Ryuk","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
+{"id":"pet|Death Note|Ryuk","roles":["summon"],"key":"cd_Ryuk","status":"lpc","source":"NAMED_death_note_ryuk"}
 {"id":"pet|Death Note|Shinigami Ryuk","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
 {"id":"pet|Demon Slayer|Kasugai Crow","roles":["summon"],"key":"en_Harpy","status":"fallback","source":"FOE_harpy"}
 {"id":"pet|Demon Slayer|Nezuko Companion","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
@@ -2032,12 +2032,12 @@
 {"id":"pet|God Of War|Sindri","roles":["summon"],"key":"en_Seraph Sentinel","status":"fallback","source":"FOE_seraph_sentinel"}
 {"id":"pet|God Of War|World Serpent","roles":["summon"],"key":"en_Sand Viper","status":"fallback","source":"FOE_sand_viper"}
 {"id":"pet|God Of War|Zeus Eagle","roles":["summon"],"key":"en_Harpy","status":"fallback","source":"FOE_harpy"}
-{"id":"pet|Jujutsu Kaisen|Dagon Summon","roles":["summon"],"key":"en_Glacier Witch","status":"fallback","source":"FOE_glacier_witch"}
-{"id":"pet|Jujutsu Kaisen|Finger Bearer Summon","roles":["summon"],"key":"en_Star Eater","status":"fallback","source":"foe_star_eater"}
-{"id":"pet|Jujutsu Kaisen|Grasshopper Curse","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
-{"id":"pet|Jujutsu Kaisen|Hanami Summon","roles":["summon"],"key":"en_Moss Sprite","status":"fallback","source":"FOE_moss_sprite"}
-{"id":"pet|Jujutsu Kaisen|Jogo Summon","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
-{"id":"pet|Jujutsu Kaisen|Mahito Summon","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
+{"id":"pet|Jujutsu Kaisen|Dagon Summon","roles":["summon"],"key":"cd_Dagon","status":"fallback","source":"NAMED_jujutsu_kaisen_dagon"}
+{"id":"pet|Jujutsu Kaisen|Finger Bearer Summon","roles":["summon"],"key":"cd_Finger Bearer","status":"fallback","source":"NAMED_jujutsu_kaisen_finger_bearer"}
+{"id":"pet|Jujutsu Kaisen|Grasshopper Curse","roles":["summon"],"key":"cd_Grasshopper Curse","status":"lpc","source":"NAMED_jujutsu_kaisen_grasshopper_curse"}
+{"id":"pet|Jujutsu Kaisen|Hanami Summon","roles":["summon"],"key":"cd_Hanami","status":"fallback","source":"NAMED_jujutsu_kaisen_hanami"}
+{"id":"pet|Jujutsu Kaisen|Jogo Summon","roles":["summon"],"key":"cd_Jogo","status":"fallback","source":"NAMED_jujutsu_kaisen_jogo"}
+{"id":"pet|Jujutsu Kaisen|Mahito Summon","roles":["summon"],"key":"cd_Mahito","status":"fallback","source":"NAMED_jujutsu_kaisen_mahito"}
 {"id":"pet|Jujutsu Kaisen|Mahoraga Summon","roles":["summon"],"key":"en_Star Eater","status":"fallback","source":"foe_star_eater"}
 {"id":"pet|Jujutsu Kaisen|Rika Summon","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
 {"id":"pet|Jujutsu Kaisen|Sukuna Summon","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
@@ -2126,7 +2126,7 @@
 {"id":"pet|Persona|Satanael","roles":["summon"],"key":"en_Grave Knight","status":"fallback","source":"FOE_grave_knight"}
 {"id":"pet|Persona|Surt","roles":["summon"],"key":"en_Cinder Hound","status":"fallback","source":"FOE_cinder_hound"}
 {"id":"pet|Persona|Thanatos","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
-{"id":"pet|Persona|Thor","roles":["summon"],"key":"en_Volt Runner","status":"fallback","source":"FOE_volt_runner"}
+{"id":"pet|Persona|Thor","roles":["summon"],"key":"cd_Thor","status":"lpc","source":"NAMED_god_of_war_thor"}
 {"id":"pet|Persona|Yoshitsune","roles":["summon"],"key":"en_Shade Stalker","status":"fallback","source":"FOE_shade_stalker"}
 {"id":"pet|Pokemon|Arceus Bud","roles":["summon"],"key":"pk_Arceus","status":"fallback","source":"pk_Arceus"}
 {"id":"pet|Pokemon|Ash Pikachu","roles":["summon"],"key":"pk_Ash Pikachu","status":"atlas","source":"pk_Ash Pikachu"}
