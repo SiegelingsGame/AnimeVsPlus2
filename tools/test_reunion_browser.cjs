@@ -27,7 +27,7 @@ const HOOK = `window.ruTest = { start(cutscenes) {
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.ruTest && document.querySelector('[data-m]'));
     page.shot = name => SHOTS ? page.screenshot({ path: path.join(SHOTS, `reunion_${width}_${name}.png`) }) : null;
     page.has = part => page.evaluate(p => !!JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).ws.keys['beat:unbound:' + p], part);
-    page.says = () => page.evaluate(() => { const d = __AVX.dialog; return d && { name: d.name, lines: d.lines }; });
+    page.says = () => page.evaluate(() => { const d = window.__AVX?.dialog; /* no world for a moment while the fight opens */ return d && { name: d.name, lines: d.lines }; });
     page.speech = () => page.waitForFunction(() => window.__AVX?.dialog);
     page.read = () => page.evaluate(() => { const d = __AVX.dialog; for (let i = 0; i < 40 && __AVX.dialog === d; i++) { d.shown = 1e4; __AVX.advanceDialog(); } });
     page.orrery = async label => {
