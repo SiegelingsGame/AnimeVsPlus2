@@ -453,7 +453,7 @@
 
   // Jujutsu Kaisen: Tokyo Jujutsu High -> Shibuya at night -> Malevolent Shrine.
   // One self-contained block (pushed onto the shared tables) so other campaigns can be added beside it without merge conflicts.
-  // JJK has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*) through `sprite`.
+  // JJK card fights use each card's own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js).
   Object.assign(areas, {
     jujutsuhigh: {
       name: 'Tokyo Jujutsu High', size: [37, 30], spawn: [18, 26], look: 'field', biome: 'highlands', base: 'GROUND',
@@ -471,8 +471,8 @@
         ['t_statue', 13, 10], ['t_statue', 23, 10], ['t_bench', 10, 20], ['t_bench', 22, 18], ['t_banner', 4, 19]],
       links: [[31, 23, 'Take the train to Shibuya', 'shibuyanight', 'anime_train', 'lm_tower', 'finger']],
       fights: [
-        { key: 'spar', x: 9, y: 19, card: 'Maki Zenin', title: 'Training with Maki', level: 2, repeat: true, sprite: 'cls_FIGHTER' },
-        { key: 'finger', x: 24, y: 10, card: 'Finger Bearer', level: 2, sprite: 'en_Star Eater', victory: 'The finger is sealed. The train to Shibuya is waiting.' },
+        { key: 'spar', x: 9, y: 19, card: 'Maki Zenin', title: 'Training with Maki', level: 2, repeat: true, sprite: 'cd_Maki Zenin' },
+        { key: 'finger', x: 24, y: 10, card: 'Finger Bearer', level: 2, sprite: 'cd_Finger Bearer', victory: 'The finger is sealed. The train to Shibuya is waiting.' },
       ],
       labels: [[14, 3, 'Main Hall'], [9, 14, 'Training Field'], [31, 17, 'Station'], [18, 21, 'Campus Path']],
     },
@@ -488,9 +488,9 @@
       links: [[28, 11, 'Take the train back to Jujutsu High', 'jujutsuhigh', 'anime_train', 'lm_tower', null, [30, 23]],
         [5, 17, 'Enter the Malevolent Shrine', 'shrine', 'lm_portal', 'lm_portal', 'mahito']],
       fights: [
-        { key: 'hanami', x: 18, y: 25, card: 'Hanami', level: 3, sprite: 'en_Moss Sprite' },
-        { key: 'jogo', x: 30, y: 21, card: 'Jogo', level: 4, sprite: 'en_Magma Golem' },
-        { key: 'mahito', x: 9, y: 17, card: 'Mahito', level: 5, requires: 'jogo', sprite: 'en_Shade Stalker',
+        { key: 'hanami', x: 18, y: 25, card: 'Hanami', level: 3, sprite: 'cd_Hanami' },
+        { key: 'jogo', x: 30, y: 21, card: 'Jogo', level: 4, sprite: 'cd_Jogo' },
+        { key: 'mahito', x: 9, y: 17, card: 'Mahito', level: 5, requires: 'jogo', sprite: 'cd_Mahito',
           victory: 'Mahito slipped away into the dark. The way into the domain is open.' },
       ],
       labels: [[25, 4, 'Shibuya Station'], [17, 18, 'Scramble Crossing'], [6, 14, 'Edge of the Veil']],
@@ -505,9 +505,9 @@
         ['t_torch', 14, 22], ['t_torch', 18, 22], ['o_skull', 10, 3], ['o_skull', 22, 3]],
       links: [[16, 26, 'Leave the domain', 'shibuyanight', 'lm_portal', 'lm_portal', null, [6, 17]]],
       fights: [
-        { key: 'uraume', x: 12, y: 13, card: 'Uraume', level: 6, sprite: 'cls_MAGE' },
+        { key: 'uraume', x: 12, y: 13, card: 'Uraume', level: 6, sprite: 'cd_Uraume' },
         { key: 'sukuna', x: 16, y: 6, card: 'Ryomen Sukuna (Heian)', title: 'Ryomen Sukuna', level: 7, boss: true, requires: 'uraume',
-          sprite: 'cls_MONSTROSITY', victory: 'Sukuna’s domain collapses. Shibuya is quiet again.' },
+          sprite: 'cd_Ryomen Sukuna (Heian)', victory: 'Sukuna’s domain collapses. Shibuya is quiet again.' },
       ],
       labels: [[16, 19, 'Pool of Blood'], [16, 10, 'Rib Bridge'], [16, 1, 'Shrine Steps']],
     },
@@ -679,7 +679,8 @@
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
-  // in any order. Fairy Tail has no cd_ fighter art yet, so its foes are named fights with atlas sprites.
+  // in any order. Natsu, Zancrow, Invel Yura and Zeref use their cards' own sprites (cd_<card>, js/lpc_named_data.js);
+  // the Forest Vulcan is a plain monster and keeps an atlas sprite.
   campaigns.push({ start: 'magnolia', name: 'Fairy Tail', universe: 'Fairy Tail', icon: 'sign_guild', detail: 'Magnolia · Magnolia Woods · The Alvarez Throne' });
   grouped.push(['magnolia', 'magnoliawoods', 'alvarez']);
   Object.assign(areas, {
@@ -698,7 +699,7 @@
         ['map_outskirts_a', 24, 6], ['t_lamp', 25, 16], ['t_lamp', 29, 16]],
       links: [[33, 18, 'Take the east road into Magnolia Woods', 'magnoliawoods', 'lm_gate', 'lm_tower']],
       fights: [{ key: 'brawl', x: 17, y: 10, name: 'Natsu Dragneel', title: 'Guild Hall Brawl', cls: 'MAGE', element: 'FIRE', level: 3,
-        sprite: 'sc_pyromancer', repeat: true }],
+        sprite: 'cd_Natsu Dragneel', repeat: true }],
       labels: [[15, 3, 'Fairy Tail Guild'], [6, 4, 'Kardia Cathedral'], [15, 15, 'Magnolia Square'], [31, 16, 'East Bridge']],
     },
     magnoliawoods: {
@@ -714,7 +715,7 @@
       links: [[4, 23, 'Return to Magnolia', 'magnolia', 'lm_portal', 'lm_portal', null, [32, 18]],
         [34, 8, 'Cross the border into Alvarez', 'alvarez', 'lm_portal', 'lm_keep', 'zancrow']],
       fights: [{ key: 'vulcan', x: 12, y: 21, name: 'Forest Vulcan', cls: 'MONSTROSITY', element: 'PHYSICAL', level: 2, sprite: 'en_Yeti Brute' },
-        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'en_Flame Cultist',
+        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'cd_Zancrow',
           victory: 'Zancrow is beaten. The border crossing to Alvarez is open.' }],
       labels: [[6, 18, 'Trailhead'], [23, 14, 'Woodland Pond'], [31, 4, 'Dark Guild Camp']],
     },
@@ -727,11 +728,11 @@
         ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
         ['t_banner', 16, 4], ['t_banner', 20, 4]],
       links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
-      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
+      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'cd_Invel Yura',
           victory: 'The emperor’s shield has fallen. The throne room is open.' },
         // Dark Zeref fights as his own card (stats, Death Orb moves, Ankhseram enhancer, affinities); the knight sprite is a stand-in.
         { key: 'zeref', x: 18, y: 6, card: 'Dark Zeref', level: 7, boss: true, requires: 'invel',
-          sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
+          sprite: 'cd_Dark Zeref', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
       labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
     },
   });
@@ -805,7 +806,7 @@
 
   // ── Fullmetal Alchemist campaign: Central City → Xerxes Ruins → The Gate of Truth ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
-  // in any order. FMA has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*).
+  // in any order. FMA card fights use each card's own sprite (cd_<card>, baked from sprite builder parts in js/lpc_named_data.js).
   // The desert uses the field look's sand road as open ground, and egypt_* props draw the Ancient Egypt pack art.
   campaigns.push({ start: 'centralcity', name: 'Fullmetal Alchemist', universe: 'Full Metal Alchemist', icon: 'lm_obelisk',
     detail: 'Central City · Xerxes Ruins · The Gate of Truth' });
@@ -827,10 +828,10 @@
         ['t_bench', 6, 24], ['f_crate', 27, 21], ['f_barrel', 34, 24], ['t_signpost', 26, 22]],
       links: [[31, 24, 'Take the train east to the desert', 'xerxes', 'anime_train', 'lm_tower', 'lust']],
       fights: [
-        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cls_TANK' },
-        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'en_Grave Knight',
+        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cd_Alex Louis Armstrong' },
+        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'cd_Barry the Chopper',
           victory: 'Barry’s armor falls apart in the street. The west side of the city is safe again.' },
-        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'en_Morrigan, Queen of Ends',
+        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'cd_Lust',
           victory: 'Lust is gone. The station platform is clear, and the train east is waiting.' },
       ],
       labels: [[18, 2, 'Central Command'], [6, 8, 'State Military Library'], [11, 16, 'Central Avenue'], [31, 18, 'Central Station'], [8, 18, 'Training Yard']],
@@ -852,9 +853,9 @@
       links: [[4, 25, 'Take the train back to Central City', 'centralcity', 'anime_train', 'lm_tower', null, [31, 23]],
         [28, 6, 'Step into the old transmutation circle', 'truthgate', 'lm_portal', 'lm_portal', 'kimblee']],
       fights: [
-        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'en_Thornback Boar' },
-        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'en_Bandit King Gorran' },
-        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'en_Flame Cultist',
+        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'cd_Zampano' },
+        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'cd_Scar' },
+        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'cd_Solf J. Kimblee',
           victory: 'Kimblee is down. Under your feet, the old circle in the ruins starts to glow.' },
       ],
       labels: [[6, 20, 'Rail Camp'], [17, 19, 'Oasis'], [28, 2, 'Xerxes Ruins'], [11, 3, 'Old Tombs']],
@@ -867,9 +868,9 @@
         ['o_pillar', 12, 5], ['o_pillar', 20, 5], ['o_crystal', 6, 8], ['o_crystal', 26, 8], ['o_crystal', 6, 22], ['o_crystal', 26, 22]],
       links: [[16, 26, 'Return to the Xerxes Ruins', 'xerxes', 'lm_portal', 'lm_portal', null, [28, 8]]],
       fights: [
-        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'en_Star Eater',
+        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'cd_Father',
           victory: 'Father’s body cracks apart. Behind him, the gate stands open.' },
-        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'en_Seraph Sentinel',
+        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'cd_Truth',
           victory: 'Truth grins and steps aside. The gate closes, and you leave with everything you brought.' },
       ],
       labels: [[16, 27, 'Edge of the White'], [16, 11, 'Transmutation Circle'], [16, 1, 'The Gate of Truth']],

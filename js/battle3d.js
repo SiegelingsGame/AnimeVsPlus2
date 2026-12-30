@@ -212,6 +212,7 @@
       this._lost = e => {
         e.preventDefault();
         this.pause(true, 'context');
+        this.o.onFrame?.(false);
         // Keep the scene graph and turn state. Three uploads these resources
         // again on the first uncovered frame after restoration.
         this.releaseResources();
@@ -522,6 +523,7 @@
       this.ov.style.width = w + 'px'; this.ov.style.height = h + 'px';
       this.W = w; this.H = h; this.dpr = dpr;
       this.camera.aspect = w / h; this.applyView();
+      this.o.onResize?.();
     }
     /** Keep the action centred in the area not covered by the HUD. */
     applyView() {
@@ -1654,6 +1656,7 @@
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
       this.placeLook?.(cam); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
+      this.o.onFrame?.(true);
     }
     /** A fighter's summon, standing beside them from its first call to the end of the battle.
      *  Driven by the engine's `summon` anim only. Godot: a Sprite3D child of the fighter, shown on the first summon signal. */

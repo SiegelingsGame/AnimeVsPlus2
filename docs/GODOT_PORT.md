@@ -280,3 +280,5 @@ Port AVAbyss.crossing with roomSeed salt 9203 and the existing seeded pick. Use 
 Use a ScrollContainer and five radial paths with Line2D bonds, vector icons, zoom and a separate details panel. Snapshot pact effects only at lock-in. V2 active runs get an empty snapshot. Port preparePacts before battle creation and the one-use Deathless check after existing revival hooks. Save consumed revives at battle settlement and rerolls before redisplaying loot.
 
 Custom LPC weapon styles use the exported attack rows, including alternate prop repaints and the offhand shield already positioned in each frame.
+
+Abyss v6 stores crossing XP and optional encounters alongside paid receipts and persists training and recruit offers in shop stock. Purchases and crossing progression stay in the plain rules module. Port the centered FAB trays, move artwork, and scroll retention in the presentation layer.
