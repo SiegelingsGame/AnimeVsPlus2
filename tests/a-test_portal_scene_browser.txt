@@ -1,5 +1,0 @@
-ok    world: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were
-ok    town: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were
-Portal cinematic passed.
-exit 0
-0764699 Shared memory: which save version added what

@@ -1,12 +1,12 @@
-ok    first paint: 75
-ok    slow sprite sheet: 75
-ok    one failed sheet: 71, asked 2 times
-ok    no sprite sheet: 75
-ok    graphics taken and given back: 75
-ok    graphics taken for good: 75
-ok    no 3D at all: 114
+ok    first paint: 80
+ok    slow sprite sheet: 80
+ok    one failed sheet: 69, asked 2 times
+ok    no sprite sheet: 80
+ok    graphics taken and given back: 80
+ok    graphics taken for good: 80
+ok    no 3D at all: 119
 ok    ten visits: 1 still held
 ok    guide over the title: rests and wakes
 The title is never empty.
 exit 0
-2b9db21 Deploy notes for PR #231
+90971f0 Merge main (with #230) into landscape-tab-cutscene

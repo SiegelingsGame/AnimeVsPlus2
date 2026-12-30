@@ -1,0 +1,12 @@
+ok    390x844: the Orrery, both films, a loss, the win, the walk home and life after
+ok    844x390: the Orrery, both films, a loss, the win, the walk home and life after
+page.evaluate: TypeError: Cannot read properties of null (reading 'dialog')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:25)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at page.says (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:30:28)
+    at talk (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:95:147)
+    at async /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/game/tools/test_reunion_browser.cjs:96:74 {
+  log: []
+}
+90971f0 Merge main (with #230) into landscape-tab-cutscene

@@ -1,12 +1,12 @@
 ok    first paint: 80
 ok    slow sprite sheet: 80
-ok    one failed sheet: 71, asked 2 times
+ok    one failed sheet: 79, asked 2 times
 ok    no sprite sheet: 80
 ok    graphics taken and given back: 80
 ok    graphics taken for good: 80
-ok    no 3D at all: 119
+ok    no 3D at all: 124
 ok    ten visits: 1 still held
 ok    guide over the title: rests and wakes
 The title is never empty.
 exit 0
-2e75907 Deploy notes for PR #232
+601b80c Merge branch 'main' of https://github.com/SiegelingsGame/animevsplus2 into claude/npc-conversations

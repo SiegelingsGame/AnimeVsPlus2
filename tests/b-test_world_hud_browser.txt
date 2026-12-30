@@ -5,4 +5,4 @@ ok 667x375
 ok 320x568
 World HUD checks passed.
 exit 0
-2e75907 Deploy notes for PR #232
+601b80c Merge branch 'main' of https://github.com/SiegelingsGame/animevsplus2 into claude/npc-conversations
