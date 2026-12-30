@@ -162,6 +162,18 @@
   const arch = side => { const at = (u, y, v = 0) => side ? [v, y, u] : [u, y, v], lean = a => side ? { rx: -a } : { rz: a }, flat = side ? { rz: PI / 2 } : { rx: PI / 2 };
     return [...[-1, 1].flatMap(s => [cyl(0.2, 0.3, 1.5, BONE2, ...at(s * 1.5, 0.75), lean(-s * 0.1), 8), cyl(0.12, 0.2, 1.3, BONE, ...at(s * 1.2, 2.0), lean(-s * 0.5), 8), cone(0.12, 0.8, 8, BONE, ...at(s * 0.62, 2.72), lean(-s * 1.15)), rock(0.34, STONE2, ...at(s * 1.56, 0.14, 0.1), [1.2, 0.6, 1.2]), cyl(0.21, 0.21, 0.09, ROPE, ...at(s * 1.47, 1.1), lean(-s * 0.1), 8)]),
       cyl(0.36, 0.36, 0.2, '#b5482f', 0, 2.3, 0, flat, 14), cyl(0.31, 0.31, 0.22, PAPER, 0, 2.3, 0, flat, 14), ...[-0.6, 0, 0.6].map((u, i) => box(side ? 0.02 : 0.05, 0.34, side ? 0.05 : 0.02, ['#d9453a', '#f3dfae', '#3f8f8a'][i], ...at(u, 1.86)))]; };
+  /* A gate over a whole road, `n` tiles wide: two posts and what hangs between them. One a road, so it can be a proper gate. */
+  const between = (n, gap, f) => { const k = Math.round((n - 0.7) / gap); return range(k, i => f(-(n - 0.7) / 2 + (i + 0.5) * (n - 0.7) / k, i)); };
+  const ends = (n, f) => [-1, 1].flatMap(s => f(s * (n / 2 - 0.15), s));
+  const GATES = {
+    an_gate: n => [...ends(n, x => [cyl(0.2, 0.24, 2.3, WOOD, x, 1.15, 0, {}, 8), cone(0.2, 0.36, 8, BONE, x, 2.48, 0), cyl(0.225, 0.225, 0.14, ROPE, x, 1.7, 0, {}, 8), cyl(0.235, 0.235, 0.14, ROPE, x, 0.5, 0, {}, 8)]),
+      ...between(n, 0.3, x => [box(0.27, 1.5, 0.1, PALE, x, 0.85, 0)]), box(n - 0.5, 0.15, 0.2, DARK, 0, 1.4, 0), box(n - 0.5, 0.15, 0.2, DARK, 0, 0.38, 0), ring(0.24, 0.06, BONE, 0, 0.92, 0.12), box(0.05, 1.5, 0.12, DARK, 0, 0.85, 0)],
+    mg_gate: n => [...ends(n, x => [rock(0.3, '#6d6690', x, 0.95, 0, [0.85, 3.3, 0.85]), ball(0.1, '#ffd27a', x, 2.1, 0, G(0.8))]), ...[0.4, 0.86, 1.32].map(y => box(n - 0.6, 0.06, 0.04, '#a98be8', 0, y, 0, G(0.6))), ring(0.36, 0.03, '#ffd27a', 0, 0.86, 0.05, G(0.8)), ring(0.22, 0.02, '#ffd27a', 0, 0.86, 0.05, G(0.8))],
+    sc_gate: n => [...ends(n, x => [box(0.28, 1.5, 0.36, '#2c3350', x, 0.75, 0), box(0.3, 0.07, 0.38, '#ff4a5e', x, 1.42, 0, G(0.8))]), ...[0.5, 0.95].map(y => box(n - 0.5, 0.07, 0.07, '#ff4a5e', 0, y, 0, G(0.8))), box(0.7, 0.3, 0.06, '#2c3350', 0, 0.73, 0.06), box(0.56, 0.06, 0.02, '#ff8a96', 0, 0.73, 0.1, G(0.8))],
+    sn_bars: n => [...ends(n, x => [box(0.4, 2.1, 0.44, ASH, x, 1.05, 0), box(0.5, 0.14, 0.54, CHAR, x, 2.14, 0), cone(0.26, 0.34, 4, CHAR, x, 2.38, 0, { ry: PI / 4 })]), ...between(n, 0.34, x => [cyl(0.03, 0.03, 1.7, '#2a2226', x, 0.9, 0, {}, 5), cone(0.05, 0.16, 4, BRASS, x, 1.82, 0)]), box(n - 0.6, 0.07, 0.09, '#2a2226', 0, 1.55, 0), box(n - 0.6, 0.07, 0.09, '#2a2226', 0, 0.3, 0), box(0.3, 0.34, 0.12, BRASS, 0, 0.92, 0.02)],
+    rf_gate: n => [...ends(n, x => [cyl(0.1, 0.18, 1.6, '#3a4468', x, 0.8, 0, {}, 6), ball(0.13, '#ff5a6e', x, 1.68, 0, G(0.8))]), ...[0.45, 0.9, 1.35].map(y => box(n - 0.4, 0.035, 0.035, '#ff5a6e', 0, y, 0, G(0.8)))],
+  };
+  const WIDE = Object.fromEntries(Object.entries(GATES).flatMap(([key, make]) => range(7, i => [[`${key}_${i + 2}`, [i + 2.4, make(i + 2)]]])));
   const LEVEL = {
     // a Ranger's mark: a small cairn with a red feather under the top stone, and a strip of red cloth on a stick
     fw_mark: [1.3, [rock(0.3, STONE, 0, 0.16, 0, [1.25, 0.6, 1.1]), rock(0.22, STONE2, 0.03, 0.4, 0.02, [1.15, 0.6, 1]), rock(0.15, STONE, -0.02, 0.58, 0, [1.1, 0.6, 1]), box(0.05, 0.02, 0.42, RED, 0.1, 0.52, 0.2, { ry: 0.5, rx: -0.35 }), box(0.11, 0.02, 0.26, '#ff6a7c', 0.13, 0.55, 0.27, { ry: 0.5, rx: -0.35 }),
@@ -176,15 +188,15 @@
     an_fence: [1, [...posts(4, (x, i) => [cyl(0.12, 0.14, 1.5 + (i % 2) * 0.16, i % 2 ? WOOD : PALE, x, 0.75 + (i % 2) * 0.08, 0, {}, 7), cone(0.12, 0.26, 7, i % 2 ? WOOD : PALE, x, 1.63 + (i % 2) * 0.16, 0)]), box(1, 0.07, 0.3, ROPE, 0, 1.0, 0), box(1, 0.07, 0.3, ROPE, 0, 0.42, 0)]],
     an_gate: [1, [...posts(4, x => [cyl(0.1, 0.12, 1.3, DARK, x, 0.65, 0, {}, 7), cone(0.1, 0.2, 7, DARK, x, 1.4, 0)]), box(1.04, 0.2, 0.36, WOOD, 0, 0.84, 0), box(1.04, 0.1, 0.34, WOOD, 0, 0.3, 0), bar(-0.46, 0.34, 0.46, 0.8, 0.07, PALE, 0.19), ring(0.13, 0.035, BONE, 0, 0.86, 0.2), ball(0.07, '#ffb347', 0, 0.86, 0.2, g)]],
     // Magik: standing stones with a written band of light between them; the gate is the same band alone, on two low posts
-    mg_fence: [1, [...[-0.36, 0.36].map((x, i) => rock(0.2, i ? '#5b5470' : '#6d6690', x, 0.6, 0, [0.9, 3.1, 0.9])), box(1, 0.26, 0.05, '#b08cff', 0, 0.9, 0, G(0.9)), box(1, 0.05, 0.07, '#e6d8ff', 0, 1.06, 0, g), box(1, 0.05, 0.07, '#e6d8ff', 0, 0.74, 0, g)]],
+    mg_fence: [1, [rock(0.2, '#6d6690', 0, 0.45, 0, [0.9, 2.4, 0.9]), box(1.04, 0.035, 0.035, '#b08cff', 0, 0.62, 0, G(0.6))]],
     mg_gate: [1, [...[-0.44, 0.44].map(x => cyl(0.07, 0.1, 1.1, '#4a4466', x, 0.55, 0, {}, 6)), ...range(3, i => [box(1, 0.2, 0.04, i % 2 ? '#ffd27a' : '#c9a8ff', 0, 0.3 + i * 0.36, 0, G(0.45))]), ...range(4, i => [ring(0.07, 0.016, '#fff3d0', -0.33 + i * 0.22, 0.66, 0.04, g)])]],
     // Super City: a turnstile of red light
     sc_gate: [1, [...[-0.44, 0.44].map(x => [box(0.12, 1.3, 0.2, '#2c3350', x, 0.65, 0), box(0.14, 0.1, 0.22, '#ff4a5e', x, 1.36, 0, g)]).flat(), ...range(4, i => [box(0.78, 0.05, 0.05, '#ff4a5e', 0, 0.28 + i * 0.3, 0, G(1.3))]), box(0.4, 0.2, 0.03, '#ffe2e6', 0, 0.74, 0.06, G(0.7))]],
     // Sinners: iron bars set in ash stone, plain and as a gate with a brass lock plate
-    sn_fence: [1, [box(1, 0.3, 0.4, ASH, 0, 0.15, 0), ...posts(5, x => [cyl(0.035, 0.035, 1.5, '#2a2226', x, 1.02, 0, {}, 5), cone(0.06, 0.18, 4, '#2a2226', x, 1.86, 0)]), box(1, 0.06, 0.08, '#2a2226', 0, 1.56, 0), box(1, 0.06, 0.08, '#2a2226', 0, 0.62, 0)]],
+    sn_fence: [1, [box(1.04, 0.26, 0.34, ASH, 0, 0.13, 0), ...posts(3, x => [cyl(0.03, 0.03, 1.2, '#2a2226', x * 0.8, 0.84, 0, {}, 5), cone(0.05, 0.14, 4, '#2a2226', x * 0.8, 1.5, 0)]), box(1.04, 0.05, 0.07, '#2a2226', 0, 1.26, 0)]],
     sn_bars: [1, [...posts(5, x => [cyl(0.04, 0.04, 1.7, '#3a3036', x, 0.85, 0, {}, 5), cone(0.07, 0.2, 4, BRASS, x, 1.8, 0)]), box(1, 0.08, 0.1, '#3a3036', 0, 1.5, 0), box(1, 0.08, 0.1, '#3a3036', 0, 0.3, 0), box(0.3, 0.36, 0.12, BRASS, 0, 0.92, 0.04), ball(0.05, '#ff7a3c', 0, 0.92, 0.12, g)]],
     // Rifters: a field of red light between two pylons, and the same thing lower across a bridge
-    rf_fence: [1, [...[-0.46, 0.46].map(x => [cyl(0.05, 0.08, 1.7, '#3a4468', x, 0.85, 0, {}, 6), ball(0.09, '#ff5a6e', x, 1.74, 0, g)]).flat(), box(0.86, 1.4, 0.03, '#ff5a6e', 0, 0.86, 0, G(0.55)), ...range(3, i => [box(0.86, 0.03, 0.05, '#ffc2c8', 0, 0.36 + i * 0.5, 0, g)])]],
+    rf_fence: [1, [cyl(0.05, 0.09, 0.9, '#3a4468', 0, 0.45, 0, {}, 6), ball(0.06, '#ff5a6e', 0, 0.94, 0, G(0.8)), box(1.04, 0.03, 0.03, '#ff5a6e', 0, 0.7, 0, G(0.6))]],
     rf_gate: [1, [...[-0.46, 0.46].map(x => [cyl(0.06, 0.09, 1.2, '#3a4468', x, 0.6, 0, {}, 6), ball(0.1, '#ff5a6e', x, 1.26, 0, g)]).flat(), ...range(5, i => [box(0.84, 0.04, 0.04, '#ff5a6e', 0, 0.2 + i * 0.22, 0, G(1.3))]), ring(0.16, 0.03, '#ffe0e4', 0, 0.66, 0.05, g)]],
     // Anchors' villages: a market stall under a dyed cloth, a tusk gate with the place's drum over the road, a log bench, a boat on stocks
     an_stall: [2.2, [...[-0.9, 0.9].flatMap(x => [cyl(0.05, 0.06, 1.7, WOOD, x, 0.85, 0.36), cyl(0.05, 0.06, 2.0, WOOD, x, 1.0, -0.36)]), box(2.1, 0.05, 1.0, '#d9603a', 0, 1.86, 0, { rx: 0.3 }), ...range(4, i => [box(0.26, 0.055, 1.0, '#f3dfae', -0.78 + i * 0.52, 1.864, 0, { rx: 0.3 })]),
@@ -193,5 +205,5 @@
     an_bench: [1.2, [cyl(0.15, 0.15, 1.1, PALE, 0, 0.36, 0, { rz: PI / 2 }, 8), box(1.1, 0.04, 0.24, WOOD, 0, 0.5, 0), ...[-0.4, 0.4].map(x => cyl(0.12, 0.14, 0.24, DARK, x, 0.12, 0, {}, 7))]],
     an_pot: [0.9, [cyl(0.2, 0.14, 0.14, '#b5633a', 0, 0.07, 0, {}, 9), cyl(0.28, 0.2, 0.3, '#c9733f', 0, 0.29, 0, {}, 9), cyl(0.18, 0.28, 0.16, '#b5633a', 0, 0.52, 0, {}, 9), cyl(0.2, 0.2, 0.03, PAPER, 0, 0.46, 0, {}, 9)]],
   };
-  root.AVAreaProps.add({ ...COMMON, ...ANCHORS, ...MAGIK, ...CITY, ...SINNERS, ...RIFTERS, ...LEVEL });
+  root.AVAreaProps.add({ ...COMMON, ...ANCHORS, ...MAGIK, ...CITY, ...SINNERS, ...RIFTERS, ...LEVEL, ...WIDE });
 })(typeof window !== 'undefined' ? window : globalThis);

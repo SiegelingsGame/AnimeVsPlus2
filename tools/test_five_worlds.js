@@ -47,6 +47,11 @@ const taken = new Set(); (function walk(o) { if (typeof o === 'string') taken.ad
 assert(taken.size > 100); for (const w of F.worlds) for (const n of [...w.people.map(p => p[3]), ...w.places.map(p => p.name), ...w.caves.map(c => c.name)]) assert(!taken.has(String(n).toLowerCase()), `${w.name}: “${n}” is a name from the old rosters`);
 for (const p of F.worlds.flatMap(w => w.people)) assert.notEqual(p[3].toLowerCase(), 'xia', 'she is never anywhere else');
 
+// ---- gates: never two over the same road, and nothing unseen stops the player
+for (const w of F.worlds) for (const id of F.idsOf(w)) { const m = W.getMap(id), seen = m.objs.filter(o => o.turn !== undefined).map(o => ({ X: o.x + (o.dx || 0), Y: o.y + (o.dz || 0), wide: +(/_(\d)$/.exec(o.key) || [])[1] || 0 })), gates = seen.filter(o => o.wide);
+  gates.forEach((g, n) => gates.slice(n + 1).forEach(q => assert(Math.hypot(g.X - q.X, g.Y - q.Y) > 2, `${id}: two gates at ${g.X},${g.Y}`)));
+  for (const o of m.objs) if (o.veil) assert(seen.some(q => Math.hypot(q.X - o.x, q.Y - o.y) < (q.wide ? q.wide / 2 + 1.2 : 1.7)), `${id}: something unseen at ${o.x},${o.y}`); }
+
 // ---- the trail of each world, played by flood fill: every step can be reached when it is its turn and not before, every cave
 // keeps what it holds behind a ward until its lever is thrown, and nothing stays shut at the end
 function flood(m, state, from) { const seen = new Set(), key = (x, y) => x + ',' + y, shut = new Set(m.objs.filter(o => o.block && !(o.uid && F.gone(state, o.uid))).map(o => key(o.x, o.y)));

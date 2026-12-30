@@ -110,18 +110,49 @@
   }
   // ------------------------------------------------------------------ the level: what is shut, and what opens it
   const opener = (w, target) => w.level.steps.find(s => (s.opens || []).includes(target))?.k;
-  /** One piece of a wall. `way`: it stands on a road, so it is the part that opens when `by` is done (a step's key, or 'lever:<cave>'). */
-  function barrier(S, w, x, y, by, way, name) {
+  /* What shuts a way is drawn apart from what stops the player. Each shut tile holds an unseen blocker (`veil`), and over them stand one
+   * gate as wide as its road, square across it, and a single line of fence that follows the wall's curve. */
+  function veil(S, w, x, y, by, name) {
     S.gateN = (S.gateN || 0) + 1;
-    return way ? S.prop(x, y, w.level.gate, { uid: uid(w, 'gate', by, S.gateN), act: 'five', part: `gate:${by}`, name: name || 'Barred way' }) : S.prop(x, y, w.level.fence);
+    return S.prop(x, y, 'none', { veil: true, ...(by && { uid: uid(w, 'gate', by, S.gateN), act: 'five', part: `gate:${by}`, name: name || 'Barred way' }) });
   }
-  /** A wall all the way round [x, y, half width, half depth]: thick enough that no step crosses it. Roads through it get gates. */
+  /** Something seen but not felt, at any point and angle. With `by` it goes when the way opens. */
+  function sight(S, w, X, Y, key, turn, by) {
+    S.gateN = (S.gateN || 0) + 1; const x = Math.floor(X), y = Math.floor(Y), n = v => Math.round(v * 1000) / 1000;
+    return S.prop(x, y, key, { block: false, turn: n(turn), dx: n(X - x - 0.5), dz: n(Y - y - 0.5), ...(by && { uid: uid(w, 'gate', by, S.gateN) }) });
+  }
+  /** One gate over a bunch of shut road tiles. It stands square to the road; where the road's run can't be told, along `turn`. Returns what it covers. */
+  function gateway(S, w, tiles, by, name, turn, fixed) {
+    for (const [x, y] of tiles) veil(S, w, x, y, by, name);
+    const cx = tiles.reduce((n, t) => n + t[0] + 0.5, 0) / tiles.length, cy = tiles.reduce((n, t) => n + t[1] + 0.5, 0) / tiles.length;
+    let n = 0, xx = 0, yy = 0, xy = 0, mx = 0, my = 0; const run = []; S.disk(Math.floor(cx), Math.floor(cy), 5.5, 5.5, (x, y) => { if (S.lane[S.i(x, y)]) run.push([x + 0.5, y + 0.5]); });
+    for (const [x, y] of run) { n++; mx += x; my += y; } mx /= n || 1; my /= n || 1; for (const [x, y] of run) { xx += (x - mx) ** 2; yy += (y - my) ** 2; xy += (x - mx) * (y - my); }
+    const mid = (xx + yy) / 2, off = Math.hypot((xx - yy) / 2, xy); if (!fixed && n > 12 && mid + off > 2.2 * (mid - off)) turn = -(Math.atan2(2 * xy, xx - yy) / 2 + Math.PI / 2); // across the longest run of road
+    turn -= Math.PI * Math.round(turn / Math.PI); // its good side faces south
+    const ux = Math.cos(turn), uy = -Math.sin(turn), along = tiles.map(([x, y]) => (x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy), lo = Math.min(...along), hi = Math.max(...along), wide = Math.max(2, Math.min(8, Math.round(hi - lo + 1))), X = cx + ux * (lo + hi) / 2, Y = cy + uy * (lo + hi) / 2;
+    sight(S, w, X, Y, `${w.level.gate}_${wide}`, turn, by); return { X, Y, half: wide / 2 };
+  }
+  /** Shut tiles that touch, together. */
+  function bunches(tiles) {
+    const left = new Set(tiles), out = []; for (const t of tiles) { if (!left.delete(t)) continue; const b = [t]; for (const a of b) for (const c of [...left]) if (Math.abs(a[0] - c[0]) < 2 && Math.abs(a[1] - c[1]) < 2) { left.delete(c); b.push(c); } out.push(b); } return out;
+  }
+  /** A wall all the way round [x, y, half width, half depth]: thick enough that no step crosses it. Each road through it gets one gate.
+   *  `all`: the whole of it goes when the way opens (the ward in a cave), with its gate in front. */
   function ring(S, w, [cx, cy, rx, ry], by, name, shut, all) {
-    const t = 1.25 / Math.min(rx, ry), { K } = S;
+    const t = 1.25 / Math.min(rx, ry), { K } = S, tiles = [], ways = [], gates = [], angle = ([x, y]) => Math.atan2((y - cy) / ry, (x - cx) / rx), tangent = a => -Math.atan2(ry * Math.cos(a), -rx * Math.sin(a));
     S.disk(cx, cy, rx * (1 + t) + 1, ry * (1 + t) + 1, (x, y) => {
       const e = Math.hypot((x - cx) / rx, (y - cy) / ry), i = S.i(x, y); if (e < 1 || e >= 1 + t || !S.open(x, y) || shut.has(i) || S.m.warps[S.T.key(x, y)]) return;
-      const k = S.get(x, y); shut.add(i); barrier(S, w, x, y, by, all || !!S.lane[i] || k === K.ROAD || k === K.PLAZA || k === K.BRIDGE || S.m.pave[i] > 0, name);
+      const k = S.get(x, y); shut.add(i); const q = [x, y]; tiles.push(q); if (!all && (S.lane[i] || k === K.ROAD || k === K.PLAZA || k === K.BRIDGE || S.m.pave[i] > 0)) ways.push(q);
     });
+    const held = new Set(tiles.map(([x, y]) => S.i(x, y))), front = b => b.reduce((a, c) => (c[1] - Math.abs(c[0] - cx) * 0.5 > a[1] - Math.abs(a[0] - cx) * 0.5 ? c : a));
+    if (all) { if (tiles.length) { const f = front(tiles), a = angle(f), b = tiles.filter(q => Math.abs(q[0] - f[0]) < 2 && Math.abs(q[1] - f[1]) < 2); gates.push(gateway(S, w, b, by, name, tangent(a), true)); for (const q of tiles) if (!b.includes(q)) veil(S, w, ...q, by, name); } }
+    else { const open = new Set(); for (let b of bunches(ways)) { if (b.length > 14) { const f = front(b); b = b.filter(q => Math.hypot(q[0] - f[0], q[1] - f[1]) < 2.6); } // a whole paved square: one gate in it, not a wall of them
+      b.forEach(q => open.add(q)); gates.push(gateway(S, w, b, by, name, tangent(angle(b[b.length >> 1])))); }
+      for (const q of tiles) if (!open.has(q)) veil(S, w, ...q); }
+    const step = 1 + t * 0.5, size = Math.hypot(rx, ry) * 9; let last = null, room = 0; const put = []; // the fence, a panel every tile of the way round
+    for (let n = 0; n <= size; n++) { const a = n / size * Math.PI * 2, X = cx + 0.5 + Math.cos(a) * rx * step, Y = cy + 0.5 + Math.sin(a) * ry * step; if (last) room += Math.hypot(X - last[0], Y - last[1]); last = [X, Y];
+      if (room < 1 && n) continue; room = 0; if (n === size || !held.has(S.i(Math.floor(X), Math.floor(Y))) || gates.some(g => Math.hypot(g.X - X, g.Y - Y) < g.half + 0.45)) continue; put.push([X, Y]); sight(S, w, X, Y, w.level.fence, tangent(a), all && by); }
+    for (const q of tiles) { const X = q[0] + 0.5, Y = q[1] + 0.5; if (gates.some(g => Math.hypot(g.X - X, g.Y - Y) < g.half + 1) || put.some(p => Math.hypot(p[0] - X, p[1] - Y) < 1.6)) continue; put.push([X, Y]); sight(S, w, X, Y, w.level.fence, tangent(angle(q)), all && by); } // no corner stops the player without showing why
   }
   /** The nearest tile to (x, y) where something can stand without closing a road. */
   function nearFree(S, x, y, shut) {
@@ -133,16 +164,16 @@
   function level(S, w) {
     const L = w.level, { m } = S, shut = new Set(m.objs.filter(o => o.block).map(o => S.i(o.x, o.y)));
     for (const [on, dx, dy, key] of L.dress || []) { const p = place(w, on), [x, y] = nearFree(S, p.at[0] + dx, p.at[1] + dy, shut); if (!shut.has(S.i(x, y)) && !S.lane[S.i(x, y)]) { S.prop(x, y, key); shut.add(S.i(x, y)); } }
-    // a gate over each road into a village: where the road crosses the edge of its clearing
+    // one gate a village, over the road in from the south (or the lowest there is), where it crosses the edge of the clearing
     for (const on of L.villages || []) { const p = place(w, on), [cx, cy] = p.at, hit = new Map();
       S.disk(cx, cy, p.r + 1.5, p.r + 1.5, (x, y) => { const d = Math.hypot(x - cx, y - cy); if (Math.abs(d - p.r) < 0.8 && S.lane[S.i(x, y)]) { const a = Math.round(Math.atan2(y - cy, x - cx) / (Math.PI / 4)) & 7, h = hit.get(a) || [0, 0, 0]; hit.set(a, [h[0] + x, h[1] + y, h[2] + 1]); } });
-      for (const [a, [sx, sy, n]] of hit) if (a % 2 === 0) { const x = Math.round(sx / n), y = Math.round(sy / n); S.prop(x, y, L.arch[a % 4 ? 0 : 1], { block: false, name: p.name }); } }
+      const best = [...hit].filter(([a]) => a % 2 === 0).sort((a, b) => b[1][1] / b[1][2] - a[1][1] / a[1][2])[0]; for (const [a, [sx, sy, n]] of best ? [best] : []) { const x = Math.round(sx / n), y = Math.round(sy / n); S.prop(x, y, L.arch[a % 4 ? 0 : 1], { block: false, name: p.name }); } }
     if (L.lamp) S.spine.forEach(([X, Y, nx, ny, wide], n) => { const side = n % 2 ? 1 : -1, x = Math.round(X + nx * side * (wide + 1.6)), y = Math.round(Y + ny * side * (wide + 1.6)), i = S.i(x, y); if (S.open(x, y) && S.free(x, y) && !S.lane[i] && !shut.has(i) && S.get(x, y) !== S.K.PLAZA) { S.prop(x, y, L.lamp); shut.add(i); } });
     for (const s of L.steps) if (!s.on.includes(':')) { const p = place(w, s.on), [x, y] = nearFree(S, p.at[0] + s.d[0], p.at[1] + s.d[1], shut); S.prop(x, y, s.prop, { act: 'five', part: `step:${s.k}`, name: s.title }); shut.add(S.i(x, y)); m.five.at[`step:${s.k}`] = [x, y]; }
     { const marks = Object.values(m.five.at); m.objs = m.objs.filter(o => o.act || o.uid || !marks.some(([x, y]) => Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1 && (o.x !== x || o.y !== y))); } // nothing stands round a mark
-    for (const c of w.caves) { m.five.at[`cave:${c.key}`] = [c.door.x, c.door.y + 1]; const k = opener(w, `cave:${c.key}`); if (k) barrier(S, w, c.door.x, c.door.y, k, true, c.name); }
+    for (const c of w.caves) { m.five.at[`cave:${c.key}`] = [c.door.x, c.door.y + 1]; const k = opener(w, `cave:${c.key}`); if (k) { const v = veil(S, w, c.door.x, c.door.y, k, c.name); v.veil = false; v.key = L.gate; } }
     for (const p of w.places) { const k = opener(w, `place:${p.key}`); if (k) ring(S, w, L.ring?.[p.key] || [p.at[0], p.at[1], p.r + 2.5, p.r + 2.5], k, p.name, shut); }
-    S.stairs.forEach(([x, y], n) => { const k = opener(w, `stair:${n}`); if (k) S.disk(x, y, 1.7, 1.7, (a, b) => { if (S.open(a, b) && !shut.has(S.i(a, b))) { shut.add(S.i(a, b)); barrier(S, w, a, b, k, true, w.gates[n][1]); } }); });
+    S.stairs.forEach(([x, y], n) => { const k = opener(w, `stair:${n}`), tiles = []; if (!k) return; S.disk(x, y, 1.7, 1.7, (a, b) => { if (S.open(a, b) && !shut.has(S.i(a, b))) { shut.add(S.i(a, b)); tiles.push([a, b]); } }); if (tiles.length) { m.objs = m.objs.filter(o => o.key !== 'sn_gate' || Math.hypot(o.x - x, o.y - y) > 2); gateway(S, w, tiles, k, w.gates[n][1], 0); } });
   }
   /** In a cave: a ward round the heart, what the trail is after inside it, and far from the way in, the lever that drops the ward. */
   function dungeon(S, w, cave, entry, heart) {

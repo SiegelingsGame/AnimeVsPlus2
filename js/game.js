@@ -6090,7 +6090,7 @@
   /** What a step, a lever or a won fight brought: opened ways go, the pay is counted out, the goal moves on. */
   function fivePaid(exp, r, gifts = []) {
     if (!r.opened) return;
-    for (const q of exp.objs.filter(q => q.uid && FW.gone(S, q.uid))) { exp.removeObj(q); exp.sparkle(q.x, q.y, '#ff8a9a'); }
+    for (const q of exp.objs.filter(q => q.uid && FW.gone(S, q.uid))) { exp.removeObj(q); if (!q.veil && /_\d$/.test(q.key || '')) exp.sparkle(q.x, q.y, '#ff8a9a'); }
     const got = [r.gold && grantGold(r.gold), r.gems && grantGems(r.gems), ...gifts.map(([item, count]) => grantItem(item, count))].filter(Boolean);
     AU.sfx(got.length ? 'levelup' : 'door'); save(); exp.updateHud(); showQuestChange(exp);
     if (got.length) toast([r.last ? `<b>The trail of ${r.trail} ends here, for now.</b>` : '', got.join(' · ')].filter(Boolean).join('<br>'));

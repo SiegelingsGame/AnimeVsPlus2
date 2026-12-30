@@ -1215,6 +1215,7 @@
       }
       const sprites = new Map(), rocks = new Map(), landmarks = [], marks = [];
       for (const o of indexed?.props || []) {
+        if (o.veil) continue; // only stops the player (js/five_worlds.js)
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
         if (o.model && root.AVBastionModels) { const built = root.AVBastionModels.make(o.model, o.look); this.modelFlames?.push(...(built.userData.flames || [])); if (built.userData.rift) this.modelRifts?.push(built); built.position.set(o.x + 0.5 + (o.dx || 0), this.terrainTop(m, o.x, o.y), o.y + 0.5 + (o.dz || 0)); built.rotation.y = o.turn || 0; group.add(built); continue; }
@@ -1284,8 +1285,8 @@
         const meshes = this.caveMeshes(key).map(({ geometry, material }) => { const mesh = new THREE.InstancedMesh(geometry, material, objects.length); mesh.userData.shared = true; mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial; group.add(mesh); return mesh; });
         const spin = new THREE.Quaternion(), up = V3(0, 1, 0);
         objects.forEach((o, i) => {
-          const size = o.many ? o.size || 1 : o.scale || 1, turn = o.key === 'cv_rail' ? Math.PI / 2 : o.ore ? (hash(`${o.x}:${o.y}`) % 100 / 100 - 0.5) * 0.9 : 0; // ore keeps its good side to the camera
-          matrix.compose(V3(o.x + 0.5, land ? (W.get(m, o.x, o.y) === K.WATER ? -0.1 : 0) : this.terrainTop(m, o.x, o.y), o.y + 0.5), spin.setFromAxisAngle(up, turn), V3(size, size, size));
+          const size = o.many ? o.size || 1 : o.scale || 1, turn = o.key === 'cv_rail' ? Math.PI / 2 : o.ore ? (hash(`${o.x}:${o.y}`) % 100 / 100 - 0.5) * 0.9 : o.turn || 0; // ore keeps its good side to the camera
+          matrix.compose(V3(o.x + 0.5 + (o.dx || 0), land ? (W.get(m, o.x, o.y) === K.WATER ? -0.1 : 0) : this.terrainTop(m, o.x, o.y), o.y + 0.5 + (o.dz || 0)), spin.setFromAxisAngle(up, turn), V3(size, size, size));
           for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
           if (o.uid) props.set(o, { mesh: meshes[0], i, also: meshes.slice(1) });
           if (land && o.ore) dark.push([o.x + 0.5, 0, o.y + 0.5, 1.1]);
