@@ -2,19 +2,21 @@
 
 **Goal:** every fighter, place, move and picture in the game belongs to us. The current universes become five original worlds with two traits each. Unbound stays as the starting point.
 
-**Status:** plan only. Nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). World, chapter and boss names are suggestions and have not been checked against existing trademarks.
+**Status:** plan only. Nothing has been removed. The five trait pairs are agreed; the ten traits can be played now (Party → Gear → Playtest trait). The owner named the five worlds. Chapter, boss and fighter names are suggestions. None have had a trademark search; Magik is also a Marvel character and *Sinners* a 2025 film, so check those two first.
 
 **Approach:** keep the whole foundation and rework the characters in place. Every fighter keeps its class, stats, elements and weaknesses, and gets a new name, new move names, a new look and one of its world's two traits. Each of the 27 rift universes becomes a chapter of one world, with its Tale, Dungeon, boss, missions and raid.
 
 ## The worlds
 
-| World | Idea and look | Traits | Boss | Built from |
+| World | Idea and look | Traits | Main boss | Names sound like |
 |---|---|---|---|---|
-| **Bellcourt** (Arena) | A courier town where every dispute is settled in the ring. Red roofs, chalk lines, five great bells. | Rival, Last Stand | **Tolliver Fivebell**, champion for forty years, who wants someone to finally beat him | The Five Bells: 14 areas, 60 fights |
-| **Encore** (Stage) | A neon city where performance is power and nobody lets the show end. | Crescendo, Phases | **Maestro Vant**, who plays the last song on repeat | The Gatewatch city maps, the arcade look and the game's music |
-| **The Late Round** (Clocktower) | Islands linked by a mail boat, where the clocks run down and the post still has to arrive. | Final Hour, Counterguard | **The Overdue Notice**, a debt collector who arrives when your clock does | The Late Round: 12 islands and the sea chart |
-| **Verdant Reach** (Wilds) | Forest roads and caves where people and creatures travel as partners. | Bonded, Link Chain | **The Rootmother**, who will not let any pack leave | The Verdant Reach map and the Siegelings: 17 fighters |
-| **The Lamp Road** (Void) | One long night walked from lamp to lamp. Light is what you carry, and what you spend. | Zero Point, Reservoir | **The Snuffer**, who collects light and has never felt warm | The Lamp Road: 11 areas |
+| **Tungra** | A wild land of tribes, crews and beasts. Jungle, coast and drums. | Bonded, Link Chain | Mother Gorun | Junbari, Makdar; beasts: Snagoth, Horkador |
+| **Magik & Curses** | Every spell has a price, and power builds until it changes you. | Crescendo, Phases | Vorath the Cursed | Lyra Witchveil, Corvus Starcraft |
+| **Super City** | Heroes, villains and street fighters who all want the top spot. | Rival, Last Stand | Megaton Brund | Titanium Rhino, Turbo Rebel |
+| **Sinners** | Everyone owes something, and the clock is running. | Final Hour, Counterguard | King Gaspar | Mercy Vane, Saul Debt |
+| **Rifters** | Crews who live between worlds, running full or running empty. | Zero Point, Reservoir | Voidwright | Echo Warpline, Dax Fallborn |
+
+The Siegelings (17 fighters) live in Tungra.
 
 **Unbound** keeps Willowmere, the six story regions, their bosses (Gorran to Aurelion), the nine recruits and the search for your sister. All of that is already written for this game. The recruits just need a new home world each.
 
@@ -34,33 +36,33 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 
 | World | Chapter | Boss | Fighters | Reworked from |
 |---|---|---|---|---|
-| Bellcourt | The Five Bells | Tolliver Fivebell | 102 | Naruto |
-| Bellcourt | Highring Plateau | Auric Vantongue | 70 | Dragon Ball Z |
-| Bellcourt | Knockout Row | Colossa Brund | 62 | One Punch Man |
-| Bellcourt | Oathfield | Sunmarshal Halewyn | 48 | 7ds |
-| Bellcourt | The Seven Corners | Ozrith the Collector | 42 | Fate |
-| Bellcourt | The Undercard | Bastion Crull | 26 | YuYu Hakusho |
-| Encore | Understudy Academy | Mister Everyrole | 70 | My Hero Academia |
-| Encore | Three Lane Park | The Gulper Below | 65 | League Of Legends |
-| Encore | Stagedoor Gates | The Marble Audience | 62 | Solo Leveling |
-| Encore | The Hexline | Quillfang Asho | 60 | Jujutsu Kaisen |
-| Encore | The Rowdy House | Mourncroft Bly | 58 | Fairy Tail |
-| Encore | The Late Show | Maestro Vant | 51 | Persona |
-| The Late Round | The Banked Fires | Emberlord Gaspar | 121 | Souls |
-| The Late Round | The Mail Islands | The Overdue Notice | 120 | One Piece |
-| The Late Round | The Exchange | The Blank Clerk | 36 | Full Metal Alchemist |
-| The Late Round | Highwater Wall | The Long Strider | 36 | Attack On Titan |
-| The Late Round | The Ledger Office | Inkblot Mumm | 26 | Death Note |
-| The Late Round | Thunderhead Steps | Skyfather Orn | 22 | God Of War |
-| Verdant Reach | Copperleaf Trail | The Rootmother | 167 | Pokemon |
-| Verdant Reach | The Clearing Guilds | Vexmaw | 51 | Black Clover |
-| Verdant Reach | Packet Woods | Overgrowth Engine | 28 | Digimon |
-| Verdant Reach | Puddle Commons | Dewdrop Sovereign | 26 | That Time I Got Reincarnated as a Slime |
-| The Lamp Road | Palesand | Aurelius Voidwright | 149 | Bleach |
-| The Lamp Road | The Hollow Throne | Bonelord Emeritus | 57 | Overlord |
-| The Lamp Road | The Lamp Road | The Snuffer | 43 | Demon Slayer |
-| The Lamp Road | Crooked Moon School | Shiverskin | 29 | Soul Eater |
-| The Lamp Road | The Bargain Bureau | Madame Leash | 28 | Chainsawman |
+| Tungra | Beastlands | Mother Gorun | 167 | Pokemon |
+| Tungra | Blackwater | Warlord Karg | 120 | One Piece |
+| Tungra | Shadowfoot | Grand Ozhar | 102 | Naruto |
+| Magik & Curses | Hexblock | Vorath the Cursed | 60 | Jujutsu Kaisen |
+| Magik & Curses | Wildfire Hall | Mordane | 58 | Fairy Tail |
+| Magik & Curses | The Grimblack | Vexmaw | 51 | Black Clover |
+| Magik & Curses | Oathbreak | Sir Halewyn | 48 | 7ds |
+| Magik & Curses | Relic War | Ozrith | 42 | Fate |
+| Magik & Curses | Price of Iron | The Dealer | 36 | Full Metal Alchemist |
+| Magik & Curses | Goo Kingdom | King Glorp | 26 | That Time I Got Reincarnated as a Slime |
+| Super City | Cape Academy | Copycat Prime | 70 | My Hero Academia |
+| Super City | Skybreak | Auric | 70 | Dragon Ball Z |
+| Super City | Knockout District | Megaton Brund | 62 | One Punch Man |
+| Super City | Midnight Mile | Maestro Vant | 51 | Persona |
+| Super City | The Underground | Bastion Crull | 26 | YuYu Hakusho |
+| Sinners | The Burned Kingdom | King Gaspar | 121 | Souls |
+| Sinners | Bone Throne | Lord Marrow | 57 | Overlord |
+| Sinners | Long Night | The Snuffer | 43 | Demon Slayer |
+| Sinners | Crooked Moon | Shiverskin | 29 | Soul Eater |
+| Sinners | Bad Bargain | Madame Leash | 28 | Chainsawman |
+| Sinners | The Blacklist | Mister Ink | 26 | Death Note |
+| Sinners | Fallen Gods | Skyfather Orn | 22 | God Of War |
+| Rifters | Pale Desert | Voidwright | 149 | Bleach |
+| Rifters | Three Fronts | The Gulper | 65 | League Of Legends |
+| Rifters | Gatebreak | The Marble King | 62 | Solo Leveling |
+| Rifters | Last Wall | The Strider | 36 | Attack On Titan |
+| Rifters | Glitchwood | Overgrowth | 28 | Digimon |
 
 **A new name is not enough on its own.** A fighter that still looks like, or retells the story of, the original is still recognizable. So each one also needs:
 
@@ -71,9 +73,9 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 ## Order of work
 
 1. **Tune the traits.** Play the ten, then settle the Reservoir cap and the endless Healer fights.
-2. **Build Bellcourt completely,** beside the old universes, starting with The Five Bells: fighters, looks, moves, Tale, Dungeon, boss, missions and text. This sets the pattern and the cost for the rest.
-3. **Build the other four:** The Lamp Road, The Late Round, Verdant Reach, then Encore, which needs the most new work.
-4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become Bellcourt, The Lamp Road, Encore and The Late Round, with Verdant Reach optional.
+2. **Build one chapter completely,** beside the old universes: Shadowfoot in Tungra, because its 14 Five Bells areas are already original. Fighters, looks, moves, Tale, Dungeon, boss, missions and text. This sets the pattern and the cost for the rest.
+3. **Build the other 26 chapters,** one world at a time. Blackwater (the Late Round's islands) and Long Night (the Lamp Road) come next, because their areas are original too.
+4. **Rewrite the story links.** Your sister's four postmarks currently lead to Naruto, Demon Slayer, Solo Leveling and Souls. They become Tungra, Magik & Curses, Sinners and Rifters, with Super City optional.
 5. **Move saves across.** Each old universe maps to its new world. Levels, gold and Essence carry over. Learned traits become the new world's two, and each premade fighter becomes its own replacement from the list, with the same class and stats.
 6. **Remove the old material** and add a check that fails if a borrowed name comes back.
 
@@ -81,7 +83,7 @@ Steps 2 to 4 are additions, so the game stays playable throughout. Players see t
 
 ## Decide before step 2
 
-- **World and boss names.** Then a trademark search on the ones you keep.
+- **Chapter and boss names.** Then a trademark search on every name you keep.
 - **Siegelings.** This plan assumes you own them.
 - **Existing art, video and music.** Confirm you own the logo, title art, opening films and all 17 songs, or have a licence for them. The sprite builder uses LPC art, which is free to use but must stay credited.
 

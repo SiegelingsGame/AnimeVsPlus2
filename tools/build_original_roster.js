@@ -2,6 +2,7 @@
 /* Turns every borrowed fighter card into an original one (plan: docs/ORIGINAL_WORLDS.md).
  *   node tools/build_original_roster.js           write docs/original_roster.csv
  *   node tools/build_original_roster.js --check   fail if the file is stale or a rule below is broken
+ * Everyday words such as King and Lord are allowed; see oldWords.
  * Kept from the old card: class, elements, stats, tier, affinities, enhancer type, where it appears. New: world, chapter, name,
  * trait and all four move names. Each old universe becomes one chapter and keeps its Tale, Dungeon, boss, missions and raid;
  * --check proves every fighter those name has a replacement. The game does not load the result yet.
@@ -16,83 +17,69 @@ const KEEP = {};
 const w = s => s.trim().split(/\s+/);
 // old universe: [chapter, its boss]. The first chapter of each world is where it opens and holds the world's own boss.
 const CHAPTERS = {
-  Naruto: ['The Five Bells', 'Tolliver Fivebell'], 'Dragon Ball Z': ['Highring Plateau', 'Auric Vantongue'], 'YuYu Hakusho': ['The Undercard', 'Bastion Crull'],
-  'One Punch Man': ['Knockout Row', 'Colossa Brund'], Fate: ['The Seven Corners', 'Ozrith the Collector'], '7ds': ['Oathfield', 'Sunmarshal Halewyn'],
-  Persona: ['The Late Show', 'Maestro Vant'], 'My Hero Academia': ['Understudy Academy', 'Mister Everyrole'], 'Solo Leveling': ['Stagedoor Gates', 'The Marble Audience'],
-  'Jujutsu Kaisen': ['The Hexline', 'Quillfang Asho'], 'Fairy Tail': ['The Rowdy House', 'Mourncroft Bly'], 'League Of Legends': ['Three Lane Park', 'The Gulper Below'],
-  'One Piece': ['The Mail Islands', 'The Overdue Notice'], 'Death Note': ['The Ledger Office', 'Inkblot Mumm'], 'Full Metal Alchemist': ['The Exchange', 'The Blank Clerk'],
-  'Attack On Titan': ['Highwater Wall', 'The Long Strider'], 'God Of War': ['Thunderhead Steps', 'Skyfather Orn'], Souls: ['The Banked Fires', 'Emberlord Gaspar'],
-  Pokemon: ['Copperleaf Trail', 'The Rootmother'], Digimon: ['Packet Woods', 'Overgrowth Engine'], 'That Time I Got Reincarnated as a Slime': ['Puddle Commons', 'Dewdrop Sovereign'], 'Black Clover': ['The Clearing Guilds', 'Vexmaw'],
-  'Demon Slayer': ['The Lamp Road', 'The Snuffer'], Bleach: ['Palesand', 'Aurelius Voidwright'], 'Soul Eater': ['Crooked Moon School', 'Shiverskin'], Chainsawman: ['The Bargain Bureau', 'Madame Leash'],
-  Overlord: ['The Hollow Throne', 'Bonelord Emeritus'],
+  Pokemon: ['Beastlands', 'Mother Gorun'], 'One Piece': ['Blackwater', 'Warlord Karg'], Naruto: ['Shadowfoot', 'Grand Ozhar'],
+  'Jujutsu Kaisen': ['Hexblock', 'Vorath the Cursed'], 'Fairy Tail': ['Wildfire Hall', 'Mordane'], 'Black Clover': ['The Grimblack', 'Vexmaw'], '7ds': ['Oathbreak', 'Sir Halewyn'],
+  Fate: ['Relic War', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Goo Kingdom', 'King Glorp'], 'Full Metal Alchemist': ['Price of Iron', 'The Dealer'],
+  'One Punch Man': ['Knockout District', 'Megaton Brund'], 'My Hero Academia': ['Cape Academy', 'Copycat Prime'], 'Dragon Ball Z': ['Skybreak', 'Auric'], Persona: ['Midnight Mile', 'Maestro Vant'], 'YuYu Hakusho': ['The Underground', 'Bastion Crull'],
+  Souls: ['The Burned Kingdom', 'King Gaspar'], 'Demon Slayer': ['Long Night', 'The Snuffer'], Overlord: ['Bone Throne', 'Lord Marrow'], 'Soul Eater': ['Crooked Moon', 'Shiverskin'], Chainsawman: ['Bad Bargain', 'Madame Leash'],
+  'Death Note': ['The Blacklist', 'Mister Ink'], 'God Of War': ['Fallen Gods', 'Skyfather Orn'],
+  Bleach: ['Pale Desert', 'Voidwright'], 'League Of Legends': ['Three Fronts', 'The Gulper'], 'Solo Leveling': ['Gatebreak', 'The Marble King'], 'Attack On Titan': ['Last Wall', 'The Strider'], Digimon: ['Glitchwood', 'Overgrowth'],
   // no portal of their own: their fighters join the chapter named here
   'The Eminence in Shadow': 'Solo Leveling', 'Katekyo Hitman Reborn': 'Fairy Tail', Unbound: 'Persona', 'Crown Rift Slayers': 'Bleach', 'Crown Rift Awakening': 'Overlord',
 };
 const chapterOf = u => (typeof CHAPTERS[u] === 'string' ? CHAPTERS[CHAPTERS[u]] : CHAPTERS[u])[0];
 // world: its two traits, and the classes that suit each. Everyone else is dealt whichever the world has fewer of.
 const TRAITS = {
-  Bellcourt: { Rival: ['MAGE', 'RANGER', 'TACTICIAN', 'HEALER'], 'Last Stand': ['TANK', 'MONSTROSITY', 'SWORDSMAN'] },
-  Encore: { Crescendo: ['MAGE', 'SUMMONER', 'HEALER'], Phases: ['FIGHTER', 'ASSASSIN', 'SWORDSMAN', 'MONSTROSITY'] },
-  'The Late Round': { 'Final Hour': ['HEALER', 'TACTICIAN', 'MAGE', 'SUMMONER', 'RANGER'], Counterguard: ['TANK', 'FIGHTER', 'SWORDSMAN'] },
-  'Verdant Reach': { Bonded: ['SUMMONER', 'HEALER', 'RANGER', 'TACTICIAN'], 'Link Chain': ['MAGE', 'MONSTROSITY'] },
-  'The Lamp Road': { 'Zero Point': ['ASSASSIN', 'SWORDSMAN', 'FIGHTER'], Reservoir: ['HEALER', 'MAGE', 'TANK', 'RANGER', 'SUMMONER', 'TACTICIAN'] },
+  Tungra: { Bonded: ['SUMMONER', 'HEALER', 'RANGER', 'TACTICIAN'], 'Link Chain': ['MAGE', 'MONSTROSITY'] },
+  'Magik & Curses': { Crescendo: ['MAGE', 'SUMMONER', 'HEALER'], Phases: ['FIGHTER', 'ASSASSIN', 'SWORDSMAN', 'MONSTROSITY'] },
+  'Super City': { Rival: ['MAGE', 'RANGER', 'TACTICIAN', 'HEALER'], 'Last Stand': ['TANK', 'MONSTROSITY', 'SWORDSMAN'] },
+  Sinners: { 'Final Hour': ['HEALER', 'TACTICIAN', 'MAGE', 'SUMMONER', 'RANGER'], Counterguard: ['TANK', 'FIGHTER', 'SWORDSMAN'] },
+  Rifters: { 'Zero Point': ['ASSASSIN', 'SWORDSMAN', 'FIGHTER'], Reservoir: ['HEALER', 'MAGE', 'TANK', 'RANGER', 'SUMMONER', 'TACTICIAN'] },
 };
 
+// a: first parts, b: second parts, c: optional endings joined to b. beast: the same for creatures. join: what sits between a and b.
 const WORLDS = {
-  Bellcourt: {
-    from: ['Naruto', 'Dragon Ball Z', 'YuYu Hakusho', 'One Punch Man', 'Fate', '7ds'],
-    given: w(`Tam Pella Orrin Wick Hester Dunstan Marnie Corbin Tilda Osric Bettan Jory Lettice Garrick Nessa Hobb Alder Prue Wendell Imke
-      Rafferty Sorrel Dace Mabry Thessaly Colm Odette Barnaby Greer Lonan Tibb Ansel Maud Rourke Elspeth Fenwick Gilda Haskel Isolde Joss
-      Keir Linnet Merrick Nell Oswin Petra Quill Rosamund Silas Tansy Ulric Verity Wystan Yarrow Aldous Blythe Cedany Drustan Effie Fergus
-      Gwenna Hale Idony Jessamy Kester Lorcan Mirabel Niall Orla Piers`),
-    front: w('Bell Red Chalk Copper Iron Gate Oak Drum Rope Ring Stone Bright Hard Fair Long Quick Stout Bold Brass Cord'),
-    back: w('ward wright man field foot strike hand well hollow bridge croft lock gate mark bourne ridge fall stead ham wick'),
-    ult: w('Bell Champion Ring Crowd Challenger Oath Round Count'),
+  Tungra: { // one invented word
+    from: ['Pokemon', 'One Piece', 'Naruto'], beasts: ['Pokemon'], join: '',
+    a: w('Tun Kor Zan Mak Dro Bru Gar Tor Vak Jun Ruk Zul Nak Kaz Mor Tar Dak Gor Hak Lun Oru Yan Rok Sha Kel Bal Var Mun Tek Raz'),
+    b: w('gra zu dar goro kai tun moa rek vash bari dun zan ko nari grim tala rok shan bo mera'),
+    beast: { join: '', a: w('Grum Thud Snag Brak Mung Chomp Kroo Skrit Glub Hork Rumb Zig Fang Bris Moss Tusk Drib Snar Wump Pook Krag Squill Burr Thorn Glim'),
+      b: w('bok adon ox ara unga ling ador ik oth maw ursa ern ibble otter hide') },
+    ult: w('Drum Tribe Hunt Stampede Totem Jungle Fang Warpath'),
   },
-  Encore: {
-    from: ['Persona', 'My Hero Academia', 'Solo Leveling', 'Jujutsu Kaisen', 'Fairy Tail', 'League Of Legends', 'The Eminence in Shadow', 'Katekyo Hitman Reborn', 'Unbound'],
-    given: w(`Zadie Lux Cass Remy Ivo Juno Dez Mika Orlo Vesper Nico Tatum Bex Cleo Roman Sable Ozzy Pixie Dante Wren Kit Marlow Indigo Rhea
-      Jett Lola Milo Noor Piper Rocco Saskia Theo Uma Viggo Xanthe Yaz Zeke Aria Blaise Coco Dario Esme Felix Gigi Hugo Inez Jules Kira
-      Leif Margo Nadia Otto Paz Quincy Roxana Stellan Tova Ursa Vance Willa Zola Bram Calliope Dov Ember Fitz Goldie Haze`),
-    front: w('Neon Velvet Static Echo Glass Silver Chorus Tempo Night Spot Mirror Studio Vinyl Loud Low High Double Slow Bright Wire'),
-    back: w('line light step beat wave drop side fade tone key reel cut break note glow stage croft well man field'),
-    ult: w('Encore Curtain Spotlight Chorus Crescendo Overture Applause Finale'),
+  'Magik & Curses': { // a spellcaster's name and the curse they carry
+    from: ['Jujutsu Kaisen', 'Fairy Tail', 'Black Clover', '7ds', 'Fate', 'That Time I Got Reincarnated as a Slime', 'Full Metal Alchemist', 'Katekyo Hitman Reborn'], join: ' ',
+    a: w(`Morrik Zephra Vexa Kasimir Nyra Draven Sybil Orix Thessa Malakai Isra Corvus Rune Zora Ezrin Lazlo Oberon Quill Ravenna Silas Tamsin Ulric Velda
+      Wyck Xara Yorrick Zev Astra Bael Circe Dorian Fable Gideon Hexa Ignis Jorah Kestrel Lyra`),
+    b: w('Hex Grim Night Black Bone Witch Moon Raven Blood Spell Thorn Ash Cinder Dread Star Coven'), c: w('wood bane more craft veil mark locke wright shade fell'),
+    ult: w('Hex Curse Grimoire Ritual Pentacle Coven Magik Omen'),
   },
-  'The Late Round': {
-    from: ['One Piece', 'Death Note', 'Full Metal Alchemist', 'Attack On Titan', 'God Of War', 'Souls'],
-    given: w(`Percival Agnes Horatio Winifred Cornelius Dorothea Ebenezer Philippa Barnabas Henrietta Ignatius Josephine Lemuel Constance
-      Mortimer Prudence Obadiah Temperance Phineas Ursuline Reginald Violetta Septimus Wilhelmina Thaddeus Adelaide Augustin Beatrix Bartholomew
-      Clementine Cuthbert Delphine Digory Eudora Erasmus Florence Fitzroy Georgiana Gideon Harriet Humphrey Isadora Jasper Jemima Kenelm Lavinia
-      Leopold Millicent Magnus Nerissa Nathaniel Octavia Osbert Perpetua Quentin Rowena Rupert Seraphina Silvanus Tabitha Tobias Ulysses Venetia
-      Warwick Zachary Zenobia Ambrose Cordelia Crispin Hepzibah`),
-    front: w('Penny Tide Clock Salt Anchor Post Quay Wax Seal Harbor Lantern Tick Mast Drift Fog Gull Sand Reef Pewter Letter'),
-    back: w('worth wharf bell hand turner side well ferry man low more combe ley ford stock mooring gate brook land wick'),
-    ult: w('Hour Tide Midnight Deadline Pendulum Postmark Voyage Chime'),
+  'Super City': { // code names
+    from: ['My Hero Academia', 'One Punch Man', 'Dragon Ball Z', 'YuYu Hakusho', 'Persona', 'Unbound'], join: ' ',
+    a: w(`Turbo Neon Atomic Sonic Mega Electric Rocket Cosmic Chrome Crimson Midnight Solar Hyper Diamond Thunder Laser Static Velvet Radical Golden Concrete Nitro Magnet
+      Plasma Titanium Double Rapid Gamma Silver Infra`),
+    b: w(`Bolt Jaguar Comet Knuckle Vandal Ace Rhino Siren Hammer Viper Dynamo Cannon Falcon Bruiser Mirage Brawler Phantom Wrecker Racer Cobra Rebel Bandit Uppercut Maverick
+      Tempest Stinger Bulldozer Sentinel Ricochet Blitz`), c: [],
+    ult: w('Skyline Headline Knockout Showdown Blackout Uptown Overdrive Spotlight'),
   },
-  'Verdant Reach': {
-    from: ['Pokemon', 'Digimon', 'That Time I Got Reincarnated as a Slime', 'Black Clover'], beasts: ['Pokemon', 'Digimon'],
-    given: w(`Bracken Ferna Rowan Hazel Moss Juniper Ash Clover Heath Ivy Reed Laurel Birch Willow Thorn Myrtle Linden Poppy Cedar Aspen Sage
-      Bramble Fennel Dahlia Basil Marigold Elder Primrose Hawthorn Olive Burdock Saffron Teasel Betony Larch Celandine Yew Lovage`),
-    front: w('Moss Thorn Root Leaf Fern Wild Green Brook Stag Otter Hare Badger Wren Acorn Bark River Meadow Glade Timber Briar'),
-    back: w('walker foot singer ward keeper friend runner hollow field brook wood dale shaw hurst ley combe mere ridge land well'),
-    coat: w(`Mossback Thornmane Dewclaw Barkhide Fernfoot Cloudfleece Emberpaw Frostwhisker Mudbelly Sunspine Pebbletail Duskwing Bramblecoat Rootjaw Stormcrest
-      Honeyfur Ripplefin Ashfeather Goldshell Nettleback Shadetail Flintbeak Rainscale Bloomhorn Hollowtooth Glimmerhide Copperleg Reedneck Snowmantle Lichenback
-      Quartzeye Berrycheek Gravelhoof Windear Tanglefoot`),
-    beast: w(`Fox Hare Otter Stag Badger Heron Toad Lynx Boar Owl Marten Newt Ram Beetle Crane Wolf Tortoise Moth Bear Viper Finch Vole Elk Gecko Magpie Shrew Pike
-      Bison Hornet Weasel Raven Ibex Crab Bat Salamander`),
-    ult: w('Forest Wildwood Pack Season Canopy Root Harvest Stampede'),
+  Sinners: { // a plain name and a sin, a sentence or a stain
+    from: ['Souls', 'Demon Slayer', 'Overlord', 'Soul Eater', 'Chainsawman', 'Death Note', 'God Of War', 'Crown Rift Awakening'], join: ' ',
+    a: w(`Cain Mercy Abel Delilah Judas Salome Ezekiel Jezebel Lazarus Magdalene Solomon Bathsheba Gideon Ruth Malachi Tabitha Amos Lilith Enoch Naomi Barabbas Vesper Tobias
+      Temperance Ezra Chastity Thaddeus Grace Silas Hester Obadiah Patience Jericho Verity Saul Constance Micah Prudence Absalom Dinah`),
+    b: w(`Vice Graves Wrath Ruin Crow Gallows Thorne Pyre Sorrow Vane Coffin Malice Ash Penance Slaughter Bones Creed Rot Mourn Hollow Scorn Blackwell Cross Nail Ember
+      Debt Perdition Shame Rust Tithe`), c: [],
+    ult: w('Sin Judgment Confession Gallows Penance Sermon Damnation Verdict'),
   },
-  'The Lamp Road': {
-    from: ['Demon Slayer', 'Bleach', 'Soul Eater', 'Chainsawman', 'Overlord', 'Crown Rift Slayers', 'Crown Rift Awakening'],
-    given: w(`Aldric Morwen Cael Isaura Vane Sunniva Thane Elowen Corvin Lisbet Edric Maren Ravenna Osk Tindra Hollis Selwyn Brannoch Ysolde Gaunt Mirela
-      Dorian Eszter Ludo Annika Varga Odila Stefan Zofia Emeric Katya Leander Nerys Radek Sidonie Tamsin Ulla Viktor Wenna Yorick Zdenka Anselm Brida Casimir
-      Doina Evander Frida Gregor Hedda Istvan Jadwiga Konrad Liesel Matthias Noemi Oskar Pavla Quillon Runa Sorin Thora Valko Wanda Bohdan Celeste Darragh
-      Eirwen Florin Greta`),
-    front: w('Lamp Wick Dusk Ash Cinder Hollow Tallow Moth Grave Candle Smoke Black Pale Still Gloam Ember Soot Veil Dim Frost'),
-    back: w('wick bearer ward lit mere walker keeper shade more stone burn well watch hallow fell gate thorn wood man field'),
-    ult: w('Lamp Night Dawn Shadow Vigil Eclipse Ember Silence'),
+  Rifters: { // short names and call signs
+    from: ['Bleach', 'League Of Legends', 'Solo Leveling', 'Attack On Titan', 'Digimon', 'The Eminence in Shadow', 'Crown Rift Slayers'], beasts: ['Digimon'], join: ' ',
+    a: w('Kade Jax Nova Zane Ryker Vex Lyra Dax Sable Kira Orion Tess Cole Nyx Rook Mara Zev Juno Axel Rhea Cade Tova Knox Iris Bram Sloane Finn Echo Drex Wren Colt Vera Talon Skye Hale Remy Blaise Zuri Ash Pike'),
+    b: w('Null Rift Void Warp Gate Star Flux Edge Drift Shard Vector Break Fall Far Storm'), c: w('walker runner born strider hawk line breaker lock ward cutter'),
+    beast: { join: '', a: w('Glitch Byte Volt Null Warp Pixel Static Flux Shard Hex Cyber Ion'), b: w('fang claw wing tail maw horn hound drake crab moth') },
+    ult: w('Rift Breach Collapse Horizon Paradox Portal Singularity Rupture'),
   },
 };
+// Pairs the generator could make that already belong to someone.
+const NOT_OURS = new Set(['Silver Falcon', 'Crimson Comet', 'Golden Cobra', 'Silver Phantom', 'Cosmic Ace', 'Atomic Betty', 'Electric Viper', 'Midnight Racer', 'Crimson Viper', 'Captain Falcon', 'Talon Storm', 'Solar Flare', 'Crimson Phantom', 'Judas Cross']);
 // [flavour words, nouns] per element; a move is one of each, an Ultimate is a noun and the world's word.
 const EL = {
   FIRE: ['Scorching Kindled Blazing Cinder Searing', 'Flare Kindling Blaze Furnace'], ICE: ['Frozen Hoarfrost Glacial Rime Biting', 'Icicle Frost Sleet Glacier'],
@@ -117,7 +104,7 @@ const norm = s => s.normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').toLowerCas
 const V = AVVS, OWN = new Set(['Siegelings']); // already ours: kept as they are, in Verdant Reach
 const source = V.cards.filter(c => !OWN.has(c.u) && c.n !== 'Training Dummy');
 // A new name may not reuse a borrowed name, or any one word of a borrowed character's name.
-const oldNames = new Set(source.map(c => norm(c.n))), oldWords = new Set(source.flatMap(c => norm(c.n).split(/\s+/)).filter(x => x.length > 2 && !['the', 'and'].includes(x)));
+const oldNames = new Set(source.map(c => norm(c.n))), oldWords = new Set(source.flatMap(c => norm(c.n).split(/\s+/)).filter(x => x.length > 2 && !w('the and king lord grand prime cursed marble').includes(x)));
 const oldMoves = new Set([...source.flatMap(c => [...c.m.map(m => m[0]), c.e?.[0] || '']), ...V.arms.map(a => a.n)].map(norm));
 const taken = new Set(V.cards.filter(c => OWN.has(c.u)).map(c => norm(c.n)));
 const clean = s => !norm(s).split(/\s+/).some(x => oldWords.has(x));
@@ -129,15 +116,14 @@ function build() {
     const id = `${c.n}|${c.u}`, world = worldOf(c.u), W = WORLDS[world], beast = !!W.beasts?.includes(c.u);
     if (!world) throw Error('no world for ' + c.u);
     const R = rng(hash(id)), pick = l => l[Math.floor(R() * l.length)];
-    // the least-used first names (or coats) of the world come first, so no name crowds the list
+    // the least-used first parts of the world come first, so no name crowds the list
     const first = l => { const free = l.filter(clean), low = Math.min(...free.map(x => uses[world + x] || 0)); return pick(free.filter(x => (uses[world + x] || 0) === low)); };
-    const boss = bossOf.get(id);
+    const boss = bossOf.get(id), P = beast ? W.beast : W;
     let name = KEEP[id] || boss;
     for (let i = 0; !name; i++) {
       if (i > 500) throw Error('no name left for ' + id);
-      const a = first(beast ? W.coat : W.given), n = beast ? `${a} ${pick(W.beast.filter(clean))}` : `${a} ${pick(W.front)}${pick(W.back)}`;
-      const [, last] = n.split(' ');
-      if (taken.has(norm(n)) || !clean(n) || !beast && (/(.{3,})\1/i.test(last) || /([a-z])\1\1/i.test(last))) continue;
+      const a = first(P.a), b = pick(P.b), n = a + P.join + b + (P.c?.length ? pick(P.c) : '');
+      if (taken.has(norm(n)) || NOT_OURS.has(n) || !clean(n) || /([a-z])\1\1/i.test(n) || (P.c?.length && /(.{4,})\1/i.test(n))) continue;
       name = n; uses[world + a] = (uses[world + a] || 0) + 1;
     }
     taken.add(norm(name));
