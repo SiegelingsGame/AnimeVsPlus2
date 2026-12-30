@@ -5,6 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #240 · Real shops and ruins along the roads
+**Shipped:**
+- Road shops and homes are built like the towns' own, in the style of each land, with the shop's name on a board.
+- Ruins are roofless houses, fallen halls and an archive you can enter; they were whole houses with the lights on.
+- Every open door on the road offers Enter and says what the place is.
+- The maps draw each building as it stands, in towns and villages too; ruins are in the key.
+**Compatibility:** save v25 unchanged, no migration; no tile, door or room moved. New file `js/road_props.js`, new data `ROAD_HOUSES` and `WORLD_HUD.doors`. Tag `roads1`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 17 browser suites pass; `test_world_areas_browser.cjs` needs about five minutes. No physical phone test.
+**Reflect:**
+- Reusing the towns' house styles made this quick, and draw calls in the busiest area rose by only 0-3%.
+- Risks: small building pictures on the Local map on small phones.
+**Next time:** exits, ladders, save points and the other universes' maps still use icons.
+
 ## 2026-12-30 · PR #239 · Cave entrances that look like their caves
 **Shipped:**
 - Caves have nine new entrances (tunnel, dens, grottoes, ice, lava, vault, crypt, barrow); ordinary mines keep their timber mouth.
