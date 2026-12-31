@@ -33,7 +33,7 @@ The owner asked for about ten people in each world who can join you and who are 
 | Who | Class | Element | Trait | Own moves | Who they are (owner) |
 |---|---|---|---|---|---|
 | Johnathan | Fighter | Physical | Phases | Dragon Within (Draconic ultimate) | The leader. A dragon inside him |
-| Casmos | Swordsman | Fire | Crescendo | Twin Cut, Hellfire, Burning Answer | Hellfire and swords. Starts fights |
+| Casmos | Swordsman | Fire | Crescendo | Twin Cut, Hellfire, I Up Pole! | Hellfire and swords. "I Up Pole!" when it's time to fight |
 | Lucas | Ranger | Dark | Phases | Hexed Arrow, Kitchen Knife, Quiet Curse | The cook, a curse user, a prince, quiet; an archer |
 | Myra | Monstrosity | Life | Phases | Sol's Bite, Mending Light, Sol | Mends. Her wolf Sol died and was put inside her; she becomes a giant version of him |
 | Ezrael | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |

@@ -50,7 +50,7 @@ One of the Academy's seven Houses. Motto on the owner's art: "Different paths. S
 | Who | From the owner | Look in the art |
 |---|---|---|
 | **Johnathan** (the group art spells it Jonathan) | The leader. A dragon inside him | Dark skin, short black hair, brown clothes |
-| **Casmos** | Hellfire magic and swords. Starts fights | Red skin, dark red horns, black hair, orange eyes |
+| **Casmos** | Hellfire magic and swords. When it's time to fight he says **"I Up Pole!"** (owner, 2026-12-31) | Red skin, dark red horns, black hair, orange eyes |
 | **Lucas** | The cook, a curse user, a prince, quiet; an archer | Purple hair, pointed ears |
 | **Myra** | Mends. **Sol** was her wolf; he died and was put inside her, and she transforms into a giant version of him (owner, 2026-12-31) | Dark skin, pointed ears, long white hair, one purple eye and an eyepatch. The group art labels her "Myra & Sol" beside a great dark wolf |
 | **Ezrael** | The tall twin. He heals | Grey hair, a face half white and half black, yellow jumper, a book, a pale blue spotted dog |

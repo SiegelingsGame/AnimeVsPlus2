@@ -299,7 +299,7 @@
     'Wren': { id: 'an_wren', after: 'end', ask: "A hundred feet, and I heard every one stop. It’s very quiet now. I don’t care for it. Where are you going that’s loud?", yes: "Good. Speak up when we get there." },
   };
   LEVELS.magik.folk = {
-    "Casmos": { id: 'mk_casmos', after: 'mark', ask: "You look like you’re about to start something. Good. I was going to start it myself.", yes: "Point me at it. I’ll already be swinging." },
+    "Casmos": { id: 'mk_casmos', after: 'mark', ask: "You look like you’re about to start something. Good. I was going to start it myself.", yes: "I UP POLE!" },
     "Johnathan": { id: 'mk_johnathan', after: 'mark', ask: "I lead this House, and I’ve brought three fewer home than I took out. If you’re going where it matters, the House goes, and I go in front.", yes: "If you hear something roar, that’s me. Stand back from it." },
     "Lucas": { id: 'mk_lucas', after: 'mark', ask: "…You’ll need somebody who cooks. I’ll come.", yes: "I salted it already. Don’t." },
     "Myra": { id: 'mk_myra', after: 'mark', ask: "I couldn’t mend Dye, or Bodeya, or Skylar. I’d like to be somewhere I can mend somebody in time.", yes: "Tell me the moment it hurts. And mind Sol. He’s bigger than he was." },
