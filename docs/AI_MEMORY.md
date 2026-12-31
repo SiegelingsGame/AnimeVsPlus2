@@ -83,7 +83,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (emblems, subclass and premade pages, path titles, plain rule text, Wind, Reckless and Draconic rules, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -116,6 +116,8 @@ Last updated: 2026-12-31 (battle maps as places with skies, shadows and roadside
 | Rumors about hidden rooms | `js/rumors.js`; the reply is `rumorReply` in `js/explore.js`. A new secret needs a rumor from somebody outside its own building (`tools/test_rumors.js`, `tools/test_rumors_browser.cjs`) |
 | Willowmere: houses, props, its place on the world map, conversations | `cottage` themes, `town(0)` and `TOWN_SITES` in `js/world.js`, `js/willow_props.js` (`wm_*`; `wl_*` belongs to the landmarks), `addCottage` in `js/world3d.js`, `townPicture` in `js/world_map_art.js`, `js/town_talk.js`. Tests: `tools/test_willowmere.js` and `tools/test_willowmere_browser.cjs` |
 | Scenes at quest markers (scouting, Willowmere, town and universe quests) | data and rules `js/site_scenes.js` (pure), universe quests in `js/rift_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
+| Emblems for classes, subclasses, specialities, elements, enhancers, abilities | art `tools/emblem_source.js`, built by `tools/build_emblems.js` to `js/emblem_data.js`, drawn by `js/emblems.js` |
+| Path titles: one per subclass and speciality | `js/path_titles.js` (pure), granted by `grantPathTitles` in `js/game.js` |
 | Class deeds: replies only some classes can give, and the titles they earn | `js/class_deeds.js` (pure), shown by `js/scene_player.js`, glue `earnDeed` in `js/game.js`, tests `tools/test_class_deeds.js` (`--table`: what each title is worth) and `tools/test_site_scenes_browser.cjs` |
 | World quests (one per portal universe) | data `js/world_quest_data.js`, rules `js/world_quests.js` (pure), 2D art `js/world_quest_props.js`, 3D parts `js/world_quest_models.js`, tests `tools/test_world_quests.js` and `tools/test_world_quests_browser.cjs`, fight table `tools/world_quest_balance.js` |
 | Title, start, look, settings and universe screens | words and choices in `js/data.js` (`TITLE_SCREEN`, `START_CARDS`, `LOOK_CARDS`, `SETTINGS_BOARD`, `UNIVERSE_SELECT`, `universeName`), screens in `js/game.js` (`titleScreen`, `fighterStartScreen`, `lookChoiceScreen`, `settingsScreen`, `createScreen`), look in the last part of `css/style.css` (`--arc-stage`, `.arc-*`, `.path-card`, `.setting-tile`, `.uni-tile`), tests `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. Why it looks this way: `docs/research/MENU_VISION.md` |
@@ -256,6 +258,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-31: `test_universe_select.js` fails and `test_world_areas.js` times out (over 2 minutes) on main and branches alike.
 - 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
 - 2026-12-30: `test_world_quests_browser.cjs` still expects save v23, `test_world_areas_browser.cjs` needs about 5 minutes, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines, and `test_place_chip_browser.cjs` times out; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
@@ -300,6 +303,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #249](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/249) (via /gamedeploy): emblems (`js/emblems.js`), subclass and premade pages, path titles (`js/path_titles.js`), plain rule text, Reckless toss-up, party Wind, Draconic by its fused elements.
 - 2026-12-31 · [PR #244](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/244) (via /gamedeploy): battle maps are places (`js/battle_locations.js`) with skies, shadows and weather (`js/battle_sky.js`) and roadside lamps (`ROADSIDE`); Auto battle switches to the Action camera (`autoView`).
 - 2026-12-31 · [PR #242](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/242) (via /gamedeploy): turn timeline in every battle layout (`E.turnTimeline`, `renderTurns`, `D.TURN_SKIPS`).
 - 2026-12-31 · [PR #243](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/243) (via /gamedeploy): the Abyss map moves to the next layer once a layer's award is claimed (`layerNow` in `js/abyss_view.js`); the lowest Pacts clear the dock in landscape.
