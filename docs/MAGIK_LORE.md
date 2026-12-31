@@ -17,7 +17,7 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 - **Era I.** **Selene Umbral**, betrayed in a dungeon by her own Radiant Party, named her power Curses and herself the first Witch. She made Artificial Witches with her blood, made Miasma, and killed King Albrynn at the Blood-Crowned Gala. The continents formed the Arcane Allegiance and won the First Witch–Mage War with Relics. Chimera were made late in the war: Magik does nothing to them, and both armies ran if fewer than thirty stood. Only the **Valeborn** line could face them. Afterwards came the **Inquisition** and the mage schools.
 - **Era III (now).** **Londra**, great city of Albrynn under King Glorfindel: the **Aeternum Chronolock** (the clock tower where the city is decided), **Chronos Spire Academy** (seven Houses; Envy, Greed and Wrath are named), the **Celestial Crown Coliseum**, the Court of Judgement, the Abyssal Gaol. The **Majik Authority** patrols in the open. The Inquisition works in secret: agents' names are erased and incidents are removed from history.
 - Elsewhere in Albrynn: **Veris** (a holy city that prays to Yovi, over **Fangspire Labyrinth**, where the Great Fox Spirit **Mihu** was cursed), **Lucrocose** (inventors; people with Magik and people without are bitterly divided; the Grand Inventor Dome), and the **Blackscale Auction House**, where **Gerald Marcis** sells numbered lots. He changes his whole appearance and always wears one gold thing. His rule: "Never become more valuable dead than alive."
-- Witches bear markings on the body. The game adds one small step the archive doesn't state: somebody a witch has cursed is marked too, and a patrol can't tell the difference. **Check this with the owner.**
+- Witches bear markings on the body, each pattern different. **A cursed person does not** (owner, 2026-12-31): markings mean a witch, never a victim. In the game Cora has no markings. The Wardens are striking her because she carries a curse they cannot lift, and the Inquisition removes what it cannot fix.
 
 ## How the game uses it
 
@@ -30,7 +30,7 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 | Veris and Fangspire Labyrinth | Veris, Father Joce, Fangspire, Mihu, miasma, the fused beasts | The curse left for the fox caught Cora. You fight the Amalgam. |
 | Thirtyfield, Valeborn Keep | The "fewer than thirty" rule, the Valeborn | *Invented place name.* A field of swords from the war. Off the trail. |
 | Lucrocose | Lucrocose City, the Expo, the pulse, the jailed half-witch | Off the trail; townspeople talk. |
-| The Scar | Noctrine as "a scar left upon the world" | *Invented place name.* The Wardens are striking Cora as a witch. She **joins**, still cursed. |
+| The Scar | Noctrine as "a scar left upon the world" | *Invented place name.* The Wardens are striking Cora because her curse can't be lifted. She **joins**, still cursed. |
 
 - **Cora and Sprocket** are Rangers from outside this world, as in `docs/UNBOUND_STORY.md`: she is cursed and furious at being rescued; he is being paid very well not to help, and keeps a debt in his ledger with no name on it.
 - **Not used on purpose:** the campaign's player characters (they belong to their players), people the archive leaves in open stories (Parsley, Selia, Bargo Kaisen and the Dark Hounds are only talked about or left out), and peoples whose names come from a tabletop game's rulebooks.
@@ -38,7 +38,6 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 
 ## Open questions for the owner
 
-- Is "a cursed person carries markings like a witch's" true in your world?
 - May Gerald Marcis appear and speak as he does at the Coliseum? May the Inquisition be fought?
 - The four unnamed Houses, the headmaster, the current Grand Saint Mages: yours to name.
 - Should the seven chapter names (Veris, Lucrocose, The Scar, Thirtyfield, Crown Coliseum, Blackscale, Fangspire) keep their old boss names (Vorath, Mordane, Vexmaw, Sir Halewyn, Ozrith, The Dealer, King Glorp)?
