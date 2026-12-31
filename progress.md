@@ -1,4 +1,10 @@
-Latest request (2026-12-31, Super City from the owner's lore)
+Latest request (2026-12-31, Rifters from the owner's scripts)
+- **Implementation** — Rifters is rebuilt as the owner's Gale City, where a rift is a person's power: Sue Avenue with Van Lilo's, Gale High, Gatefield, Hayes Row, Dr. Gir's Facility, the New Site and the Dock Gate, on a bay with road bridges in place of floating islands. Five trail scenes with four fights; Eralos joins in the Storm Drains and Talani at the Dock Gate. `docs/RIFTERS_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
+- **Remaining issues** — Kept local at the owner's request. Buildings reuse older house styles. Fights are not tuned.
+- **Godot impact** — Data and scenes; the map generator turns the old void into water.
+
+Earlier (2026-12-31, Super City from the owner's lore)
 - **Implementation** — Super City is rebuilt as the owner's world: everybody has a power and there aren't enough heroes. Districts are Haven, Pinnacle, Fringe, Lower Districts, Nexus and Forge. Five trail scenes with four fights: Mira Vox, General Gaslighter, Mace at the Pit (joins), the Cold Room, York as the hero Vigil on floor 120 (joins). `docs/SUPERCITY_LORE.md` is the digest.
 - **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
 - **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.

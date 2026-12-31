@@ -60,11 +60,11 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 | Sinners | Pardon | Madame Leash | 28 | Chainsawman |
 | Sinners | The Register | Mister Ink | 26 | Death Note |
 | Sinners | Idol Yard | Skyfather Orn | 22 | God Of War |
-| Rifters | Pale Desert | Voidwright | 149 | Bleach |
-| Rifters | Three Fronts | The Gulper | 65 | League Of Legends |
-| Rifters | Gatebreak | The Marble King | 62 | Solo Leveling |
-| Rifters | Last Wall | The Strider | 36 | Attack On Titan |
-| Rifters | Glitchwood | Overgrowth | 28 | Digimon |
+| Rifters | Gale High | Voidwright | 149 | Bleach |
+| Rifters | Hayes Row | The Gulper | 65 | League Of Legends |
+| Rifters | The Facility | The Marble King | 62 | Solo Leveling |
+| Rifters | The Dock Gate | The Strider | 36 | Attack On Titan |
+| Rifters | The New Site | Overgrowth | 28 | Digimon |
 
 **A new name is not enough on its own.** A fighter that still looks like, or retells the story of, the original is still recognizable. So each one also needs:
 

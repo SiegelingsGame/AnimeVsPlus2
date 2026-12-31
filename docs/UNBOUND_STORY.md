@@ -94,7 +94,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 | **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. Built: Sprocket walks out of the Crown Coliseum, then Cora is taken off the striking post at the Scar (`docs/MAGIK_LORE.md`). |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. Built: Mace walks out of the Pit, then York takes the face of the hero Vigil off on floor 120 (`docs/SUPERCITY_LORE.md`). |
 | **Sinners** | Lunarion, Gog | Lunarion took a town's marks on himself and has been offered exactly the bargain he hates, with Hala as the price. Gog is reading the law, line by line, and two lines are missing. In the game (`docs/SINNERS_LORE.md`). |
-| **Rifters** | Talani, Eralos Jr. | Eralos has filled in one page of his case. Talani is holding a gate open so that somebody can get home. |
+| **Rifters** | Talani, Eralos Jr. | Eralos has filled in one page of his case. Talani is holding a gate open so that somebody can get home. Built: Eralos's first page fills in under Hayes Row, and Talani holds the Dock Gate for Dr. Gir's patients (`docs/RIFTERS_LORE.md`). |
 
 Each pair explains why nobody returned: they weren't defeated, they found someone who needed them. That is also why your sister never came home.
 

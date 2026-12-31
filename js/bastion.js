@@ -51,7 +51,7 @@
     { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
     { key: 'supercity', name: 'Super City', rangers: ['Mace', 'York'], x: 17, y: 6, light: '#5fd4ff', look: 'Traffic, a siren, and a crowd shouting somebody’s name.' },
     { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'Sand, and a light that never moves. Something in there is counting days.' },
-    { key: 'rifters', name: 'Rifters', rangers: ['Talani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'You see your own back, standing at an arch, looking in.' },
+    { key: 'rifters', name: 'Rifters', rangers: ['Talani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'A street at dusk. A neon sign flickers pink and orange, and somebody is singing a birthday song.' },
   ];
 
   /* `look` is a fighter's look (js/lpc_custom.js); `key` stands in until it is dressed, or if it can't be. */
