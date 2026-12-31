@@ -80,7 +80,7 @@ async function phoneScreens(browser, errors) {
   await expect(page, 'typing screen', '[data-text-done]', { fill: PINK, ink: true, shadow: true });
   const past = () => page.evaluate(() => [...document.querySelectorAll('.text-entry-overlay *')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.className || e.tagName} goes past the right edge`));
   const count = () => page.locator('.text-entry-summary').textContent();
-  await page.fill('#text-entry-input', 'bleach'); say('typing screen', await past());
+  await page.fill('#text-entry-input', 'gale high'); say('typing screen', await past()); // a chapter of the original roster; borrowed names find nothing
   is('typing screen', /^1 universe found/.test(await count()), await count());
   await page.fill('#text-entry-input', 'zzz');
   is('typing screen', await count() === '0 universes found', await count()); await expect(page, 'typing screen', '.text-entry-empty', { paper: true, ink: true, shadow: true });
