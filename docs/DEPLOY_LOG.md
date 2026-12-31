@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #247 · Roads go round what was built on them
+**Shipped:**
+- Roads curve around story battle places, cave entrances and villages instead of running underneath. 22 of the 30 story places had a road under them.
+- Loose ore and cacti moved to the roadside; trees in the way of a bend are cut.
+**Compatibility:** save v25 unchanged, no migration. Tag `bends1` (world.js). Battle rings, doors, villages and anything saves know by its tile did not move.
+**Checks:** `test_quest_places.js` now fails if a road runs under a place or stops reaching its ring. World geography, caves, roads, quests and areas tests pass, with the caves, roads and world streaming browser tests. `test_universe_select.js` fails on main too. README needs no change. No physical phone test.
+**Reflect:**
+- Bending the road was safer than moving places, because saves and battle rings depend on where those stand.
+- Risk: a bend changes which tiles are road, so wild fights near these places shift slightly (5.4 expected over the four town walks before the land is reshaped, 5.0 now).
+**Next time:** the iron vein by Large Tunnel still sits on the road's edge; moving it needs a save-safe id.
+
 ## 2026-12-31 · PR #246 · Battle map shadows are drawn once
 **Shipped:**
 - Battles on stronger devices do less work each frame; the maps look the same.

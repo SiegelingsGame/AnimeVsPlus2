@@ -1,3 +1,9 @@
+Latest request (2026-12-31, roads that ran under caves and places)
+- **Implementation** — `bendRoads` in `js/world.js` takes the road out from under story battle places, cave entrances and villages and lays a two-tile bend round them. Loose ore and cacti step off the road, and trees under a bend are cut. Battle rings, doors and villages did not move.
+- **Verification** — `tools/test_quest_places.js` now fails if a road runs under one of them, or if a road behind a place no longer reaches its ring. World geography, caves, roads, quests and areas tests pass; before and after pictures of ten spots were compared. No physical phone test.
+- **Godot impact** — world data only: the same tile arrays, finished before any view reads them.
+- **Notes for next change** — skeletons and rivals on Starfall's floors are boss rooms and stay. The street wrecks in the ruined city stay too.
+
 Latest request (2026-12-31, bake battle map shadows)
 - **Implementation** — the sun's shadow map is drawn once at the end of `Battle3D.build()` (`shadowMap.autoUpdate = false`, one render while every piece is solid) and again after a restored graphics context. Lighting stays live for lightning and lamp glow.
 - **Verification** — `tools/test_battle_sky_browser.cjs` checks the shadows are reused, not redrawn. Windmill map: 163 to 119 draw calls a frame. No physical phone test.
