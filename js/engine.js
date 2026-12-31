@@ -1803,6 +1803,13 @@
     return band;
   }
   function engagementInfo(atk, def) { const b = engagementBand(atk, def); return { key: b.key, name: b.name, emoji: b.emoji, ratio: engagementRatio(atk, def), mult: engagementMult(atk, def) }; }
+  /** The engagement the party has against a foe right now, for name plates: measured from the party fighter whose
+   *  turn it is, else from the first party fighter still standing. Null when nobody is. `by` is that fighter's uid. */
+  function engagementAgainst(B, foe) {
+    const now = B.units.find(u => u.uid === B.current);
+    const from = now && now.side === 'party' && !now.dead ? now : B.units.find(u => u.side === 'party' && !u.dead);
+    return from && foe ? { ...engagementInfo(from.atk, foe.def), by: from.uid } : null;
+  }
   function baseDamage(ap, atk, def) { return Math.max(0, ap) * engagementMult(atk, def); }
 
   function strike(B, u, t, m, ap, o) {
@@ -2526,6 +2533,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, engagementAgainst, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

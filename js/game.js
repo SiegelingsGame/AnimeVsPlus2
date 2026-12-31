@@ -6659,7 +6659,7 @@
       const sample = hi === null ? Math.max(lo * 1.15, lo + 0.3) : (lo + hi) / 2 || hi / 2, atkW = Math.round(100 * sample / (sample + 1));
       const cond = hi === null ? `ATK ≥ ${lo}× DEF` : lo === 0 ? `ATK < ${hi === 0.5 ? '½' : hi}× DEF` : `${lo === 0.5 ? '½' : lo}–${hi}× DEF`;
       const range = hi === null ? `${f2(mul(lo))} → ${f2(mul(xMax))} max` : `${f2(mul(lo))} → ${f2(mul(hi))}`;
-      return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${b.emoji} ${b.name}</span><small>${cond}</small></div>
+      return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${EM.engagement(b.key) || b.emoji} ${b.name}</span><small>${cond}</small></div>
         <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div><div class="eg-mult">${range}</div></div>`;
     }).join('');
     const ex = (a, d) => f2(E.engagementMult(a, d));
@@ -7932,7 +7932,7 @@
         + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
     }
     return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
-      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${clsEm(u.cls)} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${elEm(u.element)} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+      <div class="ao-top"><div class="ao-name${u.side === 'party' ? '' : ' foe'}"><span class="ao-lv">LV ${u.level}</span>${u.side === 'party' ? '' : (eng => eng ? EM.engagement(eng.key, 22, `${eng.name} against ${u.name}`) : '')(E.engagementAgainst(BT.B, u))}<b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${clsEm(u.cls)} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${elEm(u.element)} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
         <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
       <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
       <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>

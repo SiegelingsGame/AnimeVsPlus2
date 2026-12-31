@@ -60,6 +60,8 @@
     has: (kind, key) => !!({ element: E, enhancer: N, ability: A, cls: C }[kind] || {})[key],
     element: (key, size, label) => E[key] ? badge({ frame: DATA.frames.element, field: E[key].color, shapes: E[key].shapes, scale: .94 }, size, label) : '',
     enhancer: (key, size, label) => N[key] ? badge({ frame: DATA.frames.enhancer, field: DATA.enhancerGroups[N[key].group], shapes: N[key].shapes, scale: 1.1 }, size, label) : '',
+    /** How your ATK stands against a foe's DEF: key from AVData.ENGAGEMENT.bands (OUTMATCHED … OVERPOWER). */
+    engagement: (key, size, label) => DATA.engagement[key] ? badge({ frame: DATA.frames.engagement, field: DATA.engagement[key].color, shapes: DATA.engagement[key].shapes, scale: .95 }, size, label) : '',
     ability: (key, size, label) => A[key] ? badge({ frame: DATA.frames.ability, field: A[key].color, shapes: A[key].shapes, scale: .9 }, size, label) : '',
     cls: (key, size, label) => C[key] ? badge({ frame: C[key].frame, field: C[key].color, shapes: C[key].shapes, scale: 1.04 }, size, label) : '',
     /** sub: the subclass element, or the subclass name, or { element, name }. */
@@ -90,6 +92,7 @@
     for (const [k, e] of Object.entries(D.ENHANCERS)) table[e.emoji] = () => AVEmblems.enhancer(k);
     for (const [k, e] of Object.entries(D.ELEMENTS)) table[e.emoji] = () => AVEmblems.element(k);
     for (const [emoji, key] of Object.entries(LOG_ABILITIES)) table[emoji] = () => AVEmblems.ability(key);
+    for (const b of D.ENGAGEMENT.bands) table[b.emoji] = () => AVEmblems.engagement(b.key);
     for (const emoji of LOG_SKIP) delete table[emoji];
     const keys = Object.keys(table).filter(Boolean).sort((a, b) => b.length - a.length);
     return { table, re: new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') };
@@ -100,6 +103,8 @@
     swaps ||= swapTable();
     return String(html).replace(swaps.re, m => (kind === 'block' && m === '🛡️' ? AVEmblems.ability('block') : swaps.table[m]()) || m);
   };
+  /** An emblem as an image source, for canvas drawing (the battle arena's name plates). kind: 'engagement', 'element', … */
+  AVEmblems.url = (kind, key, size = 64) => { const svg = AVEmblems[kind](key, size); return svg ? 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) : ''; };
   root.AVEmblems = AVEmblems;
   if (typeof module !== 'undefined' && module.exports) module.exports = AVEmblems;
 })(typeof window !== 'undefined' ? window : globalThis);

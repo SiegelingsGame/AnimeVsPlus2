@@ -814,6 +814,8 @@ Elements, enhancers, abilities and classes have drawn emblems in place of emoji.
 
 Emblems also stand in for emoji in the battle log and status ribbon, toasts, the Codex rows and the Abyss hero screens. The path badges on a fighter's Party page, and the subclass chips in each Codex class row, open that subclass's page.
 
+In battle, an enemy's name is bright red and has an engagement emblem beside it: a pennant with two down chevrons (Outmatched), one down (Disadvantage), level bars (Even), one up (Advantage) or two up (Overpower). It shows how the fighter whose turn it is stands against that enemy, and it changes as ATK and DEF change.
+
 ## Path titles
 
 Every subclass and every speciality comes with a title, earned the moment a fighter takes that route (120 in all, `js/path_titles.js`).

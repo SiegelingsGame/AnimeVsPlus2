@@ -40,4 +40,20 @@ assert.match(EM.element('FIRE'), /aria-hidden="true"/); assert.doesNotMatch(EM.e
   assert.notEqual(EM.swap('🛡️ A blocks', 'block'), EM.swap('🛡️ A blocks'));
   assert.equal(EM.swap('plain &amp; text'), 'plain &amp; text');
 }
+// Engagement: one emblem per band in the data, all different, and the engine says which one a foe gets.
+{
+  for (const f of ['vs_data.js', 'traits.js', 'engine.js']) require('../js/' + f);
+  const E = global.AVEngine;
+  const keys = D.ENGAGEMENT.bands.map(b => b.key);
+  assert.equal(new Set(keys.map(k => EM.engagement(k))).size, keys.length);
+  for (const k of keys) assert.ok(EM.engagement(k).includes('<svg') && EM.url('engagement', k).startsWith('data:image/svg+xml,'));
+  assert.equal(EM.engagement('NOPE'), '');
+  const unit = (uid, side, atk, def, dead) => ({ uid, side, atk, def, dead });
+  const B = { current: 'b', units: [unit('a', 'party', 100, 100), unit('b', 'party', 400, 100), unit('x', 'enemy', 100, 100)] };
+  assert.deepEqual([E.engagementAgainst(B, B.units[2]).key, E.engagementAgainst(B, B.units[2]).by], ['OVERPOWER', 'b']);   // the fighter whose turn it is
+  B.current = 'x';
+  assert.deepEqual([E.engagementAgainst(B, B.units[2]).key, E.engagementAgainst(B, B.units[2]).by], ['EVEN', 'a']);        // else the first one standing
+  B.units[0].dead = B.units[1].dead = true;
+  assert.equal(E.engagementAgainst(B, B.units[2]), null);
+}
 console.log(`emblems ok: ${seen.size} distinct emblems`);
