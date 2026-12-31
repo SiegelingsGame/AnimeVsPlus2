@@ -2824,9 +2824,24 @@
       const nm = document.getElementById('nm'); nm.addEventListener('input', () => { st.name = nm.value; });
       on('#studio-more', 'click', b => {
         const progression = st.step === 'cls' ? classProgression(current) : '';
-        menuPanel(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-studio-detail');
-        $modal.querySelector('.modal').classList.add('studio-guide-modal');
-        on('#close-studio-detail', 'click', closeModal, $modal);
+        const close = `<button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button>`;
+        const show = (html, first) => {
+          menuPanel(html, b, first);
+          $modal.querySelector('.modal').classList.add('studio-guide-modal');
+          on('#close-studio-detail', 'click', closeModal, $modal);
+          // A subclass card (or a tab on the subclass page) opens that subclass's own page.
+          $modal.querySelectorAll('[data-subclass]').forEach(card => {
+            const open = () => showSubclass(card.dataset.subclass);
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+          });
+        };
+        const showClass = () => show(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer">${close}</div>`, '#close-studio-detail');
+        const showSubclass = element => {
+          show(`${subclassPage(current, element)}<div class="studio-modal-footer"><button class="btn" id="subclass-back">← ${esc(D.MENU_PANELS.subclass.back)}</button>${close}</div>`, '#subclass-back');
+          on('#subclass-back', 'click', showClass, $modal);
+        };
+        showClass();
       });
       on('#choice-prev', 'click', () => chooseStudio(-1)); on('#choice-next', 'click', () => chooseStudio(1));
       const carousel = document.querySelector('.studio-carousel'); let touchX = null;
@@ -6485,10 +6500,11 @@
         <div class="profile-elements">${allowedEnh(cls).map(type => `<span class="tag">${enhEm(type)} ${esc(D.ENHANCER_NAMES[type]?.[0] || type)}${masteredEnh(cls, type) ? ' ★' : ''}</span>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.special}</span><h3>Subclass paths</h3></div>
         <div class="profile-branches">${Object.entries(D.MOVE_TREES[cls]).map(([element, [name, paths]]) => `
-          <article class="profile-branch" style="${elc(element)}">
+          <article class="profile-branch" style="${elc(element)}" data-subclass="${element}" role="button" tabindex="0" aria-label="${esc(D.MENU_PANELS.subclass.view)}: ${esc(name)}">
             <div class="profile-branch-title">${pxIcon(D.SUBCLASS_SPRITES[cls][element], 42)}<div><h4>${EM.subclass(cls, element)} ${esc(name)}</h4>${elTag(element)}</div></div>
             <p class="profile-ultimate-label">LV ${D.SLOT_UNLOCK.ultimate} · ULTIMATE PATHS</p>
             <ul>${paths.map(([ultimate, speciality]) => `<li style="${elc(ultimate)}"><span title="${ultimate}">${EM.speciality(cls, element, ultimate, 30, ultimate)}</span> ${esc(speciality)}</li>`).join('')}</ul>
+            <span class="profile-branch-more" aria-hidden="true">${esc(D.MENU_PANELS.subclass.view)} ▸</span>
           </article>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
@@ -6497,6 +6513,25 @@
     </div>`;
   }
 
+
+  /** One subclass on its own page: its crest, sprite and Special move, then the three specialities it leads to. */
+  function subclassPage(cls, element) {
+    const T = D.MENU_PANELS.subclass, tree = D.MOVE_TREES[cls], [name, paths] = tree[element], sprite = D.SUBCLASS_SPRITES[cls]?.[element];
+    const moveName = (slot, el) => D.CLASS_MOVE_NAMES[cls]?.[slot]?.[el];
+    const stage = (level, title, body) => `<section class="profile-stage"><div class="profile-stage-title"><span>LV ${level}</span><h3>${esc(title)}</h3></div>${body}</section>`;
+    return `<div class="subclass-page" style="${elc(element)}">
+      <nav class="subclass-tabs" aria-label="${esc(T.tabs)}">${Object.entries(tree).map(([el, [n]]) => `<button type="button" class="subclass-tab${el === element ? ' sel' : ''}" data-subclass="${el}" aria-pressed="${el === element}">${EM.subclass(cls, el, 30)}<span>${esc(n)}</span></button>`).join('')}</nav>
+      <header class="subclass-head">${EM.subclass(cls, element, 88, name)}
+        <div><small>${esc(T.kicker.replace('{cls}', className(cls)))}</small><h2>${esc(name)}</h2>${elTag(element)}</div>${sprite ? pxIcon(sprite, 72) : ''}</header>
+      ${stage(D.SLOT_UNLOCK.special, T.special, `<p class="subclass-move">${elEm(element)} <b>${esc(moveName('special', element) || name)}</b></p><p>${esc(ELEMENTS[element].desc)}</p>`)}
+      ${stage(D.SLOT_UNLOCK.ultimate, T.specialities, `<div class="spec-cards">${paths.map(([ultimate, speciality]) => {
+        const look = sprite && window.AVLpc?.specialityKey(sprite, ultimate);
+        return `<article class="spec-card" style="${elc(ultimate)}">${EM.speciality(cls, element, ultimate, 72, speciality)}
+          <div><h4>${esc(speciality)}${ultimate === element ? ` <span class="spec-pure">${esc(T.pure)}</span>` : ''}</h4>${elTag(ultimate)}
+            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}<p>${esc(ELEMENTS[ultimate].desc)}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
+      }).join('')}</div>`)}
+    </div>`;
+  }
 
   // ---------------- Guides ----------------
   // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,

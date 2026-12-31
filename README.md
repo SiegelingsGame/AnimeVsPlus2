@@ -808,6 +808,7 @@ Elements, enhancers, abilities and classes have drawn emblems in place of emoji.
 
 - A class emblem grows with the fighter: the subclass (level 3) keeps the class frame and adds a double rim, rays and a reworked mark; the speciality (level 5) adds wings, a field in the subclass and Ultimate element colours and an element seal. A pure path (the same element twice) wears a crown.
 - They show on battle move buttons, Resolve, the summon, Blitz and Block, fighter plates and the scan header, element and class tags, Party move rows and the subclass and speciality badges, the level 2, 3 and 5 choices, the class profile and the Vs Guide class, element, enhancer and Focus cards.
+- In the character studio, **Full details** on the class step lists the three subclasses. Tap one to open its own page: crest, sprite, Special move and the three specialities with their crests, Ultimates and looks. Tabs at the top switch subclass.
 - The battle log, toasts and the Codex lists still use emoji.
 - Shapes live in `tools/emblem_source.js`. After editing one, run `node tools/build_emblems.js` (writes `js/emblem_data.js`) and `node tools/test_emblems.js`. `js/emblems.js` draws them: `AVEmblems.element(key, size)`, `.enhancer`, `.ability`, `.cls`, `.subclass(cls, element)`, `.speciality(cls, element, ultimate)` and `.fighter(character)`. Leave the size out for an emblem that follows the text size.
 

@@ -1496,6 +1496,7 @@
     found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
     letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
     details: { open: 'Full details', close: 'Close' },
+    subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
   };
 
