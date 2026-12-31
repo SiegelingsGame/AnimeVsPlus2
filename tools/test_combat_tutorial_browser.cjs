@@ -124,7 +124,7 @@ const path = require('node:path');
         assert.ok(width >= 4, `The outline is ${width}px`);
         if (action === 'special') { // "Tap an icon or number on your card": the card's icon and the strip's speed both answer
           const told = page.locator('#scan-tooltip');
-          for (const [at, words] of [['.ah-statline [data-term="spd"]', /Speed influences turn order/], ['.bp.party .bp-fx [data-term="status:focus"]', /Focus 1/]]) {
+          for (const [at, words] of [['.bp.party .bp-stats [data-term="spd"]', /Speed influences turn order/], ['.bp.party .bp-fx [data-term="status:focus"]', /Focus 1/]]) {
             await page.locator(at).click(); assert.match(await told.textContent(), words, at); await told.locator('[data-scan-close]').click();
           }
         }
