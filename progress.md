@@ -1,4 +1,10 @@
-Latest request (2026-12-31, the ten days count down; Shabach can be met)
+Latest request (2026-12-31, Magik & Curses from the owner's lore)
+- **Implementation** — Magik & Curses is rebuilt as the owner's world: Londra in Albrynn with the Aeternum Chronolock and Chronos Spire Academy, Veris, Lucrocose, the Crown Coliseum, Blackscale, Fangspire, Thirtyfield and the Scar. Six trail scenes with five fights; Sprocket joins at the Coliseum and Cora at the Scar. `docs/MAGIK_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280 (Sprocket, then Cora).
+- **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.
+- **Godot impact** — Data and scenes only, plus three props as part lists.
+
+Earlier (2026-12-31, the ten days count down; Shabach can be met)
 - **Implementation** — In Sinners the brand's ten days are a real countdown: a day is 220 tiles walked in Celesto or a night's rest, the day shows under the party and on the Day Wheel, and after the last day judgment comes as a fight that grows each time and buys one more day. Shabach wanders Gloria in his own clothes and strolls through the last scene.
 - **Checks** — test_five_worlds (clock rules), freed-join browser test at 390 and 1280 (day chip, judgment, Shabach).
 - **Remaining issues** — Kept local at the owner's request. The pace (220) and judgment's strength are first guesses.

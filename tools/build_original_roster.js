@@ -18,8 +18,8 @@ const w = s => s.trim().split(/\s+/);
 // old universe: [chapter, its boss]. The first chapter of each world is where it opens and holds the world's own boss.
 const CHAPTERS = {
   Pokemon: ['Beastlands', 'Mother Gorun'], 'One Piece': ['Blackwater', 'Warlord Karg'], Naruto: ['Shadowfoot', 'Grand Ozhar'],
-  'Jujutsu Kaisen': ['Hexblock', 'Vorath the Cursed'], 'Fairy Tail': ['Wildfire Hall', 'Mordane'], 'Black Clover': ['The Grimblack', 'Vexmaw'], '7ds': ['Oathbreak', 'Sir Halewyn'],
-  Fate: ['Relic War', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Goo Kingdom', 'King Glorp'], 'Full Metal Alchemist': ['Price of Iron', 'The Dealer'],
+  'Jujutsu Kaisen': ['Veris', 'Vorath the Cursed'], 'Fairy Tail': ['Lucrocose', 'Mordane'], 'Black Clover': ['The Scar', 'Vexmaw'], '7ds': ['Thirtyfield', 'Sir Halewyn'],
+  Fate: ['Crown Coliseum', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Fangspire', 'King Glorp'], 'Full Metal Alchemist': ['Blackscale', 'The Dealer'],
   'One Punch Man': ['Knockout District', 'Megaton Brund'], 'My Hero Academia': ['Cape Academy', 'Copycat Prime'], 'Dragon Ball Z': ['Skybreak', 'Auric'], Persona: ['Midnight Mile', 'Maestro Vant'], 'YuYu Hakusho': ['The Underground', 'Bastion Crull'],
   Souls: ['The Scour', 'King Gaspar'], 'Demon Slayer': ['Longshade', 'The Snuffer'], Overlord: ['The Ribs', 'Lord Marrow'], 'Soul Eater': ['Chainfield', 'Shiverskin'], Chainsawman: ['Pardon', 'Madame Leash'],
   'Death Note': ['The Register', 'Mister Ink'], 'God Of War': ['Idol Yard', 'Skyfather Orn'],

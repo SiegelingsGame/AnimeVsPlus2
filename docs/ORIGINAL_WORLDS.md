@@ -41,13 +41,13 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 | Anchors | Beastlands | Mother Gorun | 167 | Pokemon |
 | Anchors | Blackwater | Warlord Karg | 120 | One Piece |
 | Anchors | Shadowfoot | Grand Ozhar | 102 | Naruto |
-| Magik & Curses | Hexblock | Vorath the Cursed | 60 | Jujutsu Kaisen |
-| Magik & Curses | Wildfire Hall | Mordane | 58 | Fairy Tail |
-| Magik & Curses | The Grimblack | Vexmaw | 51 | Black Clover |
-| Magik & Curses | Oathbreak | Sir Halewyn | 48 | 7ds |
-| Magik & Curses | Relic War | Ozrith | 42 | Fate |
-| Magik & Curses | Price of Iron | The Dealer | 36 | Full Metal Alchemist |
-| Magik & Curses | Goo Kingdom | King Glorp | 26 | That Time I Got Reincarnated as a Slime |
+| Magik & Curses | Veris | Vorath the Cursed | 60 | Jujutsu Kaisen |
+| Magik & Curses | Lucrocose | Mordane | 58 | Fairy Tail |
+| Magik & Curses | The Scar | Vexmaw | 51 | Black Clover |
+| Magik & Curses | Thirtyfield | Sir Halewyn | 48 | 7ds |
+| Magik & Curses | Crown Coliseum | Ozrith | 42 | Fate |
+| Magik & Curses | Blackscale | The Dealer | 36 | Full Metal Alchemist |
+| Magik & Curses | Fangspire | King Glorp | 26 | That Time I Got Reincarnated as a Slime |
 | Super City | Cape Academy | Copycat Prime | 70 | My Hero Academia |
 | Super City | Skybreak | Auric | 70 | Dragon Ball Z |
 | Super City | Knockout District | Megaton Brund | 62 | One Punch Man |

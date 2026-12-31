@@ -91,7 +91,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 |---|---|---|
 | **The Bastion** (Unbound) | Boggrin, Domminus, and Xia, whom only you can see | Boggrin and Domminus hold the rifts shut from this side, and run the shop. If they leave, the world has no guard. |
 | **Anchors** | Amnus, Raiz | Amnus has taken in a crew that lost its home, as he did. Raiz won't leave until someone calls him a real adventurer. |
-| **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. |
+| **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. Built: Sprocket walks out of the Crown Coliseum, then Cora is taken off the striking post at the Scar (`docs/MAGIK_LORE.md`). |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. |
 | **Sinners** | Lunarion, Gog | Lunarion took a town's marks on himself and has been offered exactly the bargain he hates, with Hala as the price. Gog is reading the law, line by line, and two lines are missing. In the game (`docs/SINNERS_LORE.md`). |
 | **Rifters** | Talani, Eralos Jr. | Eralos has filled in one page of his case. Talani is holding a gate open so that somebody can get home. |

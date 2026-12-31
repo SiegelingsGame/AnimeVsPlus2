@@ -37,6 +37,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await use('step:end'); assert.equal(await scene(later), 'panel'); assert(later.some(l => /^Amnus: RAIZ!/.test(l)), 'a companion speaks up'); await win(seat);
     assert.equal(await scene(later, 'Scout Tessa'), 'stop'); await page.waitForTimeout(700); await shot('who_rests'); await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => b.innerText.includes('Scout Tessa')).click());
     assert.equal(await scene(later), 'idle'); assert.deepEqual(await names(), ['Nara', 'Amnus', 'Raiz']); assert.deepEqual(await page.evaluate(() => fwTest.bench()), ['Scout Tessa'], 'nobody is lost'); await page.waitForFunction(() => fwTest.party()[2].key.startsWith('cu_')); await page.waitForTimeout(900); await shot('all');
+    // Magik & Curses: Sprocket walks out of the Coliseum, then Cora at the Scar, where Sprocket speaks up
+    await page.evaluate(() => { const s = fwTest.state(); s.roster = s.roster.filter(c => c.isHero); s.party = s.roster.map(c => c.id); s.recruited = []; });
+    const ring = 'five:magik', sand = [], post = []; await go(ring, ['mark', 'struck']); await use('step:champion'); assert.equal(await scene(sand), 'panel'); assert(sand.some(l => /^Gerald Marcis: /.test(l)), 'the man with the gold ring is there'); await win(ring); assert.equal(await scene(sand), 'idle');
+    assert.deepEqual(await names(), ['Nara', 'Sprocket'], 'Sprocket joins alone'); assert.equal((await party())[1].trait, 'crescendo');
+    await go(ring, ['mark', 'struck', 'champion', 'lot', 'fox']); await use('step:end'); assert.equal(await scene(post), 'panel'); assert(post.some(l => /^Sprocket: Told you/.test(l)), 'Sprocket speaks at the post'); await win(ring); assert.equal(await scene(post), 'idle');
+    assert(post.some(l => /^Cora: Cora Faendal/.test(l))); assert.deepEqual(await names(), ['Nara', 'Sprocket', 'Cora']); assert.equal((await party())[2].trait, 'phases'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('albrynn');
     // Sinners: Lunarion from the Quiet Rows, then Gog at the Day Wheel, where Lunarion speaks up
     await page.evaluate(() => { const s = fwTest.state(); s.roster = s.roster.filter(c => c.isHero); s.party = s.roster.map(c => c.id); s.recruited = []; });
     const rows = 'five:sinners:cave:rows', early = ['brand', 'shafir'], told = []; told.shot = false; await go(rows, [...early, 'lever:rows']); assert.deepEqual(await names(), ['Nara']);
@@ -50,6 +56,6 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const wheel = 'five:sinners', last = []; await go(wheel, [...early, 'offer', 'policy', 'idol', 'lever:rows']); await use('step:end'); assert.equal(await scene(last), 'panel'); assert(last.some(l => /^Lunarion: Gog\./.test(l)), 'Lunarion speaks at the Wheel');
     await win(wheel); assert.equal(await scene(last), 'idle'); assert(last.some(l => /^Shabach: Sabel!/.test(l)), 'Shabach strolls by'); assert.equal(await chip(), undefined, 'paid: no more counting'); assert.deepEqual(await names(), ['Nara', 'Lunarion', 'Gog']); assert.equal((await party())[2].trait, 'counterguard'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('celesto');
     await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX?.map.id === 'five:sinners');
-    assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'Amnus then Raiz, Lunarion then Gog, and somebody rests');
+    assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'Amnus then Raiz, Sprocket then Cora, Lunarion then Gog, and somebody rests');
   })); } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
