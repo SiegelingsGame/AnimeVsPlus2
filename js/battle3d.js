@@ -343,6 +343,10 @@
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshLambertMaterial({ map: ground, side: THREE.DoubleSide }));
       floor.rotation.x = -Math.PI / 2; floor.position.y = -0.035; floor.receiveShadow = true; S.add(floor);
       if (this.place) { this.placeLook = root.AVBattlePlaces.build(THREE, S, this.place, rnd, { spriteTex }); this.landscape = { site, biome: this.biome, place: this.place.id, hour: this.place.hour }; return; }
+      if (!this.o.preview && root.AVBattleLocations) { // a composed place (js/battle_locations.js); the small menu previews stay bare
+        this.location = root.AVBattleLocations.build(THREE, S, { biome: this.biome, site, P, rnd, spriteTex, lowEnd: LOW_END });
+        this.waterTex = this.location.waterTex; this.landscape = { site, biome: this.biome, name: this.location.name }; return;
+      }
       if (site === 'town' || site === 'castle') {
         const road = new THREE.Mesh(new THREE.PlaneGeometry(site === 'castle' ? 7 : 5, 150), new THREE.MeshLambertMaterial({ color: P.path[0], transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
         road.rotation.x = -Math.PI / 2; road.position.y = -0.018; S.add(road);
@@ -1658,7 +1662,7 @@
       });
       for (const f of this.fx) this.updateFx(f, now);
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
-      this.placeLook?.(cam); this.renderer.render(this.scene, cam);
+      this.placeLook?.(cam); this.location?.look(cam, p.look, now, dt); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
       this.o.onFrame?.(true);
     }
