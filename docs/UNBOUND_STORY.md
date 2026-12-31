@@ -39,7 +39,7 @@ Class is the closest fit among the game's ten. The last column is the trace she 
 | **No Beard Gog** | A quiet monk who feels footsteps through the ground. Reborn from an older hero. Trusts only what can be proved. | Fighter | Counts the party's footsteps and always expects one more. |
 | **Amnus Brawnbelt** | Loud, kind survivor of Keen, a city lost on his birthday. His hammer stores anger. | Tank | He pours one ale too many and won't let anyone drink it. |
 | **Raiz** | Raised as a spy by a cult that called itself an orphanage. Refused to hurt a captive and was thrown out. Wants to be a real adventurer. | Healer | He remembers being told "you're one of us" but not who said it. |
-| **York Ooz** | A hunter who lost a village to werewolves, and has worn so many faces that their own is slipping away. | Ranger | Sometimes wakes up wearing the face of a woman nobody knows. |
+| **York Ooz** | A hunter who lost a village to werewolves, and has worn so many faces that his own is slipping away. | Ranger | Sometimes wakes up wearing the face of a woman nobody knows. |
 | **Sprocket** | Goblin arena champion and elected Tribal Chief. Vain, greedy, and feeds his people first. | Fighter | He has a debt in his ledger with no name on it. He pays it every month. |
 | **Boggrin Azureflame** | A devout smith with a steel leg he built after a demon took the real one. Guards the Bastion. | Tank | He once forged a katana to fit a hand he can't place. |
 | **Domminus** | A curious, reckless witch who talks to animals and holds back a hunger. Where you come from isn't who you are. Guards the Bastion. | Summoner | The animals keep looking for someone who isn't there. |
@@ -147,14 +147,16 @@ The in-game looks in `js/data.js` (`RECRUITS`) and `js/bastion.js` follow the ow
 | Raiz | Pink bob, yellow horns, black eye mask, black sleeveless top. |
 | Eralos Jr. | Elf, dark skin, long white braided hair, amber eyes, black coat with gold trim, twin daggers and a bow. |
 | Talani | Samurai, tan skin, blue kimono cloak, a Masamune katana. |
-| Mace | Big, tanned, black hair and beard, white open vest, bare fists. |
-| York | Elf, blue skin, dark blue hair, dark hooded cloak. |
-| Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. |
-| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots, a straight sword. |
-| Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. |
-| Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms. No beard. |
+| Mace | Big, tanned, black hair and beard, white open vest. Fights with fists and gauntlets. |
+| York | Elf, blue skin, dark blue hair, dark hooded cloak. Carries a blood sword that is bonded to him. |
+| Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. Fights with fists and gauntlets. |
+| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots, a blessed gold blade. |
+| Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. Summons a demon ape. |
+| Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms, a staff. No beard. |
 | Boggrin | Dwarf, bald, long dark braided beard, plate armour with gold trim, sword and shield. |
 | Domminus | Wavy blonde hair, purple hood, cream and gold robe. |
 
-The kit has no eye mask with horns, no fur collar and no red plate, so those are the nearest pieces.
+The kit has no eye mask with horns, no fur collar, no red plate, no red sword and no gold blade, so those are the nearest pieces.
+
+The owner also sent the Rangers' tabletop character sheets (nine; none for York). They are background only: the game takes looks, weapons and temperament from them, never tabletop class, spell, monster or item names. The sheets spell Talani "Taleni Lyandar" and give Cora the surname Williamson, while the art sheet says Faendal; both are open questions.
 
