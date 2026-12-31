@@ -295,6 +295,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #251](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/251) (via /gamedeploy): the Road Ambush cannot be cancelled, only fought or run from (`ambush: true`, `RUN`, `runChance` / `tryRun`).
 - 2026-12-31 · [PR #248](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/248) (via /gamedeploy): battle map shadows on all but the weakest devices (`SHADOWS` in `js/battle3d.js`); the owner asked for this without a phone frame rate check.
 - 2026-12-31 · [PR #247](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/247) (via /gamedeploy): roads bend round places, caves and villages (`bendRoads` in `js/world.js`).
 - 2026-12-31 · [PR #246](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/246) (via /gamedeploy): battle map shadows are drawn once per battle and reused (`shadowMap.autoUpdate = false` in `Battle3D.build()`).
@@ -304,7 +305,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-31 · [PR #243](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/243) (via /gamedeploy): the Abyss map moves to the next layer once a layer's award is claimed (`layerNow` in `js/abyss_view.js`); the lowest Pacts clear the dock in landscape.
 - 2026-12-30 · [PR #241](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/241) (via /gamedeploy): the Abyss map lines up on desktop (`fitMap` in `js/abyss_view.js`, `.is-wide`).
 - 2026-12-30 · [PR #240](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/240) (via /gamedeploy): road shops, homes and ruins rebuilt (`buildRoads`, `js/road_props.js`), Enter at road doors (`nearbyDoor`), buildings drawn on the maps (`buildingPicture`).
-- 2026-12-30 · [PR #239](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/239) (via /gamedeploy): nine cave entrances by `look` (`LOOKS` in `js/cave_props.js`), name boards, Enter at caves (`nearbyCave`), caves drawn and named on the maps.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.

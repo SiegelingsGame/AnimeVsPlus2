@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #251 · The first ambush is a fight or a run
+**Shipped:**
+- Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).
+- Getting caught starts the fight. In it, ☰ → Run replaces the free Retreat, costs the turn and gets 10 points easier per try.
+- Once won, a rematch can be cancelled as before. Other fights are unchanged.
+**Compatibility:** save v25 unchanged; `data.js`, `engine.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
+**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial and arcade style passed. `test_place_chip_browser.cjs` still fails at its world map step, as on main; its repaired ambush part passed without that step on one phone size.
+**Reflect:**
+- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out.
+- Watch: new players at 50% may be caught often; Run needs Auto off; no physical phone test.
+**Next time:** other story battles could take `ambush: true`; fix the place chip test's world map step.
+
 ## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
 **Shipped:**
 - Phones and other devices with 4 cores or 4 GB and below now see scenery cast shadows on battle maps, a little plainer than on desktop.
