@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (roads round places, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -295,6 +295,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #247](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/247) (via /gamedeploy): roads bend round places, caves and villages (`bendRoads` in `js/world.js`).
 - 2026-12-31 · [PR #245](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/245) (via /gamedeploy): the portal film borrows the open town (`borrow` in `js/film.js`).
 - 2026-12-31 · [PR #244](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/244) (via /gamedeploy): battle maps are places (`js/battle_locations.js`) with skies, shadows and weather (`js/battle_sky.js`) and roadside lamps (`ROADSIDE`); Auto battle switches to the Action camera (`autoView`).
 - 2026-12-31 · [PR #242](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/242) (via /gamedeploy): turn timeline in every battle layout (`E.turnTimeline`, `renderTurns`, `D.TURN_SKIPS`).
@@ -304,7 +305,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-30 · [PR #239](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/239) (via /gamedeploy): nine cave entrances by `look` (`LOOKS` in `js/cave_props.js`), name boards, Enter at caves (`nearbyCave`), caves drawn and named on the maps.
 - 2026-12-30 · [PR #238](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/238) (via /gamedeploy): Starfall Sanctum (`js/star_props.js`) and the five villages (`layouts.villages`, `js/village_props.js`, `js/village_talk.js`, `standVillages`) rebuilt; the full map opens on Local.
 - 2026-12-30 · [PR #236](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/236) (via /gamedeploy): 45 people hint at the 34 hidden rooms (`js/rumors.js`).
-- 2026-12-30 · [PR #237](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/237) (via /gamedeploy): Gloamhaven rebuilt (`js/gloam_props.js`, `cottage.gothic`, `surround: 'gloom'`, `GLOAM` light, `bareCrown`, `addOldStones`).
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
