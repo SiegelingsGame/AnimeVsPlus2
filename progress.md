@@ -2,7 +2,41 @@ Latest request (2026-12-31, emblems, subclass pages, path titles, plain rule tex
 - **Implementation** — emblems are drawn in `tools/emblem_source.js`, built to `js/emblem_data.js` by `tools/build_emblems.js` and rendered by `js/emblems.js` (`AVEmblems`). `subclassPage` and `premadePage` in `js/game.js` share `.subclass-page` and `.spec-card`. Path titles live in `js/path_titles.js` and are granted by `grantPathTitles`. Class, trait, enhancer and element text is one idea per line; elements have `short` and enhancers `rule`; `elRule` draws the short line with a Details toggle. Engine: `recklessCost` (recoil or a lost turn), `windOf` with `B.wind = { party, enemy }` and `D.WIND.share`, `throughProtections`, and Draconic penetration, crit and miss from its two source elements.
 - **Verification** — `tools/test_emblems.js`, `tools/test_path_titles.js`, `tools/test_rule_text.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, and the arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests. No physical phone test.
 - **Godot impact** — rules and text are data and pure engine code; emblem shapes are plain data a Godot drawer can read (see `docs/GODOT_PORT.md`).
-- **Notes for next change** — `test_draconic.js` seeds the engine because Draconic now rolls. An enemy Wind share of 0.35 or more, or a stronger Splitpusher, fails `tools/test_world_quests.js`. Screens that show rule text need `white-space: pre-line`. `test_universe_select.js` fails and `test_world_areas.js` times out on main too.
+- **Notes for next change** — `test_draconic.js` seeds the engine because Draconic now rolls. An enemy Wind share of 0.35 or more, or a stronger Splitpusher, fails `tools/test_world_quests.js`. Screens that show rule text need `white-space: pre-line`. `test_universe_select.js` fails on main too, and `test_world_areas.js` is noisy there (see the shared memory).
+Latest request (2026-12-31, turns against fast foes and the first-fight tip)
+- **Implementation** — `trackSpeed` in `js/engine.js` holds the Speed race to `BATTLE_RULES.track.maxTurnRatio` turns per opponent's turn and SPD to `maxSpeed`. Mitsuri Kanroji's SPD is 77 (`SPD_FIX` in `tools/build_vs_data.py`; `migrate()` corrects saved copies). First-fight tips need `S.tutorial`, and `AVCombatTutorial.firstFight` picks the words from what the fighter can do.
+- **Verification** — `tools/test_battle_rules.js` checks nobody is locked out at any SPD; `tools/test_combat_tutorial.js` plays a premade from the first tip to the Ultimate; the browser test checks every wording and the outlined button. No physical phone test.
+- **Godot impact** — the turn limit and tip choice are pure code with data wording; the tip is one Label.
+- **Notes for next change** — in tests, start a new battle only while the last one waits for input: a pending attack timer carries over. The tip redraws in `renderFirstTip`, called from `drawDeck`.
+
+Latest request (2026-12-31, the first ambush cannot be cancelled)
+- **Implementation** — Road Ambush has `ambush: true` in `js/data.js`. Its panel offers Battle or Run with the chance on the button, and a tap outside no longer closes it. A failed run starts the fight. In that fight ☰ → Run replaces the free Retreat and costs the turn. Numbers are in `RUN`; the rule is `runChance` / `rollRun` / `tryRun` in `js/engine.js`.
+- **Verification** — `tools/test_run_away.js` (chances and the spent turn), quest places, Willowmere, world HUD, tutorial and arcade style browser tests pass, and `simulate.js 1 20` runs. `test_place_chip_browser.cjs` failed on main because the chip stayed behind the open full map; `toggleMap` in `js/explore.js` now refreshes it, and the test passes on all five sizes.
+- **Godot impact** — pure engine functions, data numbers and plain battle state.
+- **Notes for next change** — any stage can get `ambush: true`. Browser tests that need to leave the panel set `AVEngine.rollRun = () => true` and press `#run`. With Auto on, Run needs Auto switched off first.
+
+Latest request (2026-12-31, shadows on weaker phones)
+- **Implementation** — `SHADOWS` in `js/battle3d.js` now returns 0 only at 2 cores or 2 GB and below; phones and devices at 4 cores or 4 GB and below get a 1024 px map with plain filtering, stronger desktops 2048 px soft.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks all three tiers; the locations, motion, Auto camera and all-maps camera tests pass with shadows on. No physical phone test.
+- **Godot impact** — presentation only; a quality tier for the port to mirror.
+- **Notes for next change** — headless test machines have 4 cores, so browser tests now run with shadows on.
+
+Latest request (2026-12-31, roads that ran under caves and places)
+- **Implementation** — `bendRoads` in `js/world.js` takes the road out from under story battle places, cave entrances and villages and lays a two-tile bend round them. Loose ore and cacti step off the road, and trees under a bend are cut. Battle rings, doors and villages did not move.
+- **Verification** — `tools/test_quest_places.js` now fails if a road runs under one of them, or if a road behind a place no longer reaches its ring. World geography, caves, roads, quests and areas tests pass; before and after pictures of ten spots were compared. No physical phone test.
+- **Godot impact** — world data only: the same tile arrays, finished before any view reads them.
+- **Notes for next change** — skeletons and rivals on Starfall's floors are boss rooms and stay. The street wrecks in the ruined city stay too.
+
+Latest request (2026-12-31, bake battle map shadows)
+- **Implementation** — the sun's shadow map is drawn once at the end of `Battle3D.build()` (`shadowMap.autoUpdate = false`, one render while every piece is solid) and again after a restored graphics context. Lighting stays live for lightning and lamp glow.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks the shadows are reused, not redrawn. Windmill map: 163 to 119 draw calls a frame. No physical phone test.
+- **Godot impact** — presentation only; baked shadows in Godot (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — set `renderer.shadowMap.needsUpdate = true` after adding or moving anything that should cast a shadow. `renderer.info.render.calls` only includes the shadow pass with `info.autoReset = false`.
+Latest request (2026-12-31, the portal film without rebuilding Willowmere)
+- **Implementation** — in Willowmere the film now borrows the open town and only moves the camera and the crowd (`borrow` in `js/film.js`). Elsewhere it builds only what its shots show (`sight`). The hero no longer slides off the map when the rift opens. Losing the graphics mid-film, or an error after a film, no longer leaves a black screen.
+- **Verification** — `tools/test_portal_scene_browser.cjs` checks that the same town comes back unchanged, the save keeps its position, and lost graphics recover. The prologue, reunion, sister, unbound and Willowmere browser tests pass. The reported crash was never reproduced, and no physical phone was tested.
+- **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the shots look up the whole street, so cropping saves little (about 5% of graphics objects). Outside Willowmere the world is still closed and built again.
 
 Latest request (2026-12-31, battle maps as places, skies, roadsides, Auto camera)
 - **Implementation** — ordinary battle maps are composed places (`LOCATIONS`, `town()`, `castle()` in `js/battle_locations.js`) with two or three cover pieces, low undergrowth (`FILL`) and roadside lamps and things (`ROADSIDE`, `roadside()`). Each has an hour in `js/battle_sky.js` (`MOODS`): painted sky, clouds, sun with cast shadows, haze and weather. Auto battle uses its own saved camera (`autoView`, starts on Action; `viewKey`, `BT.syncView` in `js/game.js`).

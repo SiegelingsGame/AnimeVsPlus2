@@ -33,5 +33,22 @@ assert(closed >= m.places.length * 3 - 3, 'nobody walks through a place');
     for (const [a, b] of gone) { const X = x + a, Y = y + b, k = key(X, Y); if (seen.has(k) || !open(X, Y) || m.bmask[Y * m.w + X] || !left.has(k) && (m.warps[k] || m.triggers[k]?.type === 'stage')) continue; seen.add(k); q.push([X, Y]); } }
   assert.equal(left.size, 0, 'every town can be walked to from Willowmere without entering a battle or a door');
 }
+// roads go round what was built on them (bendRoads in js/world.js), and are still in one piece in front of it
+{
+  const road = (x, y) => m.tileRoad[y * m.w + x] > 0 || [K.ROAD, K.BRIDGE].includes(W.get(m, x, y)), under = (name, x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) assert(m.warps[key(x, y)] || !road(x, y), `${name}: a road runs under it at ${x},${y}`); };
+  for (const p of m.places) { const r = p.size >= 1.25 ? 2 : 1; under(p.key, p.x - r, p.y - r, p.x + r, p.y); }
+  for (const [id, d] of Object.entries(m.caveDoors)) for (const [a, b] of AVWorldCaves.FOOT) under(id, d.x + a, d.y + b, d.x + a, d.y + b);
+  for (const v of m.villages) under(v.id, v.entry[0] - 2, v.entry[1] - 3, v.entry[0] + 2, v.entry[1] - 1);
+  // a road that ran in at the back still reaches the ring: from each road tile around a place to the ring, on road or pavement only
+  const way = (x, y) => (road(x, y) || W.get(m, x, y) === K.PLAZA) && open(x, y); let bends = 0;
+  for (const p of m.places) {
+    const [sx, sy] = m.pois[p.ri].stages[p.si], r = p.size >= 1.25 ? 2 : 1, stubs = []; for (let x = p.x - r; x <= p.x + r; x++) if (way(x, p.y - r - 1)) stubs.push([x, p.y - r - 1]);
+    if (!stubs.length) continue; bends++;
+    const seen = new Set([key(sx, sy)]), q = [[sx, sy]]; for (let i = 0; i < q.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + a, y = q[i][1] + b; if (!seen.has(key(x, y)) && Math.abs(x - sx) < 8 && Math.abs(y - sy) < 8 && way(x, y)) { seen.add(key(x, y)); q.push([x, y]); } }
+    for (const [x, y] of stubs) assert(seen.has(key(x, y)), `${p.key}: the road behind it at ${x},${y} no longer reaches the ring`);
+  }
+  assert(bends >= 15, `only ${bends} roads bend round a place`);
+  for (const o of m.objs) if (['ore', 'cactus'].includes(o.act) && !o.keep) assert(!road(o.x, o.y), `${o.act} ${o.uid} lies on a road`);
+}
 for (const [k, s] of Object.entries(AVSiteScenes.scenes)) if (k.startsWith('stage:')) assert(m.places.some(p => `stage:${p.ri}:${p.si}` === k) && s.reach, `${k}: an ambush has its place`);
 console.log(`quest places OK: ${m.places.length} places, sizes ${Math.min(...m.places.map(p => p.size))} to ${Math.max(...m.places.map(p => p.size))}`);

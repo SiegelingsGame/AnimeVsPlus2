@@ -30,11 +30,13 @@
       return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || small;
     } catch (e) { return false; }
   })();
-  // Real cast shadows in battle locations: the size of the shadow map, or 0 on devices with few cores or little memory (phones get the smaller map).
+  // Real cast shadows in battle locations: the size of the shadow map. They are drawn once per battle, so all but the weakest devices
+  // (2 cores or 2 GB and below) get them; phones and devices with 4 cores or 4 GB and below get the smaller map with plain filtering.
   const SHADOWS = (() => {
     try {
-      if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 0;
-      return Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
+      const cores = navigator.hardwareConcurrency || 8, memory = navigator.deviceMemory || 8;
+      if (cores <= 2 || memory <= 2) return 0;
+      return cores <= 4 || memory <= 4 || (Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches) ? 1024 : 2048;
     } catch (e) { return 0; }
   })();
   // Equipped arms tint the weapon's glow and trail by kind.
@@ -231,6 +233,7 @@
       this._restored = () => {
         this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
         this.resize();
+        if (this.sky) this.renderer.shadowMap.needsUpdate = true; // the baked shadows went with the old context
         this.pause(false, 'context');
       };
       canvas.addEventListener('webglcontextlost', this._lost);
@@ -326,9 +329,12 @@
       }
       this.buildLandscape(S, P, rnd);
       if (mood && this.location) { // Godot: DirectionalLight3D shadows (off on low-end phones)
-        const shadows = SHADOWS; this.renderer.shadowMap.enabled = !!shadows; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const shadows = SHADOWS; this.renderer.shadowMap.enabled = !!shadows; this.renderer.shadowMap.type = shadows > 1024 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
         this.sky = root.AVBattleSky.build(THREE, S, { biome: this.biome, inside: this.location.inside, rnd, lowEnd: LOW_END, reduced: REDUCED, glows: this.location.glows, shadows });
         this.landscape.hour = this.sky.hour;
+        // The sun and the scenery never move, so the shadows are drawn once, here, while every piece is still solid, and reused every frame.
+        // (Sails, floating isles and faded pieces keep the shadow they had.) Godot: DirectionalLight3D with baked shadows / LightmapGI.
+        if (shadows) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.renderer.render(S, this.camera); }
       }
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);

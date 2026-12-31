@@ -14,7 +14,9 @@ const path = require('node:path');
     await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__first = {
-        begin() { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; this.fight(); },
+        premade(meter) { S = newState(E.charFromCard(E.findCard('E Rank Jin Woo'), { isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })); Object.assign(S.settings, { cutscenes: 'off', ultMeter: meter }); S.tutorial = true; this.fight(); },
+        set(o) { Object.assign(E.byUid(BT.B, BT.B.current), o); renderBattle(); },
+        begin(tutorial) { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; S.tutorial = tutorial; this.fight(); },
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }; closeModal(); startBattle(spec, buildEncounter(spec)); },
         end(winner) { clearTimeout(BT.timer); BT.B.winner = winner; BT.B.over = true; endBattle(); },
         state: () => ({ wins: S.wins, losses: S.losses, hurt: S.roster.some(c => c.hp != null) }),
@@ -24,8 +26,14 @@ const path = require('node:path');
     });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765'); await page.waitForFunction(() => window.__first);
     const tip = page.locator('#ah-tip');
-    await page.evaluate(() => __first.begin()); await tip.getByText(/Keep attacking/).waitFor();
-    await page.locator('.ah-deck.waiting [data-act="basic"]').click(); assert.equal(await tip.count(), 0, 'It goes after the first move');
+    const waiting = page.locator('.ah-deck.waiting');
+    await page.evaluate(() => __first.begin(false)); await waiting.waitFor();
+    assert.equal(await tip.count() + await page.locator('.tutorial-next').count(), 0, 'No tips for a player who skipped the tutorial');
+    await page.evaluate(() => __first.begin(true)); assert.equal(await tip.isVisible(), false, 'Not over the entry banner');
+    await tip.getByText(/Pick Basic/).waitFor(); assert.equal(await page.locator('.tutorial-next[data-act="basic"]').count(), 1);
+    const box = await tip.boundingBox(); assert.ok(box.height < 40 && box.x >= 0 && box.x + box.width <= 390, `One line: ${JSON.stringify(box)}`);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.locator('.ah-deck.waiting [data-act="basic"]').click(); assert.equal(await tip.isVisible(), false, 'It goes after the first move');
     await page.evaluate(() => __first.end('enemy'));
     await page.locator('#result-lost').getByText(/You’re healed, so try again.*☰ → Flee/).waitFor();
     assert.deepEqual(await page.evaluate(() => __first.state()), { wins: 0, losses: 1, hurt: false }, 'Healed, as the page says');
@@ -33,6 +41,27 @@ const path = require('node:path');
     await page.locator('.ah-deck.waiting').waitFor(); await page.evaluate(() => __first.end('party'));
     await page.locator('.results-header').getByText('Victory').waitFor(); assert.equal(await page.locator('#result-lost').count(), 0);
     await page.evaluate(() => __first.fight()); await page.locator('.ah-deck.waiting').waitFor(); assert.equal(await tip.count(), 0, 'Not after a win');
+    // A premade has every move: the tip is about the Ultimate, turn by turn, until it is used.
+    const outlined = () => page.evaluate(() => [...document.querySelectorAll('.tutorial-next')].map(b => b.dataset.act).join());
+    await page.evaluate(() => __first.premade(false)); await tip.getByText(/Ultimate ready!.*80 ST/).waitFor(); // meter off: only stamina
+    await page.evaluate(() => __first.premade(true)); await tip.getByText(/Charge your Ultimate.*Focus: \+60%/).waitFor(); assert.equal(await outlined(), '');
+    const two = await tip.boundingBox(); assert.ok(two.height < 60 && two.x >= 0 && two.x + two.width <= 390, `Two lines: ${JSON.stringify(two)}`);
+    // With enemy cards on, the gap below them is where the fighters stand: the tip lies over the cards instead, on top of them.
+    const over = await page.evaluate(() => {
+      const hud = document.querySelector('.ahud'), had = hud.classList.contains('foes-off'); hud.classList.remove('foes-off');
+      const t = document.querySelector('#ah-tip').getBoundingClientRect(), gap = document.querySelector('.ah-spacer').getBoundingClientRect(), card = document.querySelector('.ah-foes').getBoundingClientRect();
+      const z = +getComputedStyle(document.querySelector('.ah-spacer')).zIndex; hud.classList.toggle('foes-off', had);
+      return { clear: t.bottom <= gap.top, onCard: t.top < card.bottom, z };
+    });
+    assert.deepEqual(over, { clear: true, onCard: true, z: 5 });
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-premade.png') });
+    await page.locator('[data-act="basic"]').click(); await page.waitForFunction(() => document.querySelector('#ah-tip').hidden);
+    await page.evaluate(() => __first.set({ stamina: 100 })); await tip.waitFor({ timeout: 60000 }); // the next turn: still teaching
+    await page.evaluate(() => __first.set({ focusCount: 1, ult: 62.4, stamina: 90 })); await tip.getByText(/62% charged.*Keep using moves/).waitFor();
+    await page.evaluate(() => __first.set({ stamina: 40 })); await tip.getByText(/62% charged.*Blitz/).waitFor(); assert.equal(await outlined(), 'blitz');
+    await page.evaluate(() => __first.set({ ult: 100 })); await tip.getByText(/needs 80 ST.*back to 90/).waitFor(); assert.equal(await outlined(), '');
+    await page.evaluate(() => __first.set({ stamina: 90 })); await tip.getByText(/Ultimate ready!/).waitFor(); assert.equal(await outlined(), 'ultimate');
+    await page.locator('[data-act="ultimate"]').click(); assert.equal(await tip.isVisible(), false); assert.equal(await outlined(), '');
     assert.deepEqual(errors, []); await page.close();
   };
   /** The whole lesson from the Dojo, on both phones. */

@@ -13,11 +13,79 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Class, trait, enhancer and element text is rewritten in plain words; move cards show a short line with the numbers behind **Details**.
 - Rule changes: Reckless costs recoil or a turn (not both), party Wind grows faster and is no longer shared with enemies, Draconic penetrates, crits and misses by its two fused elements.
 **Compatibility:** save v25 unchanged, no migration; path titles go to the shared gear list and are granted on load for routes already taken. New files `js/emblem_data.js`, `js/emblems.js`, `js/path_titles.js`. New data `D.WIND`, `D.RECKLESS`, element `short`, enhancer `rule`. Battle state: `B.wind` is `{ party, enemy }`. Balance moved: The Splitpusher 1.9 to 1.7 HP; `simulate.js 1 20` still wins the last stages 95-100%.
-**Checks:** emblem, path title, rule text and Draconic tests are new and pass with the other Node tests; arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests pass. `test_universe_select.js`, `test_world_areas.js` (times out) and `test_fab_docks_browser.cjs` fail on main too.
+**Checks:** emblem, path title, rule text and Draconic tests are new and pass with the other Node tests; arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests pass. `test_universe_select.js` and `test_fab_docks_browser.cjs` fail on main too; `test_world_areas.js` is the known noisy road-walk check.
 **Reflect:**
 - Keeping emblems, titles and text in data tables made each request a small step; the balance checks caught Wind at 35% and the Reckless boss before they shipped.
 - Risks: the Splitpusher solo check sits near its floor; path title powers (+12% / +15%) and Draconic against protected foes are untested in real play; text was checked by eye on the premade sheet and level-up choice only.
 **Next time:** emoji remain in the battle log, toasts, Codex rows and Abyss screens; the subclass page could open from Party and the Codex; a Wind fusion does not feed the party Wind bonus.
+## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
+**Shipped:**
+- With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
+- First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters (over the enemy card's stat chips when enemy cards are on).
+- New heroes are pointed at Basic. Premades are led to their Ultimate: use moves, Focus or Blitz to charge it, then use it.
+**Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `run2` (data, engine, game), `firstfight2`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
+**Checks:** battle rules, tutorial (Node and browser) and arcade style pass. `test_universe_select.js` fails on main too. `test_battle_views_browser.cjs` ran on the outskirts maps only. **Merged with one new failure, approved by the owner:** `test_world_areas.js` (mothhollow/wick 2.8 and saltstair/sump 2.6 tries, limit 2.2). It averages 20 seeded walks, and Mitsuri's new SPD shifts the dice. Over about 1,700 walks each, SPD 770 and 77 give the same means (2.1 to 2.2), so the difficulty did not change. No physical phone test.
+**Reflect:**
+- The cap is one data number (`maxTurnRatio`), so it is easy to tune. A test had to be reordered because it swapped fights mid-attack.
+- Risks: several fast foes can still each take three turns before a slow hero acts. 77 is our reading of the typo.
+**Next time:** give the walk check in `test_world_areas.js` far more walks; two fights sit on its limit, so take the numbers to the owner before moving it. On small phones, drop the bottom stats strip and tighten the buttons to give the battle more room (owner request). The Ultimate meter is off by default, so most new premades see "Ultimate ready!" on turn one. Making it the default needs bosses retuned first. A few cards have SPD below 1 (Itsuka, Ectoplasm) and look like typos too.
+
+## 2026-12-31 · PR #251 · The first ambush is a fight or a run
+**Shipped:**
+- Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).
+- Getting caught starts the fight. In it, ☰ → Run replaces the free Retreat, costs the turn and gets 10 points easier per try.
+- Once won, a rematch can be cancelled as before. Other fights are unchanged.
+- The place chip ("Willowmere · Enter") no longer stays behind the open full map.
+**Compatibility:** save v25 unchanged; `data.js`, `engine.js`, `explore.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
+**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial, arcade style, place chip and world map passed. `test_universe_select.js` fails here and on main.
+**Reflect:**
+- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out, and the place chip test's old failure on main turned out to be a real bug.
+- Watch: new players at 50% may be caught often; Run needs Auto off; no physical phone test.
+**Next time:** other story battles could take `ambush: true`.
+
+## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
+**Shipped:**
+- Phones and other devices with 4 cores or 4 GB and below now see scenery cast shadows on battle maps, a little plainer than on desktop.
+- Only the weakest devices (2 cores or 2 GB and below) keep blob shadows alone.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake2`. Battle rules, balance and data untouched.
+**Checks:** battle sky (three device tiers), battle locations, battle motion and Auto camera pass; all 83 maps pass in three cameras. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- Cheap to do once shadows were drawn once per battle; the sky test's lightning threshold was timing-dependent and had to be loosened.
+- Risks: frame rate on weak phones, which now do more work per pixel. If battles stutter, raise the cut-off in `SHADOWS` (`js/battle3d.js`).
+**Next time:** a Settings switch for shadows would let players decide.
+
+## 2026-12-31 · PR #247 · Roads go round what was built on them
+**Shipped:**
+- Roads curve around story battle places, cave entrances and villages instead of running underneath. 22 of the 30 story places had a road under them.
+- Loose ore and cacti moved to the roadside; trees in the way of a bend are cut.
+**Compatibility:** save v25 unchanged, no migration. Tag `bends1` (world.js). Battle rings, doors, villages and anything saves know by its tile did not move.
+**Checks:** `test_quest_places.js` now fails if a road runs under a place or stops reaching its ring. World geography, caves, roads, quests and areas tests pass, with the caves, roads and world streaming browser tests. `test_universe_select.js` fails on main too. README needs no change. No physical phone test.
+**Reflect:**
+- Bending the road was safer than moving places, because saves and battle rings depend on where those stand.
+- Risk: a bend changes which tiles are road, so wild fights near these places shift slightly (5.4 expected over the four town walks before the land is reshaped, 5.0 now).
+**Next time:** the iron vein by Large Tunnel still sits on the road's edge; moving it needs a save-safe id.
+
+## 2026-12-31 · PR #246 · Battle map shadows are drawn once
+**Shipped:**
+- Battles on stronger devices do less work each frame; the maps look the same.
+- Windmill sails, floating isles and scenery that fades from the camera keep a still shadow.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake1`. Battle rules, balance and data untouched.
+**Checks:** battle sky, battle locations and battle motion pass; preflight node tests as on main (`test_universe_select.js` fails there too). The all-maps camera sweep and the Auto camera test were not re-run. No physical phone test.
+**Reflect:**
+- A two-line change cut a windmill-map frame from 163 to 119 draw calls and about 223k to 128k triangles; a comment inside a one-line test block broke the test until it was moved.
+- Risks: anything added or moved after the map is built casts no shadow until the map is redrawn.
+**Next time:** the owner may want shadows on weaker phones now that they are cheap; needs a real-phone frame rate check first.
+## 2026-12-31 · PR #245 · The portal film plays in the town you are standing in
+**Shipped:**
+- Reach level 6 in Willowmere and the Universe Rift film plays in the open town, then you carry on from the same spot.
+- The hero stays in the crowd; they used to slide off the map when the rift opened.
+- If the graphics drop out mid-film, or the next screen fails, the black cover still lifts.
+**Compatibility:** save v25 unchanged, no migration. Tags `riftlive1` and `riftlive2` (game.js, merged with #244). No rules or tuning touched.
+**Checks:** `test_portal_scene_browser.cjs` now checks that the town comes back unchanged, the save keeps its position and lost graphics recover. Prologue, reunion, sister, unbound, Willowmere, arcade style and battle views browser tests pass. No physical phone test.
+**Reflect:**
+- Reusing the open town cut the graphics objects made around the film from 1,030 to 176. Cropping Willowmere for players elsewhere saved only about 5%, because the shots look up the whole street.
+- Risk: the player's report of a crash after this film was never reproduced, so it may not be solved. Watch for it most when level 6 comes outside town.
+**Next time:** closer shots for the film outside town, so much less of Willowmere has to be built.
 
 ## 2026-12-31 · PR #244 · Battle maps are places, with skies, shadows and roadside lamps
 **Shipped:**

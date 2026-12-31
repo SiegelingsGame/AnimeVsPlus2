@@ -973,14 +973,20 @@
 
   // ---- Speed track (rule turnOrder 'track', tuning D.BATTLE_RULES.track). B.track = { uid: 0..goal }. ----
   const onTrack = B => B.rules?.turnOrder === 'track';
-  const trackSpeed = u => Math.max(D.BATTLE_RULES.track.minSpeed, u.spd);
+  /** Speed as the track counts it: SPD held to minSpeed..maxSpeed, and never less than the fastest standing fighter's
+   *  divided by maxTurnRatio, so nobody waits more than that many turns of any one opponent for their own. */
+  function trackSpeed(B, u) {
+    const T = D.BATTLE_RULES.track, held = x => clamp(x.spd, T.minSpeed, T.maxSpeed);
+    return Math.max(held(u), Math.max(...alive(B).map(held)) / T.maxTurnRatio);
+  }
   /** Move everyone along `track` until someone reaches the goal; that fighter goes back to the start. Returns the unit. */
   function advanceTrack(B, track) {
     const goal = D.BATTLE_RULES.track.goal, order = roundOrder(B);
-    const wait = u => Math.max(0, goal - (track[u.uid] || 0)) / trackSpeed(u);
+    const speed = Object.fromEntries(order.map(u => [u.uid, trackSpeed(B, u)]));
+    const wait = u => Math.max(0, goal - (track[u.uid] || 0)) / speed[u.uid];
     // roundOrder is already fastest first with ties settled, so the first of the shortest waits wins a dead heat.
     const next = order.reduce((a, u) => (wait(u) < wait(a) - 1e-9 ? u : a)), time = wait(next);
-    for (const u of order) track[u.uid] = Math.min(goal, (track[u.uid] || 0) + trackSpeed(u) * time);
+    for (const u of order) track[u.uid] = Math.min(goal, (track[u.uid] || 0) + speed[u.uid] * time);
     track[next.uid] = 0;
     return next;
   }
@@ -1450,6 +1456,19 @@
       }
       return result;
     });
+  }
+  /** Chance (0..1) that a party gets away from an ambush: average Speed against average Speed. Anything with `spd` will do. */
+  function runChance(party, foes, tries = 0) {
+    const mean = list => list.reduce((sum, x) => sum + Math.max(1, x.spd), 0) / Math.max(1, list.length), R = D.RUN;
+    return clamp(R.even + R.perDouble * Math.log2(mean(party) / mean(foes)) + R.perTry * tries, R.min, R.max);
+  }
+  const rollRun = (party, foes, tries) => chance(runChance(party, foes, tries));
+  /** The acting fighter leads a run from the fight. True: the party is away and the caller leaves the battle. False: the turn is spent. */
+  function tryRun(B, u) {
+    if (root.AVEngine.rollRun(alliesOf(B, u), foesOf(B, u), B.runs || 0)) { log(B, '🏃 The party gets away!', 'eff'); return true; }
+    B.runs = (B.runs || 0) + 1; u.lastTurnAction = 'run'; decayWave(u);
+    log(B, `🏃 ${u.name} looks for a way out, but there is none. The turn is lost.`);
+    return false;
   }
   function actInner(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
@@ -2468,7 +2487,7 @@
         if (hit >= u.hp && guarded < u.hp) return choose('block', null, 'surviveHit');
         // Allies split the risk. Against Bloodlust, a guard can also deny the boss healing.
         // On the speed track a guard lasts through every turn a faster foe takes before yours, so it is worth more.
-        const hits = onTrack(B) ? Math.max(1, trackSpeed(foe) / trackSpeed(u)) : 1;
+        const hits = onTrack(B) ? Math.max(1, trackSpeed(B, foe) / trackSpeed(B, u)) : 1;
         const saved = hits * (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
         const myHit = Math.max(0, ...attacks.map(slot => estimateHit(B, u, target, slot)));
         if (u.def < foe.atk && u.def * mult > foe.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
@@ -2500,6 +2519,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, act, actionList, movePower, strategyProtection, penetration, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -638,9 +638,14 @@
   //     target's max HP. Using the Ultimate empties it.
   const BATTLE_RULES = {
     defaults: { turnOrder: 'rounds', ultMeter: false },
-    track: { goal: 100, minSpeed: 10 },
+    // maxTurnRatio: the most turns any fighter gets for one of another's, however far apart their Speeds are.
+    track: { goal: 100, minSpeed: 10, maxSpeed: 100, maxTurnRatio: 3 },
     ultMeter: { max: 100, focus: 60, dealt: 50, taken: 50 },
   };
+
+  // Running from an ambush (a stage with `ambush: true`): shares of 1. `even` is the chance at the same average Speed as the foes; being
+  // twice as fast adds `perDouble`, half as fast takes it away. Each failed try in the same fight adds `perTry`. Read by E.runChance.
+  const RUN = { even: 0.5, perDouble: 0.4, perTry: 0.1, min: 0.1, max: 0.95 };
 
   // Turn timeline: how many coming turns to forecast, and the badge on a turn that will be lost (keys from E.turnTimeline).
   const TURN_TIMELINE = { turns: 14 };
@@ -800,7 +805,8 @@
     'You win when every foe is at 0 HP. You lose when your whole party is.',
   ];
   // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
-  // real fight and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
+  // real fight (only for a player who chose the tutorial) and the walking lesson. Two or three short lines each.
+  // {braces} are filled in by the game; where the
   // controls differ there is one text for `keys` and one for `touch`.
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
@@ -836,9 +842,17 @@
       ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
       finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
     skip: { label: 'Leave', small: 'Skip the lesson' },
-    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', tip: 'Keep attacking, even on low HP: Block deals no damage.',
-      // Only for what is on a card in this fight. Keys are the fighters' own fields.
-      guards: { shield: '🌐 Shield soaks up damage.', barrier: '💠 Barrier cancels a hit.', parry: '🔄 Parry sends part of a hit back to the attacker.' } },
+    // A line or two on the player's own turns. `basic` is for a new hero, until their first move. The rest are for a fighter
+    // who has an Ultimate (premades), until they use it; which one shows is AVCombatTutorial.firstFight's choice.
+    // `act` is the button to outline. `charge`, `again` and `blitz` only come up with the Ultimate meter on.
+    firstFight: {
+      basic: { act: 'basic', title: 'Pick Basic to attack.', text: 'Win to level up!' },
+      charge: { title: 'Charge your Ultimate.', text: 'Spend ST on moves, then you Focus: +{focus}%.' },
+      again: { title: 'Ultimate {now}% charged.', text: 'Keep using moves until you Focus again: +{focus}%.' },
+      blitz: { act: 'blitz', title: 'Ultimate {now}% charged.', text: 'Blitz to Focus right now: +{focus}%.' },
+      stamina: { title: 'Your Ultimate needs {cost} ST.', text: 'Use your moves. When ST runs low you Focus: back to {st}.' },
+      ready: { act: 'ultimate', title: 'Ultimate ready!', text: 'Your biggest hit, for {cost} ST.' },
+    },
     // On the defeat page, while the party is level {until} or lower.
     lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
     // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.
@@ -929,7 +943,7 @@
         { name: 'Spore Shroomling', cls: 'HEALER', element: 'POISON', sprite: 'mon_shroom_red' },
       ],
       stages: [
-        { name: 'Road Ambush', level: 1, foes: [1] },
+        { name: 'Road Ambush', level: 1, foes: [1], ambush: true }, // ambush: no backing out until it is won, only a run (RUN)
         { name: 'Boar Den', level: 2, foes: [0], recruit: 'kaede' },
         { name: 'Bandit Camp', level: 3, foes: [1, 2] },
         { name: 'Sprite Grove', level: 4, foes: [3, 0, 2] },
@@ -1542,7 +1556,7 @@
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
       { key: 'results', group: 'battle', icon: '🏆', label: 'After a win', options: [['full', 'Every page', 'See each page of the battle report.'], ['quick', 'Summary', 'Jump to the summary. Choices still stop you.']] },
-      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns. From your next battle.']] },
+      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns, up to 3 to 1. From your next battle.']] },
       { key: 'ultMeter', group: 'battle', icon: '🌟', label: 'Ultimate · test', options: [[false, 'Stamina', 'An Ultimate only needs its stamina.'], [true, 'Meter', 'Focus and fight to charge it. From your next battle.']] },
       { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
       { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },
@@ -1984,7 +1998,7 @@
     },
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

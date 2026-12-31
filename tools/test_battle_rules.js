@@ -24,6 +24,19 @@ assert.deepEqual(seen, forecast);
 assert.equal(seen.filter(id => id === fast.uid).length, 9, 'three times the Speed, three times the turns');
 assert.equal(B.round, 6, 'two fighters: a round is two turns');
 
+// However far apart the Speeds are, nobody is locked out: at most maxTurnRatio turns in a row, alone or in a crowd.
+const ratio = D.BATTLE_RULES.track.maxTurnRatio;
+for (const [mine, theirs] of [[10, [770]], [0.5, [100]], [15, [200, 100, 100]], [770, [1]]]) {
+  const F = fight({ turnOrder: 'track' }, hero('Me', mine), ...theirs.map(foe)), order = E.turnForecast(F, 200);
+  for (const a of F.units) for (const b of F.units) {
+    let run = 0;
+    for (const id of order) { if (id === b.uid) run = 0; else if (id === a.uid) assert.ok(++run <= ratio + 1, `${a.spd} against ${b.spd}: ${run} turns without an answer`); }
+    const n = u => order.filter(id => id === u.uid).length;
+    assert.ok(n(a) <= n(b) * ratio + ratio, `${a.spd} against ${b.spd}`);
+  }
+}
+for (const card of globalThis.AVVS.cards) assert.ok(card.spd <= D.BATTLE_RULES.track.maxSpeed, `${card.n} has SPD ${card.spd}`);
+
 // A guard holds until the slow fighter's own next turn, through every turn the fast one takes.
 slow.stamina = 100; B.current = slow.uid;
 assert.ok(E.act(B, slow, 'block').ok);

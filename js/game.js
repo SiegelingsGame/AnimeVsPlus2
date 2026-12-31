@@ -935,6 +935,8 @@
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
     if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
     if (st.v < 25) { st.pendingPokemonCapture = null; st.v = 25; }
+    // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
+    for (const c of st.roster) if (c.card && c.spd > D.BATTLE_RULES.track.maxSpeed) c.spd = E.findCard(c.card)?.spd ?? c.spd;
     const cp = st.battleCheckpoint;
     if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
@@ -2892,7 +2894,7 @@
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       if (st.mode === 'card') hero.classTier = D.tierForLevel(hero.level);
-      S = newState(hero); unlockChick(S); save();
+      S = newState(hero); S.tutorial = tutorial; unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else beginAdventure(false);
@@ -4948,17 +4950,23 @@
       if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
       if (!P.portalOpen(S) || exp.dialog || exp.paused || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
       clearInterval(wait); if (quietly()) return;
-      formed(); portalCinematic(exp.map.id === scene.map);
+      formed(); portalCinematic(exp);
     }, 1000);
     quietly();
   }
-  function portalCinematic(inTown) {
-    const scene = P.PORTAL_SCENE, rift = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { ...rift, x: rift.x + (rift.dx || 0) }; // the film centres on the swirl, which stands across two tiles
-    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
-    setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
-    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
-    const playing = { destroy: film.close, pause() {} };
-    setView(playing);
+  /** In Willowmere the film borrows the town that is already there, so nothing is built or closed. Elsewhere the world makes room for it. */
+  function portalCinematic(exp) {
+    const inTown = exp.map.id === P.PORTAL_SCENE.map, scene = P.PORTAL_SCENE, rift = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { ...rift, x: rift.x + (rift.dx || 0) }; // the film centres on the swirl, which stands across two tiles
+    const back = () => {
+      if (VIEW !== playing) return;
+      if (inTown) { VIEW = exp; exp.syncObj(P.PORTAL.uid); exp.updateHud(); exp.updateGoal(); exp.playMusic(); cordSoon(exp); } else enterWorld(true);
+      VIEW.banner(scene.title, inTown ? scene.sub : scene.away);
+    };
+    if (!inTown) setView(null); // the world's view closes first and hands its 3D renderer on
+    AU.music(scene.music);
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null, view: inTown ? exp : null }, back);
+    const playing = { destroy() { film.close(); if (inTown) exp.destroy(); }, pause() {} };
+    VIEW = playing; // not setView: the town behind the film stays open
   }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
@@ -5020,6 +5028,7 @@
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
     panel.querySelector('.letter-keep').onclick = close; AU.sfx('item');
   }
+  const cordSoon = exp => { if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); }; // after the place's own banner, and after the film of the rift
   /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
   function cordPulls(exp) {
     if (!UB.pullDue(S) || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
@@ -5354,7 +5363,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         watchPortal(exp);
-        if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
+        cordSoon(exp);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -7205,7 +7214,7 @@
       return { title: `👑 ${st.name}`, enemies: [boss, ...mins], level: st.level, boss: true };
     }
     const foes = st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)); if (spec.edge) foes.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
-    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null };
+    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null, ambush: !!st.ambush && cleared(r.id) <= spec.si };
   }
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
@@ -7230,6 +7239,7 @@
   const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">${duelLabel()}</button>${only ? '' : `
     <button type="button" class="btn primary" data-format="team" ${conscious().length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button>`}`;
   /** The panel before a fight. What there is to read scrolls; the buttons stay in a footer that is always on the screen. */
+  const runPct = (party, foes, tries) => Math.round(100 * E.runChance(party, foes, tries));
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
@@ -7243,6 +7253,7 @@
     // Before a boss, a party that is hurt is told so: nobody rests between the rounds of one fight.
     const health = Math.round(100 * partyChars().reduce((t, c) => t + hpOf(c) / maxHpOf(c), 0) / Math.max(1, partyChars().length));
     const hurt = (enc.boss || mech?.length) && health < 70 ? `<p class="small mission-tip hurt-tip">Your party is at ${health}% health. Rest first for a better chance.</p>` : '';
+    const runners = conscious().map(c => E.charStats(c));
     const abyssPreview = spec.type === 'abyssRoom';
     const abyssFoe = e => `<article class="abyss-event-spotlight is-foe" style="${elc(e.element)}">
       <div class="abyss-event-art">${pxIcon(spriteForUnit(e), 64)}</div>
@@ -7269,8 +7280,9 @@
       <div>${hurt}<div class="movelist">${enc.enemies.map(e => abyssPreview ? abyssFoe(e) : `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
+      ${enc.ambush ? '<p class="small mission-tip run-tip">No way around this one: fight, or try to run. The faster your party, the better the chance. If they catch you, you must fight.</p>' : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
-      ${abyssActions || `<footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
+      ${abyssActions || `<footer class="prebattle-actions">${enc.ambush ? `<button class="btn ghost" id="run">Run · ${runPct(runners, enc.enemies)}%</button>` : '<button class="btn ghost" id="x">Cancel</button>'}${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
       m.classList.add('prebattle');
       if (abyssPreview) {
         m.classList.add('abyss-fight-preview', 'abyss-fight-tray');
@@ -7284,6 +7296,12 @@
       $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
+      if (enc.ambush) m.parentElement.dataset.dismiss = 'no'; // a tap beside the panel is not a way out either
+      on('#run', 'click', () => {
+        const away = E.rollRun(runners, enc.enemies, 0); closeModal();
+        if (away) { AU.sfx('zip'); return toast('🏃 You got away! They are still waiting on the road.'); }
+        startBattle(spec, enc); BT.B.runs = 1; checkpointFight(false); toast('🏃 They caught you! You have to fight.');
+      }, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
       on('[data-duelist]', 'click', b => {
         UI.duelFighter = b.dataset.duelist;
@@ -7433,8 +7451,8 @@
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
-    const firstTip = !practice && !S.settings.auto && !S.wins;
+    // Only after Play Tutorial, until the first win: a line or two, gone after the first move (or the first Ultimate, for a fighter who has one). A lost or fled fight brings it back.
+    const firstTip = !practice && S.tutorial === true && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
     if (!checkpoint) checkpointFight(false);
@@ -7539,9 +7557,9 @@
       if (step?.action !== action) return toast(`Press ${step.name}, the button with the green outline.`);
     }
     const B = BT.B; const u = E.byUid(B, B.current);
-    const entry = E.actionList(B, u).find(a => a.action === action);
+    const list = E.actionList(B, u), entry = list.find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
+    if (BT.firstTip && window.AVCombatTutorial.firstFightDone(list, action)) { BT.firstTip = false; renderFirstTip(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (entry.needsCharge) return toast(`Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.`);
@@ -7997,9 +8015,14 @@
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
-  function firstFightTip() {
-    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
-    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
+  /** The tutorial player's first fight: a line or two under the foes, on their own turns only. */
+  function renderFirstTip() {
+    const tip = document.getElementById('ah-tip');
+    if (!tip) return;
+    const u = BT.firstTip && BT.waiting && E.byUid(BT.B, BT.B.current), now = u ? window.AVCombatTutorial.firstFight(u, E.actionList(BT.B, u)) : null;
+    tip.hidden = !now;
+    if (now) tip.innerHTML = `<strong>${esc(now.title)}</strong> <span>${esc(now.text)}</span>`;
+    for (const b of document.querySelectorAll('.ahud [data-act]')) b.classList.toggle('tutorial-next', !!now?.act && b.dataset.act === now.act);
   }
   const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
   /** The setting that holds the battle camera: auto battle keeps its own, so taking control brings the player's camera back. */
@@ -8030,7 +8053,7 @@
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? '<aside class="ah-tip" id="ah-tip" role="status" hidden></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <div class="ah-orbit" id="ah-orbit" hidden></div>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
@@ -8056,7 +8079,7 @@
               <button type="button" class="ah-mbtn" id="viewbtn"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
-              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
+              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.ambush ? '🏃<b>Run</b><small></small>' : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
               <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
             </div>
           </div>
@@ -8141,7 +8164,12 @@
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
       if (BT.spec.type === 'abyssRoom') return retreatAbyss();
-      if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
+      if (BT.enc.ambush) {
+        const B = BT.B; if (!BT.waiting || BT.cutting || B.over) return toast('You can only run on your own turn.');
+        setBattleMenu(false); BT.pending = null;
+        if (!E.tryRun(B, E.byUid(B, B.current))) { BT.waiting = false; toast('🏃 No way out! That cost your turn.'); renderBattle(); BT.timer = setTimeout(loop, actionDelay(1000)); return; }
+        toast('🏃 You got away! They are still waiting on the road.');
+      } else if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
     on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
@@ -8294,6 +8322,8 @@
     BT.menu = !!open;
     const m = document.getElementById('ah-menu');
     if (m) m.hidden = !BT.menu;
+    const run = BT.enc.ambush && document.querySelector('#flee small'), B = BT.B; // the chance now: it changes with who still stands and with every try
+    if (run) run.textContent = `${runPct(...['party', 'enemy'].map(side => E.alive(B).filter(u => u.side === side)), B.runs || 0)}% · costs a turn`;
     $app.querySelector('.battle')?.classList.toggle('menu-open', BT.menu);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
@@ -8338,7 +8368,7 @@
   /** The move buttons. A mouse over a foe redraws them too, so the lesson's outline is put back every time. */
   function drawDeck() {
     document.getElementById('actions').innerHTML = actionsHtml(BT.B);
-    renderPracticeHint();
+    renderPracticeHint(); renderFirstTip();
     // Redrawing drops the keyboard's place: give it the next button to press. Godot: grab_focus() on the same button.
     if (!viaKeys || BT.menu || $modal.firstChild || document.activeElement !== document.body) return;
     const next = BT.practice?.pause ? '[data-practice-next]' : !BT.waiting ? null : BT.practice ? '.tutorial-next' : '.ah-move[data-act]:not(:disabled)';

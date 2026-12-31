@@ -65,7 +65,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
         await page.waitForFunction(() => __AVX.sceneFocus, null, { timeout: 30000 }); const at = await page.evaluate(() => __AVX.state());
         assert(at.map === 'world' && Math.max(Math.abs(at.x - goal.x), Math.abs(at.y - goal.y)) <= 3, why);
         await page.waitForFunction(() => { const X = __AVX, d = X.dialog; if (d) { d.shown = 1e4; X.advanceDialog(); } document.querySelector('.xact')?.click(); return document.querySelector('.prebattle'); }, null, { polling: 100, timeout: 30000 });
-        await page.evaluate(() => document.querySelector('#x').click()); await page.waitForFunction(() => !__AVX.paused && !document.querySelector('.prebattle'));
+        await page.evaluate(() => { AVEngine.rollRun = () => true; document.querySelector('#run').click(); }); await page.waitForFunction(() => !__AVX.paused && !document.querySelector('.prebattle'));
       };
       await jumped('quick move ends at the ambush beside the goal');
       // from inside a house in town: out of both doors, along the road; a tap stops it; a long way skips its middle
