@@ -1,3 +1,10 @@
+Latest request (2026-12-31, the Abyss map after a layer's last floor)
+- **Implementation** — the three crossings after floors 12, 24 … 94 stayed on the cleared layer and climbed back over its path. `layerNow()` in `js/abyss_view.js` now moves the map to the next layer as soon as the award is claimed. The crossings sit on a painted path from `layerEntry` to the first floor, and the map rises in under the layer's name once. Floors in layers 2-8 start a little further in to make room. The label of a cleared boss is readable again.
+- **Verification** — `tools/test_abyss_layer_change_browser.cjs`: floors 12, 24 and 94 at four window sizes, both zooms. The Abyss, descent and roots browser tests failed on main and pass again. No physical phone test.
+- **Also** — in landscape the Pact map ran under the dock, hiding its two lowest pacts; it now ends above it.
+- **Notes for next change** — crossing events are seeded and some scout the next floor, so a test that needs a mystery floor must pick a seed without one.
+- **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
+
 Latest request (2026-12-30, Abyss map on desktop)
 - **Implementation** — on desktop the chasm was painted left to right while the floors kept the phone's top-to-bottom places. `fitMap` in `js/abyss_view.js` now decides the direction once from the map's shape, and the painting, floors, crossings and camera follow it. A zoomed wide map scrolls sideways and stops at 2800 px. Crossing diamonds follow the path's curve.
 - **Verification** — `tools/test_abyss_wide_map_browser.cjs`: seven window sizes, both zooms, in layer 1, a crossing, layer 2 and the finale. No physical phone test.
