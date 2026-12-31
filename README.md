@@ -823,7 +823,7 @@ Every subclass and every speciality comes with a title, earned the moment a figh
 
 In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
 
-**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it. It never misses and can crit for 2.5× damage; with Energy fused in it crits more often and those crits penetrate everything.
+**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it. It can miss and can crit for 2.5× damage, and the fused elements bring their own rules: Wind never misses, Ranged gains accuracy, Energy crits more often and those crits penetrate everything.
 
 **Reckless** deals double damage (triple once Resolved), and then it is a toss-up: you take 40% of the damage as recoil, or you lose your next turn. Never both.
 

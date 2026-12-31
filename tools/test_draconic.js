@@ -38,6 +38,23 @@ assert.equal(run(25, 5000), run(5000, 25), 'ATK and DEF cannot change Draconic d
   E.act(B, hero, 'ultimate', foe.uid);
   assert.deepEqual([hp - foe.hp, foe.barrier, foe.parry, foe.shield, hero.critStrikes], [500, 1, 1, 300, 0], 'a critical fusion with Energy penetrates all protections');
 }
+// Draconic can miss on a roll of 1, unless Wind (which never misses) is one of the fused elements.
+{
+  const outcome = special => { let missed = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const hero = E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
+        basic: { slot: 'basic', name: 'Flame', element: 'FIRE', ap: 120 }, special: { slot: 'special', name: 'S', element: special, ap: 80 },
+        ultimate: { slot: 'ultimate', name: 'Dragon Fusion', element: 'DRACONIC', ap: 999 } } });
+      const foe = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+      foe.parry = 0; foe.spd = hero.spd;
+      const B = E.newBattle([hero], [foe]), hp = foe.hp; E.seed(seed); E.act(B, hero, 'ultimate', foe.uid);
+      if (foe.hp === hp) missed++;
+    } return missed; };
+  const water = outcome('WATER');
+  assert.ok(water > 5 && water < 45, `a Fire + Water fusion misses about 1 time in 20 (${water} of 400)`);
+  assert.equal(outcome('WIND'), 0, 'a fusion with Wind never misses');
+  E.seed(1);
+}
 // Penetration comes from the two fused elements: Fire + Poison penetrates Parry and Shield but not Barrier; Fire + Water penetrates nothing.
 {
   const mk = special => E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {

@@ -1790,13 +1790,20 @@
     const el = m.element;
     if (el === 'DRACONIC') {
       const sources = draconicSources(u);
-      // Draconic never misses and has no damage roll, but it can crit: on a 20, with a stored Critical Strike, and
-      // more often when Energy is one of the fused elements (same line as an Energy move).
-      const roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
+      // Draconic has no damage roll, but it rolls to hit like any attack, and the fused elements bring their own rules:
+      // Wind never misses, Ranged builds accuracy, Energy crits from 16.
+      const fused = name => sources.some(source => source.element === name);
+      let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
+      if (fused('RANGED')) { u.counters.rangedAcc = (u.counters.rangedAcc || 0) + 1; roll += Math.floor(u.counters.rangedAcc / 3); }
       const cursed = u.tr.cursed; if (cursed) u.tr.cursed = false;
       const forced = o.forceCrit || cursed || u.critStrikes > 0;
       if (u.critStrikes > 0) u.critStrikes--;
-      const crit = forced || roll >= 20 || (sources.some(source => source.element === 'ENERGY') && roll >= 16);
+      if (titleHas(u, 'SHARPSHOOTER') && roll <= 1) roll = 2;
+      let crit = forced || roll >= 20 || (fused('ENERGY') && roll >= 16);
+      let miss = !crit && roll <= 1 && !fused('WIND');
+      if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
+      if (!miss && titleHas(t, 'FORESIGHT') && chance(0.1)) miss = true;
+      if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
       const critMult = crit ? (trait(u)?.critMult || 2.5) : 1;
       const damage = throughProtections(B, u, t, m, Math.round(draconicAp(u, m) * critMult), penetration(u, el, crit, o.sneak));
       if (damage < 0) return;
