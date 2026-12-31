@@ -1,3 +1,9 @@
+Latest request (2026-12-31, turns against fast foes and the first-fight tip)
+- **Implementation** — `trackSpeed` in `js/engine.js` holds the Speed race to `BATTLE_RULES.track.maxTurnRatio` turns per opponent's turn and SPD to `maxSpeed`. Mitsuri Kanroji's SPD is 77 (`SPD_FIX` in `tools/build_vs_data.py`; `migrate()` corrects saved copies). First-fight tips need `S.tutorial`, and `AVCombatTutorial.firstFight` picks the words from what the fighter can do.
+- **Verification** — `tools/test_battle_rules.js` checks nobody is locked out at any SPD; `tools/test_combat_tutorial.js` plays a premade from the first tip to the Ultimate; the browser test checks every wording and the outlined button. No physical phone test.
+- **Godot impact** — the turn limit and tip choice are pure code with data wording; the tip is one Label.
+- **Notes for next change** — in tests, start a new battle only while the last one waits for input: a pending attack timer carries over. The tip redraws in `renderFirstTip`, called from `drawDeck`.
+
 Latest request (2026-12-31, shadows on weaker phones)
 - **Implementation** — `SHADOWS` in `js/battle3d.js` now returns 0 only at 2 cores or 2 GB and below; phones and devices at 4 cores or 4 GB and below get a 1024 px map with plain filtering, stronger desktops 2048 px soft.
 - **Verification** — `tools/test_battle_sky_browser.cjs` checks all three tiers; the locations, motion, Auto camera and all-maps camera tests pass with shadows on. No physical phone test.

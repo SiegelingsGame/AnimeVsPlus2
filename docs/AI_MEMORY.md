@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (the Speed race turn cap, opt-in first-fight tips, shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -296,6 +296,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #250](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/250) (via /gamedeploy): Speed race capped at three turns to one (`track.maxTurnRatio`); first-fight tips only after Play Tutorial, matched to the fighter's moves.
 - 2026-12-31 · [PR #248](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/248) (via /gamedeploy): battle map shadows on all but the weakest devices (`SHADOWS` in `js/battle3d.js`); the owner asked for this without a phone frame rate check.
 - 2026-12-31 · [PR #247](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/247) (via /gamedeploy): roads bend round places, caves and villages (`bendRoads` in `js/world.js`).
 - 2026-12-31 · [PR #246](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/246) (via /gamedeploy): battle map shadows are drawn once per battle and reused (`shadowMap.autoUpdate = false` in `Battle3D.build()`).

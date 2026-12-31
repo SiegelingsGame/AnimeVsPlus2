@@ -800,7 +800,8 @@
     'You win when every foe is at 0 HP. You lose when your whole party is.',
   ];
   // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
-  // real fight (only for a player who chose the tutorial) and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
+  // real fight (only for a player who chose the tutorial) and the walking lesson. Two or three short lines each.
+  // {braces} are filled in by the game; where the
   // controls differ there is one text for `keys` and one for `touch`.
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
