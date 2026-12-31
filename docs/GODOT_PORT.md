@@ -1,5 +1,6 @@
 # Godot port plan
 Abyss catalog Arms resolve through abyssArmMove in the engine. Use the same resolved move and AP for loot, party and combat. Crossing receipts keep the applied deltas and the current stop index.
+The Abyss map has two layouts of the same floors: `lx`/`ly` when its view is wider than 1.15 times its height, `px`/`py` otherwise. Decide it once in the map Control's `resized` signal and use it for stops, camera and background.
 Abyss run v5 stores the number of acknowledged crossing stops and one active receipt. Save the receipt with rewards, then advance on acknowledgment. Old active runs retain their Pact rules. Use the same route fractions in local and full-map views.
 Use 64px cells for the new guardian, hound and dragon clips and 32px cells for the scout and animal summons. Apply their bulk once to the rendered sprite, including summons.
 Import roster bodies as nearest-filtered SpriteFrames with foot anchors, mirrored side clips and per-key visual bulk. Preserve collision and stats. Fit the 2D camera to the free stage after action rail layout and rotation.

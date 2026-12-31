@@ -2406,7 +2406,7 @@
     const g = canvas.getContext('2d');
     g.save();
     g.scale(dpr, dpr);
-    const wide = w > h * 1.15;
+    const wide = cfg.wide ?? w > h * 1.15;
     const seed = cfg.seed;
     const INK = '#2a0f4a';
 
@@ -3434,6 +3434,13 @@
     return canvas;
   }
 
+  /** One answer to "does this map run left to right?", read by the painter, the stops (CSS .is-wide) and the camera.
+   *  It is measured on the viewport: the zoomed world is longer and would flip the direction. Godot: Control.resized. */
+  function fitMap(viewport, cfg) {
+    cfg.wide = viewport.clientWidth > viewport.clientHeight * 1.15;
+    viewport.parentElement.classList.toggle('is-wide', cfg.wide);
+  }
+
   function startMapCanvas(canvas, cfg) {
     stopAnim();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
@@ -3563,9 +3570,11 @@
       const b = spots[k + 1] || { px: a.px, py: a.py - 14, lx: a.lx, ly: a.ly - 14 };
       for (let i = 0; i < stopCount; i++) {
         const t = (i + 1) / (stopCount + 1);
-        const pos = key => a[key] + (b[key] - a[key]) * t;
+        // The same Bézier as the painted path: `along` the descent and `across` it.
+        const across = t * t * (3 - 2 * t), along = 1.5 * t * (1 - t) + t * t * t;
+        const pos = (key, u) => a[key] + (b[key] - a[key]) * u;
         mids.push({ floor: layer.from + k, i, at: layer.from + k + t,
-          px: pos('px'), py: pos('py'), lx: pos('lx'), ly: pos('ly') });
+          px: pos('px', across), py: pos('py', along), lx: pos('lx', along), ly: pos('ly', across) });
       }
     }
     const markers = mids.map(m => {
@@ -3732,7 +3741,7 @@
     }
     const world = viewport.firstElementChild;
     if (!world) return;
-    const wide = viewport.clientWidth > viewport.clientHeight * 1.15;
+    const wide = viewport.parentElement.classList.contains('is-wide');
     const targetFor = sp => {
       if (!sp) return 0;
       if (wide) {
@@ -3909,6 +3918,7 @@
       layer: shownLayer, layerFrom: shownLayer.from, bossIndices: map.bossIndices, boonIndices: map.boonIndices,
       darkness: map.darkness, lightRadius: map.lightRadius,
     };
+    fitMap(viewport, mapCfg);
     if (canvas) startMapCanvas(canvas, mapCfg);
     wireViewportDrag(viewport);
     viewport.dataset.layer = shownLayer.id;
@@ -3924,6 +3934,7 @@
     if (prevResize) {
       window.removeEventListener('resize', prevResize);
       resizeOn = () => {
+        if (viewport?.isConnected) fitMap(viewport, mapCfg);
         prevResize();
         if (viewport?.isConnected) scrollCameraTo(viewport, map.activeSpot, null);
       };
