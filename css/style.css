@@ -6249,3 +6249,14 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .bg-desc, .class-profile-description, .premade-page .profile-stage p, .studio-detail > p, #universe-traits p, .level-choice-desc,
 details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .premade-page .profile-stage p + p, .class-profile-description { line-height: 1.5; }
+/* Short rule line with the numbers behind a "Details" toggle (elRule in js/game.js). */
+.rule-short { margin: 4px 0 0; }
+.rule-more { margin-top: 4px; font-size: 12px; }
+.rule-more summary { display: inline-block; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-weight: 800; cursor: pointer; list-style: none; }
+.rule-more summary::-webkit-details-marker { display: none; }
+.rule-more summary::after { content: ' +'; }
+.rule-more[open] summary::after { content: ' −'; }
+.rule-more[open] summary { background: var(--arc-yellow); }
+.rule-more p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45; }
+.level-choice-desc .rule-short { margin: 0; }
+.level-choice-desc .rule-more p { opacity: .9; }

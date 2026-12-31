@@ -286,6 +286,8 @@
     return `<button class="btn small el-buy" style="${elFlairStyle(key, mv)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
   // Emblems (js/emblems.js) stand in for emoji. With no size they follow the text size (.emb in css/style.css).
+  /** An element's rule for a card: the short line, with the full numbers behind a "Details" toggle. */
+  const elRule = el => `<p class="rule-short">${esc(ELEMENTS[el].short)}</p><details class="rule-more"><summary>${esc(D.MENU_PANELS.rule.more)}</summary><p>${esc(ELEMENTS[el].desc)}</p></details>`;
   const EM = window.AVEmblems;
   const elEm = (el, size) => EM.element(el, size) || ELEMENTS[el]?.emoji || '';
   const enhEm = (type, size) => EM.enhancer(type, size) || ENHANCERS[type]?.emoji || '';
@@ -3916,7 +3918,7 @@
         label.dataset.choice = keyOf(selected);
         label.innerHTML = `<b>${emblemOf(selected)} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
-      section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
+      section.querySelector('.level-choice-desc').innerHTML = selected.type ? esc(D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level))) : ELEMENTS[selected.element] ? elRule(selected.element) : esc(infoOf(selected).desc);
       const earns = slot === 'special' ? PT.titleFor(fighter.cls, selected.element) : slot === 'ultimate' && fighter.subclass ? PT.titleFor(fighter.cls, fighter.subclass.element, selected.element) : null;
       section.querySelector('.level-choice-title').innerHTML = pathTitleLine(earns);
       confirm.textContent = `Choose ${selected.name}`;
@@ -6535,7 +6537,7 @@
     const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
     const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
     const moves = c.m.map((m, i) => { const slot = ['basic', 'special', 'ultimate'][i] || 'basic', el = ELEMENTS[m[2]] ? m[2] : 'PHYSICAL';
-      return `<article class="spec-card" style="${elc(el)}">${elEm(el, 44)}<div>${when(slot)}<h4>${esc(m[0])}</h4>${elTag(el)}<p>${esc(ELEMENTS[el].desc)}</p></div></article>`; });
+      return `<article class="spec-card" style="${elc(el)}">${elEm(el, 44)}<div>${when(slot)}<h4>${esc(m[0])}</h4>${elTag(el)}${elRule(el)}</div></article>`; });
     const en = ENHANCERS[c.e[1]];
     if (en) moves.push(`<article class="spec-card enh">${enhEm(c.e[1], 44)}<div>${when('enhancer')}<h4>${esc(c.e[0])}</h4><span class="tag">${esc(en.tag)}</span><p>${esc(D.enhancerWords(c.e[1], en.ap(1)))}</p></div></article>`);
     const affinities = T.aff.map(([key, label]) => [label, (c[key] || []).filter(e => ELEMENTS[e])]).filter(([, list]) => list.length)
@@ -6560,12 +6562,12 @@
       <header class="subclass-head">${EM.subclass(cls, element, 88, name)}
         <div><small>${esc(T.kicker.replace('{cls}', className(cls)))}</small><h2>${esc(name)}</h2>${elTag(element)}</div>${sprite ? pxIcon(sprite, 72) : ''}</header>
       <p class="path-title boxed">${pathTitleLine(PT.titleFor(cls, element))}</p>
-      ${stage(D.SLOT_UNLOCK.special, T.special, `<p class="subclass-move">${elEm(element)} <b>${esc(moveName('special', element) || name)}</b></p><p>${esc(ELEMENTS[element].desc)}</p>`)}
+      ${stage(D.SLOT_UNLOCK.special, T.special, `<p class="subclass-move">${elEm(element)} <b>${esc(moveName('special', element) || name)}</b></p>${elRule(element)}`)}
       ${stage(D.SLOT_UNLOCK.ultimate, T.specialities, `<div class="spec-cards">${paths.map(([ultimate, speciality]) => {
         const look = sprite && window.AVLpc?.specialityKey(sprite, ultimate);
         return `<article class="spec-card" style="${elc(ultimate)}">${EM.speciality(cls, element, ultimate, 72, speciality)}
           <div><h4>${esc(speciality)}${ultimate === element ? ` <span class="spec-pure">${esc(T.pure)}</span>` : ''}</h4>${elTag(ultimate)}
-            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}<p>${esc(ELEMENTS[ultimate].desc)}</p><p class="path-title">${pathTitleLine(PT.titleFor(cls, element, ultimate))}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
+            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}${elRule(ultimate)}<p class="path-title">${pathTitleLine(PT.titleFor(cls, element, ultimate))}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
       }).join('')}</div>`)}
     </div>`;
   }

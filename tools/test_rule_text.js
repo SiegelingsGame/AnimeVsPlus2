@@ -10,6 +10,10 @@ for (const [key, e] of Object.entries(D.ENHANCERS)) {
   assert.doesNotMatch(e.desc + e.rule, /\bAP\b|flat/, `${key} avoids jargon`);
   assert.doesNotMatch(D.enhancerWords(key, 1234.4), /\{|undefined/); assert.match(D.enhancerWords(key, 1234.4), /1,234/);
 }
+for (const [key, e] of Object.entries(D.ELEMENTS)) {
+  assert.ok(e.short && e.short.length <= 60 && !/\d/.test(e.short.replace(/2nd|3rd/g, '')), `${key} has a short line with no numbers`);
+  assert.doesNotMatch(e.desc, /\bAP\b|undefined|&/, `${key} details avoid jargon`);
+}
 const texts = [...Object.entries(D.CLASSES).map(([k, c]) => [k, c.desc]), ...Object.entries(AVTraits.TRAITS).map(([k, t]) => [k, t.desc])];
 for (const [key, text] of texts) {
   assert.doesNotMatch(text, /\bAP\b|undefined|;/, `${key} avoids jargon and run-on lists`);
