@@ -812,12 +812,24 @@ Elements, enhancers, abilities and classes have drawn emblems in place of emoji.
 - The battle log, toasts and the Codex lists still use emoji.
 - Shapes live in `tools/emblem_source.js`. After editing one, run `node tools/build_emblems.js` (writes `js/emblem_data.js`) and `node tools/test_emblems.js`. `js/emblems.js` draws them: `AVEmblems.element(key, size)`, `.enhancer`, `.ability`, `.cls`, `.subclass(cls, element)`, `.speciality(cls, element, ultimate)` and `.fighter(character)`. Leave the size out for an emblem that follows the text size.
 
+## Path titles
+
+Every subclass and every speciality comes with a title, earned the moment a fighter takes that route (120 in all, `js/path_titles.js`).
+
+- A subclass title raises damage of the subclass element by 12%. A Tidecaller earns **Voice of the Tide** (+12% Water).
+- A speciality title raises damage of the Ultimate element by 15% and adds the class's own effect: Fighter and Swordsman gain ATK each turn, Tank gains DEF, Healer heals, Mage gets 50% more from Focus, Ranger never misses, Assassin dodges 10% of hits, Monstrosity and Summoner grow max HP, Tactician gets a Parry with Block.
+- The level 3 and level 5 choices and the subclass pages show the title each option earns. Titles go to the shared Gear list like any other, so any fighter can wear them. Fighters who chose their route before this update get their titles when the save loads.
+- `node tools/test_path_titles.js` checks that every route has one, the names are unique, and a title works in a battle.
+
+In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
+
 ## Project layout
 
 ```
 index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
+js/path_titles.js the title each subclass and speciality earns
 js/emblem_data.js generated emblem shapes (tools/build_emblems.js); js/emblems.js draws them as SVG
 js/engine.js      characters, leveling, gear, summons and the battle engine (pure logic, runs in Node too)
 js/traits.js      universe traits and title passives (hooks the engine calls)

@@ -15,6 +15,7 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const CD = window.AVClassDeeds; // what only some classes can do there
+  const PT = window.AVPathTitles; // the title each subclass and speciality earns
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife, TT = window.AVTownTalk, RM = window.AVRumors;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
@@ -617,6 +618,11 @@
     }
     return learned;
   }
+  /** Add the route titles these fighters have earned to the party's gear. Returns the new title records. */
+  function grantPathTitles(fighters = S.roster) {
+    return fighters.flatMap(c => PT.earned(c)).map(title => grantGear('titles', title.n)).filter(got => got && got.isNew).map(got => got.rec);
+  }
+  const pathTitleLine = title => title ? `${EM.ability('title')} <small>${esc(D.MENU_PANELS.subclass.title)}</small> <b>${esc(title.n)}</b> <span>${esc(PT.words(title))}</span>` : '';
   function grantGear(kind, name) {
     if (!name) return null;
     const rec = kind === 'titles' ? E.findTitle(name) : kind === 'arms' ? E.findArm(name) : E.findPet(name);
@@ -1077,6 +1083,7 @@
         const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
         if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
       }
+      grantPathTitles([c]);
       if (r.levels) c.hp = null;
       xpRows.push({ c, active, share, beforeLevel, beforeXp, before, ...r });
     }
@@ -1271,6 +1278,7 @@
   function resumeAdventure(existing) {
     walking = null;
     S = migrate(existing);
+    grantPathTitles(); // routes taken before path titles existed
     for (const c of S.roster) if (c.look) ensureCustomSprite(c);
     if (S.pendingPokemonCapture) {
       setView(null);
@@ -3029,7 +3037,10 @@
         carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
         carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) choosePremade(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
       }
-      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
+      on('#premade-more', 'click', b => {
+        menuPanel(`${premadePage(c, sprite, sc, T)}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal);
+      });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.uf); });
@@ -3891,7 +3902,7 @@
         <div class="level-choice-selected" aria-live="polite"></div>
         <button class="btn ghost" data-choice-offset="1" aria-label="Next reward option" ${choices.length < 2 ? 'disabled' : ''}>›</button>
       </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${emblemOf(choice)} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
-      <p class="level-choice-desc"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
+      <p class="level-choice-desc"></p><p class="level-choice-title path-title"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
     const confirm = confirmButton || section.querySelector('#confirm-path');
     const showPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
@@ -3906,6 +3917,8 @@
         label.innerHTML = `<b>${emblemOf(selected)} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
       section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
+      const earns = slot === 'special' ? PT.titleFor(fighter.cls, selected.element) : slot === 'ultimate' && fighter.subclass ? PT.titleFor(fighter.cls, fighter.subclass.element, selected.element) : null;
+      section.querySelector('.level-choice-title').innerHTML = pathTitleLine(earns);
       confirm.textContent = `Choose ${selected.name}`;
       section.querySelector('.level-choice-stage').style.setProperty('--elc', colorOf(selected));
       section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${wordOf(selected)}`;
@@ -3970,7 +3983,9 @@
       if (!move) return;
       confirmed = true;
       confirm.disabled = true;
+      const titles = grantPathTitles([fighter]);
       save();
+      if (titles.length) toast(titles.map(title => `${EM.ability('title')} ${esc(D.MENU_PANELS.subclass.newTitle)}: <b>${esc(title.n)}</b><br><span class="small">${esc(PT.words(title))}</span>`).join('<br>'));
       stopPreview();
       onConfirm(move);
     });
@@ -6514,6 +6529,27 @@
   }
 
 
+  /** A premade fighter's full sheet: class crest and sprite, stats, class perk, universe trait, moves and affinities. */
+  function premadePage(c, sprite, stats, trait) {
+    const T = D.MENU_PANELS.premade, element = E.cardElement(c);
+    const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
+    const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
+    const moves = c.m.map((m, i) => { const slot = ['basic', 'special', 'ultimate'][i] || 'basic', el = ELEMENTS[m[2]] ? m[2] : 'PHYSICAL';
+      return `<article class="spec-card" style="${elc(el)}">${elEm(el, 44)}<div>${when(slot)}<h4>${esc(m[0])}</h4>${elTag(el)}<p>${esc(ELEMENTS[el].desc)}</p></div></article>`; });
+    const en = ENHANCERS[c.e[1]];
+    if (en) moves.push(`<article class="spec-card enh">${enhEm(c.e[1], 44)}<div>${when('enhancer')}<h4>${esc(c.e[0])}</h4><span class="tag">${esc(en.tag)}</span><p>${esc(D.enhancerWords(c.e[1], en.ap(1)))}</p></div></article>`);
+    const affinities = T.aff.map(([key, label]) => [label, (c[key] || []).filter(e => ELEMENTS[e])]).filter(([, list]) => list.length)
+      .map(([label, list]) => `<div class="premade-aff"><b>${esc(label)}</b><span>${list.map(elTag).join('')}</span></div>`).join('');
+    return `<div class="subclass-page premade-page" style="${elc(element)}">
+      <header class="subclass-head">${clsEm(c.c, 88)}<div><small>${esc(T.kicker.replace('{tier}', c.t).replace('{universe}', D.universeName(c.u)))}</small><h2>${esc(c.n)}</h2><span class="premade-page-tags">${clsTag(c.c)}${elTag(element)}</span></div>${pxIcon(sprite, 72)}</header>
+      <div class="premade-stats">${Object.entries(T.stats).map(([key, label]) => `<span><small>${esc(label)}</small><b>${fmt(stats[key])}</b></span>`).join('')}</div>
+      ${stage(T.cls, `<p class="subclass-move">${clsEm(c.c)} <b>${esc(className(c.c))}</b></p><p>${esc(CLASSES[c.c].desc)}</p>`)}
+      ${stage(T.trait, `<p class="subclass-move">${EM.ability('trait')} <b>${esc(trait?.name || c.u)}</b></p><p>${esc(trait?.desc || T.noTrait)}</p>`)}
+      ${stage(T.moves, `<div class="spec-cards">${moves.join('')}</div>`)}
+      ${affinities ? stage(T.affinities, affinities) : ''}
+    </div>`;
+  }
+
   /** One subclass on its own page: its crest, sprite and Special move, then the three specialities it leads to. */
   function subclassPage(cls, element) {
     const T = D.MENU_PANELS.subclass, tree = D.MOVE_TREES[cls], [name, paths] = tree[element], sprite = D.SUBCLASS_SPRITES[cls]?.[element];
@@ -6523,12 +6559,13 @@
       <nav class="subclass-tabs" aria-label="${esc(T.tabs)}">${Object.entries(tree).map(([el, [n]]) => `<button type="button" class="subclass-tab${el === element ? ' sel' : ''}" data-subclass="${el}" aria-pressed="${el === element}">${EM.subclass(cls, el, 30)}<span>${esc(n)}</span></button>`).join('')}</nav>
       <header class="subclass-head">${EM.subclass(cls, element, 88, name)}
         <div><small>${esc(T.kicker.replace('{cls}', className(cls)))}</small><h2>${esc(name)}</h2>${elTag(element)}</div>${sprite ? pxIcon(sprite, 72) : ''}</header>
+      <p class="path-title boxed">${pathTitleLine(PT.titleFor(cls, element))}</p>
       ${stage(D.SLOT_UNLOCK.special, T.special, `<p class="subclass-move">${elEm(element)} <b>${esc(moveName('special', element) || name)}</b></p><p>${esc(ELEMENTS[element].desc)}</p>`)}
       ${stage(D.SLOT_UNLOCK.ultimate, T.specialities, `<div class="spec-cards">${paths.map(([ultimate, speciality]) => {
         const look = sprite && window.AVLpc?.specialityKey(sprite, ultimate);
         return `<article class="spec-card" style="${elc(ultimate)}">${EM.speciality(cls, element, ultimate, 72, speciality)}
           <div><h4>${esc(speciality)}${ultimate === element ? ` <span class="spec-pure">${esc(T.pure)}</span>` : ''}</h4>${elTag(ultimate)}
-            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}<p>${esc(ELEMENTS[ultimate].desc)}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
+            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}<p>${esc(ELEMENTS[ultimate].desc)}</p><p class="path-title">${pathTitleLine(PT.titleFor(cls, element, ultimate))}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
       }).join('')}</div>`)}
     </div>`;
   }

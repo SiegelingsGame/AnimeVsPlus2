@@ -6222,3 +6222,26 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .profile-branch-more { grid-column: 1 / -1; }
 /* With its crest beside the name a subclass card needs the full width before its paths: stack them on phones. */
 @media (max-width: 480px) { .profile-branch { display: block; } .profile-branch p.profile-ultimate-label { margin: 7px 0 3px; } }
+/* The title a subclass or speciality earns (js/path_titles.js). */
+.path-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 6px 0 0; font-size: 13px; line-height: 1.25; }
+.path-title:empty { display: none; }
+.path-title small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.path-title span { flex-basis: 100%; font-size: 12px; opacity: .85; }
+.path-title.boxed { margin: 0 0 12px; padding: 8px 10px; border: 2px dashed var(--ink); border-radius: 12px; background: #fff; }
+.level-choice-title { margin: 0 0 10px; }
+.level-choice-title small { color: var(--arc-yellow); }
+.result-page .level-choice-title { justify-content: center; text-align: center; color: var(--arc-text); }
+.result-page .level-choice-title small { color: #b3126b; }
+/* Premade fighter sheet (Select a fighter > Full details). Shares the subclass page's parts. */
+.premade-page-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.premade-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.premade-stats span { display: grid; justify-items: center; padding: 6px 4px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); }
+.premade-stats small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+.premade-stats b { font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; color: var(--arc-text); }
+.premade-page .spec-card small { display: block; margin-bottom: 2px; color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.premade-page .spec-card.enh { border-left-color: #2f9e6e; }
+.premade-page .spec-card.enh .tag { border-color: var(--ink); }
+.premade-aff { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; }
+.premade-aff b { flex: none; width: 5.6em; }
+.premade-aff span { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 420px) { .premade-page .spec-card > .emb { width: 40px; } }

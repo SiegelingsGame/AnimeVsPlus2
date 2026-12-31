@@ -1496,7 +1496,10 @@
     found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
     letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
     details: { open: 'Full details', close: 'Close' },
-    subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back' },
+    premade: { kicker: 'Tier {tier} · {universe}', cls: 'Class', trait: 'Universe trait', noTrait: 'No unique battle trait.', moves: 'Moves', affinities: 'Affinities', level: 'Lv {n}', cost: '{n} ST',
+      slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
+      aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
+    subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
   };
 
