@@ -6245,3 +6245,7 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .premade-aff b { flex: none; width: 5.6em; }
 .premade-aff span { display: flex; flex-wrap: wrap; gap: 5px; }
 @media (max-width: 420px) { .premade-page .spec-card > .emb { width: 40px; } }
+/* Class, trait and enhancer rules are written one idea per line ("\n" in the data), so these keep the line breaks. */
+.bg-desc, .class-profile-description, .premade-page .profile-stage p, .studio-detail > p, #universe-traits p, .level-choice-desc,
+details.cx > div, .gtile.wide > small { white-space: pre-line; }
+.premade-page .profile-stage p + p, .class-profile-description { line-height: 1.5; }
