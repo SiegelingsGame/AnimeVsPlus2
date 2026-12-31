@@ -125,7 +125,7 @@
       ]),
     ] },
     // Rifters is the owner's story (docs/RIFTERS_LORE.md): Gale City, where a rift is a person's power and a dud has none.
-    'rifters:mark': { cast: { kid: ['npc_boy', 'Senior'], man: ['npc_oldman', 'Mr. Pell'] }, steps: [
+    'rifters:mark': { cast: { kid: ['npc_boy', 'Senior'], man: ['npc_oldman', 'Mr. Pell'], rachel: ['npc_barmaid', 'Rachel'], bianca: ['npc_girl', 'Bianca'], bailey: ['npc_villager', 'Bailey'] }, steps: [
       note('The Rangers’ mark is scratched on a lamp post outside Van Lilo’s. Somebody has stuck a flyer beside it: NO RIFT? NO PROBLEM. DR. GIR.'),
       enter('kid'), say('kid', 'You’re reading the dud flyer. Ha. Go on, then. Show me yours.'),
       note('Light comes off his shoulders like heat off a road. He is waiting for yours to answer it.'),
@@ -136,6 +136,13 @@
       say('man', 'Don’t mind him. Sixty-one years I’ve had that. You stop hearing it.'),
       say('man', 'I paid the doctor. Everything. He said a week. Then my calls stopped going through. There’s a few of us now, down under Hayes Row. A young man’s been asking us questions and writing nothing down.'),
       leave('man'),
+      note('A car pulls up outside Van Lilo’s. Three young women get out. Two of them are steering the third by the elbows. Her right arm is in a cast.'),
+      enter('rachel', 'bianca', 'bailey'), say('rachel', 'Bestie, you are, like, totally going inside. Pasta dogs. Ya know?'),
+      say('bailey', 'I’m going. I’m going. End booth, though.'),
+      note('The calm one stops and looks at you the way a police officer looks at a parked car. Shoes, hands, shoulders.'),
+      say('bianca', 'No rift. And not from Gale. …Not my problem today.'),
+      note('The one in the cast has seen the flyer by your hand. She looks at it for a long time, and her good hand closes.'),
+      say('bailey', 'He’s going to pay.'), say('rachel', 'Aye captain! Food first.'), leave('rachel', 'bianca', 'bailey'),
     ] },
     'rifters:drain': { rise: 1, joins: 'eralos', cast: { eralos: ['npc_detective', 'Eralos'], c1: ['en_Hill Bandit', 'Gir’s Collector'], c2: ['en_Bandit Archer', 'Gir’s Collector'] }, steps: [
       note('A storm drain wide enough to live in, and people are. Blankets, a camp stove, a wall of receipts from the same clinic.'),

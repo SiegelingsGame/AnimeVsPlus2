@@ -194,7 +194,7 @@
   }
 
   // ------------------------------------------------------------------ the five maps
-  const start = (T, w) => { const S = sheet(T, idOf(w), ...w.size, { name: w.name, biome: w.biome }); Object.assign(S.m, { region: 0, journeyTitle: w.name, spawn: { x: w.spawn[0], y: w.spawn[1] }, journeyLegend: w.legend, music: w.music, hourAir: Object.values(w.air)[0], backdrop: w.backdrop }); return S; };
+  const start = (T, w) => { const S = sheet(T, idOf(w), ...w.size, { name: w.name, biome: w.biome }); Object.assign(S.m, { region: 0, journeyTitle: w.land || w.name, spawn: { x: w.spawn[0], y: w.spawn[1] }, journeyLegend: w.legend, music: w.music, hourAir: Object.values(w.air)[0], backdrop: w.backdrop }); return S; };
   const roads = (S, w, o) => w.roads.forEach(([a, b], n) => road(S, spot(w, a), spot(w, b), { seed: w.seed + n, lit: true, ...o }));
   const houses = (S, w) => { for (const [on, dx, dy, bw, bd, style, name, room] of w.houses || []) { const [x, y] = place(w, on).at; house(S, w, x + dx, y + dy, bw, bd, style, name, room); } };
   /** From every door to the middle of its place, so no house stands behind its own garden. */
@@ -381,7 +381,7 @@
       S.each((x, y, i) => { if (!g[i]) carve(x, y); }); S.disk(...heart, 9, 6, carve); S.disk(entry.x, entry.y, 6, 4, carve); road(S, [entry.x, entry.y], [W * (0.25 + rnd(1) * 0.1), H * 0.55], { wide: 1.6, seed: 5, kind: K.GROUND }); road(S, [W * 0.3, H * 0.55], heart, { wide: 1.6, seed: 6, kind: K.GROUND }); road(S, [entry.x, entry.y], [W * 0.76, H * 0.5], { wide: 1.6, seed: 7, kind: K.GROUND }); road(S, [W * 0.76, H * 0.5], heart, { wide: 1.6, seed: 8, kind: K.GROUND });
       if (cave.water) { const wet = S.GEO.noise(cave.seed, 8); S.each((x, y, i) => { if (m.tiles[i] === K.GROUND && !S.lane[i] && Math.hypot(x - heart[0], y - heart[1]) > 8 && Math.hypot(x - entry.x, y - entry.y) > 6 && wet(x, y) < cave.water + 0.08) S.set(x, y, K.WATER); }); }
     }
-    Object.assign(m, { region: 0, journeyTitle: w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.shape === 'shards' ? 'shards' : null, five: { world: w.key, kind: 'cave', at: {} } });
+    Object.assign(m, { region: 0, journeyTitle: w.land || w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.shape === 'shards' ? 'shards' : null, five: { world: w.key, kind: 'cave', at: {} } });
     tidy(S, cave.shape === 'shards' ? K.VOID : K.CLIFF); S.take(entry.x, entry.y, 2); S.prop(...heart, cave.heart, { act: 'five', part: `look:cave:${cave.key}`, name: cave.heartName || cave.name }); S.take(...heart, 3);
     // the way out: a lit gap in the south wall, or a rift where there is no wall
     const out = [entry.x, entry.y + 2]; if (!S.open(...out)) carve(...out); S.prop(...out, 'fw_exit', { block: false, name: 'Way out' }); const d = cave.door || doorOf(T, w, cave); m.warps[T.key(...out)] = { to: idOf(w), x: d.x, y: d.y + 1, dir: 'down' }; m.routes.push({ x: out[0], y: out[1], name: 'Way out' }); m.mapSites.push({ x: out[0], y: out[1], name: 'Way out', icon: 'lm_gate', kind: 'tower' });
@@ -401,7 +401,7 @@
   function landing(w, room) { const rows = drawing(w, room), d = find(rows, 'D'); if (d) return { x: d.x, y: d.y - 1, dir: 'up' }; const l = find(rows, 'L'); return { x: l.x - 1, y: l.y, dir: 'left' }; }
   function buildRoom(T, w, key) {
     const rows = drawing(w, key); if (!rows) return null; const { K, makeMap } = T, m = makeMap(idOf(w, 'in', key), rows[0].length, rows.length, { kind: 'interior', biome: w.biome, outdoor: false, theme: 'timber' }), outside = build(idOf(w), T), here = outside.buildings.find(b => outside.warps[T.key(b.door.x, b.door.y)]?.to === m.id);
-    m.name = here?.name || w.lifts?.lobby.find(l => l[0] === key)?.[1].replace(/^.*· /, '') || w.name; Object.assign(m, { region: 0, journeyTitle: w.name, floorStyle: w.roomLook.floor, wallStyle: w.roomLook.wall, trim: w.roomLook.trim, roomAir: w.roomLook.air, biomeAt: () => w.biome, areaAt: () => m.name, routes: [], music: w.music, five: { world: w.key, kind: 'in', at: {} } });
+    m.name = here?.name || w.lifts?.lobby.find(l => l[0] === key)?.[1].replace(/^.*· /, '') || w.name; Object.assign(m, { region: 0, journeyTitle: w.land || w.name, floorStyle: w.roomLook.floor, wallStyle: w.roomLook.wall, trim: w.roomLook.trim, roomAir: w.roomLook.air, biomeAt: () => w.biome, areaAt: () => m.name, routes: [], music: w.music, five: { world: w.key, kind: 'in', at: {} } });
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       m.tiles[T.idx(m, x, y)] = c === '#' ? K.WALL : K.FLOOR; m.variant[T.idx(m, x, y)] = (x * 7 + y * 13) % 4; const prop = w.room[c];
       if (c === 'D') m.warps[T.key(x, y)] = { to: outside.id, x: here.door.x, y: here.door.y + 1, dir: 'down' };
