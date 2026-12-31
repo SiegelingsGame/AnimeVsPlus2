@@ -26,7 +26,7 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 | Londra (centre) | Londra, the Chronolock, Chronos Spire Academy, THE CHRONOS CHRONICLE | The Rangers' mark. A patrol officer checks your arms for markings. |
 | The Struck Archive (below the academy) | The Inquisition erasing the record | *Invented place.* Files on the two Rangers, being struck a line at a time. A third, older file with a red thread in it. |
 | Crown Coliseum | Celestial Crown Coliseum, its changing floor | Sprocket is champion, paid by Gerald Marcis to stay put. He walks out and **joins**. |
-| Blackscale and the Lot Rooms | Blackscale Auction House, numbered lots | Cora's sword is lot twelve. You open every numbered door. |
+| Blackscale and the Lot Rooms | Blackscale Auction House, numbered lots | Cora's bow, the Moonweaver, is lot twelve. You open every numbered door. |
 | Veris and Fangspire Labyrinth | Veris, Father Joce, Fangspire, Mihu, miasma, the fused beasts | The curse left for the fox caught Cora. You fight the Amalgam. |
 | Thirtyfield, Valeborn Keep | The "fewer than thirty" rule, the Valeborn | *Invented place name.* A field of swords from the war. Off the trail. |
 | Lucrocose | Lucrocose City, the Expo, the pulse, the jailed half-witch | Off the trail; townspeople talk. |
