@@ -1,3 +1,9 @@
+Latest request (2026-12-31, shadows on weaker phones)
+- **Implementation** — `SHADOWS` in `js/battle3d.js` now returns 0 only at 2 cores or 2 GB and below; phones and devices at 4 cores or 4 GB and below get a 1024 px map with plain filtering, stronger desktops 2048 px soft.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks all three tiers; the locations, motion, Auto camera and all-maps camera tests pass with shadows on. No physical phone test.
+- **Godot impact** — presentation only; a quality tier for the port to mirror.
+- **Notes for next change** — headless test machines have 4 cores, so browser tests now run with shadows on.
+
 Latest request (2026-12-31, roads that ran under caves and places)
 - **Implementation** — `bendRoads` in `js/world.js` takes the road out from under story battle places, cave entrances and villages and lays a two-tile bend round them. Loose ore and cacti step off the road, and trees under a bend are cut. Battle rings, doors and villages did not move.
 - **Verification** — `tools/test_quest_places.js` now fails if a road runs under one of them, or if a road behind a place no longer reaches its ring. World geography, caves, roads, quests and areas tests pass; before and after pictures of ten spots were compared. No physical phone test.
