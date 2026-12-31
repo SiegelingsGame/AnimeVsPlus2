@@ -1819,12 +1819,19 @@
       if (u.critStrikes > 0) u.critStrikes--;
       if (titleHas(u, 'SHARPSHOOTER') && roll <= 1) roll = 2;
       let crit = forced || roll >= 20 || (fused('ENERGY') && roll >= 16);
+      const saved = !crit && roll <= 1 && fused('WIND');   // Wind turned a miss into a hit
       let miss = !crit && roll <= 1 && !fused('WIND');
       if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
       if (!miss && titleHas(t, 'FORESIGHT') && chance(0.1)) miss = true;
       if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
       const critMult = crit ? (trait(u)?.critMult || 2.5) : 1;
-      const damage = throughProtections(B, u, t, m, Math.round(draconicAp(u, m) * critMult), penetration(u, el, crit, o.sneak));
+      // With Wind fused in, the fusion feeds and uses the side's Wind power, as a Wind move does.
+      let fixed = Math.round(draconicAp(u, m) * critMult);
+      if (fused('WIND')) {
+        if (crit || saved) { const gain = Math.round(fixed * D.WIND.share[u.side]); B.wind[u.side] = windOf(B, u) + gain; log(B, `🌪️ Wind power rises by ${fmt(gain)} for ${u.name}'s whole side!`); }
+        fixed += windOf(B, u);
+      }
+      const damage = throughProtections(B, u, t, m, fixed, penetration(u, el, crit, o.sneak));
       if (damage < 0) return;
       log(B, `🐲 ${u.name}'s ${m.name} ${crit ? 'CRITICALLY hits' : 'hits'} ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
       const dealt = applyDamage(B, u, t, damage, crit ? 'crit' : 'dmg');

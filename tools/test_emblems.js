@@ -32,4 +32,12 @@ assert.match(EM.fighter(spec), /emb-spec/); assert.doesNotMatch(EM.fighter(sub),
 assert.equal(EM.element('NOPE'), ''); assert.equal(EM.fighter({ cls: 'NOPE' }), '');
 assert.match(EM.element('FIRE', 20, 'Fire & "heat"'), /role="img" aria-label="Fire &amp; &quot;heat&quot;"/);
 assert.match(EM.element('FIRE'), /aria-hidden="true"/); assert.doesNotMatch(EM.element('FIRE'), / width=/);
+// swap(): battle log emoji become emblems; a Block line's shield is the Block emblem; the general battle mark stays.
+{
+  const count = html => (html.match(/<svg/g) || []).length;
+  assert.equal(count(EM.swap('🌀 A focuses [+❤️12 | +🗡️3 | +🛡️4] 🩸 ♻️ 🌪️')), 7);
+  assert.equal(EM.swap('⚔️ A gains 3 Critical Strikes.'), '⚔️ A gains 3 Critical Strikes.');
+  assert.notEqual(EM.swap('🛡️ A blocks', 'block'), EM.swap('🛡️ A blocks'));
+  assert.equal(EM.swap('plain &amp; text'), 'plain &amp; text');
+}
 console.log(`emblems ok: ${seen.size} distinct emblems`);

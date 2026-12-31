@@ -80,6 +80,26 @@
       return c.subclass ? AVEmblems.subclass(c.cls, c.subclass, size, label) : AVEmblems.cls(c.cls, size, label);
     },
   };
+  // The engine writes battle log lines with emoji. swap() draws the matching emblem in their place.
+  // Godot: the log's RichTextLabel does the same swap with [img] tags, from this table.
+  const LOG_ABILITIES = { '🌀': 'focus', '💢': 'blitz', '⚡': 'resolve', '🧬': 'summon', '🔄': 'parry', '💠': 'barrier', '🌐': 'shield', '🥷': 'sneak', '👹': 'double', '♟️': 'strategy', '🎖️': 'title', '🦾': 'arm', '✴️': 'trait' };
+  const LOG_SKIP = ['⚔️'];   // the Sword emoji is also the log's general "battle" mark
+  let swaps = null;
+  function swapTable() {
+    const D = root.AVData, table = {};
+    for (const [k, e] of Object.entries(D.ENHANCERS)) table[e.emoji] = () => AVEmblems.enhancer(k);
+    for (const [k, e] of Object.entries(D.ELEMENTS)) table[e.emoji] = () => AVEmblems.element(k);
+    for (const [emoji, key] of Object.entries(LOG_ABILITIES)) table[emoji] = () => AVEmblems.ability(key);
+    for (const emoji of LOG_SKIP) delete table[emoji];
+    const keys = Object.keys(table).filter(Boolean).sort((a, b) => b.length - a.length);
+    return { table, re: new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') };
+  }
+  /** Replace the emoji of elements, enhancers and battle abilities in escaped HTML text with their emblems.
+   *  `kind` is the log line's class: a Block line's shield is the Block emblem, not Defense Up. */
+  AVEmblems.swap = (html, kind) => {
+    swaps ||= swapTable();
+    return String(html).replace(swaps.re, m => (kind === 'block' && m === '🛡️' ? AVEmblems.ability('block') : swaps.table[m]()) || m);
+  };
   root.AVEmblems = AVEmblems;
   if (typeof module !== 'undefined' && module.exports) module.exports = AVEmblems;
 })(typeof window !== 'undefined' ? window : globalThis);

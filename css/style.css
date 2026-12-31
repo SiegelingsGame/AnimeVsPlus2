@@ -6261,3 +6261,8 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .rule-more p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45; }
 .level-choice-desc .rule-short { margin: 0; }
 .level-choice-desc .rule-more p { opacity: .9; }
+/* Path badges and Codex subclass chips open the subclass page. */
+.pbadge[data-path-page] { cursor: pointer; }
+.pbadge[data-path-page]:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: 2px; }
+.cx-subs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cx-subs .tag { cursor: pointer; font: inherit; font-weight: 800; }

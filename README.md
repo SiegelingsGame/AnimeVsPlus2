@@ -812,6 +812,8 @@ Elements, enhancers, abilities and classes have drawn emblems in place of emoji.
 - The battle log, toasts and the Codex lists still use emoji.
 - Shapes live in `tools/emblem_source.js`. After editing one, run `node tools/build_emblems.js` (writes `js/emblem_data.js`) and `node tools/test_emblems.js`. `js/emblems.js` draws them: `AVEmblems.element(key, size)`, `.enhancer`, `.ability`, `.cls`, `.subclass(cls, element)`, `.speciality(cls, element, ultimate)` and `.fighter(character)`. Leave the size out for an emblem that follows the text size.
 
+Emblems also stand in for emoji in the battle log and status ribbon, toasts, the Codex rows and the Abyss hero screens. The path badges on a fighter's Party page, and the subclass chips in each Codex class row, open that subclass's page.
+
 ## Path titles
 
 Every subclass and every speciality comes with a title, earned the moment a fighter takes that route (120 in all, `js/path_titles.js`).
@@ -823,7 +825,7 @@ Every subclass and every speciality comes with a title, earned the moment a figh
 
 In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
 
-**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it. It can miss and can crit for 2.5× damage, and the fused elements bring their own rules: Wind never misses, Ranged gains accuracy, Energy crits more often and those crits penetrate everything.
+**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it. With Wind fused in, a crit or saved miss adds to your party's Wind power, and that power is added to the hit. It can miss and can crit for 2.5× damage, and the fused elements bring their own rules: Wind never misses, Ranged gains accuracy, Energy crits more often and those crits penetrate everything.
 
 **Reckless** deals double damage (triple once Resolved), and then it is a toss-up: you take 40% of the damage as recoil, or you lose your next turn. Never both.
 
