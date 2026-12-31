@@ -4,6 +4,12 @@ Latest request (2026-12-31, turns against fast foes and the first-fight tip)
 - **Godot impact** — the turn limit and tip choice are pure code with data wording; the tip is one Label.
 - **Notes for next change** — in tests, start a new battle only while the last one waits for input: a pending attack timer carries over. The tip redraws in `renderFirstTip`, called from `drawDeck`.
 
+Latest request (2026-12-31, the first ambush cannot be cancelled)
+- **Implementation** — Road Ambush has `ambush: true` in `js/data.js`. Its panel offers Battle or Run with the chance on the button, and a tap outside no longer closes it. A failed run starts the fight. In that fight ☰ → Run replaces the free Retreat and costs the turn. Numbers are in `RUN`; the rule is `runChance` / `rollRun` / `tryRun` in `js/engine.js`.
+- **Verification** — `tools/test_run_away.js` (chances and the spent turn), quest places, Willowmere, world HUD, tutorial and arcade style browser tests pass, and `simulate.js 1 20` runs. `test_place_chip_browser.cjs` failed on main because the chip stayed behind the open full map; `toggleMap` in `js/explore.js` now refreshes it, and the test passes on all five sizes.
+- **Godot impact** — pure engine functions, data numbers and plain battle state.
+- **Notes for next change** — any stage can get `ambush: true`. Browser tests that need to leave the panel set `AVEngine.rollRun = () => true` and press `#run`. With Auto on, Run needs Auto switched off first.
+
 Latest request (2026-12-31, shadows on weaker phones)
 - **Implementation** — `SHADOWS` in `js/battle3d.js` now returns 0 only at 2 cores or 2 GB and below; phones and devices at 4 cores or 4 GB and below get a 1024 px map with plain filtering, stronger desktops 2048 px soft.
 - **Verification** — `tools/test_battle_sky_browser.cjs` checks all three tiers; the locations, motion, Auto camera and all-maps camera tests pass with shadows on. No physical phone test.

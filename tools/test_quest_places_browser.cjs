@@ -47,9 +47,23 @@ const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8').re
     await page.waitForFunction(() => window.jumped, null, { timeout: 25000 });
     await page.waitForFunction(() => { const d = __AVX.dialog; if (d) { d.shown = 1e4; __AVX.advanceDialog(); } return document.querySelector('.prebattle'); }, null, { polling: 80, timeout: 25000 });
     assert(/off guard/.test(await page.locator('.prebattle').innerText()), `${view}: a good jump gives the first blow`); await page.waitForTimeout(SHOTS ? 400 : 0); await shot('fight');
-    await page.evaluate(() => document.querySelector('#x').click()); await page.waitForTimeout(120);
-    now = await state(); assert(!now.fight && !now.scene && !now.cast, `${view}: backing out gives the map back`);
+    // no backing out: only a run, with the chance on the button, and a tap beside the panel does nothing
+    assert.equal(await page.locator('.prebattle #x').count(), 0, `${view}: no Cancel`); assert.match(await page.locator('.prebattle #run').innerText(), /^Run · 50%$/);
+    await page.evaluate(() => document.querySelector('.modal-bg').click()); assert((await state()).fight, `${view}: a tap outside is no way out`);
+    await page.evaluate(() => { AVEngine.rollRun = () => true; document.querySelector('#run').click(); }); await page.waitForTimeout(120);
+    now = await state(); assert(!now.fight && !now.scene && !now.cast, `${view}: a run that works gives the map back`);
     await walk(now.x, now.y + 1); await page.waitForTimeout(600); assert(!(await state()).scene, `${view}: it does not spring again on the next step`);
+
+    // caught: the fight starts, and in it a failed run costs the turn while a good one leads back to the map
+    await start(ring[0], ring[1] + 6); await walk(...ring);
+    await page.waitForFunction(() => { const d = __AVX.dialog; if (d) { d.shown = 1e4; __AVX.advanceDialog(); } document.querySelector('.xact')?.click(); return document.querySelector('.prebattle'); }, null, { polling: 80, timeout: 30000 });
+    await page.evaluate(() => { AVEngine.rollRun = () => false; document.querySelector('#run').click(); });
+    const mine = () => page.waitForFunction(() => document.querySelector('#ah-dock [data-act]:not(:disabled)'), null, { timeout: 60000 });
+    const runNow = async good => { await mine(); await page.evaluate(g => { AVEngine.rollRun = () => g; document.querySelector('#menubtn').click(); }, good); const says = await page.locator('#flee').innerText(); if (!good) await shot('run_menu'); await page.evaluate(() => document.querySelector('#flee').click()); return says; };
+    assert.match(await runNow(false), /Run\s+60% · costs a turn/, `${view}: a second try is easier`);
+    assert(await page.locator('.battle').count(), `${view}: still in the fight`); await page.waitForFunction(() => /cost your turn/.test(document.body.textContent), null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('#ah-dock [data-act]:not(:disabled)'), null, { timeout: 5000 }).catch(() => {});
+    assert.match(await runNow(true), /70%/); await page.waitForFunction(() => !document.querySelector('.battle') && window.__AVX?.map.kind === 'world', null, { timeout: 30000 });
 
     // won once, it stays quiet
     await start(ring[0], ring[1] + 5, true); await walk(ring[0], ring[1] + 2); await page.waitForTimeout(1200); assert(!(await state()).scene, `${view}: a won ambush stays quiet`);

@@ -10,12 +10,25 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
 - First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters (over the enemy card's stat chips when enemy cards are on).
 - New heroes are pointed at Basic. Premades are led to their Ultimate: use moves, Focus or Blitz to charge it, then use it.
-**Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `firstfight2`, `turnratio1`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
+**Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `run2` (data, engine, game), `firstfight2`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
 **Checks:** battle rules, tutorial (Node and browser) and arcade style pass. `test_universe_select.js` fails on main too. `test_battle_views_browser.cjs` ran on the outskirts maps only. **Merged with one new failure, approved by the owner:** `test_world_areas.js` (mothhollow/wick 2.8 and saltstair/sump 2.6 tries, limit 2.2). It averages 20 seeded walks, and Mitsuri's new SPD shifts the dice. Over about 1,700 walks each, SPD 770 and 77 give the same means (2.1 to 2.2), so the difficulty did not change. No physical phone test.
 **Reflect:**
 - The cap is one data number (`maxTurnRatio`), so it is easy to tune. A test had to be reordered because it swapped fights mid-attack.
 - Risks: several fast foes can still each take three turns before a slow hero acts. 77 is our reading of the typo.
 **Next time:** give the walk check in `test_world_areas.js` far more walks; two fights sit on its limit, so take the numbers to the owner before moving it. On small phones, drop the bottom stats strip and tighten the buttons to give the battle more room (owner request). The Ultimate meter is off by default, so most new premades see "Ultimate ready!" on turn one. Making it the default needs bosses retuned first. A few cards have SPD below 1 (Itsuka, Ectoplasm) and look like typos too.
+
+## 2026-12-31 · PR #251 · The first ambush is a fight or a run
+**Shipped:**
+- Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).
+- Getting caught starts the fight. In it, ☰ → Run replaces the free Retreat, costs the turn and gets 10 points easier per try.
+- Once won, a rematch can be cancelled as before. Other fights are unchanged.
+- The place chip ("Willowmere · Enter") no longer stays behind the open full map.
+**Compatibility:** save v25 unchanged; `data.js`, `engine.js`, `explore.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
+**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial, arcade style, place chip and world map passed. `test_universe_select.js` fails here and on main.
+**Reflect:**
+- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out, and the place chip test's old failure on main turned out to be a real bug.
+- Watch: new players at 50% may be caught often; Run needs Auto off; no physical phone test.
+**Next time:** other story battles could take `ambush: true`.
 
 ## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
 **Shipped:**
