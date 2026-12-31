@@ -95,3 +95,11 @@ The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are o
 ## Demon Slayer, Seven Deadly Sins, Dragon Ball Z and Bleach campaigns
 
 The map layouts, terrain atlas, train, neon signs, capsule ship, and Hueco Mundo landmarks are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.
+
+## Owner's statements (2026-12-31)
+
+- **ANIME VS / ANIME VS+** is the owner's own IP, including the name.
+- **`assets/video/`** (the intro clips) is the owner's own work.
+- **Tile packs** (Modern Interiors, the Egypt pack): the owner says not to worry about these; they stay as they are.
+- **Licensed or borrowed art is to be removed**: the fighter and creature sprite sets taken from fan sprite sites and game rips, and `assets/lpc/named/`. They come out as original replacements land, so the game never shows an empty fighter.
+- Not yet stated: the source of `assets/music/`, the `animevs-*` logos and icons, and the title-screen images.
