@@ -46,7 +46,7 @@ const AREAS = ['clovercapital', 'forsaken', 'shadowpalace'];
             const mapId = AJ.id(key), scene = AJ.scenes.get(mapId);
             return (scene.fights || []).map(f => {
               const enc = buildEncounter({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: scene.biome });
-              return { key: f.key, title: enc.title, enemy: enc.enemies[0].name, boss: enc.boss };
+              return { key: f.key, title: enc.title, enemy: enc.enemies[0].card || enc.enemies[0].name, /* the card id: the shown name is the original roster's */ boss: enc.boss };
             });
           });
         },
