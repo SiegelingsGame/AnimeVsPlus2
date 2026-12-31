@@ -85,7 +85,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (enemy name plates and engagement emblems, emblems in the battle log, the compact battle controls on upright phones, emblems, subclass and premade pages, path titles, plain rule text, Wind, Reckless and Draconic rules, the Speed race turn cap, opt-in first-fight tips, the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (Abyss shop previews, Abyss-only layer rewards and boosts that scale, enemy name plates and engagement emblems, emblems in the battle log, the compact battle controls on upright phones, emblems, subclass and premade pages, path titles, plain rule text, Wind, Reckless and Draconic rules, the Speed race turn cap, opt-in first-fight tips, the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -262,6 +262,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-31: on Windows with CRLF checkouts, `test_emblems.js` fails on line endings alone and rewrites `js/emblem_data.js`; restore it with `git checkout`.
 - 2026-12-31: `test_universe_select.js` fails on main and branches alike.
 - 2026-12-31 (PR #250): `test_world_areas.js` fails on mothhollow/wick and saltstair/sump, "tries when it walks the road". It is noise: 20 walks from one seed, with true means of 2.1 to 2.2 against a limit of 2.2. Most other seeds fail too, before and after #250. The owner chose to leave the fights as they are; fix the sampling, not the fights.
 - 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
@@ -307,6 +308,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #255](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/255) (via /gamedeploy): Abyss shop preview in the dock tray (`shopTrayHtml`, `AVAbyss.previewBuy`), layer relics (`ABYSS.relics`, `rollRelic`), boosts as shares of level stats (`boostAmount`).
 - 2026-12-31 · [PR #253](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/253) (via /gamedeploy): red enemy names with engagement emblems (`engagementAgainst`, `AVEmblems.engagement`), emblems in the log (`AVEmblems.swap`), subclass page from Party and Codex (`openSubclass`), Wind fused in Draconic feeds the Wind bonus.
 - 2026-12-31 · [PR #252](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/252) (via /gamedeploy): upright phones drop the battle stat strip, and short ones get compact buttons (`css/battle-hud.css`).
 - 2026-12-31 · [PR #249](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/249) (via /gamedeploy): emblems (`js/emblems.js`), subclass and premade pages, path titles (`js/path_titles.js`), plain rule text, Reckless toss-up, party Wind, Draconic by its fused elements.
@@ -320,7 +322,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-31 · [PR #242](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/242) (via /gamedeploy): turn timeline in every battle layout (`E.turnTimeline`, `renderTurns`, `D.TURN_SKIPS`).
 - 2026-12-31 · [PR #243](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/243) (via /gamedeploy): the Abyss map moves to the next layer once a layer's award is claimed (`layerNow` in `js/abyss_view.js`); the lowest Pacts clear the dock in landscape.
 - 2026-12-30 · [PR #241](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/241) (via /gamedeploy): the Abyss map lines up on desktop (`fitMap` in `js/abyss_view.js`, `.is-wide`).
-- 2026-12-30 · [PR #240](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/240) (via /gamedeploy): road shops, homes and ruins rebuilt (`buildRoads`, `js/road_props.js`), Enter at road doors (`nearbyDoor`), buildings drawn on the maps (`buildingPicture`).
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
