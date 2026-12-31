@@ -842,7 +842,7 @@
     // `act` is the button to outline. `charge`, `again` and `blitz` only come up with the Ultimate meter on.
     firstFight: {
       basic: { act: 'basic', title: 'Pick Basic to attack.', text: 'Win to level up!' },
-      charge: { title: 'Charge your Ultimate.', text: 'Use your moves. When ST runs low you Focus: +{focus}%.' },
+      charge: { title: 'Charge your Ultimate.', text: 'Spend ST on moves, then you Focus: +{focus}%.' },
       again: { title: 'Ultimate {now}% charged.', text: 'Keep using moves until you Focus again: +{focus}%.' },
       blitz: { act: 'blitz', title: 'Ultimate {now}% charged.', text: 'Blitz to Focus right now: +{focus}%.' },
       stamina: { title: 'Your Ultimate needs {cost} ST.', text: 'Use your moves. When ST runs low you Focus: back to {st}.' },

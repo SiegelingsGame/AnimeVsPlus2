@@ -46,6 +46,14 @@ const path = require('node:path');
     await page.evaluate(() => __first.premade(false)); await tip.getByText(/Ultimate ready!.*80 ST/).waitFor(); // meter off: only stamina
     await page.evaluate(() => __first.premade(true)); await tip.getByText(/Charge your Ultimate.*Focus: \+60%/).waitFor(); assert.equal(await outlined(), '');
     const two = await tip.boundingBox(); assert.ok(two.height < 60 && two.x >= 0 && two.x + two.width <= 390, `Two lines: ${JSON.stringify(two)}`);
+    // With enemy cards on, the gap below them is where the fighters stand: the tip lies over the cards instead, on top of them.
+    const over = await page.evaluate(() => {
+      const hud = document.querySelector('.ahud'), had = hud.classList.contains('foes-off'); hud.classList.remove('foes-off');
+      const t = document.querySelector('#ah-tip').getBoundingClientRect(), gap = document.querySelector('.ah-spacer').getBoundingClientRect(), card = document.querySelector('.ah-foes').getBoundingClientRect();
+      const z = +getComputedStyle(document.querySelector('.ah-spacer')).zIndex; hud.classList.toggle('foes-off', had);
+      return { clear: t.bottom <= gap.top, onCard: t.top < card.bottom, z };
+    });
+    assert.deepEqual(over, { clear: true, onCard: true, z: 5 });
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-premade.png') });
     await page.locator('[data-act="basic"]').click(); await page.waitForFunction(() => document.querySelector('#ah-tip').hidden);
     await page.evaluate(() => __first.set({ stamina: 100 })); await tip.waitFor({ timeout: 60000 }); // the next turn: still teaching

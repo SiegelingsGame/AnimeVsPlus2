@@ -8,7 +8,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 ## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
 **Shipped:**
 - With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
-- First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters.
+- First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters (over the enemy card's stat chips when enemy cards are on).
 - New heroes are pointed at Basic. Premades are led to their Ultimate: use moves, Focus or Blitz to charge it, then use it.
 **Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `firstfight2`, `turnratio1`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
 **Checks:** battle rules, tutorial (Node and browser) and arcade style pass. `test_universe_select.js` fails on main too. `test_battle_views_browser.cjs` ran on the outskirts maps only. No physical phone test.
