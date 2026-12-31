@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
+**Shipped:**
+- With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
+- First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters (over the enemy card's stat chips when enemy cards are on).
+- New heroes are pointed at Basic. Premades are led to their Ultimate: use moves, Focus or Blitz to charge it, then use it.
+**Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `run2` (data, engine, game), `firstfight2`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
+**Checks:** battle rules, tutorial (Node and browser) and arcade style pass. `test_universe_select.js` fails on main too. `test_battle_views_browser.cjs` ran on the outskirts maps only. **Merged with one new failure, approved by the owner:** `test_world_areas.js` (mothhollow/wick 2.8 and saltstair/sump 2.6 tries, limit 2.2). It averages 20 seeded walks, and Mitsuri's new SPD shifts the dice. Over about 1,700 walks each, SPD 770 and 77 give the same means (2.1 to 2.2), so the difficulty did not change. No physical phone test.
+**Reflect:**
+- The cap is one data number (`maxTurnRatio`), so it is easy to tune. A test had to be reordered because it swapped fights mid-attack.
+- Risks: several fast foes can still each take three turns before a slow hero acts. 77 is our reading of the typo.
+**Next time:** give the walk check in `test_world_areas.js` far more walks; two fights sit on its limit, so take the numbers to the owner before moving it. On small phones, drop the bottom stats strip and tighten the buttons to give the battle more room (owner request). The Ultimate meter is off by default, so most new premades see "Ultimate ready!" on turn one. Making it the default needs bosses retuned first. A few cards have SPD below 1 (Itsuka, Ectoplasm) and look like typos too.
+
 ## 2026-12-31 · PR #251 · The first ambush is a fight or a run
 **Shipped:**
 - Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).

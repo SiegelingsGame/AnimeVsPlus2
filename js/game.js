@@ -922,6 +922,8 @@
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
     if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
     if (st.v < 25) { st.pendingPokemonCapture = null; st.v = 25; }
+    // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
+    for (const c of st.roster) if (c.card && c.spd > D.BATTLE_RULES.track.maxSpeed) c.spd = E.findCard(c.card)?.spd ?? c.spd;
     const cp = st.battleCheckpoint;
     if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
@@ -2862,7 +2864,7 @@
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       if (st.mode === 'card') hero.classTier = D.tierForLevel(hero.level);
-      S = newState(hero); unlockChick(S); save();
+      S = newState(hero); S.tutorial = tutorial; unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else beginAdventure(false);
@@ -7366,8 +7368,8 @@
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
-    const firstTip = !practice && !S.settings.auto && !S.wins;
+    // Only after Play Tutorial, until the first win: a line or two, gone after the first move (or the first Ultimate, for a fighter who has one). A lost or fled fight brings it back.
+    const firstTip = !practice && S.tutorial === true && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
     if (!checkpoint) checkpointFight(false);
@@ -7472,9 +7474,9 @@
       if (step?.action !== action) return toast(`Press ${step.name}, the button with the green outline.`);
     }
     const B = BT.B; const u = E.byUid(B, B.current);
-    const entry = E.actionList(B, u).find(a => a.action === action);
+    const list = E.actionList(B, u), entry = list.find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
+    if (BT.firstTip && window.AVCombatTutorial.firstFightDone(list, action)) { BT.firstTip = false; renderFirstTip(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (entry.needsCharge) return toast(`Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.`);
@@ -7930,9 +7932,14 @@
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
-  function firstFightTip() {
-    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
-    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
+  /** The tutorial player's first fight: a line or two under the foes, on their own turns only. */
+  function renderFirstTip() {
+    const tip = document.getElementById('ah-tip');
+    if (!tip) return;
+    const u = BT.firstTip && BT.waiting && E.byUid(BT.B, BT.B.current), now = u ? window.AVCombatTutorial.firstFight(u, E.actionList(BT.B, u)) : null;
+    tip.hidden = !now;
+    if (now) tip.innerHTML = `<strong>${esc(now.title)}</strong> <span>${esc(now.text)}</span>`;
+    for (const b of document.querySelectorAll('.ahud [data-act]')) b.classList.toggle('tutorial-next', !!now?.act && b.dataset.act === now.act);
   }
   const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
   /** The setting that holds the battle camera: auto battle keeps its own, so taking control brings the player's camera back. */
@@ -7963,7 +7970,7 @@
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? '<aside class="ah-tip" id="ah-tip" role="status" hidden></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <div class="ah-orbit" id="ah-orbit" hidden></div>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
@@ -8278,7 +8285,7 @@
   /** The move buttons. A mouse over a foe redraws them too, so the lesson's outline is put back every time. */
   function drawDeck() {
     document.getElementById('actions').innerHTML = actionsHtml(BT.B);
-    renderPracticeHint();
+    renderPracticeHint(); renderFirstTip();
     // Redrawing drops the keyboard's place: give it the next button to press. Godot: grab_focus() on the same button.
     if (!viaKeys || BT.menu || $modal.firstChild || document.activeElement !== document.body) return;
     const next = BT.practice?.pause ? '[data-practice-next]' : !BT.waiting ? null : BT.practice ? '.tutorial-next' : '.ah-move[data-act]:not(:disabled)';

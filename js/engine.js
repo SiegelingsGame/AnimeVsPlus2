@@ -973,14 +973,20 @@
 
   // ---- Speed track (rule turnOrder 'track', tuning D.BATTLE_RULES.track). B.track = { uid: 0..goal }. ----
   const onTrack = B => B.rules?.turnOrder === 'track';
-  const trackSpeed = u => Math.max(D.BATTLE_RULES.track.minSpeed, u.spd);
+  /** Speed as the track counts it: SPD held to minSpeed..maxSpeed, and never less than the fastest standing fighter's
+   *  divided by maxTurnRatio, so nobody waits more than that many turns of any one opponent for their own. */
+  function trackSpeed(B, u) {
+    const T = D.BATTLE_RULES.track, held = x => clamp(x.spd, T.minSpeed, T.maxSpeed);
+    return Math.max(held(u), Math.max(...alive(B).map(held)) / T.maxTurnRatio);
+  }
   /** Move everyone along `track` until someone reaches the goal; that fighter goes back to the start. Returns the unit. */
   function advanceTrack(B, track) {
     const goal = D.BATTLE_RULES.track.goal, order = roundOrder(B);
-    const wait = u => Math.max(0, goal - (track[u.uid] || 0)) / trackSpeed(u);
+    const speed = Object.fromEntries(order.map(u => [u.uid, trackSpeed(B, u)]));
+    const wait = u => Math.max(0, goal - (track[u.uid] || 0)) / speed[u.uid];
     // roundOrder is already fastest first with ties settled, so the first of the shortest waits wins a dead heat.
     const next = order.reduce((a, u) => (wait(u) < wait(a) - 1e-9 ? u : a)), time = wait(next);
-    for (const u of order) track[u.uid] = Math.min(goal, (track[u.uid] || 0) + trackSpeed(u) * time);
+    for (const u of order) track[u.uid] = Math.min(goal, (track[u.uid] || 0) + speed[u.uid] * time);
     track[next.uid] = 0;
     return next;
   }
@@ -2438,7 +2444,7 @@
         if (hit >= u.hp && guarded < u.hp) return choose('block', null, 'surviveHit');
         // Allies split the risk. Against Bloodlust, a guard can also deny the boss healing.
         // On the speed track a guard lasts through every turn a faster foe takes before yours, so it is worth more.
-        const hits = onTrack(B) ? Math.max(1, trackSpeed(foe) / trackSpeed(u)) : 1;
+        const hits = onTrack(B) ? Math.max(1, trackSpeed(B, foe) / trackSpeed(B, u)) : 1;
         const saved = hits * (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
         const myHit = Math.max(0, ...attacks.map(slot => estimateHit(B, u, target, slot)));
         if (u.def < foe.atk && u.def * mult > foe.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');

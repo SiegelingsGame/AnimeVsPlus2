@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (the Speed race turn cap, opt-in first-fight tips, the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -161,7 +161,8 @@ Last updated: 2026-12-31 (the first ambush cannot be cancelled, only fought or r
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
-Playtest rules `turnOrder: 'track'` and `ultMeter: true` (`D.BATTLE_RULES`, Settings) are off by default. Standard rules must keep the same `simulate.js` output. With them on, bosses win far more often (Director Null 43% → 3% player wins with both), so retune bosses before making either the default. The owner rejected heavy moves pushing a fighter back on the track and any compensation for slow fighters.
+Playtest rules `turnOrder: 'track'` and `ultMeter: true` (`D.BATTLE_RULES`, Settings) are off by default. Standard rules must keep the same `simulate.js` output. With them on, bosses win far more often (Director Null 43% → 3% player wins with both), so retune bosses before making either the default. The owner rejected heavy moves pushing a fighter back on the track. Turns are held to `track.maxTurnRatio` (3) per opponent's turn and SPD to `maxSpeed` (100): the owner reported never getting a turn against fast foes. Card SPD typos are corrected in `SPD_FIX` (`tools/build_vs_data.py`).
+Tutorial tips are opt-in: the first-fight line needs `S.tutorial` (set by Play Tutorial). Keep it to a line or two, clear of the fighters. `AVCombatTutorial.firstFight` picks the words by what the fighter has: Basic for a new hero, charging the Ultimate for a premade (with wording for the meter on and off).
 The Summary opens on Level up, then Battle; tests that need loot must click `[data-summary-group="Loot"]`. Call `askGrowth(c)` before giving XP, or an unasked fighter's plan spends the points. Enhancer moves show their name and an `.enh-tag` badge (`D.enhancerTag`), never the code. The owner does not want an effect sentence ("Heals 40 HP") on the move itself; `enhancerDoes` is for scan text and screen readers.
 Abyss opens as 12 floors, then 94, then 100. Crossings sit between floors, including after layer awards. Choose Hero opens Pacts. Run save v3; an 18-floor save is discarded and the gem wallet is kept.
 
@@ -251,6 +252,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-31 (PR #250): `test_world_areas.js` fails on mothhollow/wick and saltstair/sump, "tries when it walks the road". It is noise: 20 walks from one seed, with true means of 2.1 to 2.2 against a limit of 2.2. Most other seeds fail too, before and after #250. The owner chose to leave the fights as they are; fix the sampling, not the fights.
 - 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
 - 2026-12-30: `test_world_quests_browser.cjs` still expects save v23, `test_world_areas_browser.cjs` needs about 5 minutes, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
@@ -294,6 +296,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #250](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/250) (via /gamedeploy): Speed race capped at three turns to one (`track.maxTurnRatio`); first-fight tips only after Play Tutorial, matched to the fighter's moves.
 - 2026-12-31 · [PR #251](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/251) (via /gamedeploy): the Road Ambush cannot be cancelled, only fought or run from (`ambush: true`, `RUN`, `runChance` / `tryRun`).
 - 2026-12-31 · [PR #248](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/248) (via /gamedeploy): battle map shadows on all but the weakest devices (`SHADOWS` in `js/battle3d.js`); the owner asked for this without a phone frame rate check.
 - 2026-12-31 · [PR #247](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/247) (via /gamedeploy): roads bend round places, caves and villages (`bendRoads` in `js/world.js`).

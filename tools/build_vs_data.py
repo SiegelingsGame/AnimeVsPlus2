@@ -22,6 +22,8 @@ ENH = {'ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', '
 ENH_MAP = {'HASTE': 'STAM', 'SLOW': 'DRAIN', 'BLINK': 'DRAIN', 'HEAL': 'HLT', 'LUCK': 'GAMBLE', 'REVEAL': 'ATK', 'TYPE': 'ATK'}
 UNI_MAP = {'Kanto Region': 'Pokemon', 'Johto Region': 'Pokemon', 'Hoenn Region': 'Pokemon', 'Sinnoh Region': 'Pokemon', '': 'Unbound', None: 'Unbound'}
 TACTIC_MAP = {'ENRAGED': 'ENRAGE', 'REGNERATION': 'REGENERATION', 'PETRIFRIED_FEAR': 'PETRIFIED_FEAR'}
+# Typos in the exports: card name -> corrected SPD (every other card is 100 or less).
+SPD_FIX = {'Mitsuri Kanroji': 77}
 CLASSES = {'FIGHTER', 'MAGE', 'RANGER', 'TANK', 'HEALER', 'ASSASSIN', 'SWORDSMAN', 'MONSTROSITY', 'SUMMONER', 'TACTICIAN'}
 
 
@@ -90,7 +92,7 @@ def main():
             'n': c['NAME'].strip(), 'u': uni(c.get('UNIVERSE')), 't': int(c['TIER']),
             'c': c.get('CLASS') if c.get('CLASS') in CLASSES else 'FIGHTER',
             'hp': c.get('HLT') or 1800, 'atk': c.get('ATK') or c.get('BASEATK') or 200, 'def': c.get('DEF') or c.get('BASEDEF') or 200,
-            'spd': c.get('SPD') or 50, 'm': moves, 'e': [en or 'Enhance', et],
+            'spd': SPD_FIX.get(c['NAME'].strip()) or c.get('SPD') or 50, 'm': moves, 'e': [en or 'Enhance', et],
             'w': aff('WEAKNESS'), 'r': aff('RESISTANT'), 'rp': aff('REPEL'), 'im': aff('IMMUNE'), 'ab': aff('ABSORB'),
             'd': c.get('DROP_STYLE') or 'TALES', 'av': bool(c.get('AVAILABLE')),
         })

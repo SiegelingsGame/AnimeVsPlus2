@@ -6,6 +6,31 @@ const unlocks = T.steps.map(s => T.unlockLevel(s.action));
 assert.deepEqual(unlocks, [...unlocks].sort((a, b) => a - b), 'Lessons follow the unlock levels');
 assert.deepEqual(T.ladder()[0], [1, 'Basic, Block, Focus']);
 assert.deepEqual(T.steps.map(s => s.action).sort(), ['basic', 'blitz', 'block', 'enhancer', 'focus', 'resolve', 'special', 'summon', 'ultimate']);
+// The first real fight's tip, by playing it: a premade with the meter is led by its moves and Focus to the Ultimate.
+{
+  E.seed(3);
+  const unit = level => { const u = E.makeUnit(E.charFromCard(E.findCard('E Rank Jin Woo'), { isHero: true, level }), 'party'); u.maxHp = u.hp = 1e6; return u; };
+  const play = (u, ultMeter) => {
+    const foe = E.makeEnemy(D.REGIONS[0].enemies[0], 1), keys = []; foe.maxHp = foe.hp = 1e6;
+    const B = E.newBattle([u], [foe], { rules: { ultMeter } });
+    for (let i = 0; i < 80; i++) {
+      const r = E.nextTurn(B); if (r.skipped) continue;
+      if (r.unit !== u) { E.act(B, r.unit, 'block'); continue; }
+      const list = E.actionList(B, u), tip = T.firstFight(u, list), open = a => list.find(x => x.action === a)?.enabled;
+      assert.ok(!/[{}]|undefined/.test(tip.title + tip.text), tip.title + tip.text);
+      if (tip.act) assert.ok(open(tip.act), `${tip.key} points at a button that works`);
+      if (keys.at(-1) !== tip.key) keys.push(tip.key);
+      const act = tip.act || (open('special') ? 'special' : 'basic');
+      assert.ok(E.act(B, u, act, foe.uid).ok, `${tip.key}: ${act}`);
+      if (T.firstFightDone(list, act)) return keys;
+    }
+    assert.fail(`The tip never led to an Ultimate: ${keys}`);
+  };
+  const led = play(unit(D.PREMADE_LEVEL), true);
+  assert.equal(led[0], 'charge'); assert.ok(led.includes('blitz') || led.includes('again'), led.join()); assert.equal(led.at(-1), 'ready');
+  assert.deepEqual(play(unit(D.PREMADE_LEVEL), false), ['ready'], 'Without the meter it is there at once');
+  assert.deepEqual(play(unit(1), true), ['basic'], 'A new hero just attacks');
+}
 for (let seed = 1; seed <= 200; seed++) {
   E.seed(seed);
   const {units: [learner], enemies: [dummy]} = T.encounter(E, D);
