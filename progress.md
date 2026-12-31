@@ -1,3 +1,9 @@
+Latest request (2026-12-31, no bars above and below story scenes)
+- **Implementation** — the purple film bars of `.xw.is-scene` are gone on every screen, and the dialog sits lower, clear of the phone's bottom edge (`css/style.css`).
+- **Verification** — `test_site_scenes_browser.cjs` plays all scenes and checks there are no bars. Checked by eye at 440x894, 844x390 and 1280x720. No physical phone test.
+- **Godot impact** — less to port: scenes need no CanvasLayer bars.
+- **Notes for next change** — the owner does not want film bars on story scenes. The opening films keep theirs on upright phones and desktop (`.cine-bar`).
+
 Latest request (2026-12-31, moves on the full scan, the chance-based world test and the live checker)
 - **Implementation** — Full Scan opens on Moves, drawn by `scanMoveCard` in `js/game.js` as battle-style cards with a line about what each does; phones hide the stats row there so all four fit. `tooManyTries` and `winCheck` (`tools/area_balance.js`) measure a near miss again before failing. `verify_live.sh` reads every tag, hyphens included, and compares the merged js/css files byte for byte. In landscape the Pacts dock sits under the Pact details and the circle takes the full height (`css/abyss-events.css`).
 - **Verification** — `test_fab_docks_browser.cjs` and `test_abyss_roots_browser.cjs` pass at all four sizes. `test_fighter_bubbles_browser.cjs` checks four whole cards on three phone sizes. `test_world_areas.js` passes; making one fight's foes 20% healthier still fails it. The old live checker called a copy of the previous version live; the new one does not.

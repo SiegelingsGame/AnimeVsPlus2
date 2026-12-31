@@ -3543,13 +3543,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 }
 .xskip[hidden] { display: none; }
 
-/* A scene at a quest marker (js/scene_player.js). Godot: CanvasLayer bars, a Camera shake and a Button with a draining ProgressBar. */
-.xw::before, .xw::after { content: ''; position: absolute; left: 0; right: 0; height: 0; z-index: 6; background: var(--ink); pointer-events: none; transition: height .3s ease; }
-.xw::before { top: 0; } .xw::after { bottom: 0; }
-.xw.is-scene::before, .xw.is-scene::after { height: clamp(20px, 6vh, 54px); }
-@media (orientation: landscape) and (max-height: 600px) { .xw.is-scene::before, .xw.is-scene::after { height: 0; } } /* no black bars on a phone on its side */
+/* A scene at a quest marker (js/scene_player.js): the world fills the screen, no film bars. Godot: a Camera shake and a Button with a draining ProgressBar. */
 .xw.is-scene :is(.xhud-top, .xmap, .xparty, .xstick, .xcluster, .xgoal, .xplace, .xtutorial, .xbanner) { visibility: hidden; } /* nothing to press but the scene */
-.xw.is-scene .xdialog { bottom: calc(clamp(20px, 6vh, 54px) + 26px); }
+.xw.is-scene .xdialog { bottom: max(26px, calc(env(safe-area-inset-bottom) + 10px)); }
 @media (orientation: landscape) and (max-height: 560px) {
   .xw.is-scene .xdialog { width: min(640px, calc(100vw - 48px)); } /* the pad is away during a scene, so there is room */
   .xw.is-scene .xreplies:has(.is-deed) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 40dvh; }
