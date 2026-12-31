@@ -45,7 +45,7 @@ const AREAS = ['jujutsuhigh', 'shibuyanight', 'shrine'];
             const mapId = AJ.id(key), scene = AJ.scenes.get(mapId);
             return (scene.fights || []).map(f => {
               const enc = buildEncounter({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: scene.biome });
-              return { key: f.key, title: enc.title, enemy: enc.enemies[0].name, sprite: spriteForUnit(enc.enemies[0]), boss: enc.boss };
+              return { key: f.key, title: enc.title, enemy: enc.enemies[0].card || enc.enemies[0].name, /* the card id: the shown name is the original roster's */ sprite: spriteForUnit(enc.enemies[0]), boss: enc.boss };
             });
           });
         },

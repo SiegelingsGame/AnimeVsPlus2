@@ -46,7 +46,7 @@ const AREAS = ['fuyuki', 'ryuudou', 'babylon'];
             return (scene.fights || []).map(f => {
               const enc = buildEncounter({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: scene.biome });
               const e = enc.enemies[0];
-              return { key: f.key, title: enc.title, enemy: e.name, sprite: spriteForUnit(e), boss: enc.boss, hp: e.maxHp, mechanics: e.mechanics || [] };
+              return { key: f.key, title: enc.title, enemy: e.card || e.name, /* the card id: the shown name is the original roster's */ sprite: spriteForUnit(e), boss: enc.boss, hp: e.maxHp, mechanics: e.mechanics || [] };
             });
           });
         },
