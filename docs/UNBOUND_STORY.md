@@ -160,3 +160,9 @@ The kit has no eye mask with horns, no fur collar, no red plate, no red sword an
 
 The owner also sent the Rangers' tabletop character sheets (nine; none for York). They are background only: the game takes looks, weapons and temperament from them, never tabletop class, spell, monster or item names. The sheets spell Talani "Taleni Lyandar" and give Cora the surname Williamson, while the art sheet says Faendal; both are open questions.
 
+
+## People around the Rangers (owner, 2026-12-31)
+
+- **Fauna Faendal** is Cora's mother: an elf herbalist with dark hair, a tan hooded cape and a flower satchel. She also has a "blessed" look in white and gold.
+- **Yohan** died to **Duke Ungie**. His sheet shows a grey-haired half-elf, half-vampire warden in a fur-collared red cloak with a great axe.
+- Neither is in the game yet. Don't write scenes for them, or for Duke Ungie, until the owner says where they belong.
