@@ -1419,7 +1419,7 @@
     if (!u || !t || !m?.element) return { affinity: null, defenses: [], engagement: null };
     const el = m.element, defenses = [];
     const engagement = el === 'DRACONIC' ? null : engagementInfo(u.atk, t.def);
-    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: (pierce => ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => pierce[name.toLowerCase()] ? { text: `Pierces ${name}`, tone: 'pierce' } : { text: `${name} ${{ Barrier: 'blocks', Parry: 'counters', Shield: 'absorbs' }[name]}`, tone: 'guard' }))(penetration(u, el, false, u.sneak > 0)) };
+    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: (pierce => ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => pierce[name.toLowerCase()] ? { text: `Pierces ${name}`, tone: 'pierce' } : { text: `${name} ${{ Barrier: 'blocks', Parry: 'counters', Shield: 'absorbs' }[name]}`, tone: 'guard' }))(penetration(u, el, !!(u.tr.cursed || u.critStrikes > 0), u.sneak > 0)) };
     const affinity = ({
       immune: { text: 'IMMUNE', tone: 'danger' }, absorb: { text: 'ABSORBS', tone: 'danger' },
       repel: { text: 'REPELS', tone: 'danger' }, weak: { text: 'WEAK ×1.6', tone: 'strong' },
@@ -1790,10 +1790,18 @@
     const el = m.element;
     if (el === 'DRACONIC') {
       const sources = draconicSources(u);
-      const damage = throughProtections(B, u, t, m, draconicAp(u, m), penetration(u, el, false, o.sneak));
+      // Draconic never misses and has no damage roll, but it can crit: on a 20, with a stored Critical Strike, and
+      // more often when Energy is one of the fused elements (same line as an Energy move).
+      const roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
+      const cursed = u.tr.cursed; if (cursed) u.tr.cursed = false;
+      const forced = o.forceCrit || cursed || u.critStrikes > 0;
+      if (u.critStrikes > 0) u.critStrikes--;
+      const crit = forced || roll >= 20 || (sources.some(source => source.element === 'ENERGY') && roll >= 16);
+      const critMult = crit ? (trait(u)?.critMult || 2.5) : 1;
+      const damage = throughProtections(B, u, t, m, Math.round(draconicAp(u, m) * critMult), penetration(u, el, crit, o.sneak));
       if (damage < 0) return;
-      log(B, `🐲 ${u.name}'s ${m.name} hits ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
-      const dealt = applyDamage(B, u, t, damage, 'dmg');
+      log(B, `🐲 ${u.name}'s ${m.name} ${crit ? 'CRITICALLY hits' : 'hits'} ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
+      const dealt = applyDamage(B, u, t, damage, crit ? 'crit' : 'dmg');
       if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
       hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
       for (const source of sources) elementEffect(B, u, t, source, source.ap, o);
@@ -2144,9 +2152,9 @@
     const m = u.moves[slot]; if (!m?.element || !t) return 0;
     const el = m.element;
     if (el === 'DRACONIC') {
-      const pierce = penetration(u, el, false, u.sneak > 0);
+      const pierce = penetration(u, el, u.critStrikes > 0, u.sneak > 0);
       if (t.barrier > 0 && !pierce.barrier) return 0;
-      let fixed = draconicAp(u, m);
+      let fixed = draconicAp(u, m) * (u.critStrikes > 0 ? trait(u)?.critMult || 2.5 : 1);
       if (t.parry > 0 && !pierce.parry) fixed *= 0.75;
       if (t.shield > 0 && !pierce.shield) fixed = Math.max(0, fixed - t.shield);
       return Math.round(fixed);

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 for (const file of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
 const E = globalThis.AVEngine;
+E.seed(1); // Draconic rolls for a crit, so the exact-damage checks below need a fixed seed
 
 function run(atk, def) {
   const hero = E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
@@ -25,6 +26,18 @@ function run(atk, def) {
 }
 
 assert.equal(run(25, 5000), run(5000, 25), 'ATK and DEF cannot change Draconic damage');
+// Draconic can crit: a stored Critical Strike makes the fixed damage ×2.5, and a crit with Energy fused in penetrates everything.
+{
+  const hero = E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
+    basic: { slot: 'basic', name: 'Flame', element: 'FIRE', ap: 120 }, special: { slot: 'special', name: 'Ray', element: 'ENERGY', ap: 80 },
+    ultimate: { slot: 'ultimate', name: 'Dragon Fusion', element: 'DRACONIC', ap: 999 } } });
+  const foe = E.makeUnit({ name: 'Dummy', cls: 'TANK', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+  foe.barrier = 1; foe.parry = 1; foe.shield = 300; hero.critStrikes = 1;
+  const B = E.newBattle([hero], [foe]), hp = foe.hp;
+  assert.equal(E.estimateHit(B, hero, foe, 'ultimate'), 500, 'the estimate counts the stored Critical Strike');
+  E.act(B, hero, 'ultimate', foe.uid);
+  assert.deepEqual([hp - foe.hp, foe.barrier, foe.parry, foe.shield, hero.critStrikes], [500, 1, 1, 300, 0], 'a critical fusion with Energy penetrates all protections');
+}
 // Penetration comes from the two fused elements: Fire + Poison penetrates Parry and Shield but not Barrier; Fire + Water penetrates nothing.
 {
   const mk = special => E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
