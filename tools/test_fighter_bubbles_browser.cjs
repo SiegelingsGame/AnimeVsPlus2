@@ -87,6 +87,13 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await page.locator('#ah-orbit [data-orbit="full"]').click();
       await page.waitForSelector('#battle-inspect:not([hidden])');
       assert(await page.locator('#ah-orbit').isHidden(), `${at}: the bubbles give way to the full scan`);
+      // it opens on the moves: one card per slot, all in view, with power, cost and a line about what each does
+      const scan = await page.evaluate(() => {
+        const box = document.querySelector('#battle-inspect .inspect-content'), cards = [...box.querySelectorAll('.scan-move')];
+        return { hidden: box.scrollHeight - box.clientHeight, cards: cards.length, cut: cards.filter(c => c.scrollHeight > c.clientHeight + 1).length,
+          bare: cards.filter(c => !c.classList.contains('locked') && ['.ah-name', '.ah-ap b', '.ah-cost', '.scan-does'].some(q => !c.querySelector(q)?.textContent.trim())).length };
+      });
+      assert.deepEqual({ ...scan, hidden: scan.hidden > 3 }, { hidden: false, cards: 4, cut: 0, bare: 0 }, `${at}: four whole move cards (${JSON.stringify(scan)})`);
       await page.waitForTimeout(300);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-4-full-scan.png` });
       await page.locator('#close-inspect').click();

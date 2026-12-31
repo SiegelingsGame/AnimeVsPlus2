@@ -7719,6 +7719,20 @@
     </div>`;
   }
 
+  // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
+  const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
+  /** One move on the Fighter Scan, drawn like the battle deck: power right now, cost, and what the move does.
+   *  Tapping it opens the full rule. Godot: the deck's move card scene with a description line. */
+  function scanMoveCard(B, u, a) {
+    const slot = D.SLOT_LABEL[a.action], m = a.move;
+    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
+    const { ap, wind, atCap } = E.movePower(B, u, m), en = m.type && ENHANCERS[m.type];
+    const does = en ? D.enhancerDoes(m.type, ap) : ELEMENTS[m.element]?.short || '';
+    const cost = a.needsCharge ? `🌟${a.ult.now}%` : a.cost === 0 ? 'Free' : `${a.cost} ST`;
+    const side = en ? (atCap ? 'MAX' : '') : wind ? `WIND +${fmt(wind)} DMG` : m.element;
+    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
+  }
+
   /** The move deck: four move cards plus the tactic pills. Block lives on the dock's right flank. */
   function actionsHtml(B) {
     const u = E.byUid(B, B.current);
@@ -7733,8 +7747,6 @@
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
-    // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
-    const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
@@ -8006,7 +8018,7 @@
       panel.scanObserver = new ResizeObserver(() => fitFighterScan(panel));
       for (const node of document.querySelectorAll('#side-party, .ah-stage, #ah-dock')) panel.scanObserver.observe(node);
     }
-    if (panel.dataset.fighter !== String(u.uid)) panel.dataset.page = 'build';
+    if (panel.dataset.fighter !== String(u.uid)) panel.dataset.page = 'moves';
     panel.dataset.fighter = u.uid;
     panel.querySelector('#scan-page').textContent = panel.dataset.page === 'moves' ? 'Build' : 'Moves';
     fitFighterScan(panel);
@@ -8029,7 +8041,7 @@
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
-      <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
+      <div class="inspect-moves"><div>${E.actionList(BT.B, u).filter(a => D.SLOT_ORDER.includes(a.action)).map(a => scanMoveCard(BT.B, u, a)).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
@@ -8079,7 +8091,7 @@
             <div class="ah-deck" id="actions"></div>
             <div class="ah-dock-wrap">
               <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
-                <div class="row inspect-head"><span class="inspect-kicker">SCAN</span><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button id="scan-page" type="button">Moves</button><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+                <div class="row inspect-head"><span class="inspect-kicker">SCAN</span><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button id="scan-page" type="button">Build</button><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
                 <div class="inspect-content"></div>
               </aside>
               <div class="ah-dock" id="ah-dock"></div>

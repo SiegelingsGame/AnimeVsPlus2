@@ -1,3 +1,9 @@
+Latest request (2026-12-31, moves on the full scan, the chance-based world test and the live checker)
+- **Implementation** — Full Scan opens on Moves, drawn by `scanMoveCard` in `js/game.js` as battle-style cards with a line about what each does; phones hide the stats row there so all four fit. `tooManyTries` and `winCheck` (`tools/area_balance.js`) measure a near miss again before failing. `verify_live.sh` reads every tag, hyphens included, and compares the merged js/css files byte for byte.
+- **Verification** — `test_fighter_bubbles_browser.cjs` checks four whole cards on three phone sizes. `test_world_areas.js` passes; making one fight's foes 20% healthier still fails it. The old live checker called a copy of the previous version live; the new one does not.
+- **Godot impact** — presentation and tools only.
+- **Notes for next change** — limits in `test_world_areas.js` are unchanged; a fight must be past one by more than two standard errors to fail.
+
 Latest request (2026-12-31, enemy name plates, engagement emblems, emblems in the log, subclass page links, Wind in Draconic)
 - **Implementation** — `ENGAGEMENT` art in `tools/emblem_source.js` builds to `js/emblem_data.js`; `AVEmblems.engagement`, `AVEmblems.url` and `AVEmblems.swap` in `js/emblems.js`. `AVEngine.engagementAgainst(B, foe)` picks the band; `drawOverlay` / `engagementMark` in `js/battle3d.js` draw the red name and emblem. `openSubclass` in `js/game.js` serves the Party badges and Codex chips. The Draconic branch of `strike` feeds and adds side Wind power when Wind is fused.
 - **Verification** — `tools/test_emblems.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, arcade style, turn order, party menu and combat tutorial browser tests; phone and desktop screenshots of the name plate.
