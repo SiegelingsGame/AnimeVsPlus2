@@ -14,7 +14,7 @@ looked down on. There are no portals, other dimensions or monsters in the script
 - **Gale City:** a present-day city with pro heroes, a **hero ranking** (a top 5, a top two hundred), the **Hero Association** with its unseen higher-ups and suited agents, the colour-coded **Defenders**, a police force under Chief **Amir**, villains and vigilantes.
 - **Rift Essence:** the coloured light a rift gives off, stronger with emotion. Tiers exist ("catalyst tier" is named).
 - **Rift technology:** suppression implants and bracelets; Dr. Gir's **R.C.U.** (Rift Capture Unit), a steel pistol with a needle and a blue display that pulls a rift into a vial; Zahra's **rift amplifier**, a crimson-blue serum that beats like a heart.
-- **Bailey McKenzie** is the lead. She believes she is a dud. Her parents **Scarlet** and **Lance** had her rift suppressed because her grandfather, the hero **Comet**, died. She fights anyway, as the vigilante **Retribution**. Her own rift is **neon manipulation**, and **she learns it during the story quest** (owner, 2026-12-31); in the game that is the end of the trail, at the Dock Gate, which is this file's invention. Her friends are **Bianca** (stasis rift) and **Rachel** (her rift **creates threads**; owner, 2026-12-31): the Bestketeers.
+- **Bailey McKenzie** is the lead. She believes she is a dud. Her parents **Scarlet** and **Lance** had her rift suppressed because her grandfather, the hero **Comet**, died. She fights anyway, as the vigilante **Retribution**. Her own rift is **neon manipulation**, and **she learns it during the story quest** (owner, 2026-12-31); in the game she uses Zahra's rift amplifier at the Dock Gate at the end of the trail (the amplifier is Episode 6's; the place and moment are the game's). Her friends are **Bianca** (stasis rift) and **Rachel** (her rift **creates threads**; owner, 2026-12-31): the Bestketeers.
 - **Dr. Gir** promises duds a rift, takes their money and blocks them. In truth he steals rifts and sells them. Staff: **Jake** (cruel, gold loafers, dark essence), **Cooper** (reluctant, a gas that locks muscles), **Rowan Vane** (reluctant, electricity, wanted to be a hero), **Zahra** (lab worker, on Bailey's side in secret). His boss **Mr. D** is never seen. He is moving to a new location.
 - **Places:** **Van Lilo's** diner on **Sue Avenue** (pasta dogs, a flickering pink and orange sign, the mascot Lilo, the waiter Lorenzo), **Dr. Gir's Facility** (an operating room marked Out of Order, a red switch, a spiral stair, a keypad door, code 0419, the basement lab), the **McKenzie house** (sage green, gated street), **Hayes General Store**, **Gale High**, a hospital.
 - **Later (Eps 20 to 21):** Bailey is incarcerated. Bianca's mother **Dana Rollins** (Gravity Rift) raised her to "make them comply", and Bianca was first *assigned* to befriend Bailey.
@@ -49,3 +49,22 @@ The trail is set around Episodes 2 to 7, while Dr. Gir is moving out.
 - May Retribution appear?
 - Is Gale City on water? (The bay is the game's invention, to reuse the old island map.)
 - The five roster chapters now read Gale High, Hayes Row, The Facility, The Dock Gate and The New Site. Keep their old boss names?
+
+## The owner's art (sent 2026-12-31)
+
+Sheets for people and places. Recorded here so the next builder has them; **only Bailey's look is used in the game so far.**
+
+| Who | From the sheet |
+|---|---|
+| **Bailey Mackenzie** (the scripts spell it McKenzie) | 20. Rifter, hero aspirant, Gale City. **Rift: neon manipulation** (light constructs, illumination). Lime-green hair, green eyes, a plaster on one cheek, white hoodie under a black jacket with green and pink flashes, charcoal cargo trousers. Work outfit: a green store-clerk polo |
+| **Quick Step**, Malachi "Mack" Raines | 28. A hero with the United Hero Organization. Speed: Rift Dash, Afterimage, Intercept. Locs with gold cuffs, white coat lined pink, gold belt |
+| **Toyo and Soyo**, the Rift Twins | 20. Toyo, "Fortune Weaver", bends luck her way (gold, white and maroon). Soyo, "Misfortune Weaver", bends misfortune onto others (purple and black). Public image: heroes |
+| **Ivey Oak**, "Old Growth" | 63. Hero and botanist, ranked 57. Toxic Bloom: Gentleman's Grasp, Widow's Kiss, Sleeping Garden. Grey hair with green, a cane, a dark green coat with gold leaves |
+| **Astra Vorren**, "Nightfall" | 27. Ranked 3. Eclipse Veil: pull and bind, a veil barrier, a wide eclipse. Black armour and cape, purple glow |
+| **Candace Clark** and **Luke Parsons** | 27 and 26. Field agents of the United Hero Organization. No rift ("Norm") |
+| **Bonnet Man** (character file No. 004) | A masked figure: a gathered dark-purple bonnet over the whole head with two pale eyes, a long black coat with a hood, a crescent-moon necklace, canisters with smiley faces and coils of purple rope at the belt. "Silk mastery: from his bare hand, he draws and weaves living silk: threads that bind, shape, and become whatever he wills." A lace moth with moons on its wings is shown made of it. There is also a small, cute version of the sheet. Who he is under the bonnet is not on the sheet; Rachel's rift also makes threads, and this file draws no link between them |
+| **Dana Rollins** | 42. Operations Director and field strategist. Red hair, red eyes, green and white. Her rift is "???" on the sheet; the scripts give her a Gravity Rift |
+
+- **Places and things:** the Hero Association building on a Hero Examination day (crowds, a merch tent, a signing board naming Vex Ironhart, Lirae Crest, Boltshade and Seraph Tide); the exam grounds (obstacle yard, a mock town with wrecked buildings, six ring arenas, an auditorium, a track); a team van with eight seats; training robots (Guard, Brute, Striker, Hound and Drone units).
+- **Two names for one body?** The sheets say both "Hero Association" and "United Hero Organization (UHO)". The game says Hero Association. Open.
+- **Words to keep out of the game:** several sheets say "Quirk" and "Pro Hero", which are another franchise's words. The game says "rift" and "hero".
