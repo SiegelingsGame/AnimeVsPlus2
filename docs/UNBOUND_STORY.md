@@ -167,5 +167,7 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
 - **Yohan** died to **Duke Ungie**. His sheet shows a grey-haired half-elf, half-vampire warden in a fur-collared red cloak with a great axe.
   - Duke Ungie killed him: Yohan was speared and crucified beside **Vex** and **Bobo**.
   - Yohan and York are never with the Rangers at the same time. In the game Yohan can only be a **memory**, never a party member or a living person you meet.
-  - Who Vex and Bobo were is not yet told. Don't invent it.
+  - **Vex** was a horned child of a devil and **Bobo** was a small dragonling. All three were crucified in the centre of **Lootas Bae**, a large orc harbour city.
+  - The Rangers who were there can talk about it: **Cora, Eralos and Sprocket**. In the game each has a Talk card on the party screen (`js/companion_stories.js`); nobody else brings it up.
+  - This Vex is not the old campaign recruit also called Vex (`RECRUITS.vex`); that name clash is unresolved.
 - Neither is in the game yet. Don't write scenes for them, or for Duke Ungie, until the owner says where they belong.

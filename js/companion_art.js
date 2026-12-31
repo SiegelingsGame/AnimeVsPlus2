@@ -42,5 +42,5 @@
     seren: `<circle cx="318" cy="42" r="59" fill="#ff7054"/><circle cx="318" cy="42" r="49" fill="#fff3be"/>
       <path d="M0 132h96l-21-8v-13h12l-18-8V92h11l-21-9-6-18-5 18-22 9h12v11l-19 8h14v13Zm30 0h47v41H30Z"/>`,
   };
-  root.AVCompanionArt = name => `<svg viewBox="0 0 400 200" fill="#211236" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${sky}${art[name]}</svg>`;
+  root.AVCompanionArt = name => `<svg viewBox="0 0 400 200" fill="#211236" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${sky}${art[name] || ''}</svg>`;
 })(window);

@@ -3495,7 +3495,7 @@
   function companionCard(c, story, opener) {
     if (S.ws.keys[introKey(c.recruitId)]) { delete S.ws.keys[introKey(c.recruitId)]; save(); }
     const def = D.RECRUITS[c.recruitId];
-    menuPanel(`<header><button class="btn arc-talk">Journey</button><button class="story-skip">Close ×</button></header>
+    menuPanel(`<header>${Arcs.view(S, c.recruitId) ? '<button class="btn arc-talk">Journey</button>' : '<span></span>'}<button class="story-skip">Close ×</button></header>
       <div class="story-art">${window.AVCompanionArt(c.recruitId)}${pxIcon(spriteForChar(c), 112)}
         <span>${esc(def.cls)} · ${esc(def.universe || 'Unbound')}</span></div>
       <section><h2>${esc(c.name)}</h2><b>${esc(story.title)}</b>
@@ -8541,7 +8541,7 @@
     if (def.trait) ch.testTrait = def.trait;
     S.roster.push(ch);
     S.recruited.push(id);
-    if (window.AVCompanionStories[id]) S.ws.keys[introKey(id)] = 1;
+    if (window.AVCompanionStories[id] && !window.AVCompanionStories[id].quiet) S.ws.keys[introKey(id)] = 1; // a quiet story waits to be asked
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
     return { ch, def };
   }
