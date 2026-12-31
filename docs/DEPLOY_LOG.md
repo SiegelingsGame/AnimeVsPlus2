@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #252 · More battle, smaller buttons on upright phones
+**Shipped:**
+- Upright phones lose the stats bar under the buttons; the raised fighter card shows the same numbers, with status chips on its top edge.
+- On short screens (720 px or less) moves take two lines, Resolve and the summon one, and Blitz / Block are lower. The button area went from 285 to 219 px, and from 303 to 277 px at 393x800.
+**Compatibility:** save v25 unchanged. Tag `smallphone1` (battle-hud.css). CSS only; sideways phones, tablets and desktop are unchanged.
+**Checks:** the new `test_small_phone_battle_browser.cjs` (four sizes, one and three fighters), tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style pass. `test_fab_docks_browser.cjs`, `test_universe_select.js` and `test_world_areas.js` fail as already listed for main. No physical phone test.
+**Reflect:**
+- Reusing the sideways layout's two-line moves and desktop's edge chips made it quick and consistent.
+- Risks: at 320 px, long move names are shortened, and one-on-one fights with enemy cards on are still tight.
+**Next time:** hide enemy cards by default at 320 px, or make them shorter there.
+
 ## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
 **Shipped:**
 - With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.

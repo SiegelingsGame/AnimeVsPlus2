@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (the Speed race turn cap, opt-in first-fight tips, the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (the compact battle controls on upright phones, the Speed race turn cap, opt-in first-fight tips, the first ambush cannot be cancelled, only fought or run from (`RUN`, `E.runChance`), shadows on weaker phones, roads round places, battle map shadows drawn once, the portal film in the open town, battle maps as places with skies, shadows and roadside lamps, the Auto camera, the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -296,6 +296,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #252](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/252) (via /gamedeploy): upright phones drop the battle stat strip, and short ones get compact buttons (`css/battle-hud.css`).
 - 2026-12-31 · [PR #250](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/250) (via /gamedeploy): Speed race capped at three turns to one (`track.maxTurnRatio`); first-fight tips only after Play Tutorial, matched to the fighter's moves.
 - 2026-12-31 · [PR #251](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/251) (via /gamedeploy): the Road Ambush cannot be cancelled, only fought or run from (`ambush: true`, `RUN`, `runChance` / `tryRun`).
 - 2026-12-31 · [PR #248](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/248) (via /gamedeploy): battle map shadows on all but the weakest devices (`SHADOWS` in `js/battle3d.js`); the owner asked for this without a phone frame rate check.
