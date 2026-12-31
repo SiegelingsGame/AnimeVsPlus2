@@ -120,7 +120,10 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
       // a missed prompt goes on without the gift; a hit pays it
       for (const [tap, more] of [[false, 0], [true, 1]]) { await start('scout:0:1'); const before = (await look()).items.potion || 0; await page.evaluate(() => siteTest.begin(true)); await act({ tap }); s = await look(); assert.equal((s.items.potion || 0) - before, more); assert.deepEqual(s.quest.visited, [1]); }
       // Skip runs to the next thing to do, and the stop still counts
-      await start('scout:2:1'); await page.evaluate(() => siteTest.begin(true)); await page.locator('.xskip').click(); await page.waitForSelector('.xreplies button'); await page.waitForTimeout(100); assert.equal((await look()).cast, 1);
+      await start('scout:2:1'); await page.evaluate(() => siteTest.begin(true));
+      // the world fills the screen: the owner does not want film bars above and below a scene
+      assert.deepEqual(await page.evaluate(() => { const x = document.querySelector('.xw.is-scene'); return ['::before', '::after'].map(p => getComputedStyle(x, p).content); }), ['none', 'none'], 'no film bars');
+      await page.locator('.xskip').click(); await page.waitForSelector('.xreplies button'); await page.waitForTimeout(100); assert.equal((await look()).cast, 1);
       await page.locator('.xreplies button:not(.is-deed)').first().click(); await page.locator('.xskip').click(); await page.waitForFunction(() => siteTest.look().quest.visited.length === 1);
       // leaving in the middle does not tick it off
       await start('scout:0:1'); await page.evaluate(() => siteTest.begin(true)); await start('scout:0:1'); await page.waitForTimeout(600); assert.deepEqual((await look()).quest.visited, []);
