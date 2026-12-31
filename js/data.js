@@ -770,6 +770,17 @@
     vex:   { name: 'Nim', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Nim came from. Nim likes it that way.' },
     garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
     onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
+    // People of the five worlds who can come out with you (`folk` in js/five_worlds_data.js). Whoever has not joined when the doors go dark is lost with their world (js/ending.js).
+    an_tolo: { name: 'Tolo', cls: 'RANGER', element: 'WIND', universe: 'Anchors', world: 'anchors', trait: 'bonded', sprite: 'npc_boy', blurb: 'The boy who kept the red feather safe.' },
+    an_venn: { name: 'Old Venn', cls: 'TACTICIAN', element: 'EARTH', universe: 'Anchors', world: 'anchors', trait: 'linkChain', sprite: 'npc_oldman', blurb: 'He knows every road in Anchors, and who is on it.' },
+    an_sabe: { name: 'Sabe', cls: 'FIGHTER', element: 'WATER', universe: 'Anchors', world: 'anchors', trait: 'linkChain', sprite: 'npc_fisherman', blurb: 'No crew of his own, so he is crew to whoever feeds him.' },
+    an_dree: { name: 'Oma Dree', cls: 'SUMMONER', element: 'NATURE', universe: 'Anchors', world: 'anchors', trait: 'bonded', sprite: 'npc_oldwoman', blurb: 'The drum keeper of Junbari. The drums answer her.' },
+    an_ossa: { name: 'Ossa', cls: 'HEALER', element: 'LIFE', universe: 'Anchors', world: 'anchors', trait: 'linkChain', sprite: 'npc_fisherman', blurb: 'A net maker. Knots that agreed with each other.' },
+    an_rukh: { name: 'Rukh', cls: 'TANK', element: 'EARTH', universe: 'Anchors', world: 'anchors', trait: 'bonded', sprite: 'npc_farmer', blurb: 'He walks beside beasts as if he lives there.' },
+    an_harga: { name: 'Harga', cls: 'SWORDSMAN', element: 'WIND', universe: 'Anchors', world: 'anchors', trait: 'bonded', sprite: 'npc_captain', blurb: 'Captain of the riders of Horn Ridge.' },
+    an_finn: { name: 'Finn Rook', cls: 'ASSASSIN', element: 'DARK', universe: 'Anchors', world: 'anchors', trait: 'linkChain', sprite: 'npc_merchant', blurb: 'Sells planks that used to be somebody’s ship.' },
+    an_ilse: { name: 'Ilse', cls: 'MAGE', element: 'WATER', universe: 'Anchors', world: 'anchors', trait: 'linkChain', sprite: 'npc_scholar', blurb: 'She mapped the Chain Keys when they still drifted.' },
+    an_wren: { name: 'Wren', cls: 'MAGE', element: 'PSYCHIC', universe: 'Anchors', world: 'anchors', trait: 'bonded', sprite: 'npc_oldwoman', blurb: 'She hears Grand Ozhar walking when nobody else can.' },
     // The Rangers of the five worlds: they join when they are freed (`joins` in js/five_scenes.js). `trait`: their world's own; `look`: the sprite builder's parts.
     amnus: { name: 'Amnus', cls: 'TANK', element: 'EARTH', ranger: true, trait: 'bonded', blurb: 'Loud and kind. The last of a city lost on his birthday. His hammer stores anger.',
       look: { body: 'male', build: 'buff', height: 'short', head: 'young', hair: 'afro', headwear: 'none', torso: 'vest', cape: 'cape', hands: 'bracers', legs: 'pantaloons', feet: 'boots', weapon: 'club', colors: { skin: 'brown', eye: 'orange', hair: 'black', torso: 'black', cape: 'black', hands: 'white', legs: 'white', feet: 'brown' } } },

@@ -15,6 +15,8 @@
   const home = st => RANGERS.every(id => (st.recruited || []).includes(id));
   const won = st => !!keys(st)['end:won'], dark = st => !!keys(st)['end:dark'], due = st => home(st) && !won(st);
   const close = st => { keys(st)['end:dark'] = 1; }, advance = st => { keys(st)['end:stage'] = stage(st) + 1; return stage(st); };
+  /** Of the people of the five worlds who could have come out (`world` in RECRUITS), how many did. */
+  const tally = (st, recruits) => { const all = Object.keys(recruits).filter(id => recruits[id].world); return { all: all.length, out: all.filter(id => (st.recruited || []).includes(id)).length }; };
   const finish = st => { if (stage(st) < STAGES.length) return false; keys(st)['end:won'] = 1; return true; };
 
   const offer = {
@@ -73,6 +75,6 @@
   /** The steps to play from, with `n` fights already won: a lost fight is taken up at its own stage. */
   function stepsFrom(n) { let steps = scene.steps; for (let i = 0; i < n; i++) steps = steps.at(-1)[2]; return n ? steps.slice(steps.findIndex(s => s[0] === 'fight' || s[0] === 'enter')) : steps; }
 
-  root.AVEnding = { RANGERS, STAGES, stage, home, won, dark, due, close, advance, finish, offer, again, cold, after, scene, stepsFrom };
+  root.AVEnding = { RANGERS, STAGES, stage, home, won, dark, due, tally, close, advance, finish, offer, again, cold, after, scene, stepsFrom };
   if (typeof module !== 'undefined') module.exports = root.AVEnding;
 })(typeof window !== 'undefined' ? window : globalThis);

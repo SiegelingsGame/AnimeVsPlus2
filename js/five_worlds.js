@@ -189,7 +189,7 @@
     for (const [on, dx, dy, name, key, lines, does] of w.people) {
       const p = at(on, dx, dy); if (!p) continue; let [x, y] = p;
       if (S) for (let r = 0; r < 7 && (!S.open(x, y) || S.m.objs.some(o => o.block && o.x === x && o.y === y) || S.m.warps[S.T.key(x, y)] || S.m.npcs.some(n => n.x === x && n.y === y)); r++) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, 2], [2, 0], [-2, 0], [0, 3]][r]; [x, y] = [p[0] + a, p[1] + b]; }
-      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' })});
+      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id }) });
     }
   }
 

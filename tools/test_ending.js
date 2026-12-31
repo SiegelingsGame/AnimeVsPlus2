@@ -18,5 +18,12 @@ let fights = 0;
 assert.equal(fights, EN.STAGES.length); assert.equal(EN.STAGES.filter(s => s.boss).length, 1); assert(EN.STAGES.at(-1).boss);
 for (const id of EN.RANGERS) assert.equal(EN.scene.cast[id][1], D.RECRUITS[id].name, id + ' is called by their name');
 for (let n = 0; n < EN.STAGES.length; n++) { const s = EN.stepsFrom(n); assert.equal(s.at(-1)[0], 'fight', 'stage ' + n + ' ends in its fight'); if (n) assert(['enter', 'fight'].includes(s[0][0]), 'and starts with who is fought'); }
+// the people who can come out: each stands in their world under that name, is not its bed, waits for a real step, and has a fighter to become
+const F = require(path.join(ROOT, 'js/five_worlds_data.js')); let folk = 0;
+for (const w of F.worlds) for (const [name, f] of Object.entries(w.level.folk || {})) { folk++; const who = w.people.find(p => p[3] === name), r = D.RECRUITS[f.id];
+  assert(who && !who[6], `${name} stands in ${w.name}, and is free to leave`); assert(w.level.steps.some(q => q.k === f.after) && f.ask && f.yes);
+  assert(r && r.world === w.key && r.name === name && !r.ranger && CLS.includes(r.cls) && ELS.includes(r.element) && D.TRAITS?.[r.trait] !== null && r.sprite === who[4], `${name} can fight`); }
+assert.equal(Object.values(D.RECRUITS).filter(r => r.world).length, folk, 'everybody who can be lost can be asked');
+{ const t = { recruited: ['an_tolo', 'amnus'], ws: { keys: {} } }; assert.deepEqual(EN.tally(t, D.RECRUITS), { all: folk, out: 1 }, 'Rangers are not counted: they cannot be lost'); }
 const text = JSON.stringify(EN); assert(!/\bxia\b/i.test(text), 'nobody speaks of her'); assert(!/math\.random|document|localStorage/i.test(require('node:fs').readFileSync(path.join(ROOT, 'js/ending.js'), 'utf8')), 'pure');
 console.log('ok    the ending: ten Rangers, dark doors, three fights');

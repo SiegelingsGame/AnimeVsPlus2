@@ -6071,6 +6071,11 @@
   /** Anything in the five worlds that isn't an ordinary chest or shop (js/five_worlds.js): the way home, the metro, lifts, beds, and things to look at. */
   function fiveLook(o, exp) {
     const id = exp.map.id, [part, key] = o.part.split(':');
+    if (part === 'folk') { // somebody who can come out with you (`folk` in js/five_worlds_data.js): they ask once their step of the trail is done
+      const at = FW.parse(id), f = at.world.level.folk[key];
+      if (S.recruited.includes(f.id) || !FW.did(S, at.world, f.after)) return exp.say(o.name, o.lines);
+      return exp.choose(o.name, [f.ask], [{ label: 'Come with me', next: () => exp.say(o.name, [f.yes], () => { exp.removeObj(o); rangerJoins(exp, f.id); }) }, { label: 'Not yet', next: () => {} }]);
+    }
     if (part === 'home') return exp.warpTo({ ...FW.BASTION });
     if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); const t = FW.rest(S, id), C = FW.parse(id).world.level.clock; save(); exp.updateHud(); AU.sfx('item'); toast(['Your party is fully rested.', t && esc(C.rest)].filter(Boolean).join('<br>')); if (t?.judgment) fiveJudgment(exp, t); });
     if (o.part === 'look:clock') { const at = FW.parse(id), days = FW.clock(S, at.world), C = at.world.level.clock; return exp.say(o.name, [...FW.look(id, o.part), ...(days ? [C.look.replace('{day}', days.day).replace('{days}', days.days)] : [])]); }
@@ -6122,7 +6127,7 @@
     const scene = EN.scene;
     window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: BA.name, lore: '', told: true, steps, here, alive: () => VIEW === exp && !$modal.firstChild,
       done: gifts => { if (!EN.finish(S)) return; const got = gifts.map(([item, count]) => grantItem(item, count)).filter(Boolean); AU.sfx('levelup'); save(); exp.updateHud(); toast(['<b>It has stopped.</b>', got.join(' · ')].filter(Boolean).join('<br>')); },
-      fight: (foes, after, edge) => { EN.close(S); save(); preBattle({ type: 'ending', forced: true, title: EN.STAGES[EN.stage(S)].title, ri: 0, biome: 'rift', edge, foes, after }); } });
+      fight: (foes, after, edge) => { if (!EN.dark(S)) { const t = EN.tally(S, D.RECRUITS); if (t.all) toast(`${t.out} of ${t.all} people came out with you. ${t.all - t.out} were still inside.`); } EN.close(S); save(); preBattle({ type: 'ending', forced: true, title: EN.STAGES[EN.stage(S)].title, ri: 0, biome: 'rift', edge, foes, after }); } });
   }
   /** Rangers wear their own clothes in a scene, and one who already walks with the party can speak up in it. */
   const rangerWait = new Map();
@@ -6156,7 +6161,8 @@
   }
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
-    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (!at || at.kind === 'in') return;
+    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => n.folk && S.recruited.includes(n.folk))) exp.removeObj(n); // whoever came with you is not still standing at home
+    if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.
     const late = !UI.fiveWon && at.world.level.steps.filter(q => FW.did(S, at.world, q.k)).map(q => FS.of(at.world.key, q.k)?.joins).find(id => id && !S.recruited.includes(id));
     if (late) { setTimeout(() => { if (exp.map === m && VIEW === exp && !exp.dialog && !exp.sceneFocus) rangerJoins(exp, late); }, 900); return; }
@@ -8556,6 +8562,7 @@
     ch.classTier = D.tierForLevel(ch.level);
     if (def.look) { ch.look = JSON.parse(JSON.stringify(def.look)); ch.spriteMode = 'custom'; }
     if (def.trait) ch.testTrait = def.trait;
+    if (def.sprite) ch.sprite = def.sprite; // somebody of the five worlds keeps the look they stood in
     S.roster.push(ch);
     S.recruited.push(id);
     if (window.AVCompanionStories[id] && !window.AVCompanionStories[id].quiet) S.ws.keys[introKey(id)] = 1; // a quiet story waits to be asked

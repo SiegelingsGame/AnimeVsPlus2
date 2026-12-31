@@ -212,9 +212,9 @@ The owner's direction, which the ending should draw out of the above and not rep
 
 **What is built (first playable pass, `js/ending.js`):** beats 1 to 5. Once all ten Rangers have joined, the empty chair at the Bastion table warns you and lets you sit. The Rangers put the pull together, the five doors go to plain stone for good, and three fights follow at the table (the Unmade, the Hand, Abyssonis). A lost or interrupted fight is taken up at its own stage. The last foe is **Abyssonis** (owner, 2026-12-31). The other foes' names (Unmade, the Hand) and every line are drafts, not the owner's canon.
 
-**Drafted, not built:** ten people per world who could come out with you, in [`ENDING_RECRUITS.md`](ENDING_RECRUITS.md).
+**People who can come out:** drafted for all five worlds in [`ENDING_RECRUITS.md`](ENDING_RECRUITS.md); built for Anchors. Owner, 2026-12-31: anybody can be lost except the Rangers. Winning over a few enemies is a later idea; no relationship system for now.
 
-**Not built:** the people of each world who can be recruited and are lost if they weren't (beat 3 only shuts the doors so far); drawing on a wider roster in stages; beat 6, which is still the older reunion at the Orrery; any film for it; fight tuning.
+**Not built:** the other four worlds' people; drawing on a wider roster in stages; beat 6, which is still the older reunion at the Orrery; any film for it; fight tuning.
 
 The villain is the pull itself. Left out of this spine for now, to be fitted back in: finding her earlier at Aurelion's table, Xia's stone, and who started the pull.
 

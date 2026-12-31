@@ -1,11 +1,12 @@
 # The people you can bring out (draft)
 
-The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change. None of it is built.**
+The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change.** Anchors' ten are built (see below); the other four worlds are not.
 
 - Everybody here already stands in that world today, so no new names are invented.
 - Class, element, trait and how you win them are proposals. Each takes one of their world's two traits.
-- Left out on purpose: Bailey, Bianca and Rachel (the owner's leads; whether they can be lost is the owner's call), Shabach, and people with no name of their own.
-- Marked rows are the owner's own characters and need a yes.
+- **Owner, 2026-12-31: anybody can be lost except the Rangers.** So the owner's own characters may be on these lists, and Bailey, Bianca and Rachel can be added to Rifters.
+- **Later, not now (owner):** a few enemies might be won over with the right class and dialogue choices. No relationship system for now.
+- **How it works in the game (Anchors):** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
 ## Anchors (Bonded / Link Chain)
 
@@ -15,7 +16,7 @@ The owner asked for about ten people in each world who can join you and who are 
 | Old Venn | Junbari | Tactician | Earth | Link Chain | Knows every road. Comes once Mother Gorun lets you pass. |
 | Sabe | Junbari | Fighter | Water | Link Chain | "No crew? Then you’re crew to whoever feeds you." Feed him. |
 | Oma Dree | Drum hall | Summoner | Nature | Bonded | The drum keeper. Comes when the drums answer by themselves. |
-| Ashka | Healer’s house | Healer | Life | Link Chain | "You can be brave later." Comes after you arrive hurt and rest there. |
+| Ossa | Net house | Healer | Life | Link Chain | A net maker. Comes once the harbor is quiet. (Ashka stays: she is the world's bed.) |
 | Rukh | Makdar | Tank | Earth | Bonded | Walks beside beasts. Comes after the den on Horn Ridge. |
 | Harga | Riders’ lodge | Swordsman | Wind | Bonded | Captain of the riders. Comes if you beat her fairly. |
 | Finn Rook | Blackwater | Assassin | Dark | Link Chain | Sells planks from wrecks. Comes once Warlord Karg is off the harbor. |
@@ -85,6 +86,5 @@ The owner asked for about ten people in each world who can join you and who are 
 ## To settle
 
 - Which of these the owner keeps, renames or replaces with their own characters.
-- Whether a world's leads (Bailey and the others) can be lost.
 - Whether a lost person is gone for good in that save.
 - Some need real names: Senior, Shop Boy, Officer, Docker, Hero Fan, Number 4471.

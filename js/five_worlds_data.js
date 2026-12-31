@@ -285,6 +285,19 @@
   LEVELS.supercity.noStops = ['The board is dark except for this stop.', 'It lights a stop once you’ve stood on its platform.'];
   LEVELS.supercity.noFloors = ['The panel wants a card.'];
   // What makes a village of Anchors a place to stand in: [place, dx, dy, prop]. Each lands on the nearest free tile off the road.
+  /* Who can come out with you: by the name they stand under in `people`. `after`: the step of the trail that must be done first; `ask`: what they say then; `yes`: as they join. Godot: rows of a Resource. */
+  LEVELS.anchors.folk = {
+    'Tolo': { id: 'an_tolo', after: 'mark', ask: "You found the big one? Then I’m done guarding feathers. Can I come? I can throw a nut really far.", yes: "Mum says yes. I didn’t ask, but she’d say yes." },
+    'Old Venn': { id: 'an_venn', after: 'horn', ask: "She let you through, and you came back. Nobody comes back. I’ve one more road in me, if you want an old man on it.", yes: "Slowly, mind. I know a shorter way." },
+    'Sabe': { id: 'an_sabe', after: 'mark', ask: "You’re feeding people now? Then I’m crew. That’s the rule.", yes: "Good. I row, I haul, I hit. In that order." },
+    'Oma Dree': { id: 'an_dree', after: 'horn', ask: "The drums answered by themselves last night. They only do that for somebody leaving. I think it’s me.", yes: "I’ll bring the small drum. It bites." },
+    'Ossa': { id: 'an_ossa', after: 'bell', ask: "The harbor’s quiet. First time in years my hands have nothing to mend. Take me somewhere there’s tearing.", yes: "I mend people the same way. Knot by knot." },
+    'Rukh': { id: 'an_rukh', after: 'horn', ask: "You walked into her den like you live there. I’d like to see where else you walk.", yes: "I don’t run. You’ll get used to it." },
+    'Harga': { id: 'an_harga', after: 'horn', ask: "Mother Gorun knows your smell now. So do my riders. They can keep the ridge a while. I’d rather keep you alive.", yes: "Then we ride. Or walk. You walk; I’ll manage." },
+    'Finn Rook': { id: 'an_finn', after: 'bell', ask: "Karg’s off my harbor, and it turns out I’m no good at honest trade. Got room for a man who knows where things are hidden?", yes: "I’ll count your pockets for you. Kidding. Mostly." },
+    'Ilse': { id: 'an_ilse', after: 'mask', ask: "There’s a place on my charts that isn’t in this world at all. You came out of it. Take me to look.", yes: "I’ll bring ink. And a second pen, for when you lose the first." },
+    'Wren': { id: 'an_wren', after: 'end', ask: "A hundred feet, and I heard every one stop. It’s very quiet now. I don’t care for it. Where are you going that’s loud?", yes: "Good. Speak up when we get there." },
+  };
   LEVELS.anchors.arch = ['an_arch', 'an_arch_side']; LEVELS.anchors.villages = ['junbari', 'makdar', 'blackwater', 'hollowoak'];
   LEVELS.anchors.dress = [
     ['junbari', -5, 3, 'an_stall'], ['junbari', 5, 4, 'an_stall'], ['junbari', -8, 8, 'an_stall'], ['junbari', -3, 6, 'an_bench'], ['junbari', 3, 7, 'an_bench'], ['junbari', -10, 1, 'an_pot'], ['junbari', -9, 1, 'an_pot'], ['junbari', 10, -1, 'an_pot'],
