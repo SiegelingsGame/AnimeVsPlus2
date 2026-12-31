@@ -1,3 +1,9 @@
+Latest request (2026-12-31, battle turn timeline)
+- **Implementation** — a row of faces shows who acts now and every coming turn, in every layout. Rows come from the new read-only `E.turnTimeline` in `js/engine.js`; `renderTurns` in `js/game.js` draws them. In a Speed race a bar shows how far each fighter is along the track. Badges mark lost turns (`D.TURN_SKIPS`). A tap scans or targets.
+- **Verification** — `tools/test_battle_rules.js` plays the forecast out turn by turn under both rules; `tools/test_turn_timeline_browser.cjs` covers six screen sizes. `simulate.js 1 20 7` matches main. No physical phone test.
+- **Godot impact** — plain rows from the engine; only the row is redrawn (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the row takes arena height on upright phones. Check the scan bubbles at 375x667 after changing its size.
+
 Latest request (2026-12-31, the Abyss map after a layer's last floor)
 - **Implementation** — the three crossings after floors 12, 24 … 94 stayed on the cleared layer and climbed back over its path. `layerNow()` in `js/abyss_view.js` now moves the map to the next layer as soon as the award is claimed. The crossings sit on a painted path from `layerEntry` to the first floor, and the map rises in under the layer's name once. Floors in layers 2-8 start a little further in to make room. The label of a cleared boss is readable again.
 - **Verification** — `tools/test_abyss_layer_change_browser.cjs`: floors 12, 24 and 94 at four window sizes, both zooms. The Abyss, descent and roots browser tests failed on main and pass again. No physical phone test.

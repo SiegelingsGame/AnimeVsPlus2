@@ -7525,22 +7525,44 @@
   /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
   const sidewaysBattle = () => SIDEWAYS.matches;
-  SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
-  /** Show the existing queue, then the engine's next-round order at current Speed. */
+  SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) { renderTurns(); renderBattleReadouts(); } });
+  /** Turn timeline, left to right: who acts now, then every coming turn from the engine's forecast at current Speed.
+   *  A tag marks where a round starts. In a Speed race the bar under a face is how far that fighter is along the track.
+   *  Godot: an HBoxContainer of TextureButtons over the same turnTimeline rows, clipped by its parent. */
   function turnsHtml(B) {
-    const live = uid => { const x = E.byUid(B, uid); return x && !x.dead ? x : null; };
-    const cur = B.over ? null : live(B.current);
-    const track = B.rules?.turnOrder === 'track';
-    const rest = (track ? E.turnForecast(B, 8) : B.queue).map(live).filter(Boolean);
-    const nextRound = E.roundOrder(B);
-    const tok = (x, cls = '') => `<span class="ah-turn ${x.side} ${cls}" role="listitem" title="${esc(x.name)} · SPD ${fmt(x.spd)}">${pxIcon(spriteForUnit(x), 26, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`;
-    const max = 9;
-    let html = `<span class="ah-turns-label">R${B.round}</span>`;
-    if (cur) html += tok(cur, 'now');
-    html += rest.slice(0, max).map(x => tok(x)).join('');
-    const room = max - rest.length;
-    if (room > 0 && !B.over && !track) html += `<span class="ah-turns-label next">R${B.round + 1}</span>` + nextRound.slice(0, room).map(x => tok(x, 'soon')).join('');
+    const cur = B.over || !B.current ? null : E.byUid(B, B.current), targets = targetUids();
+    const foes = B.units.filter(u => u.side === 'enemy');
+    // Foes with the same name get a number, so two of a kind can be told apart in the row.
+    const twin = u => { const same = u.side === 'enemy' ? foes.filter(x => x.name === u.name) : []; return same.length > 1 ? same.indexOf(u) + 1 : 0; };
+    const tok = (u, { now = false, round, first, skip, charge } = {}) => {
+      const why = skip && D.TURN_SKIPS[skip], n = twin(u);
+      const label = `${now ? 'Acting now' : 'Coming up'}: ${u.name}${n ? ` ${n}` : ''}, SPD ${fmt(u.spd)}${first && charge != null ? `, ${Math.floor(charge * 100)}% of the way to its turn` : ''}${why ? `, ${why.label}` : ''}`;
+      const cls = [u.side, now ? 'now' : '', !now && round > B.round && charge == null ? 'soon' : '', why ? 'skip' : '', BT.inspectUid === u.uid ? 'scanned' : '', targets.includes(u.uid) ? 'targetable' : ''].filter(Boolean).join(' ');
+      // The plates and the dock already give the keyboard every fighter, so the row stays out of the tab order.
+      return `<span class="ah-turn-slot" role="listitem"><button type="button" tabindex="-1" class="ah-turn ${cls}" data-turn-uid="${u.uid}" title="${esc(label)}" aria-label="${esc(label)}">${pxIcon(spriteForUnit(u), 26, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</button>${n ? `<i class="ah-turn-n">${n}</i>` : ''}${why ? `<i class="ah-turn-skip">${why.icon}</i>` : ''}${first && charge != null && !now ? `<i class="ah-turn-charge" style="--c:${Math.round(charge * 100)}%"></i>` : ''}</span>`;
+    };
+    let round = Math.max(1, B.round), html = `<span class="ah-turns-label" role="listitem" aria-label="Round ${round}">R${round}</span>`;
+    if (cur) html += tok(cur, { now: true });
+    if (B.over) return html;
+    for (const row of E.turnTimeline(B, D.TURN_TIMELINE.turns)) {
+      // The tag and the first face of a round stay together, so a tag never ends the row alone.
+      const face = tok(E.byUid(B, row.uid), row);
+      if (row.round > round) { round = row.round; html += `<span class="ah-turns-round" role="presentation"><span class="ah-turns-label next" role="listitem" aria-label="Round ${round}">R${round}</span>${face}</span>`; }
+      else html += face;
+    }
     return html;
+  }
+  /** Draw the timeline if it changed. When a turn has passed, the row slides up one place. */
+  function renderTurns() {
+    const el = document.getElementById('ah-turns'); if (!el || !BT?.B) return;
+    // Beside the arena it heads the HUD column; everywhere else it runs along the top. Godot: reparent, or one scene per layout.
+    const home = $app.querySelector(sidewaysBattle() ? '.battle .ah-bottom' : '.battle .ah-top');
+    if (el.parentElement !== home) { if (sidewaysBattle()) home.prepend(el); else home.querySelector('.ah-title').after(el); BT.turnsDrawn = null; }
+    const html = turnsHtml(BT.B); if (BT.turnsDrawn === html && el.firstChild) return;
+    const step = BT.turnsTurn != null && BT.turnsTurn !== BT.B.turn;
+    BT.turnsDrawn = html; BT.turnsTurn = BT.B.turn;
+    el.innerHTML = html;
+    if (step) for (const slot of el.children) slot.classList.add('step');
   }
   function unitHtml(B, u) {
     const hpPct = Math.max(0, 100 * u.hp / u.maxHp);
@@ -7653,6 +7675,7 @@
     if (BT.inspectUid !== uid) { hideScanTooltip(); BT.scanFull = false; BT.orbitMoves = false; }
     BT.inspectUid = uid;
     renderBattleInspection();
+    renderTurns();
     // Plates re-render only on battle updates, so flip the scan/raise classes here.
     for (const el of document.querySelectorAll('.ahud .bp[data-uid]')) {
       const scanned = el.dataset.uid === uid;
@@ -7807,8 +7830,8 @@
         const r = card.getBoundingClientRect();
         if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
       }
-      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
-      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      // Too little room: the ring shrinks (to 62% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.62, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
       const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
       const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
       ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
@@ -7836,15 +7859,14 @@
     return true;
   }
 
-  // Use the card/deck footprint, leaving the turn tracker, arena and dock in place.
+  // Use the card/deck footprint, leaving the turn timeline, arena and dock in place.
   function fitFighterScan(panel) {
     if (!panel.isConnected || panel.hidden) return;
     const rail = document.getElementById('side-party');
     const row = rail.getBoundingClientRect();
     const flank = document.querySelector('#ah-dock .ah-flank').getBoundingClientRect();
-    const tracker = document.getElementById('ah-turns');
     // Portrait plates are raised with a transform. Use their resting height, not the idle bob.
-    const raised = tracker.offsetHeight ? 0 : Math.max(0, ...Array.from(
+    const raised = sidewaysBattle() ? 0 : Math.max(0, ...Array.from(
       rail.querySelectorAll('.bp.up'), card => card.offsetHeight + 2 - row.height));
     panel.style.height = (flank.top - row.top + raised) + 'px';
   }
@@ -7918,6 +7940,7 @@
       <div class="hud" inert>
         <div class="ah-top">
           <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button><button type="button" class="ah-chip icon" id="logbtn" ${BT.practice ? 'hidden ' : ''}aria-pressed="false" aria-label="Battle log" title="Battle log">📜</button><button type="button" class="ah-chip icon" id="menubtn" aria-label="Battle menu" title="Battle menu">☰</button></div>
+          <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
@@ -7925,7 +7948,6 @@
         <div class="ah-orbit" id="ah-orbit" hidden></div>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
-          <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
           <div class="ah-stage">
             <div class="ah-deck" id="actions"></div>
             <div class="ah-dock-wrap">
@@ -8061,6 +8083,7 @@
     };
     field.addEventListener('click', e => {
       if (explain(e.target.closest('[data-term]'))) return;
+      const turn = e.target.closest('[data-turn-uid]'); if (turn) return pickUnit(turn.dataset.turnUid); // targets, or scans, that fighter
       const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el);
     });
     field.addEventListener('keydown', e => {
@@ -8069,7 +8092,7 @@
     });
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
-      const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? null;
+      const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? e.target.closest('[data-turn-uid]')?.dataset.turnUid ?? null;
       BT?.scene?.hoverUnit?.(uid, 'card');
       const foe = uid && E.byUid(BT.B, uid);
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
@@ -8081,7 +8104,7 @@
     field.addEventListener('pointerover', hoverCard);
     field.addEventListener('pointermove', hoverCard);
     field.addEventListener('pointerout', e => {
-      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
+      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid], [data-turn-uid]')) {
         BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
@@ -8197,7 +8220,7 @@
     }
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
-    const turns = document.getElementById('ah-turns'); if (turns) turns.innerHTML = turnsHtml(B);
+    renderTurns();
     const auto = !!S.settings.auto, speed = S.settings.speed || 1;
     document.getElementById('autochip').hidden = !auto;
     const chip = document.getElementById('spdchip');

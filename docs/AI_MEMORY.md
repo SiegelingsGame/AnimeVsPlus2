@@ -16,7 +16,7 @@ The portrait Boombox keeps populated lists mounted. Keep both pickers out of gri
 
 Match EL_ART to AVData.ELEMENTS and enhancerFace to AVData.ENHANCERS. Use the enhancer type alone for its artwork and cache key. Keep HP theft separate from the LIFE attack element.
 
-Full Scan measures the party row after accounting for raised portrait plates. Keep the turn tracker visible and the original cards mounted so closing restores the same selection.
+Full Scan measures the party row after accounting for raised portrait plates. Keep the turn timeline visible and the original cards mounted so closing restores the same selection.
 The full scan and #ah-dock share .ah-dock-wrap. The dock replaces its own HTML every turn. Keep the panel outside that replaceable node. test_fab_docks_browser.cjs checks the flank edges and FAB overlap.
 
 Abyss v4 stores room.crossing.awaitingContinue only during the result overlay. Restore the saved result directly without rolling again. Party and Choose Hero share championDetails, inspectItem and detailPageHtml.
@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -184,6 +184,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Taps in the world:** the phone's thumbstick area covers the lower left of the ground, so a short tap in it is passed on to `onClick`. `walkNear` goes to the closest reachable tile when the tapped one can't be reached; `showNoWay` marks a spot you can't get closer to. The full map always opens on Local, close in on the player (owner’s choice); `toggleMap(true, mode)` asks for another scale, and “show goal on map” opens World.
 - **Walking lesson:** `walking` in `js/game.js` holds the phase, so opening the menu doesn't end it; the goal card stays hidden until step 3. The opening scene (`playOpening`) waits for step 3.
 - **Tactician Strategy:** the original five milestones are earned on Focus after a stamina-depleting Block, not on every Block. Milestone 1 grants class-tier protections. Opponent seals and source-scoped weakness are combat-only; leave the saved gear intact.
+- **Turn timeline:** `#ah-turns` is one node that `renderTurns()` moves between `.ah-top` (upright) and `.ah-bottom` (side column). Rows come from the read-only `E.turnTimeline`; keep its round counting in step with `countTrackTurn`. It takes arena height on short phones, so run `tools/test_turn_timeline_browser.cjs` and `test_fighter_bubbles_browser.cjs` after changing its size.
 - **Turn order:** `E.roundOrder(B)` sorts by current Speed with a seeded, battle-local tiebreak. Do not reroll each round: it caused back-to-back normal turns at round boundaries in the Northern Road Ambush. The HUD uses the same engine order as its forecast. Status skips and intentional boss opener turns still apply.
 - **Move Arms:**
   - Records live in `S.moveArms` (`armLevel`, `armXp`, `armUses`, `learned`).
@@ -247,6 +248,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
 - 2026-12-30: `test_world_quests_browser.cjs` still expects save v23, `test_world_areas_browser.cjs` needs about 5 minutes, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines, and `test_place_chip_browser.cjs` times out; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
 - 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on an expected save version that is older than the game, `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
@@ -290,6 +292,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-31 · [PR #242](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/242) (via /gamedeploy): turn timeline in every battle layout (`E.turnTimeline`, `renderTurns`, `D.TURN_SKIPS`).
 - 2026-12-31 · [PR #243](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/243) (via /gamedeploy): the Abyss map moves to the next layer once a layer's award is claimed (`layerNow` in `js/abyss_view.js`); the lowest Pacts clear the dock in landscape.
 - 2026-12-30 · [PR #241](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/241) (via /gamedeploy): the Abyss map lines up on desktop (`fitMap` in `js/abyss_view.js`, `.is-wide`).
 - 2026-12-30 · [PR #240](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/240) (via /gamedeploy): road shops, homes and ruins rebuilt (`buildRoads`, `js/road_props.js`), Enter at road doors (`nearbyDoor`), buildings drawn on the maps (`buildingPicture`).
@@ -300,7 +303,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 - 2026-12-30 · [PR #235](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/235) (via /gamedeploy): Neon Harbor rebuilt (`js/harbor_props.js`, `cottage.neon`, `surround: 'skyline'`), flat roofs fade by their back edge, smaller drawn towns on small World maps.
 - 2026-12-30 · [PR #234](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/234) (via /gamedeploy): 20 caves and over 200 ore rocks in the open world, visible cave mouths, five ores; 34 hidden rooms found in first person; retreating from an Abyss fight stays in the Abyss.
 - 2026-12-30 · [PR #233](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/233) (via /gamedeploy): Sunscar and Rimehold rebuilt, `js/quest_places.js` and `standSites`, the Road Ambush (`springAmbush`, scene `stage:0:0`), entrance camera (`placeCamera`). Browser tests that walk to the Road Ambush must play its scene.
-- 2026-12-30 · [PR #229](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/229) (via /gamedeploy): `settings.battleView` classic / vs (default) / action (`js/battle_motion.js`, `js/battle_city.js`), battle HUD on the right on wide screens, enemy ATK/DEF/SPD.
 ### Naruto expansion
 
 The Five Bells uses 14 new maps plus journey:shinobi. Keep the entry at (50,37) off the existing Small Jobs Post at (48,36). Load areas_naruto then shinobi_operations before world_areas in both HTML and tools/portal_tiles.js. Existing ws.keys carries shinobi:<area>:* progress. Keep cleared gates open during retries, only overriding the local fight object's visibility. See docs/research/SHINOBI.md and tools/test_shinobi_operations.js. No save version change.
