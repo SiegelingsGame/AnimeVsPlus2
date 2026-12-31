@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #256 · No bars above and below story scenes
+**Shipped:**
+- Story scenes fill the screen on every device; the purple bars at the top and bottom are gone.
+- The conversation box sits a little lower, just above the phone's bottom edge.
+**Compatibility:** save v25 unchanged. Tag `nobars1` (style.css). CSS only.
+**Checks:** `test_site_scenes_browser.cjs` plays all 169 scenes and now checks for bars; arcade style passes. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- PR #231 removed the bars only on sideways phones; dropping them everywhere is simpler and matches what the owner wants.
+- Risk: the lower conversation box on phones with a home bar was checked only in simulated screens.
+**Next time:** ask whether the opening films should lose their dark bars too.
+
 ## 2026-12-31 · PR #254 · Moves as cards on the full scan, a tidier Pacts screen, and two honest deploy checks
 **Shipped:**
 - Full Scan opens on the fighter's four moves, drawn like the battle cards: power right now, cost and a line about what each does. Tap one for the full rule.
