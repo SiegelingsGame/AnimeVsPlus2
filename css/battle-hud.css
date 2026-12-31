@@ -679,3 +679,6 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 .ahud .ah-move .enh-tag { flex: 0 1 auto; min-width: 0; margin-left: 2px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 13px; text-shadow: none; }
 .ahud .ah-cost.charge { background: var(--arc-yellow); color: var(--ink); font-size: 10px; }
 @media (orientation: landscape) and (max-height: 560px) { .ahud .ah-move.enh .ah-ap { padding-right: 28px; } .ahud .ah-move.enh .ah-ap-ico { display: none; } .ahud .ah-move .enh-tag { padding: 0 4px; font-size: 9.5px; } }
+/* A foe's name is bright red, with the party's engagement emblem beside it. */
+.ahud .ao-name.foe > b { color: #e01030; }
+.ahud .ao-name.foe > .emb { flex: none; }

@@ -2002,6 +2002,16 @@
       m.visible = true;
     }
     // names, bars, status icons and damage numbers drawn crisp at screen resolution
+    /** The engagement emblem to draw beside a foe's name: a cached image per band, or null while it loads.
+     *  // Godot: a TextureRect beside the name Label, picked from the same band key. */
+    engagementMark(u) {
+      const info = root.AVEngine.engagementAgainst(this.B, u), EM = root.AVEmblems;
+      if (!info || !EM) return null;
+      const cache = this.engagementImgs || (this.engagementImgs = {});
+      let img = cache[info.key];
+      if (!img) { img = cache[info.key] = new Image(); img.src = EM.url('engagement', info.key, 64); }
+      return img.complete && img.naturalWidth ? img : null;
+    }
     drawOverlay(now) {
       const g = this.og, d = this.dpr, W = this.ov.width, H = this.ov.height;
       g.clearRect(0, 0, W, H);
@@ -2023,8 +2033,12 @@
         if (u.uid === this.quietUid) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
         g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
-        g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);
-        g.fillStyle = u.side === 'party' ? '#ffffff' : '#ffc6d6'; g.fillText(u.name, sx, sy - 9 * d);
+        // A foe's name is bright red, with the party's engagement against it (emblem) on its left.
+        const foe = u.side !== 'party', nameW = foe ? g.measureText(u.name).width : 0, mark = foe ? this.engagementMark(u) : null, ms = 15 * d;
+        const nx = mark ? sx + (ms + 2 * d) / 2 : sx;
+        g.lineWidth = 3 * d; g.strokeStyle = foe ? 'rgba(20,0,6,.92)' : 'rgba(0,0,0,.8)'; g.strokeText(u.name, nx, sy - 9 * d);
+        g.fillStyle = foe ? '#ff3344' : '#ffffff'; g.fillText(u.name, nx, sy - 9 * d);
+        if (mark) g.drawImage(mark, nx - nameW / 2 - ms - 2 * d, sy - 9 * d - ms * 0.84, ms, ms * 120 / 112);
         g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(sx - bw / 2 - d, sy - 6 * d, bw + 2 * d, bh + 4 * d);
         const hp = clamp(vitals.hp / vitals.maxHp, 0, 1);
         g.fillStyle = hp < 0.3 ? '#ff4d4d' : '#38d47a'; g.fillRect(sx - bw / 2, sy - 5 * d, bw * hp, bh);

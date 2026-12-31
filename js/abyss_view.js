@@ -278,8 +278,8 @@
               <span class="abyss-p-lv">Lv ${sel.level}</span>
             </div>
             <div class="abyss-p-tags">
-              <span>${esc(clsInfo.emoji || '⚔️')} ${esc(sel.cls)}</span>
-              <span class="is-el">${esc(elInfo.emoji || '✦')} ${esc(sel.element)}</span>
+              <span>${window.AVEmblems?.cls(sel.cls) || esc(clsInfo.emoji || '⚔️')} ${esc(sel.cls)}</span>
+              <span class="is-el">${window.AVEmblems?.element(sel.element) || esc(elInfo.emoji || '✦')} ${esc(sel.element)}</span>
               <span>${esc(D().universeName(sel.universe))}</span>
             </div>
             <span class="abyss-hp is-${hpTone} abyss-p-hp"><i style="width:${h.pct}%"></i><em>HP ${h.hp} / ${h.max}</em></span>
@@ -1470,8 +1470,8 @@
             <div class="abyss-stage-id">
               <b>${esc(hero.name)}</b>
               <div class="abyss-stage-tags">
-                <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
-                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
+                <span class="abyss-pill is-cls">${window.AVEmblems?.cls(hero.cls) || esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
+                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${window.AVEmblems?.element(hero.element) || esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
               </div>
             </div>
           </div>
@@ -1509,8 +1509,8 @@
               <div class="abyss-stage-id">
                 <b>${esc(ch.name)}</b>
                 <div class="abyss-stage-tags">
-                  <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(ch.cls)}</span>
-                  <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(ch.element)}</span>
+                  <span class="abyss-pill is-cls">${window.AVEmblems?.cls(ch.cls) || esc(d.clsInfo.emoji || '⚔️')} ${esc(ch.cls)}</span>
+                  <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${window.AVEmblems?.element(ch.element) || esc(d.elInfo.emoji || '✦')} ${esc(ch.element)}</span>
                 </div>
               </div>
             </div>

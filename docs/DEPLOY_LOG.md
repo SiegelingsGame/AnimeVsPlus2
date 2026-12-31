@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #253 · Enemy name plates, engagement emblems, emblems in the log, subclass page links
+**Shipped:**
+- An enemy's name in battle is bright red, with an engagement emblem beside it (two down chevrons to two up) showing how the fighter whose turn it is stands against it.
+- Emblems replace emoji in the battle log and status ribbon, toasts, result notes, Codex rows and the Abyss hero pills.
+- The Subclass and Speciality badges on a Party page, and the subclass chips in each Codex class row, open the subclass page.
+- A Draconic hit with Wind fused in feeds the party Wind bonus on a crit or saved miss and adds that bonus to its damage.
+**Compatibility:** save v25 unchanged, no migration. Tags `engage1`–`engage3`, `emblems3`. `js/emblem_data.js` rebuilt with an `engagement` table. Seeded `simulate.js 1 20` runs clean; no tuning tables changed.
+**Checks:** `tools/test_emblems.js` (swap, engagement emblems, `engagementAgainst`) and `tools/test_draconic.js` (Wind fusion) pass with the other Node tests; arcade style, turn order, party menu and combat tutorial browser tests pass. `test_universe_select.js` and `test_world_areas.js` fail on main too. Abyss pills and toasts were not opened in a browser; the scan pill was checked by script only.
+**Reflect:**
+- The log swap is one table in the renderer, so the engine's text did not change. A blanket emoji replace would have broken escaped text; each spot was checked for HTML.
+- Risks: the name-plate emblem is about 15 px on a phone, so colour is hard to read; a Wind-fused Draconic adds to an already growing Wind bonus.
+**Next time:** a bigger emblem option; emblems in tooltips and select options need a non-HTML form; the log could carry keys in place of emoji.
 ## 2026-12-31 · PR #252 · More battle, smaller buttons on upright phones
 **Shipped:**
 - Upright phones lose the stats bar under the buttons; the raised fighter card shows the same numbers, with status chips on its top edge.

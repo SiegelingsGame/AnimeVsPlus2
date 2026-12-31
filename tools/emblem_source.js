@@ -213,4 +213,15 @@ sub('TACTICIAN','TIME',[l('g',3.6,ci(0,0,27)),l('g',3.6,'M0 -27V-22M27 0H22M-27 
 sub('TACTICIAN','SLEEP',[f('g',rr(-23,-31,46,6,3)),l('w',2.2,'M0 -25V-9M-20 -25L-8 6M20 -25L8 6'),...at(0,10,.68,M.pawn)]);
 }
 
-module.exports={ELEMENTS,ENHANCERS,ABILITIES,CLASSES,FRAMES:FR,COIN,GROUPS:ENG,ABILITY_COLORS:ABC,CROWN:M.crown,INK:'#2a0f4a'};
+// Engagement bands (AVData.ENGAGEMENT.bands): how your ATK stands against a foe's DEF. One ladder of chevrons on a pennant:
+// two down, one down, level bars, one up, two up. Colour runs red to teal.
+const UPC='M-22 10L0 -10L22 10V-3L0 -23L-22 -3Z', DNC='M-22 -10L0 10L22 -10V3L0 23L-22 3Z';
+const ENGAGEMENT={
+ OUTMATCHED:['#c2263c',[...at(0,-9,.82,[f('w',DNC)]),...at(0,10,.82,[f('g',DNC)])]],
+ DISADVANTAGE:['#d9722b',[f('w',DNC)]],
+ EVEN:['#7d73a8',[f('w','M-22 -14H22V-3H-22ZM-22 3H22V14H-22Z')]],
+ ADVANTAGE:['#2f9e6e',[f('w',UPC)]],
+ OVERPOWER:['#12a0b0',[...at(0,10,.82,[f('w',UPC)]),...at(0,-9,.82,[f('g',UPC)])]],
+};
+COIN.ENGAGEMENT='M-38 -42H38V20L0 46L-38 20Z';
+module.exports={ENGAGEMENT,ELEMENTS,ENHANCERS,ABILITIES,CLASSES,FRAMES:FR,COIN,GROUPS:ENG,ABILITY_COLORS:ABC,CROWN:M.crown,INK:'#2a0f4a'};

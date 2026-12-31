@@ -55,6 +55,20 @@ assert.equal(run(25, 5000), run(5000, 25), 'ATK and DEF cannot change Draconic d
   assert.equal(outcome('WIND'), 0, 'a fusion with Wind never misses');
   E.seed(1);
 }
+// Wind fused in: a crit adds to the party's Wind power, and that power is added to the fusion's damage.
+{
+  const hero = E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
+    basic: { slot: 'basic', name: 'Flame', element: 'FIRE', ap: 120 }, special: { slot: 'special', name: 'Gale', element: 'WIND', ap: 80 },
+    ultimate: { slot: 'ultimate', name: 'Dragon Fusion', element: 'DRACONIC', ap: 999 } } });
+  const foe = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+  foe.parry = 0; hero.critStrikes = 1;
+  const B = E.newBattle([hero], [foe]), hp = foe.hp, share = globalThis.AVData.WIND.share.party;
+  E.act(B, hero, 'ultimate', foe.uid);
+  assert.equal(B.wind.party, Math.round(500 * share), 'a critical Wind fusion feeds the party Wind power');
+  assert.equal(hp - foe.hp, 500 + B.wind.party, 'and adds that Wind power to its damage');
+  assert.equal(B.wind.enemy, 0);
+  E.seed(1);
+}
 // Penetration comes from the two fused elements: Fire + Poison penetrates Parry and Shield but not Barrier; Fire + Water penetrates nothing.
 {
   const mk = special => E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
