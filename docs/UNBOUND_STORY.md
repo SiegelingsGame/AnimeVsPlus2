@@ -177,14 +177,21 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
 - **Spellings:** Eralos, Sprocket, Boggrin (not the spellings on the art sheets). Telani, not Talani.
 - **Two Coras.** The Cora of Magik & Curses and Cora the Phoenix Ranger are different people: variants of each other. The one you free and recruit in the game is the **Ranger**, who is a visitor to that world. Don't give her the Magik & Curses Cora's history, and don't treat the two as one. There is **no Cora native to Magik & Curses** in the game, and none is to be added. "A duke's unwanted twin, and a knight anyway" is the Ranger's own story, from her home world.
 
-## What Focus, Resolve and summoning mean in the story (owner, 2026-12-31)
+## What Focus, Resolve and summoning mean in the story
 
-These are not only battle rules. They are things that happen in the universe.
+**The story already in the game comes first** (owner, 2026-12-31: "a lot of that should already be in the story. So take from that before you take what I said"). What the game already says:
 
-- **Focus** is something that happens in the universe.
-- **Resolve** is a person choosing to change their fate: to defy their destiny. That choice is the huge power-up.
-- **Summoning** follows from Resolve. Someone who has resolved can sometimes be *called* to help others, or can call others to them. Resolving opens a bridge between universes.
-- **What the Rangers work out:** by travelling through all the worlds they put this together. The universes are being destroyed because **somebody is calling them all to one place**, and that is because of a fight that is going on there.
+- **The prologue** (`js/unbound.js`): the sky split open, your sister jumped through to stop what was coming, and she was winning when a **summoning circle** took her. Three tugs, and the cord broke.
+- **Her traces in every world** (`js/sister_scenes.js`): she keeps being *called* from world to world, mid-sentence, by circles she can't refuse. Both armies of one war called her on the same day. "I don't know who called. It's never anybody who can afford to." "You can't break a circle from the inside. Somebody has to hold the other end."
+- **The hero's own first times** (`js/unbound.js`): Focus is the breathing she used to do before she stood up. Resolve is "what she felt when she got up". On your first summon: "It's the same circle. This time you're the one who called. Who was standing beside them when they left?"
+- **Resolve can break the world's shape** (`js/campaign_beats.js`): two cities prayed a river in opposite directions and "Resolve split the river down to the bed."
+- **The cycle** (above): Gavriel makes the world, Abyssonis breaks it, and it begins again.
+
+The owner's direction, which the ending should draw out of the above and not replace it:
+
+- **Resolve** is a person choosing to defy their fate. That choice is the huge power-up.
+- **Summoning** follows from it: someone who has resolved can be called to help others, or can call others. Resolving opens a bridge between universes.
+- **What the Rangers work out** from having been through every world: the universes are being destroyed because **somebody is calling them all to one place**, because of a fight going on there.
 
 ## The ending (owner's outline, 2026-12-31; not built)
 
@@ -192,4 +199,4 @@ These are not only battle rules. They are things that happen in the universe.
 - The doors go out one by one. Those universes fade and are destroyed.
 - **Only the people you saved and made party members make it out.** Each universe should have up to about ten people who can be recruited while you are there (about fifty in all, besides the Rangers). Anyone not recruited by then is lost. This is meant to give replay value.
 - Then it comes to the Unbound world, and the final fight.
-- Still open: the creature's name, who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
+- Still open: whether the creature is Abyssonis (the cycle above says so; the owner has not confirmed it for the ending), who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
