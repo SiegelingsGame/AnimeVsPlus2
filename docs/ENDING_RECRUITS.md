@@ -35,7 +35,7 @@ The owner asked for about ten people in each world who can join you and who are 
 | Johnathan | Fighter | Physical | Phases | Dragon Within (Draconic ultimate) | The leader. A dragon inside him |
 | Casmos | Swordsman | Fire | Crescendo | Twin Cut, Hellfire, Burning Answer | Hellfire and swords. Starts fights |
 | Lucas | Ranger | Dark | Phases | Hexed Arrow, Kitchen Knife, Quiet Curse | The cook, a curse user, a prince, quiet; an archer |
-| Myra | Monstrosity | Life | Phases | Mending Light, Chimera Wolf | Mends, and becomes a giant chimera wolf |
+| Myra | Monstrosity | Life | Phases | Sol's Bite, Mending Light, Sol | Mends. Her wolf Sol died and was put inside her; she becomes a giant version of him |
 | Ezrael | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |
 | Azreal | Mage | Time | Crescendo | Hex Mark, Borrowed Hour, Favourite Curse | The other twin. Time, curses and healing; obsessed with curses |
 | Alphreid | Swordsman | Light | Crescendo | Knight's Cut, Vow, Smiting Sword | A knight, 18, half-elf, with a smiting sword |
