@@ -16,6 +16,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risk: a bend changes which tiles are road, so wild fights near these places shift slightly (5.4 expected over the four town walks before the land is reshaped, 5.0 now).
 **Next time:** the iron vein by Large Tunnel still sits on the road's edge; moving it needs a save-safe id.
 
+## 2026-12-31 · PR #246 · Battle map shadows are drawn once
+**Shipped:**
+- Battles on stronger devices do less work each frame; the maps look the same.
+- Windmill sails, floating isles and scenery that fades from the camera keep a still shadow.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake1`. Battle rules, balance and data untouched.
+**Checks:** battle sky, battle locations and battle motion pass; preflight node tests as on main (`test_universe_select.js` fails there too). The all-maps camera sweep and the Auto camera test were not re-run. No physical phone test.
+**Reflect:**
+- A two-line change cut a windmill-map frame from 163 to 119 draw calls and about 223k to 128k triangles; a comment inside a one-line test block broke the test until it was moved.
+- Risks: anything added or moved after the map is built casts no shadow until the map is redrawn.
+**Next time:** the owner may want shadows on weaker phones now that they are cheap; needs a real-phone frame rate check first.
 ## 2026-12-31 · PR #245 · The portal film plays in the town you are standing in
 **Shipped:**
 - Reach level 6 in Willowmere and the Universe Rift film plays in the open town, then you carry on from the same spot.
