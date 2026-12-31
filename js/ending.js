@@ -10,7 +10,7 @@
   const ask = (who, line, ...replies) => ['ask', who, line, ...replies], fight = (foes, after = []) => ['fight', foes, after];
 
   const RANGERS = ['amnus', 'raiz', 'mace', 'york', 'sprocket', 'cora', 'lunarion', 'gog', 'talani', 'eralos'];
-  const STAGES = [{ title: 'What is left of a world', rise: 4 }, { title: 'The hand of the pull', rise: 5 }, { title: 'The Breaker', rise: 6, boss: true }];
+  const STAGES = [{ title: 'What is left of a world', rise: 4 }, { title: 'The hand of the pull', rise: 5 }, { title: 'Abyssonis', rise: 6, boss: true }];
   const keys = st => st.ws.keys, stage = st => Math.min(STAGES.length, keys(st)['end:stage'] || 0);
   const home = st => RANGERS.every(id => (st.recruited || []).includes(id));
   const won = st => !!keys(st)['end:won'], dark = st => !!keys(st)['end:dark'], due = st => home(st) && !won(st);
@@ -30,7 +30,7 @@
       lunarion: ['npc_scholar', 'Lunarion'], gog: ['npc_villager', 'Gog'], talani: ['npc_captain', 'Telani'], eralos: ['npc_detective', 'Eralos'],
       u1: ['en_Shade Stalker', 'Unmade'], u2: ['en_Chrono Wraith', 'Unmade'], u3: ['en_Shade Stalker', 'Unmade'],
       hand: ['en_Bone Colossus', 'The Hand'], h1: ['en_Chrono Wraith', 'Unmade'], h2: ['en_Shade Stalker', 'Unmade'],
-      breaker: ['en_Star Eater', 'The Breaker'], b1: ['en_Chrono Wraith', 'Unmade'], b2: ['en_Chrono Wraith', 'Unmade'] },
+      breaker: ['en_Star Eater', 'Abyssonis'], b1: ['en_Chrono Wraith', 'Unmade'], b2: ['en_Chrono Wraith', 'Unmade'] },
     steps: [
       note('You sit. The chair has a mark on one leg where a cord was tied.'),
       enter('gog', 'lunarion'), say('gog', 'In Celesto the ground hummed. Not footsteps. Something leaning on the world from outside.'),

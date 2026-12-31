@@ -199,7 +199,7 @@ The owner's direction, which the ending should draw out of the above and not rep
 - The doors go out one by one. Those universes fade and are destroyed.
 - **Only the people you saved and made party members make it out.** Each universe should have up to about ten people who can be recruited while you are there (about fifty in all, besides the Rangers). Anyone not recruited by then is lost. This is meant to give replay value.
 - Then it comes to the Unbound world, and the final fight.
-- Still open: whether the creature is Abyssonis (the cycle above says so; the owner has not confirmed it for the ending), who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
+- Still open: who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
 
 ### The ending in six beats (owner approved the shape, 2026-12-31)
 
@@ -210,7 +210,9 @@ The owner's direction, which the ending should draw out of the above and not rep
 5. The final fight: three fighters at a time, in stages, drawing on everyone you saved. Resolve is how you win.
 6. Your sister: you hold the other end of her circle with the red cord and pull her back. She sits in the empty chair and says the world's name.
 
-**What is built (first playable pass, `js/ending.js`):** beats 1 to 5. Once all ten Rangers have joined, the empty chair at the Bastion table warns you and lets you sit. The Rangers put the pull together, the five doors go to plain stone for good, and three fights follow at the table (the Unmade, the Hand, the Breaker). A lost or interrupted fight is taken up at its own stage. The foes' names (Unmade, the Hand, the Breaker) and every line are drafts, not the owner's canon.
+**What is built (first playable pass, `js/ending.js`):** beats 1 to 5. Once all ten Rangers have joined, the empty chair at the Bastion table warns you and lets you sit. The Rangers put the pull together, the five doors go to plain stone for good, and three fights follow at the table (the Unmade, the Hand, Abyssonis). A lost or interrupted fight is taken up at its own stage. The last foe is **Abyssonis** (owner, 2026-12-31). The other foes' names (Unmade, the Hand) and every line are drafts, not the owner's canon.
+
+**Drafted, not built:** ten people per world who could come out with you, in [`ENDING_RECRUITS.md`](ENDING_RECRUITS.md).
 
 **Not built:** the people of each world who can be recruited and are lost if they weren't (beat 3 only shuts the doors so far); drawing on a wider roster in stages; beat 6, which is still the older reunion at the Orrery; any film for it; fight tuning.
 
