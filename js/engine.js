@@ -38,7 +38,28 @@
   /** XP one beaten foe is worth. */
   const foeXp = (level, boss) => (30 + level * 22) * (boss ? 3 : 1);
 
-  const VS = () => root.AVVS || null;
+  // ---- Original roster (docs/ORIGINAL_WORLDS.md, docs/ORIGINAL_ROSTER_SWITCH.md) ----
+  // js/original_roster_data.js gives every borrowed card an original name and move names. They are laid over AVVS.cards
+  // once, here, the first time the cards are read. A card's `n` and `u` stay as they were: they are its id, and saves,
+  // sprites, missions, Abyss floors and traits all look cards up by them. What a player reads is `dn` (name), `dw` (world),
+  // `dch` (chapter) and the move names; `om` keeps the old move names so saves can be moved across. No stat is touched.
+  const ROSTER_SLOTS = ['basic', 'special', 'ultimate', 'enhancer'];
+  function applyOriginalRoster() {
+    const v = root.AVVS, R = root.AVOriginalRoster;
+    if (!v || !R || v.originalRoster === R.v) return !!(v && v.originalRoster);
+    for (const c of v.cards) {
+      const r = R.cards[c.n + '|' + c.u];
+      if (!r || c.dn) continue;
+      c.dn = r[0]; c.om = [c.m[0][0], c.m[1][0], c.m[2][0], c.e ? c.e[0] : null];
+      for (let i = 0; i < 3; i++) c.m[i][0] = r[i + 1];
+      if (c.e && r[4]) c.e[0] = r[4];
+      const w = R.worlds[c.u]; if (w) { c.dw = w[0]; c.dch = w[1]; }
+    }
+    v.originalRoster = R.v;
+    return true;
+  }
+  const VS = () => { if (root.AVOriginalRoster) applyOriginalRoster(); return root.AVVS || null; };
+  applyOriginalRoster(); // in the browser the data is already loaded, so code that reads AVVS.cards directly sees the names too
   const KIND = { basic: 'BASIC', special: 'SPECIAL', ultimate: 'ULTIMATE' };
   let armIdx = null;
   /** Arms grouped by "KIND|ELEMENT" (attack arms are the game's move pool). */
@@ -157,10 +178,35 @@
     if (!VS() || !name) return null;
     if (name in cardCache) return cardCache[name];
     const cs = VS().cards, low = name.toLowerCase().trim();
-    const c = cs.find(x => x.n === name) || cs.find(x => x.n.toLowerCase() === low)
+    const c = cs.find(x => x.n === name) || cs.find(x => x.dn === name) || cs.find(x => x.n.toLowerCase() === low)
       || cs.find(x => x.n.toLowerCase().startsWith(low + ' ')) || cs.find(x => x.n.toLowerCase().endsWith(' ' + low))
       || cs.find(x => x.n.toLowerCase().includes(low)) || null;
     return (cardCache[name] = c);
+  }
+  /** A card by its id: its old name, and its old universe when two cards share a name. */
+  function cardById(name, universe) {
+    if (!VS() || !name) return null;
+    const cs = VS().cards;
+    return (universe && cs.find(x => x.n === name && x.u === universe)) || cs.find(x => x.n === name) || null;
+  }
+  /** The name a player reads for a card (or a card id): the original one when the roster is loaded. */
+  function cardName(card, universe) {
+    const c = typeof card === 'string' ? cardById(card, universe) : card;
+    return c ? c.dn || c.n : (typeof card === 'string' ? card : '');
+  }
+  // Universe keys read as chapters through D.universeName (js/data.js).
+  const universeLabel = u => D.universeName(u);
+  /** Save migration: a fighter or battle unit made from a card takes the card's original name and move names.
+   *  A name the player typed is kept. Moves are matched by slot and old name, so taught and generated moves stay. */
+  function adoptOriginalNames(ch) {
+    const card = ch && ch.card && cardById(ch.card, ch.universe);
+    if (!card || !card.dn || !card.om) return false;
+    const now = i => (i === 3 ? card.e && card.e[0] : card.m[i][0]);
+    if (ch.name === card.n) ch.name = card.dn;
+    if (ch.cardMoves) ROSTER_SLOTS.forEach((slot, i) => { const cm = ch.cardMoves[slot]; if (cm && cm[0] === card.om[i] && now(i)) cm[0] = now(i); });
+    const list = Array.isArray(ch.moves) ? ch.moves : Object.values(ch.moves || {});
+    for (const m of list) { const i = m ? ROSTER_SLOTS.indexOf(m.slot) : -1; if (i >= 0 && m.signature && m.name === card.om[i] && now(i)) m.name = now(i); }
+    return true;
   }
   function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || null : null; }
   function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || null : null; }
@@ -203,7 +249,7 @@
   }
   /** A new persistent character modeled on a database card. */
   function charFromCard(card, o = {}) {
-    return createCharacter({ name: o.name || card.n, cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
+    return createCharacter({ name: o.name || cardName(card), cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
   }
 
   function learnMove(ch, move, autoEquip) {
@@ -758,7 +804,9 @@
     return u;
   }
   function makeCardUnit(card, level, opts = {}) {
-    const ch = { name: opts.name || card.n, level, isBoss: !!opts.isBoss };
+    // A template's own name is kept, unless it is only this card's old name or a short form of it ("Madara").
+    const alias = opts.name && card.dn && (opts.name === card.n || findCard(opts.name) === card);
+    const ch = { name: (!alias && opts.name) || cardName(card), level, isBoss: !!opts.isBoss };
     applyCardTemplate(ch, card);
     const moves = {};
     for (const slot of ['basic', 'special', 'ultimate', 'enhancer']) {
@@ -942,7 +990,7 @@
       u.tr.base = { atk: u.atk, def: u.def };
       const T = trait(u);
       if (T && !u.dead) {
-        log(B, `✴️ ${u.name} · ${T.name === u.universe ? 'trait' : `${u.universe} trait`}: ${T.name}`, 'trait');
+        log(B, `✴️ ${u.name} · ${T.name === u.universe ? 'trait' : `${universeLabel(u.universe)} trait`}: ${T.name}`, 'trait');
         anim(B, { type: 'trait', actor: u.uid, name: T.name, delay: traitIntro++ * 350 });
       }
       hook(B, 'battleStart', u);
@@ -2467,7 +2515,7 @@
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     newBattle, nextTurn, roundOrder, turnForecast, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

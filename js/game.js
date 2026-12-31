@@ -495,7 +495,9 @@
   const traitOf = u => TR.get(u);
   const fighterTrait = fighter => fighter.universe === 'Unbound' && !fighter.unboundStarter ? null : traitOf(fighter.universe);
   const traitDesc = u => { const T = traitOf(u); return T ? `${T.name} — ${T.desc}` : 'This universe has no trait.'; };
-  const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
+  const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(D.universeName(u || 'Unbound'))}</span>`;
+  const cardName = (card, universe) => E.cardName(card, universe); // what a player reads; a card's `n` is only its id (js/engine.js)
+  const riftBossName = b => { const c = E.cardById(b.card, b.u) || E.findCard(b.card); return c ? cardName(c) : b.n; }; // b.card can be a short name; b.n stays the key of S.rifts
   const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
   // Fighting style choices (js/attack_styles.js prefs), shared by the Character Studio and the party menu.
   const FIGHT_STYLE_CHOICES = [['mixed', 'Combat style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
@@ -749,7 +751,7 @@
 
   function newState(hero) {
     return {
-      v: 25, battleCheckpoint: null, pendingPokemonCapture: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 26, battleCheckpoint: null, pendingPokemonCapture: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -926,6 +928,14 @@
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
     if (st.v < 24) { st.battleCheckpoint = null; st.v = 24; }
     if (st.v < 25) { st.pendingPokemonCapture = null; st.v = 25; }
+    // v26: the original roster (docs/ORIGINAL_ROSTER_SWITCH.md). A fighter made from a card takes the card's new name and move
+    // names; a name the player typed stays. `card` and `universe` are ids and never change, so sprites, traits and progress hold.
+    if (st.v < 26) {
+      for (const c of st.roster) E.adoptOriginalNames(c);
+      for (const u of st.battleCheckpoint?.B?.units || []) E.adoptOriginalNames(u);
+      for (const pet of st.cardSummons || []) { const card = E.cardById(pet.fromCard, pet.u), i = card?.om ? card.om.indexOf(pet.an) : -1; if (i >= 0 && i < 3) pet.an = card.m[i][0]; }
+      st.v = 26;
+    }
     const cp = st.battleCheckpoint;
     if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
@@ -2542,7 +2552,7 @@
     AU.music('create');
     setView(null);
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: D.STARTER_ELEMENTS.FIGHTER[0], enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
-    const presets = premadeCards().sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+    const presets = premadeCards().sort((a, b) => a.t - b.t || cardName(a).localeCompare(cardName(b)));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort((a, b) => D.universeName(a).localeCompare(D.universeName(b)));
     const uniMatches = query => { const q = query.trim().toLowerCase(); return presetUnis.filter(u => !q || u.toLowerCase().includes(q) || D.universeName(u).toLowerCase().includes(q)); };
     const leave = () => opts.onBack ? opts.onBack() : fighterStartScreen(mode === 'card' ? '#premade-path' : '#create-path');
@@ -2584,7 +2594,7 @@
       const place = () => { const v = window.visualViewport; overlay.style.top = `${v?.offsetTop || 0}px`; overlay.style.left = `${v?.offsetLeft || 0}px`; overlay.style.width = `${v?.width || window.innerWidth}px`; overlay.style.height = `${v?.height || window.innerHeight}px`; };
       const choices = query => {
         const q = query.trim().toLowerCase();
-        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, world: c.u, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 44) })) }; }
+        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || cardName(c).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, world: c.u, label: cardName(c), detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 44) })) }; }
         if (kind === 'universe-query') { const found = uniMatches(q); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, world: u, label: D.universeName(u), detail: `${presets.filter(c => c.u === u).length} fighters`, icon: pxIcon(uniSprite(u), 44) })) }; }
         if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 44) })) }; }
         return { total: 0, items: [] };
@@ -2859,7 +2869,7 @@
     }
     function start(tutorial) {
       AU.sfx('start');
-      const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
+      const name = st.name.trim() || (st.mode === 'card' ? cardName(st.card) : 'Hero');
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, universe: st.universe, gear: { ...STARTER_GEAR } });
@@ -2873,7 +2883,7 @@
     }
     function premadeRoster() {
       const query = st.q.trim().toLowerCase();
-      return presets.filter(c => c.u === st.uf && (!query || c.n.toLowerCase().includes(query)));
+      return presets.filter(c => c.u === st.uf && (!query || cardName(c).toLowerCase().includes(query)));
     }
     function choosePremade(delta) {
       const list = premadeRoster(); if (!list.length) return;
@@ -2884,7 +2894,7 @@
     function mountPremadePreview(c) {
       const canvas = document.getElementById('premade-arena');
       if (!canvas || !R.Battle3D?.supported()) return;
-      const hero = { uid: 'premade-hero', side: 'party', name: c.n, hp: 2100, maxHp: 2100, stamina: 100, spd: c.spd, dead: false, barrier: 0, shield: 0, parry: 0, cls: c.c, strategy: 0, tr: {}, counters: {} };
+      const hero = { uid: 'premade-hero', side: 'party', name: cardName(c), hp: 2100, maxHp: 2100, stamina: 100, spd: c.spd, dead: false, barrier: 0, shield: 0, parry: 0, cls: c.c, strategy: 0, tr: {}, counters: {} };
       const foe = { uid: 'premade-foe', side: 'enemy', name: 'Training Dummy', hp: 1800, maxHp: 1800, stamina: 100, dead: false, barrier: 0, shield: 0, parry: 0, tr: {}, counters: {} };
       const summon = c.c === 'SUMMONER' ? { uid: 'premade-summon', side: 'party', name: 'Summon', hp: 800, maxHp: 800, stamina: 100, dead: false, barrier: 0, shield: 0, parry: 0, tr: {}, counters: {} } : null;
       const battle = { units: summon ? [hero, summon, foe] : [hero, foe], events: [], anims: [], current: null, over: false };
@@ -3001,9 +3011,9 @@
       const sc = E.charStats({ level: 1, cls: c.c, statMul: null, spd: c.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, c); return ch; })() });
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
         <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
-        <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['Basic', 'Special', 'Ultimate'][i] || 'Move'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">Enhancer · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
-        <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
+        <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || cardName(c))}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(cardName(c))}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['Basic', 'Special', 'Ultimate'][i] || 'Move'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">Enhancer · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev ? cardName(prev) : '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(cardName(c))}</b></div><span class="studio-adjacent">${esc(next ? cardName(next) : '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
         <footer class="studio-footer studio-final">${lastStepButtons(!list.length)}</footer>
       </main>`;
       mountPremadePreview(c);
@@ -3013,7 +3023,7 @@
         carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
         carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) choosePremade(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
       }
-      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
+      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(cardName(c))} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || D.universeName(c.u))}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.uf); });
@@ -3206,7 +3216,7 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}${growArrow(c)}</div>
-        <div><b>${esc(c.name)}</b> ${talk ? '<button type="button" class="companion-talk">Talk</button>' : ''}${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${talk ? '<button type="button" class="companion-talk">Talk</button>' : ''}${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && cardName(c.card, c.universe) !== c.name ? ` <span class="muted small">as ${esc(cardName(c.card, c.universe))}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -3675,8 +3685,8 @@
     else if (sub.cur === 'newtraits') {
       const pg = paged('gear-newtraits', Object.keys(TR.NEW_TRAITS), fitRows(120, 170));
       body = `<div class="panel" id="new-traits"><h3>🧪 Playtest traits</h3>
-        <p class="muted small">Free to swap between battles. A playtest trait replaces ${esc(c.universe)} in battle; your own trait is kept.</p>
-        ${c.testTrait ? `<button class="btn small" data-newtrait="">Use my own trait (${esc(c.universe)})</button>` : ''}
+        <p class="muted small">Free to swap between battles. A playtest trait replaces ${esc(D.universeName(c.universe))} in battle; your own trait is kept.</p>
+        ${c.testTrait ? `<button class="btn small" data-newtrait="">Use my own trait (${esc(D.universeName(c.universe))})</button>` : ''}
         <div class="movelist">${pg.items.map(name => `<div class="mv"><div><b>${esc(name)}</b><div class="small muted">${esc(TR.NEW_TRAITS[name].desc)}</div></div><span class="spacer"></span>
           ${c.testTrait === name ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-newtrait="${esc(name)}">Equip</button>`}</div>`).join('')}</div>${pg.html}</div>`;
     }
@@ -3684,7 +3694,7 @@
       const earned = P.entries.map(entry => entry.name).filter(name => P.attuneCost(S.universeProgress, c, name) !== null);
       const choices = c.unboundStarter ? ['Unbound', ...earned] : earned;
       const pg = paged('gear-universe', choices, fitRows(72, 155));
-      body = `<div class="panel" id="universe-traits"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(fighterTrait(c)?.desc || 'This fighter has no universe trait.')}</p>
+      body = `<div class="panel" id="universe-traits"><h3>✴️ ${esc(D.universeName(c.universe))}</h3><p class="small">${esc(fighterTrait(c)?.desc || 'This fighter has no universe trait.')}</p>
         <p class="muted small">${c.unboundStarter ? 'Switch between learned traits for free. Learn additional unlocked traits' : 'Equip an earned trait'} from level ${P.EQUIP_LEVEL} for ${P.ESSENCE_COST} matching Essence.</p>
         <div class="movelist">${pg.items.map(name => {
           const cost = P.attuneCost(S.universeProgress, c, name);
@@ -3767,7 +3777,7 @@
               </span></div>`;
           }
           return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b>
-            ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
+            ${r.u ? `<span class="muted small">${esc(D.universeName(r.u))}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
             ${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
             <span class="mv-actions">${equip}
               ${slot === 'arm' ? `<button class="btn small ghost" data-dismantle-arm="${esc(n)}">Dismantle ✨+${m ? E.armEssence(m) : E.gearArmEssence(r)}</button>` : ''}
@@ -3787,7 +3797,7 @@
     on('[data-newtrait]', 'click', button => {
       const name = button.dataset.newtrait;
       if (name) c.testTrait = name; else delete c.testTrait;
-      toast(name ? `🧪 ${esc(c.name)} is testing ${esc(name)}.` : `✴️ ${esc(c.name)} is back to ${esc(c.universe)}.`);
+      toast(name ? `🧪 ${esc(c.name)} is testing ${esc(name)}.` : `✴️ ${esc(c.name)} is back to ${esc(D.universeName(c.universe))}.`);
       hub('gear');
     }, t);
     on('[data-attune]', 'click', button => {
@@ -6211,7 +6221,7 @@
     if (type === 'universeBoss') {
       const entry = P.byName.get(exp.map.universe);
       if (!entry || (char(S.heroId)?.level || 0) < P.PORTAL_LEVEL) return;
-      if (S.universeProgress.unlocked[entry.name]) return exp.say(entry.boss.name, [`You already earned the ${entry.name} trait. Return to the rift to travel to another universe.`]);
+      if (S.universeProgress.unlocked[entry.name]) return exp.say(entry.boss.name, [`You already earned the ${D.universeName(entry.name)} trait. Return to the rift to travel to another universe.`]);
       return preBattle({ type: 'traitBoss', universe: entry.name, ri: 5, biome: entry.biome });
     }
     if (type === 'inn') {
@@ -6530,7 +6540,8 @@
   const questScene = m => m.place && AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area));
   const missionInfo = (m, won) => {
     const scene = questScene(m);
-    const foes = scene ? [...new Set(scene.fights.map(AJ.fightLabel))] : [...new Set(m.rounds.flatMap(r => r.foes))], walls = missionWalls(m);
+    const shown = n => { const c = MS.card(m.universe, n); return c ? cardName(c) : n; }; // mission data names foes by card id
+    const foes = scene ? [...new Set(scene.fights.map(AJ.fightLabel))] : [...new Set(m.rounds.flatMap(r => r.foes))].map(shown), walls = missionWalls(m).map(shown);
     const label = scene ? `Scene · ${scene.fights.length} foe${scene.fights.length > 1 ? 's' : ''} on the map` : missionLabel(m);
     return `<p>${esc(label)} · Foes Lv ${zoneLv(m.level, m.raid)}${won && !scene ? ` · Round ${won + 1} next` : ''}</p>
           <p class="mission-foes">${foes.map(esc).join(', ')}</p>
@@ -6616,7 +6627,7 @@
     const lvl = partyAvgLevel();
     modal(`<h2>🌀 Crown Rifts</h2>
       <p class="muted">${open ? 'Each rift holds a universe boss with its own tactics, title, arm and summon. Beat one to claim its gear and its universe\'s legendary gear.' : `The rifts are sealed. Clear Abyss floor ${RIFT_FLOOR} first.`}</p>
-      <div class="movelist" style="margin:0">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
+      <div class="movelist" style="margin:0">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(riftBossName(b))}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Back</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-rift]', 'click', b => { closeModal(); preBattle({ type: 'rift', bi: +b.dataset.rift, ri: 5 }); }, m);
@@ -6677,7 +6688,7 @@
           const card = E.pick(pool);
           const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
           ch.classTier = D.tierForLevel(ch.level); S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
-          return `${ch.name} (${ch.cls}, ${ch.element}, ${ch.universe})`;
+          return `${ch.name} (${ch.cls}, ${ch.element}, ${D.universeName(ch.universe)})`;
         } },
         { id: 'rare_enh', name: 'Forbidden Enhancer Move Arm', icon: 'i_map', desc: 'A rare SOULCHAIN or GAMBLE enhancer you cannot find anywhere else.', gems: 200, buy: () => { const mv = E.generateEnhancer(E.pick(['SOULCHAIN', 'GAMBLE']), lvl, []); S.moveArms.push(moveArm(mv)); return `${mv.name} (${mv.type})`; } },
         { id: 'slots', name: '🎰 Slot Machine', icon: 'o_coins', desc: 'One pull. Anything can happen.', gold: Math.round(100 * mult), repeat: true, buy: () => {
@@ -6874,13 +6885,13 @@
         gCard('🔗', 'Notch Link', 'each living ally · max ' + K.maxLinks, [gPill(`+${Math.round(K.linkDmg * 100)}% damage per Link`, 'up'), gPill(`−${Math.round(K.linkGuard * 100)}% damage taken per Link`, 'up')], 'Siegelings fight best together, like linked cards on the TCG board.'),
         gCard('⛓️', 'Reaction Chain', 'switch elements', [gPill(`+${Math.round(K.reaction * 100)}% on a Reaction`, 'up'), gPill(`Shield every ${K.shieldEvery}rd Reaction`, 'up'), gPill('Resolve: Links → AP', 'info')], 'A hit is a Reaction when its element differs from your side’s last Siegeling hit, so mix elements across the party.'),
         gCard('🧿', 'From the TCG', `${window.AVSiegelings.ids.length} fighters`, [gPill('Shadow → Dark', 'info'), gPill('Undead → Death', 'info'), gPill('Metal → Sword', 'info')], 'Every Siegeling has 3 moves. Other elements keep their names. Pick them in Select A Premade.'),
-      ].join('')))(D.SIEGELING) : '') + gSec('✴️ All traits', Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(T.blitzKeepsFocus ? [gPill('💢 Blitz compatible', 'up')] : typeof T.focus === 'function' ? [gPill('💢 Blitz skips its Focus effect', 'down')] : [])], scanRich(T.desc))).join(''));
+      ].join('')))(D.SIEGELING) : '') + gSec('✴️ All traits', Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, D.universeName(u)), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(T.blitzKeepsFocus ? [gPill('💢 Blitz compatible', 'up')] : typeof T.focus === 'function' ? [gPill('💢 Blitz skips its Focus effect', 'down')] : [])], scanRich(T.desc))).join(''));
     } else if (sub === 'summon') {
       intro = `Summons unlock at level ${D.RESOLVE_UNLOCK}. Resolve activates your summon, and Focus restores its charges.`;
       const search = summonQuery.toLowerCase();
       const matches = search ? VS.pets.filter(pet => !DISABLED_UNIVERSES.has(pet.u) && `${pet.n} ${pet.u} ${pet.an} ${pet.ty}`.toLowerCase().includes(search)) : [];
       cards = `<form class="row guide-summon-search"><input name="summon" class="name-input" type="search" maxlength="80" aria-label="Summon name, universe or ability" placeholder="Name, universe or ability" value="${esc(summonQuery)}"><button class="btn" type="submit">Search</button></form>`;
-      if (search) cards += matches.map(pet => gCard('🧬', esc(pet.n), esc(pet.u), [], esc(petDesc(pet.n === 'Chick' ? E.findPet('Chick') : pet)))).join('') || '<p>No summons match your search.</p>';
+      if (search) cards += matches.map(pet => gCard('🧬', esc(pet.n), esc(D.universeName(pet.u)), [], esc(petDesc(pet.n === 'Chick' ? E.findPet('Chick') : pet)))).join('') || '<p>No summons match your search.</p>';
       else cards += gCard('🐥', 'Chick', `Joins at level ${D.RESOLVE_UNLOCK}`, [], `Healing Chirp restores an ally’s HP. At level ${CHICK_RETRAIN_LEVEL}, the Dojo can train Chick to use Peck for ${CHICK_RETRAIN_PRICE} gold.`)
         + gCard('🧬', 'Summoner class', '', [], 'Start with two summon charges after unlocking summons. Your summons are stronger, and Focus restores both charges.');
     } else {
@@ -7185,7 +7196,7 @@
       const enemy = E.makeEnemy({ card: f.card }, level, {
         isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null },
       });
-      return { title: `${f.name} · ${f.card}`, enemies: [enemy], level, boss: !!f.boss, flee: true };
+      return { title: `${f.name} · ${cardName(f.card)}`, enemies: [enemy], level, boss: !!f.boss, flee: true };
     }
     if (spec.type === 'wallMariaTitan') {
       const entry = WM.titans.find(titan => titan.id === spec.titan);
@@ -7307,10 +7318,10 @@
     if (spec.type === 'rift') {
       const b = VS.bosses[spec.bi], lvl = riftLevel(b);
       const mech = b.tac.filter(k => D.MECHANICS[k]);
-      const boss = E.makeEnemy({ card: b.card, name: b.n }, lvl, { isBoss: true, hpMult: 1.4, mechanics: mech, gear: { title: b.title, arm: b.arm, pet: b.pet } });
+      const boss = E.makeEnemy({ card: b.card, name: riftBossName(b) }, lvl, { isBoss: true, hpMult: 1.4, mechanics: mech, gear: { title: b.title, arm: b.arm, pet: b.pet } });
       const same = VS.cards.filter(c => c.u === b.u && c.n !== b.card && c.d !== 'BOSS' && c.d !== 'SKIN');
       const mins = same.length ? [cardFoe(E.pick(same), lvl - 3)] : [];
-      return { title: `🌀 Crown Rift · ${b.n}`, enemies: [boss, ...mins], level: lvl, boss: true, mechanics: mech, desc: b.desc[2] || b.desc[1] || '' };
+      return { title: `🌀 Crown Rift · ${riftBossName(b)}`, enemies: [boss, ...mins], level: lvl, boss: true, mechanics: mech, desc: b.desc[2] || b.desc[1] || '' };
     }
     const r = D.REGIONS[spec.ri];
     if (spec.type === 'explore') {
@@ -7603,7 +7614,7 @@
       if (practice) units[0].sprite = spriteForChar(enc.hero);
       for (const e of enc.enemies) e.sprite = spriteForUnit(e);
       const found = practice ? [] : discoverFighters(enc.enemies);
-      if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
+      if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(cardName(c))}</b> (${esc(D.universeName(c.u))})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
       if (spec.type === 'abyssRoom' && !spec.crossingFight) window.AVAbyss.preparePacts(window.AVAbyssView.current(), units);
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
@@ -8865,8 +8876,8 @@
     if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} cleared!${floor.mode === P.MODES.tale ? ` The ${floor.universe.name} Dungeon is open at any level.` : ''}`}`);
     if (!win && spec.type === 'universeTower') notes.push('The tower run ended. You kept the rewards from earlier floors.');
     if (traitAward) notes.push(traitAward.equipped
-      ? `✴️ You learned and equipped ${esc(traitAward.universe)}. Switch traits in Gear at any time.`
-      : `✴️ ${esc(traitAward.universe)} trait earned. Equip it in Gear from level ${P.EQUIP_LEVEL} with ${P.ESSENCE_COST} matching Essence.`);
+      ? `✴️ You learned and equipped ${esc(D.universeName(traitAward.universe))}. Switch traits in Gear at any time.`
+      : `✴️ ${esc(D.universeName(traitAward.universe))} trait earned. Equip it in Gear from level ${P.EQUIP_LEVEL} with ${P.ESSENCE_COST} matching Essence.`);
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' · Crown Rifts are now open' : ''}.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);

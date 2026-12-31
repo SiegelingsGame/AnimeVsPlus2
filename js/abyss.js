@@ -1226,7 +1226,7 @@
     if (!mystery && (kind === 'fight' || kind === 'elite' || kind === 'boss')) {
       foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth });
       const card = foes[0] && E.findCard(foes[0].card);
-      if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
+      if (card) lead = { name: E.cardName(card), card: card.n, universe: card.u, cls: card.c };
     } else if (!mystery && kind === 'recruit') {
       if (depth === run.depth && run.recruit?.fighter) lead = run.recruit.fighter;
       else {
@@ -1235,7 +1235,7 @@
         let pool = fighters().filter(c => !taken.has(c.n));
         if (!pool.length) pool = fighters();
         const card = pool.length ? rng.pick(pool) : null;
-        if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
+        if (card) lead = { name: E.cardName(card), card: card.n, universe: card.u, cls: card.c };
       }
     }
     return {
@@ -1273,6 +1273,8 @@
     migrate(saved);
     // An 18-floor descent from the previous Abyss cannot resume on the 100-floor map.
     if (saved.rooms.length !== (A().rooms || 100)) return null;
+    // Original roster: a run saved before the switch takes the new fighter and move names. It only matches old names, so it is safe every load.
+    for (const f of saved.fighters) E.adoptOriginalNames(f);
     if (!saved.pacts || typeof saved.pacts !== 'object') saved.pacts = {};
     if (saved.earned == null) saved.earned = 0;
     if (saved.locked == null) saved.locked = saved.phase !== 'build';

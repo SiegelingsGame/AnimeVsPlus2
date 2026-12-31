@@ -1692,7 +1692,11 @@
     Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
     'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'uni_yuyu_hakusho' },
   };
-  const universeName = key => UNIVERSE_SELECT[key]?.name || key;
+  // With the original roster loaded (js/original_roster_data.js) an old universe key reads as its chapter ("Naruto" → "Shadowfoot").
+  // Keys never change: saves, traits, progress and sprites still use them. Unbound is the hero's home and keeps its name.
+  const originalWorld = key => (key !== 'Unbound' && root.AVOriginalRoster?.worlds[key]) || null;
+  const universeName = key => originalWorld(key)?.[1] || UNIVERSE_SELECT[key]?.name || key;
+  const universeWorld = key => originalWorld(key)?.[0] || '';
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
@@ -2058,7 +2062,7 @@
 
   const NAMES = {
     ABYSS,
-    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeWorld, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
       quiet: 0.18, loud: 0.06, backupHP: 0.3,

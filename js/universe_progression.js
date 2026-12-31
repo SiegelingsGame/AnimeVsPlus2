@@ -46,6 +46,9 @@
     'YuYu Hakusho': 'highlands', '7ds': 'meadow', 'Attack On Titan': 'meadow', Bleach: 'rift', Digimon: 'rift',
   };
   const cards = new Map(V.cards.map(card => [card.n, card]));
+  // The boss is called what its card is called now: `dn`, the chapter boss, once js/engine.js has applied the original
+  // roster (it loads first in the page). `card` stays the id.
+  const bossName = (card, fallback) => cards.get(card)?.dn || fallback;
   const unique = list => [...new Set(list)];
 
   function towerRoster(names, size) {
@@ -59,9 +62,9 @@
       || V.bosses.find(boss => boss.u === meta.n);
     const extra = EXTRA_BOSSES[meta.n];
     const boss = established
-      ? { name: established.n, card: cards.has(established.card) ? established.card : established.n, domain: established.desc[0], intro: established.desc[2] || established.desc[1], tactics: established.tac,
+      ? { name: bossName(cards.has(established.card) ? established.card : established.n, established.n), card: cards.has(established.card) ? established.card : established.n, domain: established.desc[0], intro: established.desc[2] || established.desc[1], tactics: established.tac,
         gear: { title: established.title, arm: established.arm, pet: established.pet } }
-      : extra && { name: extra[0], card: extra[0], domain: extra[1], intro: extra[3] || '', tactics: extra[2] };
+      : extra && { name: bossName(extra[0], extra[0]), card: extra[0], domain: extra[1], intro: extra[3] || '', tactics: extra[2] };
     if (!boss || !cards.has(boss.card)) return null;
     const same = V.cards.filter(card => card.u === meta.n && card.n !== boss.card && card.d !== 'SKIN' && card.d !== 'BOSS');
     const names = new Set(same.map(card => card.n));
