@@ -257,6 +257,43 @@
     ruins: [[rock('#a59f8a', '#857f6c', 0.6), 1], [bush('#6d8f4c', '#80a05c'), 0.65], [fallen('#b8b19a', '#918a76'), 0.5]],
     cave: [[rock('#6a5c4e', '#52463a', 0.6), 1], [crystals('#7fd0ff', '#c8ecff'), 0.36], [mushrooms('#7fd8c8', '#d8f0e8', true), 0.45], [spires('#5c4f42', '#4a3f35'), 0.3]],
   };
+  // Roadside: what people left along the roads and around the field. `lamp` stands every few tiles beside each road ([parts, height of the
+  // light, colour]); `things` go between the lamps and in loose spots near the field. Placed by roadside() below, outside the fight.
+  const ROADSIDE = {
+    outskirts: { lamp: [lamp('#3a3f4a', '#ffe6a0'), 3.3, '#ffd98a'], things: [fence('#b98a58', WOOD), sign('#c89a62'), hay, crates('#a5764a', DARKWOOD), bench, logs('#86603e', '#d3a873'), cart('#a5764a', DARKWOOD, '#e2c15c')] },
+    meadow: { lamp: [lamp('#4a4038', '#ffe6a0'), 3.3, '#ffd98a'], things: [bench, bed(['#ff9ac0', '#ffd84a', '#ffffff']), fence('#c9a070', WOOD), sign('#c89a62'), crates('#a5764a', DARKWOOD), bed(['#b8a0e0', '#ffffff'])] },
+    grove: { lamp: [lantern('#ffd98a'), 1.3, '#ffd98a'], things: [stump('#5f4a32', '#b48a58'), logs('#5f4a32', '#b48a58'), mushrooms('#c0492f', '#e8dcc8'), sign('#8a6a4c'), bench, mushrooms('#7fd8c8', '#d8f0e8', true)] },
+    marsh: { lamp: [lantern('#a8f0c0'), 1.3, '#a8f0c0'], things: [boat('#8f6a45'), crates('#7a6248', DARKWOOD), reeds('#8aa05c', '#6a4a34'), sign('#8a7a5c'), stump('#5f4c3a', '#a8895c'), logs('#5f4c3a', '#a8895c')] },
+    coast: { lamp: [lamp('#5a4a3a', '#ffe6a0'), 3.3, '#ffd98a'], things: [boat('#3f86a8'), crates('#b08456', DARKWOOD), sign('#c9a878'), bench, logs('#9a7a56', '#e0c8a0'), boat('#c9573f')] },
+    highlands: { lamp: [lantern('#bfe0ff'), 1.3, '#bfe0ff'], things: [menhir('#9aa1a5', '#858c91', 1.8), rune('#8d949a', '#bfe0ff'), sign('#8a7a62'), rock('#8f969c', '#73806c', 0.9), logs('#6a5a48', '#b8a888'), fence('#8a7a62', DARKWOOD)] },
+    frost: { lamp: [lamp('#4a5a6a', '#ffd98a'), 3.3, '#ffc070'], things: [logs('#7a6250', '#f0f6fc'), sled, crates('#8a6a4e', '#f2f8ff'), sign('#8a6a4e'), campfire, fence('#8a6a4e', '#f2f8ff')] },
+    ember: { lamp: [brazier('#8a6a4a'), 1.9, '#ffa04a'], things: [pots, crates('#b8894e', '#7a5a3a'), cart('#a5764a', DARKWOOD, '#e2874a'), sign('#c99659'), bones('#e8dcc0'), obelisk('#dcb478', '#b8894e')] },
+    volcanic: { lamp: [brazier('#3a3433'), 1.9, '#ff7a26'], things: [basalt('#4d4644', '#3a3433', '#ff8a30'), crates('#5a4a44', '#2e2624'), rack, minecart, vent('#ff7a26'), rock('#4a4341', '#352f2e', 1.0)] },
+    storm: { lamp: [lamp('#3c4056', '#8af4ff'), 3.3, '#5fe6ff'], things: [crystals('#6ff0ff', '#b8f8ff'), crates('#565a70', '#3c4056'), rune('#666a82', '#8af4ff'), fallen('#8a8ea6', '#666a82'), sign('#666a82'), column('#8a8ea6', '#666a82')] },
+    abyss: { lamp: [lamp('#3a2c4c', '#d9a0ff'), 3.3, '#c07aff'], things: [grave('#75668a', '#54466a'), statue('#75668a', '#54466a'), bones('#b8a8c8'), candles('#d9a0ff'), rune('#54466a', '#d9a0ff'), fallen('#75668a', '#54466a')] },
+    crypt: { lamp: [brazier('#4a4854'), 1.9, '#ffa04a'], things: [grave('#8a8896', '#626070'), candles('#ffc070'), tomb('#8a8896', '#626070'), statue('#84828f', '#605e6c')] },
+    rift: { lamp: [lamp('#544c98', '#ffe08a'), 3.3, '#ffe08a'], things: [crystals('#b89aff', '#e4d6ff'), rune('#5f58a4', '#ffe08a'), shard('#7a70d0', '#4f4890'), column('#7a72c4', '#544c98')] },
+    ruins: { lamp: [brazier('#8a8572'), 1.9, '#ffa04a'], things: [column('#c4bda6', '#9a937e'), fallen('#b8b19a', '#918a76'), statue('#b4ad98', '#8c8572'), pots, arch('#b8b19a', '#918a76'), crates('#a59f8a', '#857f6c')] },
+    cave: { lamp: [lamp('#4a4038', '#ffd98a'), 3.3, '#ffc070'], things: [crates('#7a5f44', '#4a3a2c'), minecart, rack, crystals('#7fd0ff', '#c8ecff'), logs('#6a5a48', '#a89070')] },
+  };
+  /** Lamps along the roads and things beside them, as extra `at` entries and the lamps' lights. Never on the field, in water or on top of what is there. */
+  function roadside(D, biome, rnd, wet) {
+    const kit = ROADSIDE[biome]; if (!kit || D.wide) return { extra: [], lamps: [] }; // towns and castles are dressed by hand
+    const extra = [], lamps = [], [lampParts, lightY, colour] = kit.lamp, taken = D.at.map(([parts, x, z, o = {}]) => [x, z, Math.min(5, spanOf(parts) * (o.s || 1))]).concat(D.cover.map(([, x, z]) => [x, z, 1.5]));
+    const onRoad = (x, z, skip) => D.ground.some((g, i) => i !== skip && g[0] === 'road' && toLine(x, z, g[3]) < g[2] + 0.3);
+    const free = (x, z, room) => { const r = Math.hypot(x, z); return r > 9.5 && r < 30 && !wet(x, z, 1) && !taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + room); };
+    const put = (parts, x, z, o, room) => { extra.push([parts, x, z, o]); taken.push([x, z, room]); };
+    let n = 0;
+    D.ground.forEach((g, gi) => { if (g[0] !== 'road' || g[4] === 'cloth') return; const [, , w, pts] = g; let walked = 3;
+      for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len;
+        for (let d = 0; d < len; d += 0.5) { walked += 0.5; if (walked < 3.4) continue; const lampTurn = n % 2 === 0, side = (n >> 1) % 2 ? 1 : -1, off = w + (lampTurn ? 0.8 : 1.5), x = ax + dx / len * d + nx * off * side, z = az + dz / len * d + nz * off * side;
+          if (onRoad(x, z, -1) || !free(x, z, lampTurn ? 1.6 : 2.2)) continue;
+          if (lampTurn) { put(lampParts, x, z, { turn: Math.atan2(dx, dz) }, 1.2); lamps.push([x, lightY, z, colour, false]); } else put(kit.things[(n >> 1) % kit.things.length], x, z, { turn: Math.atan2(nx * -side, nz * -side) + (rnd() - 0.5) * 0.5, s: 0.9 }, 1.8);
+          n++; walked = 0; } } });
+    for (let i = 0; i < 10 && lamps.length < 3; i++) { const t = (i * 0.382 + 0.07) * TAU, x = Math.cos(t) * 10.6, z = Math.sin(t) * 10.6; if (!onRoad(x, z, -1) && free(x, z, 1.6)) { put(lampParts, x, z, { turn: 0 }, 1.2); lamps.push([x, lightY, z, colour, false]); } } // a short road still gets its lights: round the edge of the field
+    for (let i = 0, tries = 0; i < 6 && tries < 80; tries++) { const a = rnd() * TAU, r = 10.4 + rnd() * 8.5, x = Math.cos(a) * r, z = Math.sin(a) * r; if (onRoad(x, z, -1) || !free(x, z, 2.4)) continue; put(kit.things[(i + 3) % kit.things.length], x, z, { yaw: (rnd() - 0.5) * 1.2, s: 0.9 }, 2); i++; } // and a few loose ones round the field
+    return { extra, lamps };
+  }
   /** The layout for a battle: the site's own, else the biome's. */
   const pick = (biome, site) => site === 'town' ? town(biome) : site === 'castle' ? castle(biome) : LOCATIONS[biome] || LOCATIONS.outskirts;
 
@@ -327,6 +364,7 @@
       }
     }
     const inWater = (x, z, gap = 0.6) => (D.water || []).some(([kind, ...o]) => kind === 'sea' ? z < o[0] + 1 + gap : kind === 'pool' ? Math.hypot((x - o[0]) / (o[2] + gap), (z - o[1]) / (o[3] + gap)) < 1.05 : toLine(x, z, o[1]) < o[0] + gap);
+    const side = roadside(D, biome, rnd, inWater), at = [...D.at, ...side.extra]; // lamps along the roads, things beside them
 
     // ---- grass, flowers and stones: thick outside the fight, thin and low inside it, none on roads or in water
     const paved = D.ground.map(([shape, , ...o]) => shape === 'road' ? (x, z) => toLine(x, z, o[1]) < o[0] : shape === 'oval' ? (x, z) => Math.hypot((x - o[0]) / o[2], (z - o[1]) / o[3]) < 1 : (x, z) => Math.abs(x - o[0]) < o[2] / 2 && Math.abs(z - o[1]) < o[3] / 2);
@@ -345,7 +383,7 @@
     const soft = document.createElement('canvas'); soft.width = soft.height = 32; { const g = soft.getContext('2d'), r = g.createRadialGradient(16, 16, 2, 16, 16, 16); r.addColorStop(0, 'rgba(0,0,0,.5)'); r.addColorStop(0.55, 'rgba(0,0,0,.34)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
     const softTex = new THREE.CanvasTexture(soft); softTex._ownedCanvas = true; const shade = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, depthWrite: false, opacity: shadows ? 0.55 : 1 }), shadeGeo = new THREE.PlaneGeometry(2, 2); shadeGeo.rotateX(-PI / 2);
     const shadow = (g, w, d) => { const s = new THREE.Mesh(shadeGeo, shade); s.scale.set(w, 1, d); s.position.y = 0.008; s.renderOrder = -1; g.add(s); };
-    for (const [parts, x, z, o = {}] of D.at) {
+    for (const [parts, x, z, o = {}] of at) {
       const size = o.s || 1, { g, mats } = meshes(parts, size), span = Math.min(6, Math.max(spanOf(parts), o.spin ? spanOf(o.spin[0]) : 0) * size);
       g.position.set(x, o.y || 0, z); g.rotation.y = o.turn ?? Math.atan2(-x, -z) + (o.yaw || 0); scene.add(g);
       if (o.spin) { const [list, y, front, speed] = o.spin, s = meshes(list, size); s.g.position.set(0, y * size, front * size); g.add(s.g); mats.push(...s.mats); spins.push({ g: s.g, speed }); }
@@ -355,7 +393,7 @@
     for (const [parts, x, z, turn, half, size = 1] of D.cover) { const { g, mats } = meshes(parts, size); g.position.set(x, 0, z); g.rotation.y = turn; shadow(g, half[0] * size * 1.5, half[1] * size * 1.7); scene.add(g); cover.push({ kind: 'piece', g, at: V(x, 0, z), half: half.map(v => v * size + 0.05), yaw: turn, tall: Math.min(1.7, heightOf(parts) * size), mats, a: 1 }); } // `tall` and `mats`: it turns to glass when it hides a fighter (js/battle_motion.js)
 
     // ---- undergrowth between the fight and the woods; each one sinks away when the lens comes close, so it never fills the picture
-    const fill = [], kindsOf = FILL[biome] || FILL.outskirts, crowd = Array.from(kindsOf, () => []), clear = (x, z) => !inWater(x, z, 0.8) && !paved.some(f => f(x, z)) && !D.at.some(([parts, ax, az, o = {}]) => Math.hypot(ax - x, az - z) < Math.min(6, spanOf(parts) * (o.s || 1)) + 1.1);
+    const fill = [], kindsOf = FILL[biome] || FILL.outskirts, crowd = Array.from(kindsOf, () => []), clear = (x, z) => !inWater(x, z, 0.8) && !paved.some(f => f(x, z)) && !at.some(([parts, ax, az, o = {}]) => Math.hypot(ax - x, az - z) < Math.min(6, spanOf(parts) * (o.s || 1)) + 1.1);
     for (let i = 0, n = lowEnd ? 28 : 64; i < n; i++) { let x, z, ok = false; for (let t = 0; t < 6 && !ok; t++) { const a = rnd() * TAU, r = 9.8 + Math.pow(rnd(), 1.5) * 17; x = Math.cos(a) * r; z = Math.sin(a) * r; ok = clear(x, z); } if (ok) crowd[i % crowd.length].push({ x, z, s: 0.8 + rnd() * 0.5, turn: rnd() * TAU, k: 1 }); }
     const setFill = (f, i, meshes) => { const s = f.s * f.k; m.compose(V(f.x, -0.03 - (1 - f.k) * 0.3, f.z), q.setFromAxisAngle(up, f.turn), V(s, s, s)); for (const mesh of meshes) { mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; } };
     kindsOf.forEach(([parts, size], k) => { if (!crowd[k].length) return; const meshes = []; mold(THREE, [{ parts, at: new THREE.Matrix4().makeScale(size, size, size) }]).forEach((geo, lit) => { if (!geo.attributes.position.count) return geo.dispose(); const mesh = new THREE.InstancedMesh(deepen(geo), lit ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), crowd[k].length); mesh.frustumCulled = false; mesh.castShadow = !lit; mesh.receiveShadow = !lit; scene.add(mesh); meshes.push(mesh); }); crowd[k].forEach((f, i) => { f.i = i; f.meshes = meshes; setFill(f, i, meshes); fill.push(f); }); });
@@ -405,8 +443,8 @@
       }
     };
     // where fires and lamps burn, for the bloom and the night lights of js/battle_sky.js: [x, y, z, colour, has a light already]
-    const glows = [...(D.lights || []).map(([x, y, z, colour]) => [x, y, z, colour, true]), ...pieces.filter(p => p.fire).map(p => [p.x, Math.min(p.h, 2.2) * 0.8, p.z, '#ffa04a', (D.lights || []).some(l => Math.hypot(l[0] - p.x, l[2] - p.z) < 3)])];
-    return { name: D.name, pieces, cover, animals, waterTex, look, glows, inside: !!D.dome, fill };
+    const glows = [...(D.lights || []).map(([x, y, z, colour]) => [x, y, z, colour, true]), ...side.lamps, ...pieces.filter(p => p.fire).map(p => [p.x, Math.min(p.h, 2.2) * 0.8, p.z, '#ffa04a', (D.lights || []).some(l => Math.hypot(l[0] - p.x, l[2] - p.z) < 3)])];
+    return { name: D.name, pieces, cover, animals, waterTex, look, glows, inside: !!D.dome, fill, roadside: side.extra.length, lamps: side.lamps.length };
   }
   const kindIsBuilding = D => !!D.wide && D.woods.kinds.length === 4; // a town's outskirts: houses between the trees
   root.AVBattleLocations = { LOCATIONS, TOWNS, CASTLES, pick, build };

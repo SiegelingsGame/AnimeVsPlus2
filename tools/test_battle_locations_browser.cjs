@@ -38,12 +38,13 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     for (const [biome, site] of jobs) {
       const key = `${biome}:${site}`, s = await page.evaluate(([b, k]) => {
         stage(b, k); const L = arena.location, homes = [...arena.units.values()].map(x => x.home);
-        return { name: L.name, pieces: L.pieces.map(p => [p.x, p.z, p.y]), cover: L.cover.map(c => ({ r: c.at.length(), near: Math.min(...homes.map(h => h.distanceTo(c.at))), half: c.half })), bad: around() };
+        return { roadside: L.roadside, lamps: L.lamps, name: L.name, pieces: L.pieces.map(p => [p.x, p.z, p.y]), cover: L.cover.map(c => ({ r: c.at.length(), near: Math.min(...homes.map(h => h.distanceTo(c.at))), half: c.half })), bad: around() };
       }, [biome, site]);
       names.add(s.name); assert.ok(s.name && s.pieces.length >= 12, `${key}: ${s.pieces.length} pieces`);
       assert.deepEqual(s.pieces.filter(([x, z]) => Math.hypot(x, z) < 8.6), [], `${key}: nothing but cover stands on the field`);
       assert.ok(s.cover.length >= 2 && s.cover.length <= 3, `${key}: a few things to duck behind, not clutter`);
       for (const c of s.cover) assert.ok(c.r < 6 && c.near > 1.9, `${key}: cover leaves room behind it and is off the line-up (${c.r.toFixed(1)}, ${c.near.toFixed(1)})`);
+      if (site !== 'town' && site !== 'castle') assert.ok(s.roadside >= 5 && (s.lamps >= 2 || biome === 'crypt'), `${key}: lamps along the road and things beside it (${s.lamps} lamps, ${s.roadside} in all)`);
       assert.deepEqual(s.bad, [], `${key}: the camera sees the fight from every side`);
       if (SHOTS) { await page.evaluate(() => { arena.loop(); cancelAnimationFrame(arena._raf); }); await page.screenshot({ path: `${SHOTS}/place-${biome}-${site}.png` }); }
     }
