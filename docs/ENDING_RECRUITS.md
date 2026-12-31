@@ -28,20 +28,22 @@ The owner asked for about ten people in each world who can join you and who are 
 
 ## Magik & Curses (Crescendo / Phases)
 
-**Owner, 2026-12-31:** the people here are **House Sloth**: Casmos, Johnathan, Lucas, Myra, the twins Ezreal and Azreal, and Alphreid. They lost the other House Sloth members, **Dye, Bodeya and Skylar**, who are not seen. The three other places are kept from the draft until the owner says otherwise. The Sloth members' classes, elements, looks and lines are guesses: the owner has only given their names.
+**Owner, 2026-12-31:** the people here are **House Sloth** (see `docs/MAGIK_LORE.md`). Their powers and looks come from the owner's notes and art; their lines are drafts. The last three places are kept from the draft until the owner says otherwise.
 
-| Who | Class | Element | Trait | Asks after | Who they are |
+| Who | Class | Element | Trait | Own moves | Who they are (owner) |
 |---|---|---|---|---|---|
-| Casmos | Mage | Dark | Phases | the Patrol stops you in Londra | House Sloth |
-| Johnathan | Tank | Earth | Phases | the Patrol stops you in Londra | House Sloth |
-| Lucas | Swordsman | Sword | Crescendo | the Patrol stops you in Londra | House Sloth |
-| Myra | Healer | Life | Phases | the Patrol stops you in Londra | House Sloth |
-| Ezreal | Ranger | Light | Crescendo | the Patrol stops you in Londra | House Sloth, Azreal's twin |
-| Azreal | Assassin | Dark | Crescendo | the Patrol stops you in Londra | House Sloth, Ezreal's twin |
-| Alphreid | Summoner | Time | Phases | the Patrol stops you in Londra | House Sloth |
-| Pim | Mage | Fire | Crescendo | the Patrol stops you in Londra | Draft: the child who wants a House |
-| Father Joce | Healer | Light | Crescendo | the Labyrinth | Draft: kept the vigil at Nine |
-| Gerald Marcis | Tactician | Earth | Crescendo | the Crown Coliseum | Owner's character; his joining is a draft |
+| Johnathan | Fighter | Physical | Phases | Dragon Within (Draconic ultimate) | The leader. A dragon inside him |
+| Casmos | Swordsman | Fire | Crescendo | Twin Cut, Hellfire, Burning Answer | Hellfire and swords. Starts fights |
+| Lucas | Mage | Dark | Phases | Kitchen Knife, Hex, Quiet Curse | The cook, a curse user, a prince, quiet |
+| Myra | Monstrosity | Life | Phases | Mending Light, Chimera Wolf | Mends, and becomes a giant chimera wolf |
+| Ezreal | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |
+| Azreal | Mage | Time | Crescendo | Hex Mark, Borrowed Hour, Favourite Curse | The other twin. Time, curses and healing; obsessed with curses |
+| Alphried | Swordsman | Light | Crescendo | Knight's Cut, Vow, Smiting Sword | A knight, 18, half-elf, with a smiting sword |
+| Pim | Mage | Fire | Crescendo | | Draft: the child who wants a House |
+| Father Joce | Healer | Light | Crescendo | | Draft: kept the vigil at Nine |
+| Gerald Marcis | Tactician | Earth | Crescendo | | Owner's character; his joining is a draft |
+
+All seven of House Sloth ask after the first step in Londra. The game uses no tabletop class or spell names for them: the owner's words are turned into the game's own classes and move names.
 
 ## Super City (Rival / Last Stand)
 

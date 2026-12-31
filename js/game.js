@@ -8560,7 +8560,8 @@
     const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
       universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null }, moves: def.moves || null });
     ch.classTier = D.tierForLevel(ch.level);
-    if (def.look) { ch.look = JSON.parse(JSON.stringify(def.look)); ch.spriteMode = 'custom'; }
+    const look = def.look || def.world && FW.worlds.find(w => w.key === def.world)?.dressed?.[def.name]; // somebody of the five worlds who wears their own clothes keeps them
+    if (look) { ch.look = JSON.parse(JSON.stringify(look)); ch.spriteMode = 'custom'; }
     if (def.trait) ch.testTrait = def.trait;
     if (def.sprite) ch.sprite = def.sprite; // somebody of the five worlds keeps the look they stood in
     S.roster.push(ch);

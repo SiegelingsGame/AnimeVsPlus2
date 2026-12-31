@@ -45,4 +45,20 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 
 ## House Sloth (owner, 2026-12-31)
 
-One of the Academy's seven Houses. Its members: **Casmos, Johnathan, Lucas, Myra, the twins Ezreal and Azreal, and Alphreid**. They lost three others: **Dye, Bodeya and Skylar**. In the game the seven stand in Londra and can come out with you (`docs/ENDING_RECRUITS.md`); the three are only spoken of. How they were lost is not known to this file, so no line says how.
+One of the Academy's seven Houses. Motto on the owner's art: "Different paths. Same family." Robes are black and red with a sloth badge; the banner is purple.
+
+| Who | From the owner | Look in the art |
+|---|---|---|
+| **Johnathan** (the group art spells it Jonathan) | The leader. A dragon inside him | Dark skin, short black hair, brown clothes |
+| **Casmos** | Hellfire magic and swords. Starts fights | Red skin, dark red horns, black hair, orange eyes |
+| **Lucas** | The cook, a curse user, a prince, quiet | Purple hair |
+| **Myra** | Mends, and turns into a giant chimera wolf | Dark skin, pointed ears, long white hair, one purple eye and an eyepatch. The group art labels her "Myra & Sol" beside a great dark wolf |
+| **Ezreal** | The tall twin. He heals | Grey hair, a face half white and half black, yellow jumper, a book, a pale blue spotted dog |
+| **Azreal** | Time magic, curses and healing; obsessed with curses | The same, small, with a red cat with hearts on it |
+| **Alphried** (the sheet's spelling; the owner has also typed Alphreid) | A knight with a smiting sword. 18, half-elf. "Carries honor, guilt, and hope. Seeks redemption through service and protection." | Black hair, purple eyes, dark cloak with purple, light armour |
+
+- **Lost:** **Dye** (red curly hair), **Bodeya** (green skin, white hair, a fan) and **Skylar Holloway** (black hair with a pink and a blue streak, red jacket and tie, two heart-shaped bells on chains, blue and pink). Skylar's memorial reads: "Always with us. A classmate. A friend. A part of us. Always." A stone in the group art: "Some bonds even death can't sever." How each was lost is not known to this file, so no line in the game says how.
+- **Jean** is the House Instructor (green hair, a pistol). Not in the game yet.
+- Two more pictures the owner sent (a welcome-home party, and someone with blond and purple hair and glasses) have no names on them, so nothing is taken from them.
+- In the game the seven stand in Londra and can come out with you (`docs/ENDING_RECRUITS.md`). The three are only spoken of.
+- **Name clash:** "Ezreal" is also a well-known character of another company's game. The owner has been told; it is the owner's call.
