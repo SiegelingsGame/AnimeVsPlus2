@@ -5,6 +5,31 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #245 · The portal film plays in the town you are standing in
+**Shipped:**
+- Reach level 6 in Willowmere and the Universe Rift film plays in the open town, then you carry on from the same spot.
+- The hero stays in the crowd; they used to slide off the map when the rift opened.
+- If the graphics drop out mid-film, or the next screen fails, the black cover still lifts.
+**Compatibility:** save v25 unchanged, no migration. Tags `riftlive1` and `riftlive2` (game.js, merged with #244). No rules or tuning touched.
+**Checks:** `test_portal_scene_browser.cjs` now checks that the town comes back unchanged, the save keeps its position and lost graphics recover. Prologue, reunion, sister, unbound, Willowmere, arcade style and battle views browser tests pass. No physical phone test.
+**Reflect:**
+- Reusing the open town cut the graphics objects made around the film from 1,030 to 176. Cropping Willowmere for players elsewhere saved only about 5%, because the shots look up the whole street.
+- Risk: the player's report of a crash after this film was never reproduced, so it may not be solved. Watch for it most when level 6 comes outside town.
+**Next time:** closer shots for the film outside town, so much less of Willowmere has to be built.
+
+## 2026-12-31 · PR #244 · Battle maps are places, with skies, shadows and roadside lamps
+**Shipped:**
+- Every biome fights at a place of its own (windmill crossroads, forest shrine, shipwreck beach, caldera forge...), with a town square and a castle per biome.
+- Each place has its own hour: painted sky with drifting clouds, sun or moon, haze, and weather such as rain and lightning, aurora, mist and fireflies.
+- Scenery casts real shadows on stronger devices; lampposts, benches, signposts and crates line the roads of open-field maps.
+- Turning Auto on switches to the Action camera and turning it off gives the player's camera back.
+**Compatibility:** save v25 unchanged, no migration; one new optional setting (`autoView`). New files `js/battle_locations.js`, `js/battle_sky.js`. Tags `skies1`, `skies2`, `roadside1`. Battle rules and balance untouched; merged with the turn timeline from #242.
+**Checks:** auto camera, battle locations, battle sky, battle motion, arcade style and stat pops pass; all 83 maps pass in Classic, Vs and Action. `test_roster_browser.cjs` and `test_universe_select.js` fail on main too. No physical phone test.
+**Reflect:**
+- Building the sky, weather and roadside from data tables kept each round small; the low sun needed a floor on its light angle or shadows vanished.
+- Risks: frame rate on phones (shadows are off at 4 cores or 4 GB and below, by estimate); darker maps (storm, abyss, volcanic) on dim screens.
+**Next time:** #228 still holds older battle scenery that overlaps this; story areas and cities do not have the new skies yet.
+
 ## 2026-12-31 · PR #242 · A turn timeline in every battle
 **Shipped:**
 - Battles show who acts now and every coming turn, on upright phones too, where the old strip was hidden.

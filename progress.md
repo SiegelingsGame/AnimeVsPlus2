@@ -4,6 +4,12 @@ Latest request (2026-12-31, the portal film without rebuilding Willowmere)
 - **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
 - **Notes for next change** — the shots look up the whole street, so cropping saves little (about 5% of graphics objects). Outside Willowmere the world is still closed and built again.
 
+Latest request (2026-12-31, battle maps as places, skies, roadsides, Auto camera)
+- **Implementation** — ordinary battle maps are composed places (`LOCATIONS`, `town()`, `castle()` in `js/battle_locations.js`) with two or three cover pieces, low undergrowth (`FILL`) and roadside lamps and things (`ROADSIDE`, `roadside()`). Each has an hour in `js/battle_sky.js` (`MOODS`): painted sky, clouds, sun with cast shadows, haze and weather. Auto battle uses its own saved camera (`autoView`, starts on Action; `viewKey`, `BT.syncView` in `js/game.js`).
+- **Verification** — `tools/test_battle_locations_browser.cjs`, `tools/test_battle_sky_browser.cjs`, `tools/test_auto_camera_browser.cjs`, `tools/test_battle_motion_browser.cjs`, and `tools/test_battle_views_browser.cjs` (83 maps, three cameras). No physical phone test.
+- **Godot impact** — presentation only; layouts, moods and roadside kits are data tables (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — only cover may stand within 8.6 tiles of the middle. Headless machines have 4 cores, so shadows are off unless a test overrides `navigator.hardwareConcurrency`. Previews, story areas and cities skip the sky and must keep their own lights.
+
 Latest request (2026-12-31, battle turn timeline)
 - **Implementation** — a row of faces shows who acts now and every coming turn, in every layout. Rows come from the new read-only `E.turnTimeline` in `js/engine.js`; `renderTurns` in `js/game.js` draws them. In a Speed race a bar shows how far each fighter is along the track. Badges mark lost turns (`D.TURN_SKIPS`). A tap scans or targets.
 - **Verification** — `tools/test_battle_rules.js` plays the forecast out turn by turn under both rules; `tools/test_turn_timeline_browser.cjs` covers six screen sizes. `simulate.js 1 20 7` matches main. No physical phone test.

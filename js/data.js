@@ -1530,8 +1530,9 @@
   const SETTINGS_BOARD = {
     rest: 'Tap a tile to change it. Saved at once.',
     tiles: [
-      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
-      { key: 'battleView', group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
+      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself, on the Action camera.']] },
+      // `start`: the camera before the player picks one, for their own turns and for auto battle (saved as `autoView`)
+      { key: 'battleView', start: { battleView: 'vs', autoView: 'action' }, group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
       { key: 'results', group: 'battle', icon: '🏆', label: 'After a win', options: [['full', 'Every page', 'See each page of the battle report.'], ['quick', 'Summary', 'Jump to the summary. Choices still stop you.']] },
