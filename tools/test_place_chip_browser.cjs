@@ -140,7 +140,7 @@ const roundAt = (width, height) => { // low landscape screens draw the cluster a
       assert.equal(await page.locator('.xtown, .xladder').count(), 0, 'the old popup and button are gone');
       // a story battle: from behind its tent, a tap on the tent, on the chip or A opens the same fight (a new player got stuck here)
       const site = await page.evaluate(() => AVWorld.overworld().pois[0].stages[0]), fight = page.locator('#modal-root .prebattle-body');
-      const opens = async how => { await fight.waitFor({ timeout: 30000 }).catch(() => { throw Error(`${size}: ${how} did not open the fight`); }); assert.match(await fight.textContent(), /Road Ambush/, how); await page.locator('#modal-root button', { hasText: 'Cancel' }).click(); };
+      const opens = async how => { await page.evaluate(() => { window.playIt = setInterval(() => { const X = __AVX, d = X.dialog; if (d) { d.shown = 1e4; X.advanceDialog(); } document.querySelector('.xact')?.click(); }, 100); }); /* the bandit's scene comes first */ await fight.waitFor({ timeout: 30000 }).catch(() => { throw Error(`${size}: ${how} did not open the fight`); }); assert.match(await fight.textContent(), /Road Ambush/, how); await page.evaluate(() => { AVEngine.rollRun = () => true; }); await page.locator('#modal-root #run').click(); await page.evaluate(() => clearInterval(window.playIt)); };
       for (const view of ['2d', 'centered']) for (const how of ['tent', 'chip', 'A']) {
         await start('world', { ...goal, view, x: site[0], y: site[1] - 2 }); await page.evaluate(() => { __AVX.updateBattleWarning = () => {}; }); await shown();
         assert.deepEqual((await says()).slice(0, 4), ['⚔', 'Road Ambush', 'Battle · Lv 1', 'Fight'], `${view} ${how}`);
