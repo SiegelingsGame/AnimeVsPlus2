@@ -4,6 +4,19 @@ Latest request (2026-12-31, moves on the full scan, the chance-based world test 
 - **Godot impact** — presentation and tools only.
 - **Notes for next change** — limits in `test_world_areas.js` are unchanged; a fight must be past one by more than two standard errors to fail.
 
+Latest request (2026-12-31, better layer rewards and boosts that scale)
+- **Implementation** — `ABYSS.relics` (48 titles, moves and summons, four qualities) in `js/data.js`; `abyssRelic` in `js/engine.js`; `rollRelic`, `buildLayerOffers` and `boostAmount` in `js/abyss.js`. The two midpoint boons roll relics too. Award rows show the quality; the detail panel is only as tall as its text.
+- **Verification** — `tools/test_abyss.js` (scaling, relic table, luck, save and reload), Abyss browser tests, automated boss fights with old and new rewards.
+- **Godot impact** — rules and data only, plus row colours by quality. Save version unchanged; rewards already rolled in a saved run keep their old numbers.
+- **Notes for next change** — boost numbers in `ABYSS` are shares of the party's level stats.
+
+Latest request (2026-12-31, preview shop purchases in the Abyss tray)
+- **Implementation** — tapping a shop item opens a preview in the dock tray (`shopTrayHtml`, `changeHtml` in `js/abyss_view.js`). `fighterSheetHtml` and `bindSheet` are shared with the Party tray. `previewBuy` in `js/abyss.js` runs the purchase on a copy. The panel under the list is gone and rows keep their height.
+- **Verification** — `tools/test_abyss_shop_preview_browser.cjs` (new) at four sizes, `tools/test_abyss.js`, arcade style.
+- **Godot impact** — the preview rule is pure and portable; the tray page and its sticky Buy bar are presentation.
+- **Notes for next change** — loot, summon and find screens still use `compareBoxHtml` under the list.
+
+
 Latest request (2026-12-31, enemy name plates, engagement emblems, emblems in the log, subclass page links, Wind in Draconic)
 - **Implementation** — `ENGAGEMENT` art in `tools/emblem_source.js` builds to `js/emblem_data.js`; `AVEmblems.engagement`, `AVEmblems.url` and `AVEmblems.swap` in `js/emblems.js`. `AVEngine.engagementAgainst(B, foe)` picks the band; `drawOverlay` / `engagementMark` in `js/battle3d.js` draw the red name and emblem. `openSubclass` in `js/game.js` serves the Party badges and Codex chips. The Draconic branch of `strike` feeds and adds side Wind power when Wind is fused.
 - **Verification** — `tools/test_emblems.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, arcade style, turn order, party menu and combat tutorial browser tests; phone and desktop screenshots of the name plate.

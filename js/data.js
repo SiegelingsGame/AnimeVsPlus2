@@ -1696,11 +1696,14 @@
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
     layerGoldScale: 0.18,      // +18% gold payout per deeper layer
-    layerUpgradeScale: 0.15,   // +15% stat upgrade amount per deeper layer
+    layerUpgradeScale: 0.04,   // +4% stat boost size per deeper layer, on top of growing with the party's level
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70, level: 55, tier: 65 },
-    upgrade: { atk: 24, def: 24, hp: 160 },
+// Permanent stat boosts are shares of what the party's average level gives in that stat, so they keep their worth.
+    // One level is about 6% at the start and 1% near the end. Read by boostAmount() in js/abyss.js.
+    upgrade: { atk: 0.18, def: 0.18, hp: 0.18 }, // one fighter: shop seeds and tonics, loot, crystals, mini-games
+    layerBoostMult: 1.5,       // the stat choice among a layer's rewards
     predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
     weights: [                 // flexible stops across every layer
       ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
@@ -1784,7 +1787,7 @@
           accent: '#67f3ff', accent2: '#ff4fa7', glow: '#ffe066', eye: '#ffe066', ink: '#2a0f4a',
         },
         monster: { kind: 'leviathan', name: 'Rift Leviathan', scale: 1.0, eyes: 5, limbs: 7 },
-        award: { trophy: 'Abyss Conqueror', gold: 120, atk: 12, def: 12, hp: 120, note: 'You conquered Floor 12!' },
+        award: { trophy: 'Abyss Conqueror', gold: 120, boost: 0.08, note: 'You conquered Floor 12!' },
       },
       {
         index: 1, num: 2, id: 'ossuary', name: 'Sunken Ossuary', from: 12, to: 23,
@@ -1795,7 +1798,7 @@
           accent: '#62f5a8', accent2: '#d9ff66', glow: '#9bff8f', eye: '#d9ff66', ink: '#0d221c',
         },
         monster: { kind: 'serpent', name: 'Ocular Bone-Serpent', scale: 1.22, eyes: 8, limbs: 6 },
-        award: { trophy: 'Ossuary Vanquisher', gold: 155, atk: 14, def: 14, hp: 150, note: 'The Sunken Ossuary falls silent.' },
+        award: { trophy: 'Ossuary Vanquisher', gold: 155, boost: 0.08, note: 'The Sunken Ossuary falls silent.' },
       },
       {
         index: 2, num: 3, id: 'crucible', name: 'Crimson Crucible', from: 24, to: 35,
@@ -1806,7 +1809,7 @@
           accent: '#ff7b3b', accent2: '#ffcb47', glow: '#ff5126', eye: '#ffdf6b', ink: '#26070c',
         },
         monster: { kind: 'maw', name: 'Magma Maw Behemoth', scale: 1.46, eyes: 10, limbs: 9 },
-        award: { trophy: 'Crucible Breaker', gold: 190, atk: 16, def: 16, hp: 180, note: 'The volcanic forge cools behind you.' },
+        award: { trophy: 'Crucible Breaker', gold: 190, boost: 0.09, note: 'The volcanic forge cools behind you.' },
       },
       {
         index: 3, num: 4, id: 'astral', name: 'Astral Frost-Sea', from: 36, to: 47,
@@ -1817,7 +1820,7 @@
           accent: '#63f3ff', accent2: '#9a7bff', glow: '#b8fbff', eye: '#7cf6ff', ink: '#0b1838',
         },
         monster: { kind: 'medusa', name: 'Astral Medusoid Titan', scale: 1.70, eyes: 12, limbs: 12 },
-        award: { trophy: 'Astral Navigator', gold: 230, atk: 18, def: 18, hp: 210, note: 'The frozen mirrors shatter beneath your feet.' },
+        award: { trophy: 'Astral Navigator', gold: 230, boost: 0.09, note: 'The frozen mirrors shatter beneath your feet.' },
       },
       {
         index: 4, num: 5, id: 'mire', name: 'Whispering Mire', from: 48, to: 59,
@@ -1828,7 +1831,7 @@
           accent: '#ff4fb8', accent2: '#b3ff59', glow: '#ff66cb', eye: '#c4ff5e', ink: '#1d051f',
         },
         monster: { kind: 'hydra', name: 'Thousand-Eyed Hydra', scale: 1.95, eyes: 16, limbs: 12 },
-        award: { trophy: 'Mire Purger', gold: 270, atk: 20, def: 20, hp: 240, note: 'The whispering walls recoil from your light.' },
+        award: { trophy: 'Mire Purger', gold: 270, boost: 0.1, note: 'The whispering walls recoil from your light.' },
       },
       {
         index: 5, num: 6, id: 'eclipse', name: 'Eclipse Clockwork', from: 60, to: 71,
@@ -1839,7 +1842,7 @@
           accent: '#ffb84d', accent2: '#ff3864', glow: '#ffe07d', eye: '#ff4d6d', ink: '#1b0910',
         },
         monster: { kind: 'ophanim', name: 'Ophanim Void-Wheel', scale: 2.22, eyes: 20, limbs: 8 },
-        award: { trophy: 'Eclipse Shatterer', gold: 315, atk: 23, def: 23, hp: 275, note: 'The broken gears grind to a halt.' },
+        award: { trophy: 'Eclipse Shatterer', gold: 315, boost: 0.1, note: 'The broken gears grind to a halt.' },
       },
       {
         index: 6, num: 7, id: 'trench', name: 'The Drowned Horizon', from: 72, to: 83,
@@ -1850,7 +1853,7 @@
           accent: '#38e8ff', accent2: '#d9faff', glow: '#5ef2ff', eye: '#5ef2ff', ink: '#030b17',
         },
         monster: { kind: 'kraken', name: 'Abyssal Trench Kraken', scale: 2.52, eyes: 18, limbs: 14 },
-        award: { trophy: 'Trench Survivor', gold: 365, atk: 26, def: 26, hp: 310, note: 'You breach the crushing floor of the Black Tide.' },
+        award: { trophy: 'Trench Survivor', gold: 365, boost: 0.11, note: 'You breach the crushing floor of the Black Tide.' },
       },
       {
         index: 7, num: 8, id: 'maw', name: 'The Unseeing Maw', from: 84, to: 93,
@@ -1861,7 +1864,7 @@
           accent: '#ff2e7a', accent2: '#ffe066', glow: '#ff3b82', eye: '#ff2e7a', ink: '#040008',
         },
         monster: { kind: 'sovereign', name: 'The Unseeing Sovereign', scale: 2.88, eyes: 24, limbs: 16 },
-        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, atk: 35, def: 35, hp: 350, note: 'Ninety-four floors conquered. The Abyss lies still...' },
+        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, boost: 0.12, note: 'Ninety-four floors conquered. The Abyss lies still...' },
       },
     ],
     // Hidden 6-floor Final Layer (Floors 95-100): Boss gauntlet on 95, 96, 98, 100 with midpoint Heals & Boons on 97 & 99.
@@ -1875,37 +1878,109 @@
       },
       monster: { kind: 'singularity', name: 'The Abyssal Singularity', scale: 3.15, eyes: 28, limbs: 16 },
     },
+    // Abyss-only gear, won by clearing a layer (js/abyss.js rollRelic). A name carries its quality ("Mythic Undertow"),
+    // so saves keep plain names and AVEngine.findTitle / findArm / findPet rebuild the record from this table.
+    relics: {
+      universe: 'The Abyss',
+      ownLayer: 0.75,          // chance a relic is from the layer just cleared; otherwise from any earlier one
+      luckPerLayer: 0.2,       // each deeper layer adds this share to the weight of every quality above the first
+      armPower: 1.25,          // relic move AP against a typical Arm of that slot (ordinary Arms stop at 1.2)
+      petPower: 240, petPowerPerLayer: 15,
+      // mult raises title percentages, move AP and summon power
+      qualities: [
+        { id: 'relic', prefix: '', label: 'Relic', weight: 50, mult: 1 },
+        { id: 'radiant', prefix: 'Radiant ', label: 'Radiant', weight: 28, mult: 1.12 },
+        { id: 'mythic', prefix: 'Mythic ', label: 'Mythic', weight: 16, mult: 1.25 },
+        { id: 'abyssal', prefix: 'Abyssal ', label: 'Abyssal', weight: 6, mult: 1.45 },
+      ],
+      // layer (from 0), name, title abilities [ability, power, element]: rules with power 0 do not grow with quality
+      title: [
+        { layer: 0, n: 'Riftborn Crown', a: [['GROWTH', 30], ['STAM', 20]] },
+        { layer: 0, n: 'First Light Bearer', a: [['ELEMENTAL BUFF', 30, 'LIGHT'], ['HLT', 12]] },
+        { layer: 1, n: 'Ossuary Sovereign', a: [['WITHER', 25], ['LIFE', 15]] },
+        { layer: 1, n: 'Bone Choir Conductor', a: [['FLOG', 25], ['ELEMENTAL BUFF', 30, 'DEATH']] },
+        { layer: 2, n: 'Crucible Heart', a: [['ATK', 30], ['ELEMENTAL BUFF', 35, 'FIRE']] },
+        { layer: 2, n: 'Slag-Crowned Tyrant', a: [['DESTRUCTION', 30], ['PIERCE', 0]] },
+        { layer: 3, n: 'Astral Navigator’s Halo', a: [['SHARPSHOOTER', 0], ['ELEMENTAL BUFF', 35, 'ICE'], ['HASTE', 15]] },
+        { layer: 3, n: 'Mirror of the Frost-Sea', a: [['FORESIGHT', 0], ['DEF', 30]] },
+        { layer: 4, n: 'Whisperer in the Mire', a: [['DRAIN', 45], ['ELEMENTAL BUFF', 35, 'POISON']] },
+        { layer: 4, n: 'Twice-Risen', a: [['DIVINITY', 0], ['HLT', 22]] },
+        { layer: 5, n: 'Eclipse Arbiter’s Seal', a: [['ELEMENTAL BUFF', 40, 'TIME'], ['HIGH IQ', 0], ['STAM', 30]] },
+        { layer: 5, n: 'Keeper of the Last Hour', a: [['STRATEGIST', 0], ['IMPENETRABLE SHIELD', 0]] },
+        { layer: 6, n: 'Leviathan’s Heir', a: [['CREATION', 45], ['ELEMENTAL BUFF', 40, 'WATER']] },
+        { layer: 6, n: 'Drowned Horizon', a: [['SLOW', 30], ['WITHER', 33], ['SPELL SHIELD', 0]] },
+        { layer: 7, n: 'Sovereign of the Eight Layers', a: [['ATK', 45], ['DEF', 45], ['SINGULARITY', 0]] },
+        { layer: 7, n: 'The Unseeing Eye', a: [['OBLITERATE', 0], ['FEAR', 45], ['ELEMENTAL BUFF', 45, 'DARK']] },
+      ],
+      arm: [
+        { layer: 0, n: 'Riftlight Cleave', k: 'BASIC', e: 'LIGHT' },
+        { layer: 0, n: 'Chasmfall', k: 'SPECIAL', e: 'GRAVITY' },
+        { layer: 1, n: 'Grave Hymn', k: 'SPECIAL', e: 'DEATH' },
+        { layer: 1, n: 'Ribcage Prison', k: 'ULTIMATE', e: 'BLEED' },
+        { layer: 2, n: 'Crucible Breaker', k: 'ULTIMATE', e: 'FIRE' },
+        { layer: 2, n: 'Molten Uppercut', k: 'BASIC', e: 'FIRE' },
+        { layer: 3, n: 'Shattered Mirror Waltz', k: 'SPECIAL', e: 'ICE' },
+        { layer: 3, n: 'Starless Winter', k: 'ULTIMATE', e: 'ICE' },
+        { layer: 4, n: 'Mire’s Embrace', k: 'SPECIAL', e: 'POISON' },
+        { layer: 4, n: 'Thousand Whispers', k: 'ULTIMATE', e: 'PSYCHIC' },
+        { layer: 5, n: 'Second Hand', k: 'BASIC', e: 'TIME' },
+        { layer: 5, n: 'Eclipse at Midnight', k: 'ULTIMATE', e: 'TIME' },
+        { layer: 6, n: 'Undertow', k: 'SPECIAL', e: 'WATER' },
+        { layer: 6, n: 'Black Tide Requiem', k: 'ULTIMATE', e: 'WATER' },
+        { layer: 7, n: 'Blind Verdict', k: 'SPECIAL', e: 'DARK' },
+        { layer: 7, n: 'The Abyss Gazes Back', k: 'ULTIMATE', e: 'DARK' },
+      ],
+      pet: [
+        { layer: 0, n: 'Rift Leviathan Hatchling', an: 'Prism Bite', ty: 'ENERGY' },
+        { layer: 0, n: 'Lantern Moth', an: 'Guiding Flare', ty: 'LIGHT' },
+        { layer: 1, n: 'Marrow Hound', an: 'Bone Snap', ty: 'BLEED' },
+        { layer: 1, n: 'Choirless Skull', an: 'Dead Note', ty: 'DEATH' },
+        { layer: 2, n: 'Forge Imp', an: 'Slag Spit', ty: 'FIRE' },
+        { layer: 2, n: 'Crucible Golem', an: 'Anvil Drop', ty: 'EARTH' },
+        { layer: 3, n: 'Glass Stag', an: 'Frozen Charge', ty: 'ICE' },
+        { layer: 3, n: 'Astral Jelly', an: 'Star Sting', ty: 'PSYCHIC' },
+        { layer: 4, n: 'Mire Crawler', an: 'Venom Kiss', ty: 'POISON' },
+        { layer: 4, n: 'Rot Shepherd', an: 'Bog Swarm', ty: 'NATURE' },
+        { layer: 5, n: 'Clockwork Raven', an: 'Stolen Second', ty: 'TIME' },
+        { layer: 5, n: 'Eclipse Moth', an: 'Umbral Dust', ty: 'DARK' },
+        { layer: 6, n: 'Trench Angler', an: 'Lure and Snap', ty: 'WATER' },
+        { layer: 6, n: 'Pressure Wraith', an: 'Crushing Deep', ty: 'GRAVITY' },
+        { layer: 7, n: 'Eye of the Sovereign', an: 'Unseeing Gaze', ty: 'DARK' },
+        { layer: 7, n: 'Eighth Layer Dragon', an: 'Final Breath', ty: 'ENERGY' },
+      ],
+    },
     // Floor 99 Random Boon Event table (all boons revive & full-heal the party before Floor 100).
+    // partyBoost holds shares, like upgrade above; {atk} {def} {hp} in desc become the rolled amounts.
     boons: [
       {
         id: 'titans_ascension', icon: '⚡', name: "Titan's Ascension", tag: 'PARTY SURGE',
-        desc: 'Full party revival & heal, plus +45 ATK, +45 DEF, and +450 MAX HP to every active fighter.',
-        partyBoost: { atk: 45, def: 45, hp: 450 }, gold: 150, levels: 0, gearKind: null,
+        desc: 'Full party revival & heal, plus +{atk} ATK, +{def} DEF, and +{hp} MAX HP to every active fighter.',
+        partyBoost: { atk: 0.12, def: 0.12, hp: 0.12 }, gold: 150, levels: 0, gearKind: null,
       },
       {
         id: 'singularity_crown', icon: '👑', name: 'Crown of the Singularity', tag: 'MYTHIC TITLE',
-        desc: 'Full party revival & heal, +35 ATK/DEF & +300 MAX HP for everyone, +250g, and a rolled Title.',
-        partyBoost: { atk: 35, def: 35, hp: 300 }, gold: 250, levels: 0, gearKind: 'title',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, +250g, and an Abyss relic title.',
+        partyBoost: { atk: 0.1, def: 0.1, hp: 0.1 }, gold: 250, levels: 0, gearKind: 'title',
       },
       {
         id: 'astral_arsenal', icon: '🦾', name: 'Astral Arsenal', tag: 'MYTHIC ARM',
-        desc: 'Full party revival & heal, +60 ATK, +25 DEF & +250 MAX HP for everyone, and a rolled Combat Arm.',
-        partyBoost: { atk: 60, def: 25, hp: 250 }, gold: 120, levels: 0, gearKind: 'arm',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, and an Abyss relic move.',
+        partyBoost: { atk: 0.16, def: 0.07, hp: 0.08 }, gold: 120, levels: 0, gearKind: 'arm',
       },
       {
         id: 'leviathan_pact', icon: '🐉', name: "Leviathan's Pact", tag: 'MYTHIC SUMMON',
-        desc: 'Full party revival & heal, +40 ATK, +50 DEF & +500 MAX HP for everyone, and a rolled Summon.',
-        partyBoost: { atk: 40, def: 50, hp: 500 }, gold: 120, levels: 0, gearKind: 'pet',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, and an Abyss relic summon.',
+        partyBoost: { atk: 0.1, def: 0.13, hp: 0.14 }, gold: 120, levels: 0, gearKind: 'pet',
       },
       {
         id: 'chrono_surge', icon: '⏳', name: 'Chrono-Surge', tag: '+5 LEVELS',
-        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +25 ATK & +25 DEF.',
-        partyBoost: { atk: 25, def: 25, hp: 200 }, gold: 180, levels: 5, gearKind: null,
+        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +{atk} ATK, +{def} DEF & +{hp} MAX HP.',
+        partyBoost: { atk: 0.07, def: 0.07, hp: 0.07 }, gold: 180, levels: 5, gearKind: null,
       },
       {
         id: 'void_overdrive', icon: '🔥', name: 'Void Overdrive', tag: 'GLASS CANNON',
-        desc: 'Full party revival & heal, +75 ATK, +30 DEF & +350 MAX HP across the party, plus +300g.',
-        partyBoost: { atk: 75, def: 30, hp: 350 }, gold: 300, levels: 0, gearKind: null,
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP across the party, plus +300g.',
+        partyBoost: { atk: 0.2, def: 0.08, hp: 0.1 }, gold: 300, levels: 0, gearKind: null,
       },
     ],
     minigame: {
@@ -1917,8 +1992,8 @@
       ],
     },
     shrine: {
-      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
-      tributeGold: 30, tributeHp: 110,
+      bloodHpShare: 0.25, bloodAtk: 0.14, bloodDef: 0.1, // shares, like upgrade above
+      tributeGold: 30, tributeHp: 0.14,
     },
     find: {
       goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,

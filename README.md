@@ -916,4 +916,7 @@ Seeds 1–100 without upgrades averaged 16.3, 106.88 and 121.82 gems through flo
 ### Roster sprites
 Adventure battles and portraits share new larger creature bodies and Scout Tessa’s bow outfit. Large bosses use visual scale only. See [sprite coverage](docs/SPRITE_ROSTER.md) for the current art queue.
 
-Abyss shops offer Protection Arms, level training, tier promotions, and recruits. Protection Arms share the Arm slot and leave the fighter’s base moves available. Arm checkout previews each affected slot before you confirm. **Auto-Cross** collects automatic crossing rewards, passes optional recruits and skirmishes, and stops at the next numbered floor.
+Abyss shops offer Protection Arms, level training, tier promotions, and recruits. Tap an item to preview it in the tray above the dock: its full details, who gets it, and each stat and move before and after. Recruits show their whole fighter page; tap a move, gear or trait to read it. **Buy** is at the bottom of the preview. Sold items move to the end of the list.
+
+Clearing an Abyss layer offers gear found nowhere else: a title, a move and a summon themed on the layers you have cleared, each with a random quality (Relic, Radiant, Mythic, Abyssal) that makes it stronger. Deeper layers roll better qualities. The fourth choice is a stat boost half again as large as a shop one. HP, ATK and DEF boosts from shops, loot, altars, mini-games, boons and layer awards grow with your party's level.
+ Protection Arms share the Arm slot and leave the fighter’s base moves available. Taking an Arm as loot shows each affected slot before you confirm. **Auto-Cross** collects automatic crossing rewards, passes optional recruits and skirmishes, and stops at the next numbered floor.

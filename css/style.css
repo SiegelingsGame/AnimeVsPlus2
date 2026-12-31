@@ -6266,3 +6266,53 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .pbadge[data-path-page]:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: 2px; }
 .cx-subs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .cx-subs .tag { cursor: pointer; font: inherit; font-weight: 800; }
+
+/* Abyss shop: rows keep their height and scroll; an item's preview opens in the dock tray. */
+.abyss-stock-row { flex: none; }
+/* Loot and award details are as tall as their text, not the whole leftover screen. */
+.abyss-stall-main > .abyss-compare { flex: none; min-height: 0; justify-content: flex-start; }
+.shop-stock { align-content: start; }
+.abyss-tray-card.is-still { animation: none; }
+.abyss-tray .abyss-tray-card.is-shop { padding-inline: 12px; }
+.is-shop > .abyss-tray-head .abyss-gold { margin-left: auto; }
+.shop-for { display: flex; flex-direction: column; gap: 5px; }
+.shop-for > small { font: 900 11px/1 Inter, sans-serif; color: var(--arc-muted); }
+.is-shop > .draft-detail-card { flex: none; }
+.is-shop > .draft-detail-card .draft-detail-title h3, .is-shop > .draft-detail-card .draft-detail-pill { white-space: normal; overflow-wrap: anywhere; }
+.is-shop > .draft-detail-card .draft-detail-body { flex: none; overflow: visible; }
+.shop-change { flex: none; min-height: 0; }
+.shop-change h4 { margin: 0; font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; color: var(--arc-yellow); }
+.shop-change .abyss-swap-col small { text-transform: uppercase; }
+.shop-change .abyss-swap-col b, .shop-change .abyss-swap-col span { white-space: normal; }
+.shop-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.shop-stats span { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border: 2px solid rgba(255, 255, 255, .2); border-radius: 9px; background: rgba(255, 255, 255, .07); font: 800 12px/1.1 Inter, sans-serif; }
+.shop-stats em { font-style: normal; color: #c7b4eb; }
+.shop-stats .is-up { border-color: var(--arc-mint); }
+.shop-stats .is-up b { color: var(--arc-mint); }
+.shop-stats .is-down { border-color: #ff9db0; }
+.shop-stats .is-down b { color: #ff9db0; }
+.shop-stats.is-party { grid-template-columns: 1fr; }
+/* Buy stays in reach while a long page scrolls. The bottom padding is the strip the dock covers. Godot: a footer outside the ScrollContainer. */
+.shop-buy { position: sticky; bottom: -25px; z-index: 3; margin: 0 -12px -25px; padding: 7px 12px 32px; background: var(--paper-2); border-top: 2.5px solid var(--ink); }
+.shop-buy .abyss-buy-inline { margin: 0; min-height: 44px; }
+@media (min-width: 720px) {
+  .shop-stock { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .shop-for { flex-direction: row; align-items: center; }
+  .shop-for > small { flex: none; }
+  .shop-buy { padding-block: 5px 28px; }
+  .shop-buy .abyss-buy-inline { min-height: 38px; }
+}
+
+/* Abyss-only layer rewards: the edge and tag colour show the rolled quality. */
+.abyss-award .abyss-stall-main { overflow-y: auto; padding-bottom: 5px; }
+.abyss-award .abyss-stock-list { flex: none; overflow: visible; }
+.abyss-award .abyss-compare-full { display: block; }
+.abyss-stock-row.is-relic { --q: #cbb8f2; background: linear-gradient(100deg, color-mix(in srgb, var(--q) 55%, #fff), #fff 60%); }
+.abyss-stock-row.is-relic.is-sel { background: linear-gradient(100deg, color-mix(in srgb, var(--q) 60%, #fff), #fff0a8 75%); }
+.abyss-stock-row.q-radiant { --q: #7cf0ff; }
+.abyss-stock-row.q-mythic { --q: #ffb52e; }
+.abyss-stock-row.q-abyssal { --q: #ff4fa7; }
+.abyss-stock-row.is-relic .abyss-stock-top small { background: var(--q); }
+.abyss-stock-row.is-relic .abyss-stock-top { flex-wrap: wrap; row-gap: 3px; }
