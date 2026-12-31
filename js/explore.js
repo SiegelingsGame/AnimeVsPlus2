@@ -672,11 +672,15 @@
       this.updateHud();
       if (this.v3) { this.v3.camPos = null; this.v3.resetFirstAim(); }
       this.sync3D();
-      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.music || (m.kind === 'world' ? this.worldMusic(sp.x, sp.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home'));
+      this.playMusic();
       this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? /^village:/.test(m.id) ? 'Village' : 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
       this.o.onArrive?.(m, this, { initial: !!initial, from });
+    }
+    /** The song of the place the player is in. */
+    playMusic() {
+      const m = this.map; if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.music || (m.kind === 'world' ? this.worldMusic(this.p.x, this.p.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home'));
     }
     state() {
       return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
@@ -2120,7 +2124,7 @@
       }
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
-      this.movePlayer(dt);
+      if (!this.filming) this.movePlayer(dt); // a film places the hero (js/film.js): no tile is entered, nothing is saved
       this.updatePlace();
       // camera
       const f = this.dialogFocus()?.actor || this.camFollow || this.p; // dialogue shots or attract mode
@@ -3010,19 +3014,20 @@
       const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
       if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
     }
-    /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. */
+    /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. Returns the 3D mesh it stood up, if any. */
     syncObj(uid) {
-      const gone = this.o.isGone(uid);
+      const gone = this.o.isGone(uid); let mesh = null;
       for (const o of this.map.objs.filter(o => o.uid === uid)) { // Willowmere's rift is two objects
         const here = this.objs.includes(o); if (gone !== here) continue;
         if (gone) { this.removeObj(o); continue; }
         this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
         const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
-        this.v3?.addObject(o);
+        mesh = this.v3?.addObject(o) || mesh;
       }
       if (uid === this.portal?.uid || this.map.objs.some(o => o.uid === uid && o.act === 'universePortal')) {
         this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
       }
+      return mesh;
     }
     sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {

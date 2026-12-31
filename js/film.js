@@ -1,6 +1,6 @@
 /* ANIME VS+ — plays a film made in the game's own 3D world (presentation only).
- * It covers the screen, builds a small world of its own from a map, and runs a scene table: shots, captions, sounds and music
- * by the millisecond. Used by the Universe Rift (js/portal_cinematic.js) and the prologue (js/prologue_cinematic.js).
+ * It covers the screen and runs a scene table in a 3D world: shots, captions, sounds and music by the millisecond.
+ * The world is the one the player is standing in when `o.view` lends it (nothing is built), or a small one of its own. Used by the Universe Rift (js/portal_cinematic.js) and the prologue (js/prologue_cinematic.js).
  * Godot: a CanvasLayer over a SubViewport, with one AnimationPlayer per film. */
 (function (root) {
   'use strict';
@@ -28,6 +28,31 @@
     return { pos: V(at.x + p[0], l[1] + (p[1] - l[1]) * (portrait ? 1.2 : 1), at.z + p[2] * far), look: V(at.x + l[0], l[1], at.z + l[2]), fov: s[6] + (portrait ? 9 : 0) };
   }
 
+  /** Is a box on the ground (x, z, width, depth, height) ever in the picture? Asked while a film's own town is built, so what no
+   *  shot shows is left out. For the screen's shape right now, with a little to spare. Godot: not needed, VisualInstances cull themselves. */
+  function sight(scene, at) {
+    const T = T3(), aspect = root.innerWidth / root.innerHeight, views = [], cam = new T.PerspectiveCamera(30, aspect * 1.1, 0.07, 60);
+    for (let t = 0; t <= scene.end; t += 200) {
+      const s = shotAt(scene, t, at, aspect < 0.8); cam.fov = s.fov * 1.1; cam.position.copy(s.pos); cam.lookAt(s.look); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      views.push(new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)));
+    }
+    const box = new T.Box3(); return (x, z, w, d, h) => { box.min.set(x, 0, z); box.max.set(x + w, h, z + d); return views.some(v => v.intersectsBox(box)); };
+  }
+  /** Put the player's own world on the film's screen as it is. Returns what puts everything back: people, party, view and HUD. */
+  function borrow(ex, screen, onFrame) {
+    const { host, npcs, p, paused, o } = ex, home = document.createComment('film'), was = { viewMode: o.viewMode, onFrame: o.onFrame };
+    ex.toggleOptions(false); ex.path = []; ex.pendingInteract = null; ex.keys.clear(); ex.stick = { x: 0, y: 0 };
+    const people = npcs.map(n => [n, { ...n, mv: null, px: n.x, py: n.y }]), hero = { ...p }, party = ex.party.map(f => ({ ...f })), trail = ex.trail?.slice();
+    host.replaceWith(home); screen.append(host); ex.paused = ex.filming = true; // no input, no steps, nobody wanders off; frames keep coming
+    o.viewMode = () => 'centered'; o.onFrame = onFrame; ex.sync3D(); ex.resize();
+    return () => {
+      Object.assign(o, was); ex.shot = ex.camFollow = null; ex.filming = false; ex.paused = paused; ex.npcs = npcs; for (const [n, before] of people) Object.assign(n, before);
+      Object.assign(p, hero); ex.party.forEach((f, i) => Object.assign(f, party[i])); ex.trail = trail; ex.keys.clear();
+      if (home.isConnected) home.replaceWith(host); else host.remove();
+      if (ex._dead) return; ex.sync3D(); ex.resize(); if (ex.v3) { ex.v3.camPos = null; ex.v3.shadowFor = null; }
+    };
+  }
+
   /** Words at the bottom: [from, until, speaker, words]. Speaker '' is a place name in big letters, null is the storyteller. */
   function caption(cap, line) {
     cap.classList.toggle('on', !!line); if (!line) return;
@@ -37,7 +62,8 @@
   }
   /**
    * Play `o.scene` ({ title, map, shots, captions, sounds, music, end }) around the tile `o.at`.
-   * `o.world`: extra Explorer options. `o.party`: sprite keys behind the player, or none. `o.start`: begin this many ms in (tests). `o.stay`: the black cover is left up for `done`.
+   * `o.view`: the Explorer the player is in, already on `scene.map`: the film only moves its camera and people, then gives it back.
+   * `o.crop`: a world of its own holds only what the shots show. `o.world`: extra Explorer options for it. `o.party`: sprite keys behind the player, or none. `o.start`: begin this many ms in (tests). `o.stay`: the black cover is left up for `done`.
    * `direct`: { stage(ex), tick(t, ex) → { shake, f }, light(v3, at, t) → draw the 3D part, flat(ex), dispose() }.
    * `done({ cover, leave })` runs once, whatever happens.
    */
@@ -47,11 +73,15 @@
     cover.innerHTML = '<div class="cine-world"></div><i class="cine-flash"></i><i class="cine-bar"></i><i class="cine-bar low"></i><p class="cine-cap" aria-live="polite"></p><i class="cine-black"></i><button type="button" class="xskip">Skip ▸▸</button>';
     document.body.append(cover);
     const $ = s => cover.querySelector(s), cap = $('.cine-cap'), at = o.at;
-    let ex = null, frames = 0, t = o.start || 0, last = 0, cue = 0, song = 0, said = null, over = false;
+    let ex = null, giveBack = null, frames = 0, t = o.start || 0, last = 0, cue = 0, song = 0, said = null, over = false;
     const leave = () => requestAnimationFrame(() => { cover.classList.add('gone'); setTimeout(() => cover.remove(), 420); });
+    /** A borrowed world goes back to the page, without the film's lights and people. */
+    const returnView = () => { if (!giveBack) return; const back = giveBack; giveBack = null; direct.dispose?.(); back(); ex = null; };
     const finish = () => {
       if (over) return; over = true; clearTimeout(guard); root.removeEventListener('keydown', keys, true); $('.cine-black').classList.remove('off'); caption(cap, null);
-      setTimeout(() => { if (over === 'closed') { cover.remove(); return; } done({ cover, leave }); if (!o.stay) leave(); }, 380); // `done` opens the next view, which closes this one
+      setTimeout(() => { if (over === 'closed') { cover.remove(); return; } returnView();
+        let failed = true; try { done({ cover, leave }); failed = false; } finally { if (failed || !o.stay) leave(); } // an error in the next view must not leave the player behind a black screen
+      }, 380); // `done` opens the next view, which closes this one
     };
     const keys = e => { e.stopImmediatePropagation(); if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) finish(); } };
     root.addEventListener('keydown', keys, true); $('.xskip').addEventListener('click', finish);
@@ -76,19 +106,21 @@
     requestAnimationFrame(() => setTimeout(() => { // the black screen is painted before the place is built behind it
       if (over) return;
       try {
+        const onFrame = () => { try { tick(); } catch (e) { console.warn('Film stopped', e); finish(); } };
+        if (o.view) { ex = o.view; giveBack = borrow(ex, $('.cine-world'), onFrame); ex.camFollow = { px: at[0], py: at[1] }; direct.stage(ex); return; }
+        const crop = o.crop && T3() && sight(scene, V(at[0] + 0.5, 0, at[1] + 0.62));
         ex = new root.AVExplore.Explorer($('.cine-world'), {
           // A spot at the bottom of a town (Willowmere's rift): the explorer still stands on the map.
           state: { map: scene.map, x: Math.floor(at[0]), y: Math.min(Math.floor(at[1]) + 4, (root.AVWorld?.getMap(scene.map)?.h ?? 1e9) - 3), dir: 'up' }, quiet: true, demo: true, dusk: 0.3, viewMode: () => 'centered', graphics: o.graphics,
           partyKeys: () => o.party || [], cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '', isGone: () => false, isSearched: () => false, caveName: () => 'Cave',
-          onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, onObject: noop, onFish: noop, ...o.world,
-          onFrame: () => { try { tick(); } catch (e) { console.warn('Film stopped', e); finish(); } },
+          onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, onObject: noop, onFish: noop, inSight: crop || null, ...o.world, onFrame,
         });
         ex.camFollow = { px: at[0], py: at[1] }; direct.stage(ex);
       } catch (e) { console.warn('Film unavailable', e); finish(); }
     }));
     const flash = () => { if (calm) return; const i = $('.cine-flash'); i.classList.remove('on'); void i.offsetWidth; i.classList.add('on'); };
     /** Somebody else takes the screen: stop at once, without calling `done`. */
-    const close = () => { if (over !== 'closed') { const quiet = !over; over = 'closed'; clearTimeout(guard); root.removeEventListener('keydown', keys, true); direct.dispose?.(); ex?.destroy(); ex = null; if (quiet) cover.remove(); } };
+    const close = () => { if (over !== 'closed') { const quiet = !over; over = 'closed'; clearTimeout(guard); root.removeEventListener('keydown', keys, true); if (giveBack) returnView(); else { direct.dispose?.(); ex?.destroy(); ex = null; } if (quiet) cover.remove(); } };
     return { finish, close, flash, cover, calm };
   }
   root.AVFilm = { run, caption, shotAt, V, ADD, clamp, lerp, ease, canvasTex, glowTex, spaceTex };

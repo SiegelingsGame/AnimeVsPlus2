@@ -1,3 +1,9 @@
+Latest request (2026-12-31, the portal film without rebuilding Willowmere)
+- **Implementation** — in Willowmere the film now borrows the open town and only moves the camera and the crowd (`borrow` in `js/film.js`). Elsewhere it builds only what its shots show (`sight`). The hero no longer slides off the map when the rift opens. Losing the graphics mid-film, or an error after a film, no longer leaves a black screen.
+- **Verification** — `tools/test_portal_scene_browser.cjs` checks that the same town comes back unchanged, the save keeps its position, and lost graphics recover. The prologue, reunion, sister, unbound and Willowmere browser tests pass. The reported crash was never reproduced, and no physical phone was tested.
+- **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the shots look up the whole street, so cropping saves little (about 5% of graphics objects). Outside Willowmere the world is still closed and built again.
+
 Latest request (2026-12-31, battle turn timeline)
 - **Implementation** — a row of faces shows who acts now and every coming turn, in every layout. Rows come from the new read-only `E.turnTimeline` in `js/engine.js`; `renderTurns` in `js/game.js` draws them. In a Speed race a bar shows how far each fighter is along the track. Badges mark lost turns (`D.TURN_SKIPS`). A tap scans or targets.
 - **Verification** — `tools/test_battle_rules.js` plays the forecast out turn by turn under both rules; `tools/test_turn_timeline_browser.cjs` covers six screen sizes. `simulate.js 1 20 7` matches main. No physical phone test.

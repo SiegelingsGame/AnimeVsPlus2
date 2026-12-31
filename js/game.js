@@ -4907,17 +4907,23 @@
       if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
       if (!P.portalOpen(S) || exp.dialog || exp.paused || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
       clearInterval(wait); if (quietly()) return;
-      formed(); portalCinematic(exp.map.id === scene.map);
+      formed(); portalCinematic(exp);
     }, 1000);
     quietly();
   }
-  function portalCinematic(inTown) {
-    const scene = P.PORTAL_SCENE, rift = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { ...rift, x: rift.x + (rift.dx || 0) }; // the film centres on the swirl, which stands across two tiles
-    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
-    setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
-    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
-    const playing = { destroy: film.close, pause() {} };
-    setView(playing);
+  /** In Willowmere the film borrows the town that is already there, so nothing is built or closed. Elsewhere the world makes room for it. */
+  function portalCinematic(exp) {
+    const inTown = exp.map.id === P.PORTAL_SCENE.map, scene = P.PORTAL_SCENE, rift = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { ...rift, x: rift.x + (rift.dx || 0) }; // the film centres on the swirl, which stands across two tiles
+    const back = () => {
+      if (VIEW !== playing) return;
+      if (inTown) { VIEW = exp; exp.syncObj(P.PORTAL.uid); exp.updateHud(); exp.updateGoal(); exp.playMusic(); cordSoon(exp); } else enterWorld(true);
+      VIEW.banner(scene.title, inTown ? scene.sub : scene.away);
+    };
+    if (!inTown) setView(null); // the world's view closes first and hands its 3D renderer on
+    AU.music(scene.music);
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null, view: inTown ? exp : null }, back);
+    const playing = { destroy() { film.close(); if (inTown) exp.destroy(); }, pause() {} };
+    VIEW = playing; // not setView: the town behind the film stays open
   }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
@@ -4979,6 +4985,7 @@
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
     panel.querySelector('.letter-keep').onclick = close; AU.sfx('item');
   }
+  const cordSoon = exp => { if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); }; // after the place's own banner, and after the film of the rift
   /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
   function cordPulls(exp) {
     if (!UB.pullDue(S) || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
@@ -5313,7 +5320,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         watchPortal(exp);
-        if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
+        cordSoon(exp);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
