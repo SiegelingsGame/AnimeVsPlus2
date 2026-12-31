@@ -29,11 +29,14 @@ const fs = require('node:fs'), path = require('node:path');
     });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', {waitUntil:'domcontentloaded'});
     const stories = await page.evaluate(()=>AVCompanionStories);
-    assert.equal(Object.keys(stories).length,9);
+    assert.equal(Object.keys(stories).length,12); // the nine first companions, and Cora, Eralos and Sprocket
     for (const [width,height] of [[390,844],[375,667],[667,375],[320,568]]) {
       await page.setViewportSize({width,height});
       const ids = await page.evaluate(()=>partyTest.prepare());
-      assert.deepEqual(Object.keys(ids).filter(k=>k!=='hero').sort(),Object.keys(stories).sort());
+      // A story is optional now: the Rangers and the people freed from the five worlds join without one.
+      for (const id of Object.keys(stories)) assert.ok(ids[id], id+' has a story and can be recruited');
+      const silent = Object.keys(ids).filter(k=>k!=='hero' && !stories[k]);
+      assert.ok(silent.includes('york'), 'York joins without a story');
       await page.locator('[data-open-char="'+ids.tessa+'"]').first().click();
       for (const [id,story] of Object.entries(stories)) {
         if (id==='seren') {
@@ -63,9 +66,11 @@ const fs = require('node:fs'), path = require('node:path');
         assert(await talk.evaluate(b=>document.activeElement===b));
         assert.equal(await page.evaluate(()=>partyTest.snapshot()),before);
       }
-      await page.evaluate(i=>partyTest.details(i),ids.hero);
-      assert.equal(await page.locator('.companion-talk').count(),0);
-      console.log(width,height,'all nine, both answers, close, focus, unchanged saves');
+      for (const id of ['hero', ...silent]) {
+        await page.evaluate(i=>partyTest.details(i),ids[id]);
+        assert.equal(await page.locator('.companion-talk').count(),0,id+' has nothing to ask about');
+      }
+      console.log(width,height,'all twelve, both answers, close, focus, unchanged saves');
     }
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
