@@ -11,7 +11,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - In a Speed race, a bar under each face shows how close that fighter is to acting.
 - Badges mark turns that will be lost, foes with the same name are numbered, and tapping a face scans or targets that fighter.
 **Compatibility:** save v25 unchanged, no migration. Tag `timeline1`. New data `TURN_TIMELINE` and `TURN_SKIPS`. Battle rules untouched: `simulate.js 1 20 7` matches main under both turn rules.
-**Checks:** `test_battle_rules.js` and the new `test_turn_timeline_browser.cjs` pass, with the turn order, fighter bubbles, combat tutorial, arcade style and battle browser checks. `test_fab_docks_browser.cjs` and `test_mobile_stability_browser.cjs` failed before this change. No physical phone test.
+**Checks:** `test_battle_rules.js` and the new `test_turn_timeline_browser.cjs` pass, with the turn order, fighter bubbles, combat tutorial, arcade style and battle browser checks. `test_fab_docks_browser.cjs` had a stale step, now fixed: its battle scan checks pass, and it still fails on the off-centre Pacts panel on wide screens, with the same numbers on main. `test_mobile_stability_browser.cjs` (line 207) failed before this change too. No physical phone test.
 **Reflect:**
 - The engine already forecast turns, so this was mostly drawing; the hard part was room on short phones.
 - Risks: the row takes 38-45 px of arena height on upright phones, and scan bubbles are a little smaller on an iPhone SE.

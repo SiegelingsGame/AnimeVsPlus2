@@ -90,7 +90,7 @@ const assert = require('node:assert/strict'),
       await p.click('#abyss-menu-btn');
       assert(await p.isHidden('#abyss-tray'));
       await p.click('#abyss-act');
-      await p.click('.prebattle-actions #go');
+      await p.click('.modal #go, #modal-root #go'); // Abyss fights have their own footer
       await p.waitForSelector('#bfab[data-uid]');
       await p.waitForTimeout(2200);
       await p.waitForSelector('#ah-turns .ah-turn.party.now', { state: 'attached' });
