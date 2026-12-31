@@ -637,7 +637,8 @@
   //     target's max HP. Using the Ultimate empties it.
   const BATTLE_RULES = {
     defaults: { turnOrder: 'rounds', ultMeter: false },
-    track: { goal: 100, minSpeed: 10 },
+    // maxTurnRatio: the most turns any fighter gets for one of another's, however far apart their Speeds are.
+    track: { goal: 100, minSpeed: 10, maxSpeed: 100, maxTurnRatio: 3 },
     ultMeter: { max: 100, focus: 60, dealt: 50, taken: 50 },
   };
 
@@ -799,7 +800,7 @@
     'You win when every foe is at 0 HP. You lose when your whole party is.',
   ];
   // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
-  // real fight and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
+  // real fight (only for a player who chose the tutorial) and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
   // controls differ there is one text for `keys` and one for `touch`.
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
@@ -835,9 +836,8 @@
       ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
       finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
     skip: { label: 'Leave', small: 'Skip the lesson' },
-    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', tip: 'Keep attacking, even on low HP: Block deals no damage.',
-      // Only for what is on a card in this fight. Keys are the fighters' own fields.
-      guards: { shield: '🌐 Shield soaks up damage.', barrier: '💠 Barrier cancels a hit.', parry: '🔄 Parry sends part of a hit back to the attacker.' } },
+    // One line on the player's own turns until their first move, while Basic is outlined.
+    firstFight: { title: 'Pick Basic to attack.', text: 'Win to level up!' },
     // On the defeat page, while the party is level {until} or lower.
     lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
     // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.
@@ -1536,7 +1536,7 @@
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
       { key: 'results', group: 'battle', icon: '🏆', label: 'After a win', options: [['full', 'Every page', 'See each page of the battle report.'], ['quick', 'Summary', 'Jump to the summary. Choices still stop you.']] },
-      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns. From your next battle.']] },
+      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns, up to 3 to 1. From your next battle.']] },
       { key: 'ultMeter', group: 'battle', icon: '🌟', label: 'Ultimate · test', options: [[false, 'Stamina', 'An Ultimate only needs its stamina.'], [true, 'Meter', 'Focus and fight to charge it. From your next battle.']] },
       { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
       { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },

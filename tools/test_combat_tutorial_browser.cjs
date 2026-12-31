@@ -14,7 +14,7 @@ const path = require('node:path');
     await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__first = {
-        begin() { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; this.fight(); },
+        begin(tutorial) { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; S.tutorial = tutorial; this.fight(); },
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }; closeModal(); startBattle(spec, buildEncounter(spec)); },
         end(winner) { clearTimeout(BT.timer); BT.B.winner = winner; BT.B.over = true; endBattle(); },
         state: () => ({ wins: S.wins, losses: S.losses, hurt: S.roster.some(c => c.hp != null) }),
@@ -24,8 +24,14 @@ const path = require('node:path');
     });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765'); await page.waitForFunction(() => window.__first);
     const tip = page.locator('#ah-tip');
-    await page.evaluate(() => __first.begin()); await tip.getByText(/Keep attacking/).waitFor();
-    await page.locator('.ah-deck.waiting [data-act="basic"]').click(); assert.equal(await tip.count(), 0, 'It goes after the first move');
+    const waiting = page.locator('.ah-deck.waiting');
+    await page.evaluate(() => __first.begin(false)); await waiting.waitFor();
+    assert.equal(await tip.count() + await page.locator('.tutorial-next').count(), 0, 'No tips for a player who skipped the tutorial');
+    await page.evaluate(() => __first.begin(true)); assert.equal(await tip.isVisible(), false, 'Not over the entry banner');
+    await tip.getByText(/Pick Basic/).waitFor(); assert.equal(await page.locator('.tutorial-next[data-act="basic"]').count(), 1);
+    const box = await tip.boundingBox(); assert.ok(box.height < 40 && box.x >= 0 && box.x + box.width <= 390, `One line: ${JSON.stringify(box)}`);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.locator('.ah-deck.waiting [data-act="basic"]').click(); assert.equal(await tip.isVisible(), false, 'It goes after the first move');
     await page.evaluate(() => __first.end('enemy'));
     await page.locator('#result-lost').getByText(/You’re healed, so try again.*☰ → Flee/).waitFor();
     assert.deepEqual(await page.evaluate(() => __first.state()), { wins: 0, losses: 1, hurt: false }, 'Healed, as the page says');
