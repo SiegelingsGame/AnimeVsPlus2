@@ -80,11 +80,11 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 
 | Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Lilo | Summoner | Fire | Reservoir | Sue Avenue | Van Lilo’s mascot. Every day is your special day. |
-| Hero Fan | Tactician | Psychic | Zero Point | Dr. Gir is beaten | She knows every ranking, and what one loss does to it. |
-| Lorenzo | Healer | Life | Reservoir | the Storm Drains | He feeds anybody who comes through the door. |
-| Senior | Swordsman | Energy | Zero Point | the Basement Lab | Rift, ranking, friends. In that order. |
-| Mr. Hayes | Tank | Physical | Reservoir | Dr. Gir is beaten | He kept her job open. |
+| Quick Step | Assassin | Wind | Zero Point | Sue Avenue | The owner's hero (sheet). Speed, spent on rescue: Rift Dash, Afterimage, Intercept. Stands at the Hero Association |
+| Toyo | Tactician | Light | Reservoir | the Storm Drains | One of the Rift Twins (sheet). Fortune Weaver. Stands at the Exam Grounds |
+| Soyo | Mage | Dark | Zero Point | the Storm Drains | One of the Rift Twins (sheet). Misfortune Weaver. Stands at the Exam Grounds |
+| Ivey Oak | Mage | Poison | Reservoir | the Basement Lab | "Old Growth" (sheet). Botanist, 63: Gentleman's Grasp, Widow's Kiss, Sleeping Garden. Stands at the Hero Association |
+| Bonnet Man | Assassin | Dark | Zero Point | the Vial Store | A vigilante, his own character (owner). Living silk: Silk Line, Bind, Lace Moth. At the Dock Gate once the vials are dealt with |
 | Zahra | Healer | Energy | Reservoir | the Basement Lab | She worked in the lab, and on the other side in secret. |
 | Rowan | Fighter | Electric | Reservoir | the Basement Lab | He wanted to be a hero, and took the wrong job. |
 | Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis. |
@@ -95,5 +95,6 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 
 - Which of these the owner keeps, renames or replaces with their own characters.
 - Whether a lost person is gone for good in that save.
-- Some need real names: Senior, Hero Fan, Number 4471, Bone Picker, Pipes.
+- Some need real names: Number 4471, Bone Picker, Pipes.
+- Rifters (2026-12-31): the owner's heroes took the places of Lilo, Hero Fan, Lorenzo, Senior and Mr. Hayes, who still stand in Gale City but no longer come with you. Which five gave way was the builder's choice. Astra Vorren, Dana Rollins, Candace Clark and Luke Parsons are at the Hero Association to talk to only. All their lines are drafts.
 - Bailey joining after the hero beats Dr. Gir sits awkwardly beside Episode 7, where she beats him herself. In the game she wakes her rift at the Dock Gate with Zahra's amplifier, which follows Episode 6 (the amplifier is made to force-awaken her dormant rift); the place and moment are the game's.

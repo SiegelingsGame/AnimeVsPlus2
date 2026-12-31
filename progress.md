@@ -1,3 +1,8 @@
+Latest request (2026-12-31, the owner's Rifters heroes and places)
+- **Implementation** — Gale City gains the Hero Association (square and lobby) and the Exam Grounds. Quick Step, Toyo, Soyo, Ivey Oak and Bonnet Man can be recruited, in place of Lilo, Hero Fan, Lorenzo, Senior and Mr. Hayes, who stay as townsfolk. Astra Vorren, Dana Rollins, Candace Clark and Luke Parsons can be talked to. Bailey wears her sheet's look and wakes her neon rift with Zahra's amplifier at the Dock Gate.
+- **Checks** — `test_five_worlds`, `test_ending`, `simulate.js 1 20`, ending and five-worlds browser tests at 390.
+- **Open** — every new line is a draft; the van and training robots are not built; not pushed.
+
 Latest request (2026-12-31, Rifters from the owner's scripts)
 - **Implementation** — Rifters is rebuilt as the owner's Gale City, where a rift is a person's power: Sue Avenue with Van Lilo's, Gale High, Gatefield, Hayes Row, Dr. Gir's Facility, the New Site and the Dock Gate, on a bay with road bridges in place of floating islands. Five trail scenes with four fights; Eralos joins in the Storm Drains and Telani at the Dock Gate. `docs/RIFTERS_LORE.md` is the digest.
 - **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
