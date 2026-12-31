@@ -15,6 +15,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - A two-line change cut a windmill-map frame from 163 to 119 draw calls and about 223k to 128k triangles; a comment inside a one-line test block broke the test until it was moved.
 - Risks: anything added or moved after the map is built casts no shadow until the map is redrawn.
 **Next time:** the owner may want shadows on weaker phones now that they are cheap; needs a real-phone frame rate check first.
+## 2026-12-31 · PR #245 · The portal film plays in the town you are standing in
+**Shipped:**
+- Reach level 6 in Willowmere and the Universe Rift film plays in the open town, then you carry on from the same spot.
+- The hero stays in the crowd; they used to slide off the map when the rift opened.
+- If the graphics drop out mid-film, or the next screen fails, the black cover still lifts.
+**Compatibility:** save v25 unchanged, no migration. Tags `riftlive1` and `riftlive2` (game.js, merged with #244). No rules or tuning touched.
+**Checks:** `test_portal_scene_browser.cjs` now checks that the town comes back unchanged, the save keeps its position and lost graphics recover. Prologue, reunion, sister, unbound, Willowmere, arcade style and battle views browser tests pass. No physical phone test.
+**Reflect:**
+- Reusing the open town cut the graphics objects made around the film from 1,030 to 176. Cropping Willowmere for players elsewhere saved only about 5%, because the shots look up the whole street.
+- Risk: the player's report of a crash after this film was never reproduced, so it may not be solved. Watch for it most when level 6 comes outside town.
+**Next time:** closer shots for the film outside town, so much less of Willowmere has to be built.
 
 ## 2026-12-31 · PR #244 · Battle maps are places, with skies, shadows and roadside lamps
 **Shipped:**

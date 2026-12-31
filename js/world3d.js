@@ -774,12 +774,13 @@
       // ---- buildings
       this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = []; this.smokes = [];
       const small = []; // Willowmere's props and fences: one mesh for all of them
-      for (const b of m.buildings) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
+      const seen = this.ex.o.inSight || (() => true); // a film's own town leaves out what no shot shows (js/film.js)
+      for (const b of m.buildings) if (seen(b.x, b.y, b.w, b.d, 7)) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
       for (const o of this.ex.objs) { // not m.objs: what this save doesn't have yet (the portal) isn't drawn
-        if (!o.key || o.key === 'none') continue;
+        if (!o.key || o.key === 'none' || !seen(o.x - 1, o.y - 1, 3, 3, 4)) continue;
         // Stormspire uses the same atlas key for a streetlight and dense border scenery.
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
           this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
@@ -810,7 +811,7 @@
       const roadStart = m.exitNorth ? -8 : m.h;
       if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of m.exitNorth || m.w === 32 ? [15, 16] : [m.w / 2 - 1, m.w / 2]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
-      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare', heights: 'fir' }[m.surround]);
+      this.addTrees(treeSpots.filter(([x, z]) => seen(x - 1.5, z - 1.5, 3, 3, 5)), L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare', heights: 'fir' }[m.surround]);
       if (m.surround === 'skyline') this.addSkyline(m, rnd); else if (m.surround === 'clouds') this.addCloudSea(m, rnd); else if (m.surround) this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
       if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
@@ -1585,12 +1586,13 @@
     }
     /** Something came back to the map (js/explore.js syncObj). */
     addObject(o) {
+      if (!this.scene) return; // the graphics are gone for now: the whole place is built from ex.objs when they come back
       if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
         if (!o.key || o.key === 'none') return; // the rift's second tile only blocks the way
         const mesh = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
         if ((o.scale || 1) >= 2) mesh.userData.seeThrough = { x: mesh.position.x, z: mesh.position.z, size: (o.scale || 1) * 1.05, k: 1 };
         if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5, 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
-        return;
+        return mesh;
       }
       const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
       if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
