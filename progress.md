@@ -1,3 +1,9 @@
+Latest request (2026-12-31, more battle, smaller buttons on phones)
+- **Implementation** — on upright phones the stat strip under the dock is gone and status chips sit on the card's top edge. At 720 px of height or less, moves take two lines, Resolve and the summon one, and the dock is lower. CSS only (`css/battle-hud.css`).
+- **Verification** — `tools/test_small_phone_battle_browser.cjs` (new) checks four sizes with one and three fighters. The buttons went from 285 to 219 px on small phones and from 303 to 277 px at 393x800. Tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style browser tests pass. No physical phone test.
+- **Godot impact** — presentation only: a compact deck variant picked by viewport height.
+- **Notes for next change** — tests that tapped `.ah-statline` on a phone must use the card's `.bp-stats` instead.
+
 Latest request (2026-12-31, turns against fast foes and the first-fight tip)
 - **Implementation** — `trackSpeed` in `js/engine.js` holds the Speed race to `BATTLE_RULES.track.maxTurnRatio` turns per opponent's turn and SPD to `maxSpeed`. Mitsuri Kanroji's SPD is 77 (`SPD_FIX` in `tools/build_vs_data.py`; `migrate()` corrects saved copies). First-fight tips need `S.tutorial`, and `AVCombatTutorial.firstFight` picks the words from what the fighter can do.
 - **Verification** — `tools/test_battle_rules.js` checks nobody is locked out at any SPD; `tools/test_combat_tutorial.js` plays a premade from the first tip to the Ultimate; the browser test checks every wording and the outlined button. No physical phone test.

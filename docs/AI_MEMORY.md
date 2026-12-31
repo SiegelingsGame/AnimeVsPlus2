@@ -118,7 +118,7 @@ Last updated: 2026-12-31 (the Speed race turn cap, opt-in first-fight tips, the 
 | Opening selection and playback, Theatre media | `js/intro.js`, `assets/video/`, `openTheatre` in `js/game.js` |
 | UI, hub menus, saves (`migrate()`), battle flow (`endBattle`) | `js/game.js` (large: search by function name) |
 | Rendering | `js/render.js` (2.5D battle), `js/battle3d.js` (3D battle), `js/explore.js` (2D world), `js/world3d.js` (3D world) |
-| Styles | `css/style.css`. The paper-arcade tokens are in the last `:root` block. Also `css/battle-hud.css`. |
+| Styles | `css/style.css`. The paper-arcade tokens are in the last `:root` block. Also `css/battle-hud.css`. On upright phones the owner wants the battle to get the room, not the buttons: run `tools/test_small_phone_battle_browser.cjs` after HUD changes. |
 | Tests and simulators | `tools/test_*.js` (Node), `tools/test_*_browser.cjs` (Playwright), `tools/simulate.js` |
 
 ## Conventions that bite if you forget them
