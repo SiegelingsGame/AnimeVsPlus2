@@ -23,13 +23,13 @@ This file is a working digest. **The owner's notes win over this file.** Don't i
 | 5 | Floor 120, the Accord Chamber | York has been the hero **Vigil**, answering the calls nobody else answers, kept there by Psyphon's whisper. York **joins**. Mira has the proof. |
 
 - **Mace and York** are Rangers from outside this world, as in `docs/UNBOUND_STORY.md`. The hero is the only person in the city with no power, which is why Gaslighter's fog has less to hold.
+- **The faked 2130 invasion is revealed in step 4** (the owner agreed, 2026-12-31; asked as an either/or and answered "yes", read as keep it).
 - **Invented for the game:** Grand Crossing, the Gasworks and Gaslight Row (for the "smoggy maze of shacks and gas pipes"), the Cold Room, the hero name Vigil, the Bayou Kitchen, and the idea that the Pit's card is run by the Neon Syndicate.
 - **Not used on purpose:** the one-shot's player characters (Zinova, Bubba, CROE) belong to their players. No member of the Accord is fought or seen; Psyphon speaks only through a drone. The Swarm does not arrive.
 - **Where districts sit on the map:** Haven north-west, Pinnacle north, Fringe north-east, Lower Districts west, Nexus south, Forge along the water.
 
 ## Open questions for the owner
 
-- May the game reveal the faked 2130 invasion this early, or should it stay a hint?
 - May Psyphon speak (through a drone) as she does on floor 120? May an Accord member ever be met or fought?
 - Is "Vigil" a good name for York's hero face?
 - Is Gaslighter's lair in the Fringe (DM guide) or the Lower Districts (intro)? The game uses the Lower Districts.
