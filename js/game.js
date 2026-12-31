@@ -5385,6 +5385,7 @@
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y);
         const place = FW.step(S, st.map, st.x, st.y); if (place) { toast(`📍 ${esc(place.name)}`); VIEW?.updateGoal?.(); }
+        fiveClock(st);
         save();
         if (VIEW?.p && !VIEW.arriving && !VIEW.waitingForStory && (S.roster.some(c => S.ws.keys[introKey(c.recruitId)]) ||
             Object.keys(S.ws.keys).some(k => k.startsWith('beat:interlude:')))) waitForStory(VIEW);
@@ -5405,6 +5406,8 @@
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} <span data-wallet="gold">${fmt(S.gold)}</span> <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} <span data-wallet="gems">${fmt(S.ws.gems)}</span></span> <span style="color:#ffd6fb;margin-left:8px">✨ <span data-wallet="essence">${fmt(S.essence)}</span></span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
         const held = VIEW?.map && AR.carrying(S, VIEW.map.id); // what is being carried for a secret, and how long it lasts
+        const five = VIEW?.map && FW.parse(VIEW.map.id), days = five && FW.clock(S, five.world); // a brand that is counting down
+        if (days) partyEl.insertAdjacentHTML('beforeend', `<div class="xpm xheld xdays">⏳ <div><b>Day ${days.day} of ${days.days}</b></div></div>`);
         if (held) partyEl.insertAdjacentHTML('beforeend', `<div class="xpm xheld">✋ <div><b>${esc(held.name)}</b>${held.left ? ` <span>${held.left} steps</span>` : ''}</div></div>`);
       },
       // HUD detail panels (tap party chips / wallet / location plate). Godot: PopupPanel scenes fed by the same data.
@@ -6066,7 +6069,8 @@
   function fiveLook(o, exp) {
     const id = exp.map.id, [part, key] = o.part.split(':');
     if (part === 'home') return exp.warpTo({ ...FW.BASTION });
-    if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); save(); exp.updateHud(); AU.sfx('item'); toast('Your party is fully rested.'); });
+    if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); const t = FW.rest(S, id), C = FW.parse(id).world.level.clock; save(); exp.updateHud(); AU.sfx('item'); toast(['Your party is fully rested.', t && esc(C.rest)].filter(Boolean).join('<br>')); if (t?.judgment) fiveJudgment(exp, t); });
+    if (o.part === 'look:clock') { const at = FW.parse(id), days = FW.clock(S, at.world), C = at.world.level.clock; return exp.say(o.name, [...FW.look(id, o.part), ...(days ? [C.look.replace('{day}', days.day).replace('{days}', days.days)] : [])]); }
     if (part === 'step' || part === 'lever' || part === 'gate') return fiveStep(o, exp);
     if (part !== 'metro' && part !== 'lift') return exp.say(o.name, FW.look(id, o.part));
     const stops = FW[part](id, key, S), ask = more => { // four at a time: a phone shows no more than that
@@ -6075,6 +6079,29 @@
       exp.choose(o.name, [part === 'metro' ? 'Where to?' : 'Which floor?'], [...page.map(s => ({ label: s.label, next: () => exp.warpTo(s.to) })), ...(stops.length > 4 ? [{ label: 'More stops', next: () => ask(next) }] : []), { label: 'Stay here', next: () => {} }]);
     };
     ask(0);
+  }
+  /** A tile walked in one of the five worlds: where a clock runs (FW.clock), the day may turn, and after the last day judgment comes. */
+  let fiveAt = '';
+  function fiveClock(st) {
+    const here = `${st.map}:${st.x}:${st.y}`; if (here === fiveAt) return; fiveAt = here;
+    const t = FW.tick(S, st.map); if (!t) return; const C = FW.parse(st.map).world.level.clock; VIEW?.updateHud?.();
+    if (t.judgment) return fiveJudgment(VIEW, t);
+    AU.sfx('door'); toast(esc((t.left ? C.turn : C.last).replace('{day}', t.day).replace('{days}', t.days)));
+  }
+  /** Judgment: a scene and a fight (js/five_scenes.js, `<world>:judgment`), as soon as nothing else is going on. It is stronger every time it has to come. */
+  function fiveJudgment(exp, t, tries = 0) {
+    const id = exp?.map?.id, at = id && FW.parse(id); if (!at || VIEW !== exp || tries > 60) return;
+    if (exp.dialog || exp.paused || exp.sceneFocus || exp.arriving || $modal.firstChild) return setTimeout(() => fiveJudgment(exp, t, tries + 1), 500);
+    const C = at.world.level.clock, scene = FS.of(at.world.key, 'judgment');
+    window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: C.name, lore: '', told: true, brief: t.late > 1, alive: () => VIEW === exp && !$modal.firstChild, done() {},
+      fight: (foes, after, edge) => preBattle({ type: 'five', map: id, part: 'clock:judgment', forced: true, title: C.name, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after, rise: t.late - 1 }) });
+  }
+  /** People of the five worlds who wear their own clothes (`dressed` in js/five_worlds_data.js). */
+  const fiveDressed = new Map();
+  function fiveDress(w) {
+    const wear = () => { for (const n of [...(VIEW?.npcs || []), ...(VIEW?.map?.npcs || [])]) { const d = fiveDressed.get(n.name); if (d?.key && FW.parse(VIEW.map.id)) n.key = d.key; } };
+    for (const [name, look] of Object.entries(w.dressed || {})) if (!fiveDressed.has(name)) { const d = { key: null }; fiveDressed.set(name, d); Promise.resolve(window.AVLpcCustom?.register(`five_${w.key}_${name.toLowerCase()}`, look, { label: name })).then(key => { d.key = key || null; wear(); }).catch(() => {}); }
+    wear();
   }
   /** A step of a world's trail, a lever or a shut gate. A step with a scene (js/five_scenes.js) is acted out, and counts once the scene, or its fight, is over. */
   function fiveStep(o, exp) {
@@ -6095,6 +6122,7 @@
   }
   function fiveCast(scene) {
     const ids = Object.keys(scene.cast).filter(id => D.RECRUITS[id]?.ranger), cast = {};
+    for (const [id, [, name]] of Object.entries(scene.cast)) if (fiveDressed.get(name)?.key) cast[id] = [fiveDressed.get(name).key, name];
     for (const id of ids) { const w = dressRanger(id), [spare, name] = scene.cast[id]; cast[id] = [w.key || spare, name]; w.done.then(() => { if (!w.key) return; cast[id][0] = w.key; for (const n of VIEW?.npcs || []) if (n.id === 'scene:' + id) n.key = w.key; }); }
     return { cast, with: id => partyChars().some(c => c.recruitId === id) };
   }
@@ -6118,7 +6146,7 @@
   }
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
-    const at = FW.parse(m.id); if (!at || at.kind === 'in') return;
+    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.
     const late = !UI.fiveWon && at.world.level.steps.filter(q => FW.did(S, at.world, q.k)).map(q => FS.of(at.world.key, q.k)?.joins).find(id => id && !S.recruited.includes(id));
     if (late) { setTimeout(() => { if (exp.map === m && VIEW === exp && !exp.dialog && !exp.sceneFocus) rangerJoins(exp, late); }, 900); return; }
@@ -7223,7 +7251,7 @@
       return { title: UB.landmark(spec.universe).name, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
     if (spec.type === 'five') { // a step of a world's trail (js/five_scenes.js): it rises with the party and with the trail
-      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length);
+      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length);
       return { title: spec.title, level, boss: !!scene.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!scene.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (scene.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'questSite') {
@@ -7394,7 +7422,7 @@
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
-      ${abyssActions || `<footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
+      ${abyssActions || `<footer class="prebattle-actions">${spec.forced ? '' : '<button class="btn ghost" id="x">Cancel</button>'}${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
       m.classList.add('prebattle');
       if (abyssPreview) {
         m.classList.add('abyss-fight-preview', 'abyss-fight-tray');

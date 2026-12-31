@@ -113,7 +113,17 @@
     ] },
 
     // ---- Sinners (Celesto). You are branded on arrival and have ten days. Lunarion carries a town's marks by Substitution; Gog is reading
-    // the Tenets line by line. Shabach is never met: a light passes, once. Lore: docs/SINNERS_LORE.md.
+    // the Tenets line by line. Shabach strolls about Gloria: lively, charming, and no idea what any of it costs. Lore: docs/SINNERS_LORE.md.
+    // Not a step: what comes when the brand's last day is over (`clock` of the level).
+    'sinners:judgment': { cast: { judge: ['en_Flame Cultist', 'Cruci Judge'], j1: ['en_Seraph Sentinel', 'Light Bearer'], j2: ['en_Seraph Sentinel', 'Light Bearer'] }, steps: [
+      note('The Wheel’s hand comes down on the last mark. You hear it from wherever you are.'),
+      enter('judge', 'j1', 'j2'), say('judge', 'Your days are spent, Sinner. Judgment is final.'),
+      act('Stand your ground!', [note('You don’t run. That seems to be new to them.'), edge], [note('There is nowhere on this road to run to.')]),
+      fight([['judge', 'TACTICIAN', 'LIGHT'], ['j1', 'TANK', 'LIGHT'], ['j2', 'TANK', 'LIGHT']], [
+        note('Their staves break like anything else. Under the gold they are Shafir.'),
+        note('It buys you one more day on the Wheel, and no more than that.'), gift('herb', 1),
+      ]),
+    ] },
     'sinners:brand': { cast: { harl: ['npc_guard', 'Cruci Harl'], mercy: ['npc_girl', 'Mercy Vane'] }, steps: [
       note('A red feather, wedged under a lamp bracket. Below it somebody has scratched a row of strokes, counted them, and added one more.'),
       enter('harl'), say('harl', 'Stand still, stranger. Let the light look at you.'),
@@ -191,7 +201,7 @@
         note('The prints go on toward the light. Every stair on the road stands open now.'), gift('potion', 2),
       ]),
     ] },
-    'sinners:end': { rise: 5, boss: true, joins: 'gog', cast: { sabel: ['en_Director Null', 'High Cruci Sabel'], l1: ['en_Seraph Sentinel', 'Light Bearer'], l2: ['en_Seraph Sentinel', 'Light Bearer'], lunarion: ['npc_captain', 'Lunarion'], gog: ['npc_villager', 'Gog'] }, steps: [
+    'sinners:end': { rise: 5, boss: true, joins: 'gog', cast: { shabach: ['npc_merchant', 'Shabach'], sabel: ['en_Director Null', 'High Cruci Sabel'], l1: ['en_Seraph Sentinel', 'Light Bearer'], l2: ['en_Seraph Sentinel', 'Light Bearer'], lunarion: ['npc_captain', 'Lunarion'], gog: ['npc_villager', 'Gog'] }, steps: [
       note('The Tenets are cut into the foot of the spire, every letter taller than you. A man with no beard stands in front of them holding a piece of chalk. Sand has drifted against his heels.'),
       enter('gog', 'sabel'), say('sabel', 'The tenth day, Sinner. You were given ten to atone, and you have spent them reading.'),
       say('gog', 'Seventeen. Then nineteen.'),
@@ -213,7 +223,12 @@
           ['Not yet.', [say('gog', 'Then we hold the same evidence. Light on her feet. Half a step ahead of everybody. That’s all the ground kept.')]]),
         aside('lunarion', 'She stood on my left, and he heard her walk. Between us that’s nearly a person.'),
         say('gog', 'Two lines are missing from a law that calls itself unchanging. I’m not finished here. But I’ll walk with you first.'),
-        note('High on the spire a light moves along a balcony. It stops above you for the length of a breath, and walks on.'),
+        enter('shabach'), say('shabach', 'Sabel! You’ve dropped your stick. Oh, it’s broken. Never mind, never mind, we’ll have another made.'),
+        say('shabach', 'And who are these? Sinners! All paid up? Splendid. I do like it when it works out.'),
+        say('gog', 'Line eighteen. What does it say?'),
+        say('shabach', 'Eighteen! Goodness. I spoke that one such a long time ago. It was very good, I remember that much.'),
+        say('shabach', 'Must dash. There’s a thing on the terrace. You should come! Well. Somebody should bring you.'),
+        leave('shabach'), note('He goes off across the plaza, waving at people. The light on the stones follows him. It isn’t warm.'),
         note('The cord pulls once, gently, then rests. This is as far as the trail goes in Sinners for now.'), gift('elixir', 1),
       ]),
     ] },

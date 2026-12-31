@@ -1,4 +1,10 @@
-Latest request (2026-12-30, Sinners becomes the owner's world Celesto)
+Latest request (2026-12-31, the ten days count down; Shabach can be met)
+- **Implementation** — In Sinners the brand's ten days are a real countdown: a day is 220 tiles walked in Celesto or a night's rest, the day shows under the party and on the Day Wheel, and after the last day judgment comes as a fight that grows each time and buys one more day. Shabach wanders Gloria in his own clothes and strolls through the last scene.
+- **Checks** — test_five_worlds (clock rules), freed-join browser test at 390 and 1280 (day chip, judgment, Shabach).
+- **Remaining issues** — Kept local at the owner's request. The pace (220) and judgment's strength are first guesses.
+- **Godot impact** — The clock is data plus three pure functions; the day chip is presentation.
+
+Earlier (2026-12-30, Sinners becomes the owner's world Celesto)
 - **Implementation** — Sinners is rebuilt as the owner's world Celesto (`docs/SINNERS_LORE.md`): dark lands at the rim, the spire of Gloria and the Day Wheel in the middle, nine renamed places, three underways, six scenes with four fights. You are branded on arrival; Lunarion joins in the Quiet Rows and Gog at the Day Wheel. The seven Sinners chapters are renamed to match.
 - **Checks** — test_five_worlds, test_bastion, build_original_roster --check, freed-join browser test at 390 and 1280 (now plays both worlds).
 - **Remaining issues** — Kept local at the owner's request. The ten days don't count down. Rangers' looks are guesses. Three trails have no scenes. Fight difficulty not tuned.

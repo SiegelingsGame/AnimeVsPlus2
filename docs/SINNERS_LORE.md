@@ -9,6 +9,7 @@ The owner's lore for the world behind the **Sinners** arch, and how the game use
 - **Gloria**, the capital, stands at the north pole under the light: a spire like a war hammer that goes up out of sight.
 - The **dark lands** lie along the equator. Shafir and monsters live there.
 - **Government:** a religious monarchy under **Shabach**, a living god who walks the city. There is one god, and he lives on the planet.
+- **Shabach in person** (owner): he strolls round his capital like a regular guy. Very animated and charismatic, a high-society man, and aloof to the struggles of normal people.
 - The **Cruci** speak to the people for him.
 
 ## The Ten Tenets of Shabach (the words spoken in Gloria)
@@ -76,13 +77,13 @@ Quiet Rows, bars "older than the Order", a bone picker who says the great beast 
   you find **Lunarion**, who took forty-one marks from a town by Substitution; a demon offers to pay them for every memory of Hala.
   He refuses, and joins. In the Policy Vaults you find that the town's Forgiveness claim was refused, and Gog's chalk: NOT IN THE STONE.
   In the Idol Yard, idol breakers want your cord. At the Day Wheel **Gog** is reading the Tenets to a High Cruci; he joins.
-- **Shabach is never met.** A light on the spire stops above you once and walks on.
-- **The ten days are story only for now:** no timer runs.
+- **Shabach can be met:** he wanders Gloria's plaza and chats, and strolls through the last scene. He is charming and has no idea what any of it costs. He is not fought.
+- **The ten days are a real countdown** (`clock` in the level): it starts at the branding and stops at the end of the trail. A day is 220 tiles walked in Celesto, or a night's rest at an inn. The day shows under the party. When the last day is over, judgment comes as a fight, stronger each time; win or lose, one more day follows. Beating it pays gold.
 - **Traits:** Final Hour (Lunarion) and Counterguard (Gog).
 
 ## Open questions for the owner
 
 - Verses 18 and 21 (above). Seven days or ten. Is the tower called Gloria or Babel?
-- Should the ten days be a real countdown in play?
-- May Shabach be met, or fought?
+- May Shabach ever be fought? His look (owner: Middle Eastern royalty, vibrant robes, head covered) uses a hood, the nearest piece the sprite builder has; a proper headcloth needs new art.
+- Is 220 steps a day the right pace, and is judgment the right price for running out?
 - What Lunarion and Gog look like (the sprites are guesses), and whether the seven chapter bosses keep their names.

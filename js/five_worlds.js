@@ -429,6 +429,22 @@
   /** How far along a world's trail the player is: { n done, of, step: the next one or null }. */
   function trail(state, w) { const steps = w.level.steps, n = steps.findIndex(s => !did(state, w, s.k)); return { n: n < 0 ? steps.length : n, of: steps.length, step: steps[n] || null }; }
   const progress = (state, key) => { const t = trail(state, byKey.get(key)); return { done: t.n, of: t.of }; };
+  /** A world's countdown (`clock` of its level), which runs from one step of the trail to another: { day, days, left, late, due }, or null when none runs.
+   *  It counts tiles walked in that world; `late` is how many times judgment has already come, each of which bought one more day. */
+  function clock(state, w) {
+    const C = w.level.clock; if (!C || !did(state, w, C.from) || did(state, w, C.until)) return null;
+    const late = state.ws.keys[uid(w, 'clock', 'late')] || 0, day = 1 + Math.floor((state.ws.keys[uid(w, 'clock', 'tiles')] || 0) / C.tiles), days = C.days + late;
+    return { day, days, left: days - day, late, due: day > days };
+  }
+  /** `n` tiles walked on a map of a world. Null if nothing came of it, else the clock with `turned` (a new day) or `judgment` (the last day is over). */
+  function tick(state, mapId, n = 1) {
+    const w = parse(mapId)?.world, before = w && clock(state, w); if (!before || !n) return null;
+    const key = uid(w, 'clock', 'tiles'); state.ws.keys[key] = (state.ws.keys[key] || 0) + n; const now = clock(state, w);
+    if (now.due) { state.ws.keys[uid(w, 'clock', 'late')] = now.late + 1; return { ...clock(state, w), judgment: true }; }
+    return now.day > before.day ? { ...now, turned: true } : null;
+  }
+  /** A night's rest costs a day where a clock runs. */
+  const rest = (state, mapId) => tick(state, mapId, parse(mapId)?.world.level.clock?.tiles || 0);
   /** Has this gate opened, or this find been taken? Undefined for anything that isn't one of them. */
   function gone(state, id) {
     const part = String(id).split(':'); if (part[0] + ':' !== PREFIX || (part[2] !== 'gate' && part[2] !== 'relic')) return undefined;
@@ -446,6 +462,7 @@
   function use(state, mapId, part) {
     const w = parse(mapId).world, L = w.level, [kind, ...rest] = part.split(':'), key = rest.join(':'), set = k => { state.ws.keys[uid(w, 'did', k)] = 1; };
     if (kind === 'gate') { const s = L.steps.find(q => q.k === key); return { lines: s ? [...L.shut, `First: ${s.name.charAt(0).toLowerCase()}${s.name.slice(1)}.`] : [...L.ward, `There will be a ${L.lever.name.toLowerCase()} somewhere in here.`] }; }
+    if (kind === 'clock') return { lines: [], opened: true, gold: L.clock.gold }; // judgment was beaten: what its Shafir was worth
     if (kind === 'lever') { if (did(state, w, part)) return { lines: L.lever.again }; set(part); return { lines: L.lever.say, opened: true }; }
     const n = L.steps.findIndex(q => q.k === key), s = L.steps[n], at = status(state, mapId, part); if (at === 'done') return { lines: L.again };
     if (at === 'early') return { lines: L.early };
@@ -484,6 +501,6 @@
   /** What a thing says when it is looked at. */
   const look = (id, part) => { const [, a, key] = part.split(':'); if (a !== 'cave') return LOOKS[a]; const c = parse(id).world.caves.find(q => q.key === key); return [c.note]; };
 
-  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where };
+  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);

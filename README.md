@@ -146,7 +146,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 | **Anchors** | Jungle, coast and river, with drum halls and a wrecked warship | Mother's Den, The Drowned Choir, Root Hollow |
 | **Magik & Curses** | A ring of seven strange lands round the last library | The Under-Library, The Toll Mine, Glorp’s Pantry |
 | **Super City** | Avenues, skyscrapers, hover traffic and an elevated train, with a **metro** between districts and **lifts** to the 120th floor | The Undercity, The Cold Room |
-| **Sinners** | Celesto, a desert world under a sun that never moves: one road winds in from the dark lands to the spire of Gloria and its Day Wheel. You are branded on arrival, and free Lunarion, then Gog | The Policy Vaults, The Quiet Rows, The Ember Cradle |
+| **Sinners** | Celesto, a desert world under a sun that never moves: one road winds in from the dark lands to the spire of Gloria and its Day Wheel. You are branded on arrival and have **ten days** (shown under your party: a day is about 220 steps or a night at an inn; after the last one, judgment comes for you and buys one more day). You free Lunarion, then Gog, and can meet Shabach strolling round Gloria | The Policy Vaults, The Quiet Rows, The Ember Cradle |
 | **Rifters** | Pieces of many places hanging in nothing, joined by bridges of light | The Between, The Gulper's Throat, The Buffer |
 
 The goal marker leads to the nearest place you haven't found. Some people let your party rest, and there are chests. There are no fights there yet: the original fighters come later.

@@ -79,7 +79,7 @@ for (const w of F.worlds) { const state = { ws: { keys: {} } }, out = W.getMap(F
 // ---- the scenes of the trails (js/five_scenes.js): every scene belongs to a step, every speaker and foe is in its cast, and a won fight pays
 const FS = require(path.join(ROOT, 'js/five_scenes.js')), CLS = Object.keys(AVData.CLASSES), ELS = Object.keys(AVData.ELEMENTS);
 for (const [key, scene] of Object.entries(FS.scenes)) {
-  const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk), key + ' is a step of a trail');
+  const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk) || (sk === 'judgment' && w?.level.clock), key + ' is a step of a trail');
   (function walk(steps) { for (const [kind, ...a] of steps) {
     if (['enter', 'leave', 'spring'].includes(kind)) a.forEach(id => assert(scene.cast[id], `${key}: ${id} is in the cast`));
     if (kind === 'aside') assert(AVData.RECRUITS[a[0]]?.ranger && scene.cast[a[0]] && a[1], `${key}: ${a[0]} walks with you`);
@@ -91,6 +91,15 @@ for (const [key, scene] of Object.entries(FS.scenes)) {
   for (const [, name] of Object.values(scene.cast)) { assert(!taken.has(name.toLowerCase()), `${name} is nobody else's name`); assert.notEqual(name.toLowerCase(), 'xia'); }
 }
 assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in Anchors is a scene');
+// the brand's ten days in Sinners: they start with the branding, a day is so many tiles or a night's rest, judgment comes after the last and buys a day, and the trail's end stops it
+{ const w = F.worlds.find(q => q.key === 'sinners'), C = w.level.clock, st = { ws: { keys: {} } }, id = F.idOf(w), did = k => { st.ws.keys[`five:sinners:did:${k}`] = 1; };
+  assert(FS.of('sinners', 'judgment') && [C.from, C.until].every(k => w.level.steps.some(q => q.k === k)));
+  assert.equal(F.clock(st, w), null); assert.equal(F.tick(st, id), null, 'no clock before the brand'); did(C.from); assert.deepEqual(F.clock(st, w), { day: 1, days: 10, left: 9, late: 0, due: false });
+  for (let n = 1; n < C.tiles; n++) assert.equal(F.tick(st, id), null); assert(F.tick(st, id).turned); assert.equal(F.clock(st, w).day, 2); assert.equal(F.tick(st, 'town:0'), null, 'only in Celesto');
+  assert(F.rest(st, F.idOf(w, 'cave', 'rows')).turned); assert.equal(F.clock(st, w).day, 3, 'a rest costs a day, underground too');
+  let last; for (let n = 0; n < C.tiles * 8; n++) { const t = F.tick(st, id); if (t) last = t; } assert(last.judgment && last.late === 1 && !last.due, 'judgment comes once'); assert.equal(F.clock(st, w).left, 0, 'and a day follows it');
+  assert.equal(F.use(st, id, 'clock:judgment').gold, C.gold); for (let n = 0; n < C.tiles; n++) last = F.tick(st, id) || last; assert.equal(last.late, 2, 'then again a day later');
+  did(C.until); assert.equal(F.clock(st, w), null, 'paid: the clock stops'); assert(JSON.stringify(st)); }
 // everybody who is freed joins, one at a time, and nobody speaks as a companion before they have joined
 for (const w of F.worlds) { const joined = []; for (const q of w.level.steps) { const sc = FS.of(w.key, q.k); if (!sc) continue; const text = JSON.stringify(sc.steps); for (const [, who] of text.matchAll(/\["aside","(\w+)"/g)) assert(joined.includes(who), `${w.key}:${q.k}: ${who} has joined already`);
   if (sc.joins) { assert.equal(typeof sc.joins, 'string', 'one at a time'); assert(AVData.RECRUITS[sc.joins]?.ranger && sc.cast[sc.joins] && !joined.includes(sc.joins)); joined.push(sc.joins); } }
