@@ -403,6 +403,42 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .dense .bp-fx { display: none; }
   .ahud .ah-foes { margin-top: 5px; }
 }
+/* Upright phones: no stat strip under the dock. The raised fighter card shows the same numbers, and the arena gets the room. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .ahud .ah-statline { display: none; }
+  .ahud .ah-dock { padding-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); }
+  /* Status chips ride on the card's top edge (as on desktop), so a raised card hides less of the fight. */
+  .ahud :is(.ah-party, .ah-foes):not(.dense, [data-n="3"]) .bp-fx { grid-area: auto; position: absolute; top: -9px; right: 6px; margin: 0; max-width: 62%; justify-content: flex-end; }
+  .ahud .ah-party:not(.dense, [data-n="3"]) .bp-turn { left: 8px; translate: none; }
+  .ahud .ah-party:not(.dense, [data-n="3"]) .bp { padding-top: 10px; }
+  .ahud .ah-foes:not(.dense) { margin-top: 9px; }
+}
+/* Short ones (small phones, or a browser's bars on a bigger one): two-line moves, one-line Resolve and Summon, a lower dock.
+   Godot: a compact variant of the deck scene, picked by viewport height. */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 720px) {
+  .battle.full.ahud { --ah-deck-h: 136px; --ah-dock-h: 60px; }
+  .ahud .ah-moves { gap: 6px; }
+  .ahud .ah-move { height: 46px; align-content: center; row-gap: 1px; }
+  .ahud .ah-move .ah-slot { display: none; }
+  .ahud .ah-move .ah-cost { top: auto; bottom: 3px; }
+  .ahud .ah-move .ah-ap { padding-right: 34px; overflow: hidden; }
+  .ahud .ah-tac { height: 32px; grid-auto-flow: column; align-items: center; justify-content: center; grid-template-columns: auto minmax(0, auto); column-gap: 7px; }
+  .ahud .ah-tac small { overflow: hidden; text-overflow: ellipsis; }
+  .ahud .ah-fab { width: 58px; height: 58px; }
+  .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); }
+  .ahud .ah-dock-wrap { --flank-h: 46px; }
+  .ahud .ah-acting-face { width: 52px; height: 52px; }
+}
+/* The narrowest (iPhone SE, 320 px): the element is still in the card's colour and picture. */
+@media (orientation: portrait) and (max-width: 350px) {
+  .ahud .ah-move:not(.wave-max) .ah-el { display: none; }
+  .ahud .ah-move .ah-name { font-size: 12px; }
+  .ahud .ah-tac { padding: 2px 4px; column-gap: 4px; }
+  .ahud .ah-tac b { font-size: 11.5px; }
+  .ahud .ah-tac small { font-size: 8.5px; }
+  .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 17px; }
+  .ahud .ah-flank.go { padding-right: 7px; }
+}
 /* Phone held sideways, and widescreens: the arena keeps the left, the HUD column takes the right. */
 @media (orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; --ah-side-layout: 1; }
