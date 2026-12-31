@@ -171,3 +171,8 @@ Staged, in three steps. One large merge is not possible today: it conflicts, and
 2. **Fix the 5 branch-made failures** (or update the expectation where the content change is intended, as with the 12 companion stories). Then push the branch and open the PR, so preflight can run.
 3. **Land the rebuild as one merge.** Its parts (Bastion, five worlds, ending, new traits) share `js/game.js`, `js/data.js` and `js/world3d.js`, so splitting them would mean re-cutting the same files.
 4. **Land sprites, names and moves as a second merge.** At `432ac83` the branch changes no art, so that work is separable. It starts in the 14 later commits and rewrites test expectations, which is easier to review alone.
+
+## Since this report (2026-12-31)
+
+- The five browser tests listed as broken by the branch now pass. In each case the test was out of date, not the game: the rift opens at the Old Arch, not at a level; three stories and 57 recruits were added; fighters show original names. `test_move_tree_browser` was flaky at the merge base too (it read a random toast) and now reads the Subclass badge.
+- The branch has moved on: original names and moves are on (save v26), original looks are built behind a switch, and the audit and its gate were added. None of that is covered above.
