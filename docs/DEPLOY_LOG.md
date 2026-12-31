@@ -5,16 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
-## 2026-12-31 · PR #254 · Moves as cards on the full scan, and two honest deploy checks
+## 2026-12-31 · PR #254 · Moves as cards on the full scan, a tidier Pacts screen, and two honest deploy checks
 **Shipped:**
 - Full Scan opens on the fighter's four moves, drawn like the battle cards: power right now, cost and a line about what each does. Tap one for the full rule.
 - All four fit without scrolling on phones; the stats are on the Build page there.
-**Compatibility:** save v25 unchanged, no rules or data touched. Tag `scanmoves1` (battle-hud.css, game.js).
-**Checks:** `test_world_areas.js` now measures a near miss again (400 walks or 800 battles) and passes; limits and fights are unchanged. `verify_live.sh` reads tags with hyphens and compares merged js/css files. Fighter bubbles, arcade style, small phone battle, turn timeline, turn order and combat tutorial pass. `test_fab_docks_browser.cjs` (Pacts tray) and `test_universe_select.js` fail on main too. No physical phone test.
+- Abyssal Pacts, sideways and on desktop: Back / Bind sits right under the Pact's details, and the circle of Pacts is bigger.
+**Compatibility:** save v25 unchanged, no rules or data touched. Tags `scanmoves1` (battle-hud.css, game.js) and `pactdock1` (abyss-events.css).
+**Checks:** `test_world_areas.js` now measures a near miss again (400 walks or 800 battles) and passes; limits and fights are unchanged. `verify_live.sh` reads tags with hyphens and compares merged js/css files. Fighter bubbles, arcade style, small phone battle, turn timeline, turn order, combat tutorial, Abyss roots and `test_fab_docks_browser.cjs` (which failed before the Pacts fix) pass. `test_universe_select.js` fails on main too. No physical phone test.
 **Reflect:**
 - Sharing the deck's look made the cards quick; fitting four on a 320 px phone took the stats row away.
 - Risks: long descriptions are cut to two lines on phones, and a fight only slightly past a balance limit can now pass.
-**Next time:** fix the Pacts tray gap at 844 and 1366 px and `test_universe_select.js`, so every check is green.
+**Next time:** fix `test_universe_select.js`, so every Node check is green.
 
 ## 2026-12-31 · PR #253 · Enemy name plates, engagement emblems, emblems in the log, subclass page links
 **Shipped:**
