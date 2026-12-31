@@ -28,7 +28,7 @@ The owner asked for about ten people in each world who can join you and who are 
 
 ## Magik & Curses (Crescendo / Phases)
 
-**Owner, 2026-12-31:** the people here are **House Sloth** (see `docs/MAGIK_LORE.md`). Their powers and looks come from the owner's notes and art; their lines are drafts. The last three places are kept from the draft until the owner says otherwise.
+**Owner, 2026-12-31:** the people here are **House Sloth** (see `docs/MAGIK_LORE.md`). Their powers and looks come from the owner's notes and art; their lines are drafts. Real characters take the places first: Jean took Pim's. Father Joce is the one draft left; Gerald Marcis is the owner's.
 
 | Who | Class | Element | Trait | Own moves | Who they are (owner) |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ The owner asked for about ten people in each world who can join you and who are 
 | Ezrael | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |
 | Azreal | Mage | Time | Crescendo | Hex Mark, Borrowed Hour, Favourite Curse | The other twin. Time, curses and healing; obsessed with curses |
 | Alphreid | Swordsman | Light | Crescendo | Knight's Cut, Vow, Smiting Sword | A knight, 18, half-elf, with a smiting sword |
-| Pim | Mage | Fire | Crescendo | | Draft: the child who wants a House |
+| Jean | Ranger | Gun | Phases | (class moves) | The House Instructor. She carries a pistol (owner: recruitable while there are places for real characters) |
 | Father Joce | Healer | Light | Crescendo | | Draft: kept the vigil at Nine |
 | Gerald Marcis | Tactician | Earth | Crescendo | | Owner's character; his joining is a draft |
 
