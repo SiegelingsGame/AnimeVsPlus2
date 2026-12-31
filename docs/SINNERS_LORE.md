@@ -37,8 +37,8 @@ The owner's lore for the world behind the **Sinners** arch, and how the game use
 23. They stood at a distance and said, "Let the Cruci speak to us, lest we stand before God and be undone."
 24. And Shabach turned from the crowd and walked again among the city, and the law remained behind, unchanging.
 
-The owner's text has no verse 18 or 21. The game treats that as part of the world: Gog has noticed. **Ask the owner** whether
-the gap is meant, and what the two lines say.
+The owner's text has no verse 18 or 21: the owner confirmed they were never written. The game keeps the gap as part of the
+world (Gog has noticed, and Shabach can't recall line eighteen). **Don't invent the two lines**; they are the owner's to write.
 
 ## What people are told
 
@@ -83,7 +83,7 @@ Quiet Rows, bars "older than the Order", a bone picker who says the great beast 
 
 ## Open questions for the owner
 
-- Verses 18 and 21 (above). Seven days or ten. Is the tower called Gloria or Babel?
+- What verses 18 and 21 say, when the owner writes them. Seven days or ten. Is the tower called Gloria or Babel?
 - May Shabach ever be fought? His look (owner: Middle Eastern royalty, vibrant robes, head covered) uses a hood, the nearest piece the sprite builder has; a proper headcloth needs new art.
 - Is 220 steps a day the right pace, and is judgment the right price for running out?
 - What Lunarion and Gog look like (the sprites are guesses), and whether the seven chapter bosses keep their names.
