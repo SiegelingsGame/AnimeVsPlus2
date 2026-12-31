@@ -823,6 +823,8 @@ Every subclass and every speciality comes with a title, earned the moment a figh
 
 In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
 
+**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it.
+
 **Reckless** deals double damage (triple once Resolved), and then it is a toss-up: you take 40% of the damage as recoil, or you lose your next turn. Never both.
 
 **Wind** never misses. Each time a Wind attack crits or would have missed, 40% of its damage is added to every Wind attack your party makes for the rest of the battle. The bonus stacks and is shared by all allies. Enemies build their own at 25%.

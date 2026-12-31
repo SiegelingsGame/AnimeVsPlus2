@@ -12,19 +12,37 @@ function run(atk, def) {
   } });
   const foe = E.makeUnit({ name: 'Dummy', cls: 'TANK', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
   hero.atk = atk; hero.apBuff = 1000; hero.shock = 1000;
-  foe.def = def; foe.barrier = 2; foe.parry = 2; foe.shield = 1000;
+  foe.def = def; foe.parry = 2; foe.shield = 1000;
   const battle = E.newBattle([hero], [foe]);
   const before = foe.hp;
   assert.equal(E.act(battle, hero, 'ultimate', foe.uid).ok, true);
   assert.equal(before - foe.hp, 200, 'only the two source moves base AP count');
   assert.equal(foe.burn, 60, 'Basic Fire effect uses Basic AP');
   assert.equal(foe.poison, 80 * globalThis.AVData.STACK_ELEMENTS.POISON.mult, 'Special Poison effect stacks from Special AP');
-  assert.deepEqual([foe.barrier, foe.parry, foe.shield], [2, 2, 1000], 'protections are bypassed');
+  assert.deepEqual([foe.parry, foe.shield], [2, 1000], 'Poison lets the fusion penetrate Parry and Shield');
   assert.deepEqual(battle.anims.find(a => a.type === 'ultimate').comboElements, ['FIRE', 'POISON']);
   return before - foe.hp;
 }
 
 assert.equal(run(25, 5000), run(5000, 25), 'ATK and DEF cannot change Draconic damage');
+// Penetration comes from the two fused elements: Fire + Poison penetrates Parry and Shield but not Barrier; Fire + Water penetrates nothing.
+{
+  const mk = special => E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
+    basic: { slot: 'basic', name: 'Flame', element: 'FIRE', ap: 120 }, special: { slot: 'special', name: 'S', element: special, ap: 80 },
+    ultimate: { slot: 'ultimate', name: 'Dragon Fusion', element: 'DRACONIC', ap: 999 } } });
+  const dummy = () => E.makeUnit({ name: 'Dummy', cls: 'TANK', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+  let hero = mk('POISON'), foe = dummy(); foe.barrier = 1; foe.shield = 0; let B = E.newBattle([hero], [foe]), hp = foe.hp;
+  assert.deepEqual(E.penetration(hero, 'DRACONIC', false, false), { barrier: false, parry: true, shield: true });
+  E.act(B, hero, 'ultimate', foe.uid);
+  assert.deepEqual([hp - foe.hp, foe.barrier], [0, 0], 'a Barrier stops a fusion with no Barrier-penetrating element');
+  hero = mk('WATER'); foe = dummy(); foe.shield = 50; foe.parry = 0; B = E.newBattle([hero], [foe]); hp = foe.hp;
+  assert.equal(E.estimateHit(B, hero, foe, 'ultimate'), 150, 'the estimate takes the Shield off');
+  E.act(B, hero, 'ultimate', foe.uid);
+  assert.deepEqual([hp - foe.hp, foe.shield], [150, 0], 'a Shield absorbs a fusion with no Shield-penetrating element');
+  hero = mk('PSYCHIC'); foe = dummy(); foe.barrier = 1; foe.shield = 0; foe.parry = 0; B = E.newBattle([hero], [foe]); hp = foe.hp;
+  E.act(B, hero, 'ultimate', foe.uid);
+  assert.deepEqual([hp - foe.hp, foe.barrier], [200, 1], 'Psychic lets the fusion penetrate Barriers');
+}
 const temporal = E.makeUnit({ name: 'Temporal Dragon', cls: 'FIGHTER', element: 'TIME', level: 10 }, 'party', { moves: {
   basic: { slot: 'basic', name: 'Time', element: 'TIME', ap: 100 },
   special: { slot: 'special', name: 'Reckless', element: 'RECKLESS', ap: 100 },

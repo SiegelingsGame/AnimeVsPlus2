@@ -1342,7 +1342,12 @@
   }
 
   function penetration(u, el, crit, sneak) {
-    const all = sneak || el === 'DARK' || el === 'DRACONIC' || (el === 'ENERGY' && crit);
+    // Draconic fuses the Basic and Special, so it penetrates whatever either of those two elements penetrates.
+    if (el === 'DRACONIC') {
+      const parts = draconicSources(u).map(source => penetration(u, source.element, crit, sneak));
+      return { barrier: parts.some(p => p.barrier), parry: parts.some(p => p.parry), shield: parts.some(p => p.shield) };
+    }
+    const all = sneak || el === 'DARK' || (el === 'ENERGY' && crit);
     return {
       barrier: all || ['PSYCHIC', 'GRAVITY', 'TIME'].includes(el),
       parry: all || !!titleHas(u, 'OBLITERATE') || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP', 'ROT'].includes(el),
@@ -1414,7 +1419,7 @@
     if (!u || !t || !m?.element) return { affinity: null, defenses: [], engagement: null };
     const el = m.element, defenses = [];
     const engagement = el === 'DRACONIC' ? null : engagementInfo(u.atk, t.def);
-    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => ({ text: `Pierces ${name}`, tone: 'pierce' })) };
+    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: (pierce => ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => pierce[name.toLowerCase()] ? { text: `Pierces ${name}`, tone: 'pierce' } : { text: `${name} ${{ Barrier: 'blocks', Parry: 'counters', Shield: 'absorbs' }[name]}`, tone: 'guard' }))(penetration(u, el, false, u.sneak > 0)) };
     const affinity = ({
       immune: { text: 'IMMUNE', tone: 'danger' }, absorb: { text: 'ABSORBS', tone: 'danger' },
       repel: { text: 'REPELS', tone: 'danger' }, weak: { text: 'WEAK ×1.6', tone: 'strong' },
@@ -1656,6 +1661,29 @@
   }
 
   // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
+  /** Barrier, Parry and Shield answer a hit unless it penetrates them. Returns the damage left, or -1 when the hit is stopped. */
+  function throughProtections(B, u, t, m, dmg, pierce) {
+    if (t.barrier > 0 && !pierce.barrier) {
+      t.barrier--;
+      log(B, `💠 ${t.name}'s barrier nullifies ${u.name}'s ${m.name}! [${t.barrier} left]`, 'prot');
+      ev(B, t, 0, 'barrier');
+      return -1;
+    }
+    if (t.parry > 0 && !pierce.parry) {
+      t.parry--;
+      const back = Math.round(dmg * 0.25);
+      dmg = Math.round(dmg * 0.75);
+      applyDamage(B, t, u, back, 'parry');
+      log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
+    }
+    if (t.shield > 0 && !pierce.shield) {
+      const abs = Math.min(t.shield, dmg);
+      t.shield -= abs; dmg -= abs;
+      log(B, `🌐 ${t.name}'s shield absorbs ${fmt(abs)}${t.shield <= 0 ? ' and shatters!' : ` [${fmt(t.shield)} left]`}`, 'prot');
+      if (dmg <= 0) { ev(B, t, 0, 'shield'); return -1; }
+    }
+    return dmg;
+  }
   /** The price of a Reckless attack is a toss-up (D.RECKLESS): recoil damage from `base`, or the next turn lost. Never both. */
   function recklessCost(B, u, base) {
     const R = D.RECKLESS;
@@ -1762,7 +1790,8 @@
     const el = m.element;
     if (el === 'DRACONIC') {
       const sources = draconicSources(u);
-      const damage = draconicAp(u, m);
+      const damage = throughProtections(B, u, t, m, draconicAp(u, m), penetration(u, el, false, o.sneak));
+      if (damage < 0) return;
       log(B, `🐲 ${u.name}'s ${m.name} hits ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
       const dealt = applyDamage(B, u, t, damage, 'dmg');
       if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
@@ -1851,25 +1880,8 @@
     if (dmg <= 0) { ev(B, t, 0, 'miss'); return; }
     const pierce = penetration(u, el, crit, o.sneak);
     const verb = crit ? 'CRITICALLY hits' : 'hits';
-    if (t.barrier > 0 && !pierce.barrier) {
-      t.barrier--;
-      log(B, `💠 ${t.name}'s barrier nullifies ${u.name}'s ${m.name}! [${t.barrier} left]`, 'prot');
-      ev(B, t, 0, 'barrier');
-      return;
-    }
-    if (t.parry > 0 && !pierce.parry) {
-      t.parry--;
-      const back = Math.round(dmg * 0.25);
-      dmg = Math.round(dmg * 0.75);
-      applyDamage(B, t, u, back, 'parry');
-      log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
-    }
-    if (t.shield > 0 && !pierce.shield) {
-      const abs = Math.min(t.shield, dmg);
-      t.shield -= abs; dmg -= abs;
-      log(B, `🌐 ${t.name}'s shield absorbs ${fmt(abs)}${t.shield <= 0 ? ' and shatters!' : ` [${fmt(t.shield)} left]`}`, 'prot');
-      if (dmg <= 0) { ev(B, t, 0, 'shield'); return; }
-    }
+    dmg = throughProtections(B, u, t, m, dmg, pierce);
+    if (dmg < 0) return;
 
     // --- Poison / Rot: no direct damage; the hit's damage becomes a stack (elementEffect → addStack) ---
     if (D.STACK_ELEMENTS[el]) {
@@ -2131,7 +2143,14 @@
   function estimateHit(B, u, t, slot, defOverride) {
     const m = u.moves[slot]; if (!m?.element || !t) return 0;
     const el = m.element;
-    if (el === 'DRACONIC') return draconicAp(u, m);
+    if (el === 'DRACONIC') {
+      const pierce = penetration(u, el, false, u.sneak > 0);
+      if (t.barrier > 0 && !pierce.barrier) return 0;
+      let fixed = draconicAp(u, m);
+      if (t.parry > 0 && !pierce.parry) fixed *= 0.75;
+      if (t.shield > 0 && !pierce.shield) fixed = Math.max(0, fixed - t.shield);
+      return Math.round(fixed);
+    }
     if (D.STACK_ELEMENTS[el]) return 0; // Poison / Rot deal no direct damage
     const affinity = attackAffinity(u, t, el);
     if (['immune', 'absorb', 'repel'].includes(affinity)) return 0;
@@ -2466,6 +2485,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, act, actionList, movePower, strategyProtection, penetration, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
