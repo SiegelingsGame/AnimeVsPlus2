@@ -189,7 +189,7 @@
         note('South, somebody has got the Dock Gate open, and is keeping it open.'), gift('potion', 2),
       ]),
     ] },
-    'rifters:end': { rise: 4, boss: true, joins: 'talani', cast: { talani: ['npc_captain', 'Telani'], gir: ['en_Director Null', 'Dr. Gir'], o1: ['en_Psi Agent', 'Orderly'], o2: ['en_Psi Agent', 'Orderly'], agent: ['npc_police', 'Association Agent'], eralos: ['npc_detective', 'Eralos'] }, steps: [
+    'rifters:end': { rise: 4, boss: true, joins: 'talani', cast: { talani: ['npc_captain', 'Telani'], gir: ['en_Director Null', 'Dr. Gir'], o1: ['en_Psi Agent', 'Orderly'], o2: ['en_Psi Agent', 'Orderly'], agent: ['npc_police', 'Association Agent'], eralos: ['npc_detective', 'Eralos'], bailey: ['npc_girl', 'Bailey'] }, steps: [
       note('The Dock Gate is a slab of steel on a chain. It is halfway up. A swordfighter stands under it with a blade wedged in the track and one shoulder against the edge.'),
       note('People are ducking through under that arm, one at a time, in hospital gowns.'),
       enter('talani', 'gir'), say('gir', 'Hohoho. There’s my specimen. Do put the door down, dear. Those are my patients.'),
@@ -207,6 +207,11 @@
         say('gir', 'Mr. D will hear of this. …No. No, he won’t. I’ll think of something.'),
         enter('agent'), say('agent', 'Hero Association. This incident is contained. Thank you for your cooperation, citizens. You were never here.'),
         leave('gir', 'agent'), note('They take the doctor, the crates and the credit, in that order.'),
+        note('They miss his pistol. It lies on the dock with its cold blue screen still on.'), enter('bailey'),
+        note('A girl with her arm in a cast has come as far as the gate. The screen swings past her and goes white.'),
+        say('bailey', 'It says I’ve got one. It’s never said that. Four times it said “dud”.'),
+        note('Every sign on the dock comes on at once, pink and orange. She looks at her good hand as if it belonged to somebody else.'),
+        say('bailey', 'Neon. …Mum and Dad and I are going to have a talk.'), leave('bailey'),
         say('talani', 'I named our company for how many we were. I counted us this morning, on my fingers. The number is wrong. I am never wrong about a count.'),
         ask('talani', 'You took the gate on my left. That is where our last one stands.',
           ['“I didn’t think about it.”', [say('talani', 'No. Your feet did.')]],

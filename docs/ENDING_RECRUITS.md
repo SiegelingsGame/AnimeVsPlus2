@@ -89,11 +89,11 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 | Rowan | Fighter | Electric | Reservoir | the Basement Lab | He wanted to be a hero, and took the wrong job. |
 | Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis. |
 | Rachel | Ranger | Ranged | Zero Point | the Basement Lab | One of the Bestketeers. Her rift makes threads (owner): Thread Shot, Stitch, Cat's Cradle |
-| Bailey | Fighter | Energy | Zero Point | Dr. Gir is beaten | Believes she is a dud. Her rift is neon manipulation (owner): Cast Swing, Neon Flare, Neon Surge |
+| Bailey | Fighter | Energy | Zero Point | Dr. Gir is beaten | Fought as a dud. Her rift is neon manipulation, and she learns it during the story quest (owner): Cast Swing, Neon Flare, Neon Surge |
 
 ## To settle
 
 - Which of these the owner keeps, renames or replaces with their own characters.
 - Whether a lost person is gone for good in that save.
 - Some need real names: Senior, Hero Fan, Number 4471, Bone Picker, Pipes.
-- Bailey joining after the hero beats Dr. Gir sits awkwardly beside Episode 7, where she beats him herself.
+- Bailey joining after the hero beats Dr. Gir sits awkwardly beside Episode 7, where she beats him herself. How she learns of her rift in the game (Dr. Gir's dropped pistol reads her at the Dock Gate) is a draft.
