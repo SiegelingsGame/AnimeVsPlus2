@@ -35,7 +35,7 @@ const assert = require('node:assert/strict');
       };
       await open('crossing');
       await page.click('#abyss-zoom');
-      assert.equal(await page.locator('[data-mid]').count(), 36);
+      assert.equal(await page.locator('[data-mid]').count(), 33);
       await page.waitForTimeout(1800);
       if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/full-' + width + '.png'});
       await page.click('#abyss-zoom');

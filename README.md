@@ -1,6 +1,6 @@
 # AnimeVs Adventure
 Abyss catalog attack Arms replace their unlocked battle slot using the existing level-scaled AP curve. Each minor crossing draws independently from the weighted event pool, so events can repeat.
-Abyss links have three minor stops between numbered floors, including the path to the next layer. Each receipt survives reload and Continue advances to the next stop. See [Abyss Pact tuning](docs/ABYSS_PACTS.md) for the new-run bonuses.
+Abyss links have three minor stops between numbered floors, including the path to the next layer. Each receipt survives reload and Continue advances to the next stop. Clearing a layer's last floor moves the map to the next layer: its name appears, and the three crossings lead in to its first floor. See [Abyss Pact tuning](docs/ABYSS_PACTS.md) for the new-run bonuses.
 On a wide window the Abyss map runs left to right, both zoomed in and as the full map. On an upright phone it runs top to bottom. The floors and crossings sit on the painted path in both.
 The lightning countdown above a Digimon shows how many rounds remain for Focus to trigger Resolve. Each supported new form starts its own window. Focus on its second round can skip a form.
 

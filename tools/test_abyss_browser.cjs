@@ -306,7 +306,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.evaluate(() => { window.AVIntro = null; });
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
-  assert.equal(await page.locator('[data-mid]').count(), 36, 'Layer 1 shows a crossing after each floor except the descent end');
+  assert.equal(await page.locator('[data-mid]').count(), 33, 'Layer 1 shows crossings between its own floors; the last ones are on Layer 2');
   for (let stop = 0; stop < 3; stop++) {
     await page.locator('.abyss-mid.current').click();
     await page.locator('#abyss-roll-go').click();

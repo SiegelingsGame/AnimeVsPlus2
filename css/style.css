@@ -4197,7 +4197,7 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .abyss-point.is-now .abyss-medallion, .abyss-point.is-next .abyss-medallion { box-shadow: 0 5px 0 var(--ink), 0 0 0 3px #fff, 0 0 0 6px var(--arc-yellow), 0 0 18px rgba(255, 224, 102, .85); }
 .abyss-point.is-now small, .abyss-point.is-next small { background: var(--arc-yellow); font-size: 10px; }
 .abyss-point.is-hit .abyss-medallion { --ray-a: #7be0a8; --ray-b: #d9ffea; filter: saturate(.85); }
-.abyss-point.is-hit small { background: #d9ffea; }
+.abyss-point.is-hit small { background: #d9ffea; color: var(--ink); }
 .abyss-point.is-ahead .abyss-medallion { filter: brightness(.96); }
 .abyss-point.is-scout { z-index: 6; }
 .abyss-point.is-scout .abyss-medallion { box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #fff, 0 0 0 6px #4ce9ff, 0 0 18px #4ce9ff; }
@@ -5756,6 +5756,22 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .abyss-map.is-wide :is(.abyss-point, .abyss-mid, .crossing-pawn) { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
 .abyss-map.is-wide.is-zoomed .abyss-viewport { overflow-x:auto; overflow-y:hidden }
 .abyss-map.is-wide.is-zoomed .abyss-world { width:max(100%, min(var(--zoom-wide, 2.15) * 100%, 2800px)); height:100% }
+/* On an upright map the layer switcher sits over this tag and already names the layer. */
+.abyss-map:not(.is-wide) .abyss-zone-tag.is-deep-tag { display:none }
+/* Arriving in a new layer: the map rises from below while its name shows. */
+.abyss-arrival { position:absolute; inset:0; z-index:8; display:grid; place-content:center; justify-items:center; gap:6px; padding:12px; text-align:center; pointer-events:none; animation:abyssArrivalCard 2.2s ease both }
+.abyss-arrival small { padding:3px 12px; border:2.5px solid var(--ink); border-radius:999px; background:var(--arc-yellow); color:var(--ink); font:900 13px/1.2 Inter, sans-serif; text-transform:uppercase; box-shadow:0 3px 0 var(--ink) }
+.abyss-arrival b { padding:6px 18px 3px; border:3px solid var(--ink); border-radius:14px; background:var(--paper); color:var(--ink); font:400 clamp(30px, 8vw, 54px)/1 'Bebas Neue', Impact, sans-serif; text-shadow:2px 2px 0 var(--arc-pink); box-shadow:0 6px 0 var(--ink) }
+.abyss-map.is-arriving .abyss-viewport { animation:abyssArrivalMap .9s cubic-bezier(.2, .8, .3, 1) both }
+@keyframes abyssArrivalMap { from { transform:translateY(100%) } }
+@keyframes abyssArrivalCard { 0% { opacity:0; transform:translateY(24px) } 18%, 72% { opacity:1; transform:none } 100% { opacity:0; transform:translateY(-14px) } }
+@keyframes abyssArrivalFade { 0%, 100% { opacity:0 } 15%, 80% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) {
+  .abyss-map.is-arriving .abyss-viewport { animation:none }
+  .abyss-arrival { animation-name:abyssArrivalFade }
+}
+[data-fx="calm"] .abyss-map.is-arriving .abyss-viewport { animation:none }
+[data-fx="calm"] .abyss-arrival { animation-name:abyssArrivalFade }
 /* Desktop has room for full-size stops on the full map. */
 @media (min-width:960px) and (min-height:600px) {
   .abyss-map.is-wide.is-full .abyss-point { width:54px; height:54px }
