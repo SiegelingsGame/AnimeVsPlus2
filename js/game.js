@@ -284,8 +284,13 @@
     const key = (mv && (mv.type || mv.element)) || 'PHYSICAL';
     return `<button class="btn small el-buy" style="${elFlairStyle(key, mv)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
-  const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
-  const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
+  // Emblems (js/emblems.js) stand in for emoji. With no size they follow the text size (.emb in css/style.css).
+  const EM = window.AVEmblems;
+  const elEm = (el, size) => EM.element(el, size) || ELEMENTS[el]?.emoji || '';
+  const enhEm = (type, size) => EM.enhancer(type, size) || ENHANCERS[type]?.emoji || '';
+  const clsEm = (c, size) => EM.cls(c, size) || CLASSES[c]?.emoji || '';
+  const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${elEm(el)} ${el}</span>`;
+  const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${clsEm(c)} ${c}</span>`;
   function toast(msg) {
     // Never over a foe's last words, or the buttons of the panel before a fight: wait until they are gone.
     if (document.querySelector('.result-story, .modal.prebattle')) { setTimeout(() => toast(msg), 500); return; }
@@ -3271,7 +3276,7 @@
     // Enhancers carry their keyword as a badge; the full rule is in the tooltip.
     const power = key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
     return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(en ? D.enhancerWords(m.type, ap) : info.desc)}">${elFlairBg(key, m)}
-      <b>${info.emoji} ${esc(m.name)}</b>
+      <b>${en ? enhEm(key) : elEm(key)} ${esc(m.name)}</b>
       <span class="move-info"><span class="muted small">${en ? `<span class="enh-tag">${esc(en.tag)}</span>` : slotTag(m.slot)}${rank}</span>
         <span class="move-ap">${power}</span>
       </span><span class="move-side"><span class="cost">${COST[m.slot]} ST</span>${extra}</span></div>`;
@@ -3523,7 +3528,7 @@
     const story = c.recruitId && D.RECRUITS[c.recruitId] && window.AVCompanionStories?.[c.recruitId];
     t.innerHTML = `
       ${rosterChips(c)}
-      ${charCard(c, `${c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : ''}<div class="row card-actions">
+      ${charCard(c, `${c.subclass ? `<div class="path-badges"><span class="pbadge sub">${EM.subclass(c.cls, c.subclass, 34)}<span><small>Subclass</small><b>${esc(c.subclass.name)}</b></span></span>${c.speciality ? `<span class="pbadge spec">${EM.speciality(c.cls, c.subclass, c.speciality.element, 34)}<span><small>Speciality</small><b>${esc(c.speciality.name)}</b></span></span>` : `<span class="pbadge spec off"><span><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span></span>`}</div>` : ''}<div class="row card-actions">
         <button class="btn party-back" data-sub="partyView|list" title="Back to the party list" aria-label="Back to the party list">◀</button>
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         ${c.pendingChoices?.length ? '<button class="btn" data-learn>Learn</button>' : ''}
@@ -3837,6 +3842,10 @@
     const wordOf = choice => choice.type ? D.enhancerTag(choice.type) : choice.element;
     const badgeOf = choice => choice.type ? `<span class="enh-tag" title="${esc(infoOf(choice).desc)}">${esc(wordOf(choice))}</span>` : esc(wordOf(choice));
     const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
+    // The emblem the choice earns: an enhancer tile, the subclass crest or the speciality crest.
+    const emblemOf = choice => choice.type ? enhEm(choice.type)
+      : slot === 'special' ? EM.subclass(fighter.cls, choice.element)
+      : slot === 'ultimate' && fighter.subclass ? EM.speciality(fighter.cls, fighter.subclass, choice.element) : elEm(choice.element);
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
       if (fighter.spriteMode === 'custom') return current;
@@ -3866,7 +3875,7 @@
         <button class="btn ghost" data-choice-offset="-1" aria-label="Previous reward option" ${choices.length < 2 ? 'disabled' : ''}>‹</button>
         <div class="level-choice-selected" aria-live="polite"></div>
         <button class="btn ghost" data-choice-offset="1" aria-label="Next reward option" ${choices.length < 2 ? 'disabled' : ''}>›</button>
-      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
+      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${emblemOf(choice)} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
       <p class="level-choice-desc"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
     const confirm = confirmButton || section.querySelector('#confirm-path');
     const showPreview = () => {
@@ -3879,7 +3888,7 @@
       if (compact) {
         const label = section.querySelector('.level-choice-selected');
         label.dataset.choice = keyOf(selected);
-        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
+        label.innerHTML = `<b>${emblemOf(selected)} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
       section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
       confirm.textContent = `Choose ${selected.name}`;
@@ -6473,13 +6482,13 @@
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.basic}</span><h3>Starting elements</h3></div>
         <div class="profile-elements">${D.STARTER_ELEMENTS[cls].map(element => elTag(element)).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.enhancer}</span><h3>Choose an enhancer</h3></div>
-        <div class="profile-elements">${allowedEnh(cls).map(type => `<span class="tag">${ENHANCERS[type].emoji} ${esc(D.ENHANCER_NAMES[type]?.[0] || type)}${masteredEnh(cls, type) ? ' ★' : ''}</span>`).join('')}</div></section>
+        <div class="profile-elements">${allowedEnh(cls).map(type => `<span class="tag">${enhEm(type)} ${esc(D.ENHANCER_NAMES[type]?.[0] || type)}${masteredEnh(cls, type) ? ' ★' : ''}</span>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.special}</span><h3>Subclass paths</h3></div>
         <div class="profile-branches">${Object.entries(D.MOVE_TREES[cls]).map(([element, [name, paths]]) => `
           <article class="profile-branch" style="${elc(element)}">
-            <div class="profile-branch-title">${pxIcon(D.SUBCLASS_SPRITES[cls][element], 42)}<div><h4>${esc(name)}</h4>${elTag(element)}</div></div>
+            <div class="profile-branch-title">${pxIcon(D.SUBCLASS_SPRITES[cls][element], 42)}<div><h4>${EM.subclass(cls, element)} ${esc(name)}</h4>${elTag(element)}</div></div>
             <p class="profile-ultimate-label">LV ${D.SLOT_UNLOCK.ultimate} · ULTIMATE PATHS</p>
-            <ul>${paths.map(([ultimate, speciality]) => `<li style="${elc(ultimate)}"><span aria-label="${ultimate}" title="${ultimate}">${ELEMENTS[ultimate].emoji}</span> ${esc(speciality)}</li>`).join('')}</ul>
+            <ul>${paths.map(([ultimate, speciality]) => `<li style="${elc(ultimate)}"><span title="${ultimate}">${EM.speciality(cls, element, ultimate, 30, ultimate)}</span> ${esc(speciality)}</li>`).join('')}</ul>
           </article>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
@@ -6516,9 +6525,9 @@
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
         <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`))}
       ${gSec('🔁 When stamina runs out', `
-        ${gCard('🌀', tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
-        ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
-        ${gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
+        ${gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
+        ${gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
         ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', gKeep(`
         <div class="bg-d20">${roll}</div>
@@ -6591,11 +6600,11 @@
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Rift Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
-      cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
+      cards = Object.entries(CLASSES).map(([k, c]) => gCard(clsEm(k, 34), tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${enhEm(e)} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
     } else if (sub === 'el') {
       intro = 'Your class offers six starting elements; the one you pick sets your Basic attack. Every hit carries its effect. Hitting a weakness deals ×1.6 damage. A resistance takes only ×0.45.';
       const elStarters = k => Object.keys(CLASSES).filter(c => (D.STARTER_ELEMENTS[c] || []).includes(k));
-      cards = [...D.PLAYABLE_ELEMENTS, 'DRACONIC'].map(k => { const e = ELEMENTS[k]; return gCard(e.emoji, tipName(`element:${k}`, k[0] + k.slice(1).toLowerCase()), '', [e.weak.length ? gPill(`weak to ${e.weak.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'down') : '', e.resist.length ? gPill(`resists ${e.resist.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'up') : '', k === 'DRACONIC' ? gPill('🐲 Ultimate only · signature cards & Dojo', 'info') : elStarters(k).length ? gPill(`start: ${elStarters(k).map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn later', 'info')].filter(Boolean), scanRich(e.desc)); }).join('');
+      cards = [...D.PLAYABLE_ELEMENTS, 'DRACONIC'].map(k => { const e = ELEMENTS[k]; return gCard(elEm(k, 34), tipName(`element:${k}`, k[0] + k.slice(1).toLowerCase()), '', [e.weak.length ? gPill(`weak to ${e.weak.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'down') : '', e.resist.length ? gPill(`resists ${e.resist.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'up') : '', k === 'DRACONIC' ? gPill('🐲 Ultimate only · signature cards & Dojo', 'info') : elStarters(k).length ? gPill(`start: ${elStarters(k).map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn later', 'info')].filter(Boolean), scanRich(e.desc)); }).join('');
     } else if (sub === 'focus') {
       // Worked numbers come from D.FOCUS_RULES / D.RESOLVE_RULES, the same values the engine uses.
       const FR = D.FOCUS_RULES, RR = D.RESOLVE_RULES, pct = v => `${Math.round(v * 100)}%`;
@@ -6603,16 +6612,16 @@
       const lo = ex(1200, 3), hi = ex(4000, 3);
       intro = `Focus, Blitz and Resolve all grow with your max HP. Your <b>fortitude</b> is ${pct(FR.fortitudeShare)} of your max HP (at least ${FR.fortitudeMin}), so anything that raises max HP (Nature, Life, Creation, gear) makes every recovery stronger, however hurt you are.`;
       cards = gSec('❤️ Max HP powers your recovery', [
-        gCard('🌀', tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('❤️ heal = fortitude', 'up'), gPill(`⚔️🛡️ + fortitude × tier ÷ ${FR.tierDiv}`, 'up'), gPill(`+ ${pct(FR.statShare)} of ATK / DEF`, 'up'), gPill('✖ lose the turn', 'down')],
+        gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('❤️ heal = fortitude', 'up'), gPill(`⚔️🛡️ + fortitude × tier ÷ ${FR.tierDiv}`, 'up'), gPill(`+ ${pct(FR.statShare)} of ATK / DEF`, 'up'), gPill('✖ lose the turn', 'down')],
           `Focus heals your fortitude and raises ATK and DEF by fortitude × tier ÷ ${FR.tierDiv} plus ${pct(FR.statShare)} of each stat. Example at tier 3: with ${fmt(1200)} max HP you heal ${lo.f} and gain about +${lo.st} ATK/DEF; with ${fmt(4000)} max HP you heal ${hi.f} and gain about +${hi.st}. Your trait's Focus effect fires too.`),
-        gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · after your first Focus`, [gPill('ST → 0, Focus now'), gPill('⚔️🛡️ same max-HP gain', 'up'), gPill('+ (Speed + ST spent + tier) ÷ 2', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down')],
+        gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · after your first Focus`, [gPill('ST → 0, Focus now'), gPill('⚔️🛡️ same max-HP gain', 'up'), gPill('+ (Speed + ST spent + tier) ÷ 2', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down')],
           'A Blitz pours your stamina into an instant Focus. You keep the same max-HP-based ATK/DEF gain and add a speed bonus from Speed, the stamina you spent and your tier, but there is no heal. Most traits skip their Focus effect on a Blitz; traits marked 💢 Blitz compatible keep it. Assassins add their Speed again and gain a Sneak Attack.'),
-        gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`❤️ heal ${pct(RR.healMin)}–${pct(RR.healMax)} of max HP`, 'up'), gPill(`+ ½ × ${D.RESOLVE_STAMINA} × tier`, 'up'), gPill(`⚔️ +${pct(RR.atkBase)} … +${pct(RR.atkBase + RR.atkMissing)} (more when hurt)`, 'up'), gPill(`🛡️ −${pct(RR.defLoss)}`, 'down'), gPill(`+${D.RESOLVE_STAMINA} ST`, 'up')],
+        gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`❤️ heal ${pct(RR.healMin)}–${pct(RR.healMax)} of max HP`, 'up'), gPill(`+ ½ × ${D.RESOLVE_STAMINA} × tier`, 'up'), gPill(`⚔️ +${pct(RR.atkBase)} … +${pct(RR.atkBase + RR.atkMissing)} (more when hurt)`, 'up'), gPill(`🛡️ −${pct(RR.defLoss)}`, 'down'), gPill(`+${D.RESOLVE_STAMINA} ST`, 'up')],
           `Resolve heals ${pct(RR.healMin)}–${pct(RR.healMax)} of your max HP plus ½ × ${D.RESOLVE_STAMINA} × tier, so it is a big comeback even at low health. ATK rises ${pct(RR.atkBase)} plus up to ${pct(RR.atkMissing)} more the more HP you are missing (about +${pct(RR.atkBase + RR.atkMissing / 2)} at half health), DEF drops ${pct(RR.defLoss)}, and your summon unlocks.`),
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, e.tag), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(enhEm(k, 34), tipName(`enh:${k}`, e.tag), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -7589,9 +7598,9 @@
     const up = u.side === 'party' && !u.dead && (active || targetable || peek || BT.inspectUid === u.uid || sidewaysBattle());
     return `<div class="bp ${u.side} ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''} ${BT.inspectUid === u.uid ? 'scanned' : ''} ${up ? 'up' : ''}" data-uid="${u.uid}" data-cls="${esc(u.cls || '')}" role="button" tabindex="0" aria-label="${esc(label)}" style="${elc(u.element)}">
       ${aff}${active ? `<span class="bp-turn">${u.side === 'party' ? 'Turn' : 'Acting'}</span>` : ''}${u.isBoss ? '<span class="bp-crown" aria-hidden="true">👑</span>' : ''}
-      <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${cls.emoji}</span>` : ''}</div>
+      <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${clsEm(u.cls)}</span>` : ''}</div>
       <div class="bp-body">
-        ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
+        ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${elEm(u.element)}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
         ${unitStatChips(u, 'bp-stats')}
@@ -7630,7 +7639,7 @@
         const name = compact ? 'Destruction' : m.name;
         const does = D.enhancerDoes(m.type, ap);
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
@@ -7638,15 +7647,15 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0 && !a.needsCharge;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
-      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="After Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.enabled ? `+${D.RESOLVE_STAMINA} ST` : u.tr?.digivolvedForm && !u.tr.digiResolved ? 'Focus again' : u.resolved ? 'Used' : 'Focus first' }</small></button>`;
+      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="After Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>${EM.ability('resolve')} Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.enabled ? `+${D.RESOLVE_STAMINA} ST` : u.tr?.digivolvedForm && !u.tr.digiResolved ? 'Focus again' : u.resolved ? 'Used' : 'Focus first' }</small></button>`;
       const sm = a.summon;
       const smEl = (sm.attack || !ENHANCERS[sm.type]) && ELEMENTS[sm.type] ? sm.type : null;
-      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${ELEMENTS[smEl].emoji} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
-      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
+      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${elEm(smEl)} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
+      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>${EM.ability('summon')} ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
     const tactics = list.filter(a => ['resolve', 'summon'].includes(a.action));
@@ -7813,7 +7822,7 @@
         + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
     }
     return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
-      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${cls.emoji} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${el?.emoji || ''} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${clsEm(u.cls)} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${elEm(u.element)} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
         <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
       <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
       <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>
@@ -8192,13 +8201,13 @@
       const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal. Ends this turn; you start the next one at ${D.FOCUS_RECOVERY} ST.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
       // Blitz spends whatever stamina is left. No price while it can't be used: next to the requirement it read as one.
       const sub = blitz.requiresLevel ? `Unlocks Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : !blitz.enabled ? `Needs ≤ ${D.BLITZ_MAX} ST` : 'Focus now · ends turn';
-      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz${blitz.enabled ? ' <em>All</em>' : ''}</b><small>${sub}</small></button>`;
-    } else left = `<button type="button" class="ah-flank l blitz" disabled><b>💢 Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
+      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>${EM.ability('blitz')} Blitz${blitz.enabled ? ' <em>All</em>' : ''}</b><small>${sub}</small></button>`;
+    } else left = `<button type="button" class="ah-flank l blitz" disabled><b>${EM.ability('blitz')} Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
     const nx = nextActor(B);
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
     const block = mine && E.actionList(B, cur).find(a => a.action === 'block');
     const right = mine
-      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn.${cur.cls === 'TACTICIAN' ? ' Block into Focus to craft Strategy.' : ''}"><b>🛡️ Block <em>${COST.block}</em></b><small>${next}</small></button>`
+      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn.${cur.cls === 'TACTICIAN' ? ' Block into Focus to craft Strategy.' : ''}"><b>${EM.ability('block')} Block <em>${COST.block}</em></b><small>${next}</small></button>`
       : `<button type="button" class="ah-flank r" disabled><b>${B.over ? 'Done' : 'Wait'}</b><small>${next}</small></button>`;
     // Info strip under the FAB: a party fighter's live ATK / DEF / SPD and Focus count.
     // Always one of your fighters: the one acting, else the next one up in the queue, else the first still standing.

@@ -802,12 +802,22 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - Battle statuses appear as compact, color coded chips on fighter cards, including on phones. Inspect a fighter for each effect's meaning and remaining count. The arena shows buff and debuff auras, an ice shell when frozen, and a bleed cue on bonus bleed damage; a short ribbon announces status changes. Tactician Strategy Points and active trait counters are visible during combat.
 - Animated Pokémon use the PMDCollab directional frames for idle, movement, poses, attacks, and hits. Their horizontal facing is corrected at frame selection so party and enemy Pokémon face each other in 3D and 2D battles and follow movement direction in the world.
 
+## Emblems
+
+Elements, enhancers, abilities and classes have drawn emblems in place of emoji. The frame says what kind of thing it is: elements are round coins, enhancers are rounded tiles (green boost, magenta steal, orange trade, violet hex, red strike), abilities are slanted plates, and every class has a frame of its own.
+
+- A class emblem grows with the fighter: the subclass (level 3) keeps the class frame and adds a double rim, rays and a reworked mark; the speciality (level 5) adds wings, a field in the subclass and Ultimate element colours and an element seal. A pure path (the same element twice) wears a crown.
+- They show on battle move buttons, Resolve, the summon, Blitz and Block, fighter plates and the scan header, element and class tags, Party move rows and the subclass and speciality badges, the level 2, 3 and 5 choices, the class profile and the Vs Guide class, element, enhancer and Focus cards.
+- The battle log, toasts and the Codex lists still use emoji.
+- Shapes live in `tools/emblem_source.js`. After editing one, run `node tools/build_emblems.js` (writes `js/emblem_data.js`) and `node tools/test_emblems.js`. `js/emblems.js` draws them: `AVEmblems.element(key, size)`, `.enhancer`, `.ability`, `.cls`, `.subclass(cls, element)`, `.speciality(cls, element, ultimate)` and `.fighter(character)`. Leave the size out for an emblem that follows the text size.
+
 ## Project layout
 
 ```
 index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
+js/emblem_data.js generated emblem shapes (tools/build_emblems.js); js/emblems.js draws them as SVG
 js/engine.js      characters, leveling, gear, summons and the battle engine (pure logic, runs in Node too)
 js/traits.js      universe traits and title passives (hooks the engine calls)
 js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, universes, bosses, Abyss

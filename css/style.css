@@ -6182,3 +6182,15 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap.is-open .xmap-goal.is-place.is-small { width: 34px; height: 34px; border-radius: 9px; background-size: 28px auto; } /* the World map has no room to spare for its names */
 .xmap.is-open .xmap-goal.is-place.is-small i { width: 13px; height: 13px; right: -4px; top: -5px; font-size: 8px; }
 @media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place.is-small { width: 27px; height: 27px; background-size: 22px auto; } }
+
+/* Emblems (js/emblems.js): inline SVG stickers that replace emoji. Without a size they follow the text. */
+.emb { display: inline-block; flex: none; width: auto; height: 1.35em; vertical-align: -.3em; overflow: visible; }
+.emb[width] { height: auto; vertical-align: middle; }
+.emb.emb-spec:not([width]) { height: 1.6em; vertical-align: -.4em; }
+.bg-ico .emb { display: block; margin: 0 auto; }
+.pbadge:has(.emb) { flex-direction: row; align-items: center; gap: 8px; }
+.pbadge > span { display: flex; flex-direction: column; min-width: 0; }
+.profile-branch-title h4 .emb { height: 1.6em; vertical-align: -.45em; }
+.profile-branch li { display: flex; align-items: center; gap: 6px; padding-left: 0; text-indent: 0; }
+.profile-branch li > span { display: inline-flex; flex: none; min-width: 0; }
+.level-choice-option b .emb, .level-choice-selected b .emb { height: 1.9em; vertical-align: -.55em; }
