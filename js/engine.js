@@ -135,15 +135,16 @@
     return Math.max(20, Math.round(slotBase + (m.ap || 0) * apMul));
   }
 
-  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
+  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null, moves = null }) {
     const unboundStarter = isHero && !card;
     if (unboundStarter) universe = 'Unbound';
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null }, growth: { pts: { atk: 0, def: 0, spd: 0, tech: 0, enh: 0 }, plan: D.GROWTH.defaultPlan } };
     if (unboundStarter) ch.unboundStarter = true;
     if (card) applyCardTemplate(ch, card);
+    else if (moves) ch.cardMoves = { basic: moves.basic, special: moves.special, ultimate: moves.ultimate, enhancer: moves.enhancer || null }; // a recruit's own signature moves (RECRUITS[id].moves): [name, AP or null, element]
     else ch.affinity = newAffinity(); // created characters earn their affinities in play
     learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe, ch.cls), true);
-    ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
+    ch._preferredEnhancer = enhancer || (ch.cardMoves && ch.cardMoves.enhancer ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
     return ch;
   }
@@ -196,7 +197,7 @@
     if (slot === 'enhancer') { const type = D.ENHANCERS[cm[1]] ? cm[1] : 'ATK'; return { id: newId('m'), slot, name: cm[0], type, ap: ENHANCERS[type].ap(level), learnedAt: level, signature: true }; }
     const t = Math.min(10, Math.max(1, D.tierForLevel(level)));
     const med = VS().medians.ap[SLOT_IDX[slot]];
-    const ratio = clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25);
+    const ratio = cm[1] ? clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25) : 1; // no AP given: the slot's standard power
     const el = cm[2] === 'DRACONIC' && slot !== 'ultimate' ? 'FIRE' : cm[2];
     return { id: newId('m'), slot, name: cm[0], element: el, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, signature: true };
   }

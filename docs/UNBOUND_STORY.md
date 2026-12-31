@@ -150,7 +150,7 @@ The in-game looks in `js/data.js` (`RECRUITS`) and `js/bastion.js` follow the ow
 | Mace | Big, tanned, black hair and beard, white open vest. Fights with fists and gauntlets. |
 | York | Elf, blue skin, dark blue hair, dark hooded cloak. Carries a blood sword that is bonded to him. |
 | Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. Fights with fists and gauntlets. |
-| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots. Her bow is the Moonweaver. |
+| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots. Three weapons, one per move: a druid sword (basic, Nature), the blessed gold blade (special, Bleed) and the Moonweaver bow (ultimate, Dark). |
 | Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. His default summon is the Balgura. |
 | Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms, a staff. No beard. |
 | Boggrin | Dwarf, bald, long dark braided beard, plate armour with gold trim, sword and shield. |
@@ -165,4 +165,7 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
 
 - **Fauna Faendal** is Cora's mother: an elf herbalist with dark hair, a tan hooded cape and a flower satchel. She also has a "blessed" look in white and gold.
 - **Yohan** died to **Duke Ungie**. His sheet shows a grey-haired half-elf, half-vampire warden in a fur-collared red cloak with a great axe.
+  - Duke Ungie killed him: Yohan was speared and crucified beside **Vex** and **Bobo**.
+  - Yohan and York are never with the Rangers at the same time. In the game Yohan can only be a **memory**, never a party member or a living person you meet.
+  - Who Vex and Bobo were is not yet told. Don't invent it.
 - Neither is in the game yet. Don't write scenes for them, or for Duke Ungie, until the owner says where they belong.

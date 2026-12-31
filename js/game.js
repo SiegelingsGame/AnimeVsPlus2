@@ -8535,7 +8535,7 @@
     if (S.recruited.includes(id)) return null;
     const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);
     const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
-      universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
+      universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null }, moves: def.moves || null });
     ch.classTier = D.tierForLevel(ch.level);
     if (def.look) { ch.look = JSON.parse(JSON.stringify(def.look)); ch.spriteMode = 'custom'; }
     if (def.trait) ch.testTrait = def.trait;
