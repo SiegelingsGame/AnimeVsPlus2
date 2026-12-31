@@ -28,18 +28,20 @@ The owner asked for about ten people in each world who can join you and who are 
 
 ## Magik & Curses (Crescendo / Phases)
 
+**Owner, 2026-12-31:** the people here are **House Sloth**: Casmos, Johnathan, Lucas, Myra, the twins Ezreal and Azreal, and Alphreid. They lost the other House Sloth members, **Dye, Bodeya and Skylar**, who are not seen. The three other places are kept from the draft until the owner says otherwise. The Sloth members' classes, elements, looks and lines are guesses: the owner has only given their names.
+
 | Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Pim | Mage | Fire | Crescendo | the Patrol stops you in Londra | She wants whichever House has the better coats. |
-| Officer Bray | Tank | Physical | Phases | the struck-out files | Majik Authority, until he read the files. |
-| Bea | Healer | Poison | Phases | the Patrol stops you in Londra | Her potions work. The price is always a bad idea. |
-| Ticket Tan | Tactician | Time | Phases | the Crown Coliseum | He sold every ticket to every bout at the Crown. |
-| Father Joce | Healer | Light | Crescendo | the Labyrinth | He kept the vigil at Nine for a spirit nobody would name. |
-| Cass | Summoner | Electric | Crescendo | the Patrol stops you in Londra | She runs the Expo floor, where things fly, think and burn. |
-| Master Odo | Swordsman | Sword | Crescendo | lot twelve | Master of the Dome, who did not talk about the pulse. |
-| Squire Ned | Fighter | Physical | Crescendo | the trail ends | Fewer than thirty, you run. He is tired of running. |
-| Gerald Marcis | Tactician | Earth | Crescendo | the Crown Coliseum | He owned the Crown’s champion, until the champion left. |
-| Bron | Tank | Fire | Phases | lot twelve | A smith. Everything he has was owned by somebody. |
+| Casmos | Mage | Dark | Phases | the Patrol stops you in Londra | House Sloth |
+| Johnathan | Tank | Earth | Phases | the Patrol stops you in Londra | House Sloth |
+| Lucas | Swordsman | Sword | Crescendo | the Patrol stops you in Londra | House Sloth |
+| Myra | Healer | Life | Phases | the Patrol stops you in Londra | House Sloth |
+| Ezreal | Ranger | Light | Crescendo | the Patrol stops you in Londra | House Sloth, Azreal's twin |
+| Azreal | Assassin | Dark | Crescendo | the Patrol stops you in Londra | House Sloth, Ezreal's twin |
+| Alphreid | Summoner | Time | Phases | the Patrol stops you in Londra | House Sloth |
+| Pim | Mage | Fire | Crescendo | the Patrol stops you in Londra | Draft: the child who wants a House |
+| Father Joce | Healer | Light | Crescendo | the Labyrinth | Draft: kept the vigil at Nine |
+| Gerald Marcis | Tactician | Earth | Crescendo | the Crown Coliseum | Owner's character; his joining is a draft |
 
 ## Super City (Rival / Last Stand)
 

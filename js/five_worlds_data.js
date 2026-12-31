@@ -299,17 +299,18 @@
     'Wren': { id: 'an_wren', after: 'end', ask: "A hundred feet, and I heard every one stop. It’s very quiet now. I don’t care for it. Where are you going that’s loud?", yes: "Good. Speak up when we get there." },
   };
   LEVELS.magik.folk = {
+    "Casmos": { id: 'mk_casmos', after: 'mark', ask: "You’re going somewhere. House Sloth doesn’t go anywhere. I think that’s been the trouble.", yes: "Seven of us left. I’d like it to stay seven." },
+    "Johnathan": { id: 'mk_johnathan', after: 'mark', ask: "I’ve held a door for three people who didn’t come back through it. I’d rather walk through one.", yes: "After you. No. Old habit. I’ll go first." },
+    "Lucas": { id: 'mk_lucas', after: 'mark', ask: "Everybody says Sloth never starts anything. Fine. You started it. I’ll finish it.", yes: "I get faster as I go. Give me a minute." },
+    "Myra": { id: 'mk_myra', after: 'mark', ask: "I couldn’t mend Dye, or Bodeya, or Skylar. I’d like to be somewhere I can mend somebody in time.", yes: "Tell me the moment it hurts. Not after." },
+    "Ezreal": { id: 'mk_ezreal', after: 'mark', ask: "If Azreal’s going, I’m going. If Azreal isn’t going, I’m going, and then Azreal will.", yes: "I’ll take the left." },
+    "Azreal": { id: 'mk_azreal', after: 'mark', ask: "If Ezreal’s going, I’m going. Somebody has to bring Ezreal back.", yes: "I’ll take the right. And the left, when Ezreal misses." },
+    "Alphreid": { id: 'mk_alphreid', after: 'mark', ask: "I keep the House’s book. Three names are struck out of it, and nobody will tell me by whom. I’ll come and read whatever book you’re in.", yes: "Slowly. It’s the House way." },
     "Pim": { id: 'mk_pim', after: 'mark', ask: "You’re not from a House at all, are you? Then I’ll be in yours. Has it got coats?", yes: "I’ll learn fast. I already know two spells and one of them works." },
-    "Officer Bray": { id: 'mk_bray', after: 'struck', ask: "I read what was struck out of the files. I can’t stand on this corner any more and tell people to show their sleeves.", yes: "Badge stays here. The shield comes." },
-    "Bea": { id: 'mk_bea', after: 'mark', ask: "I’ve a potion for leaving town. The price is leaving town. Buying?", yes: "Sold. Mind the green one, it’s for emergencies. Or it is one." },
-    "Ticket Tan": { id: 'mk_tan', after: 'champion', ask: "The champion walked out, and my whole trade walked with him. I know every fighter’s tell from here to Veris. Want them?", yes: "Front row. Finally." },
     "Father Joce": { id: 'mk_joce', after: 'fox', ask: "Somebody did curse a Great Spirit. You went down and looked it in the face. I’ve prayed at it for forty years from up here.", yes: "Then I’ll pray walking." },
-    "Cass": { id: 'mk_cass', after: 'mark', ask: "That one flies. That one thinks. This one follows me about, and I’d like to see what it does outside.", yes: "It’s meant to do that. Probably." },
-    "Master Odo": { id: 'mk_odo', after: 'lot', ask: "We don’t talk about the pulse. You’ve seen what’s sold under Blackscale, so you know why. I’m done not talking.", yes: "The Guild can mind itself. It always said it could." },
-    "Squire Ned": { id: 'mk_ned', after: 'end', ask: "Fewer than thirty, you run. That was the rule. You didn’t. There’s three of you!", yes: "Then I’m four." },
     "Gerald Marcis": { id: 'mk_marcis', after: 'champion', late: true, ask: "You cost me a champion. Do you know what a champion is worth? …No. Neither did I. Take me where he’s going.", yes: "I’ll pay my own way. That’s new." },
-    "Bron": { id: 'mk_bron', after: 'lot', ask: "Everything in here was somebody’s. I’d like to make one thing that’s only been mine. Got a use for a hammer?", yes: "I’ll bring the old anvil. No, I won’t. Just the hammer." },
   };
+  magik.people.push(["londra", 3, -5, "Casmos", "npc_scholar", ["House Sloth. We’re not lazy. We’re conserving.", "There used to be ten of us at this table."]], ["londra", -5, -4, "Johnathan", "npc_guard", ["House Sloth holds the door. Somebody has to."]], ["londra", 5, -3, "Lucas", "npc_boy", ["I’m not napping. I’m practising for later."]], ["londra", -3, -6, "Myra", "npc_girl", ["Sit down a moment. Everybody here does."]], ["londra", 6, -6, "Ezreal", "npc_boy", ["I’m Ezreal. That one’s Azreal. People guess wrong on purpose."]], ["londra", 7, -5, "Azreal", "npc_boy", ["I’m Azreal. Don’t ask Ezreal, you’ll get the wrong answer."]], ["londra", -6, -6, "Alphreid", "npc_oldman", ["House Sloth keeps the long count. Three names short."]]); // House Sloth of the Academy (owner, 2026-12-31): seven are left; Dye, Bodeya and Skylar were lost before you came
   magik.people.push(["coliseum", 3, 4, "Gerald Marcis", "npc_dealer", ["The champion’s gone. I’m told I should be grateful.", "A man gets used to owning the best of something."]]); // they are only met on the trail, so they stand here once their step is done (`late`)
   LEVELS.supercity.folk = {
     "Mira Vox": { id: 'sc_mira', after: 'mark', late: true, ask: "You proved it. I don’t say that twice. I’ve been building a crew; it seems I’m joining one.", yes: "Stay out of my head and I’ll stay out of yours. Mostly." },
