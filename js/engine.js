@@ -1656,6 +1656,18 @@
   }
 
   // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
+  /** The price of a Reckless attack is a toss-up (D.RECKLESS): recoil damage from `base`, or the next turn lost. Never both. */
+  function recklessCost(B, u, base) {
+    const R = D.RECKLESS;
+    if (chance(R.recoilChance)) {
+      const r = Math.min(Math.round(base * (u.resolved ? R.recoilResolved : R.recoil)), Math.max(0, u.hp - 1));
+      u.hp -= r; u.stats.taken += r; ev(B, u, r, 'recoil');
+      log(B, `♻️ ${u.name} takes ${fmt(r)} recoil.`, 'dot');
+    } else {
+      u.recover = true;
+      log(B, `♻️ ${u.name} overreaches and must recover next turn.`, 'dot');
+    }
+  }
   /** Wind power built up this battle by the unit's side. Every Wind attack from that side adds it as damage. */
   const windOf = (B, u) => (B.wind && B.wind[u.side]) || 0;
   function wavePower(u, m) {
@@ -1759,9 +1771,7 @@
       for (const source of sources) {
         if (source?.element === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`, 'eff'); }
         if (source?.element === 'RECKLESS' && !u.dead) {
-          const recoil = Math.min(Math.round(source.ap * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
-          u.hp -= recoil; u.stats.taken += recoil; ev(B, u, recoil, 'recoil'); u.recover = true;
-          log(B, `♻️ ${u.name} takes ${fmt(recoil)} recoil and must recover next turn.`, 'dot');
+          recklessCost(B, u, source.ap);
         }
       }
       return;
@@ -1800,7 +1810,7 @@
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
     if (el === 'WIND') {
-      if (crit || roll <= 1) { const gain = Math.round(dmg * D.WIND.share); B.wind[u.side] = windOf(B, u) + gain; log(B, `🌪️ Wind power rises by ${fmt(gain)} for ${u.name}'s whole side!`); }
+      if (crit || roll <= 1) { const gain = Math.round(dmg * D.WIND.share[u.side]); B.wind[u.side] = windOf(B, u) + gain; log(B, `🌪️ Wind power rises by ${fmt(gain)} for ${u.name}'s whole side!`); }
       dmg += windOf(B, u);
     }
     const tb = titleHas(u, 'ELEMENTAL BUFF');
@@ -1894,10 +1904,7 @@
 
     if (ELEMENTS[el]) elementEffect(B, u, t, m, dealt, o);
     if (el === 'RECKLESS' && !u.dead) {
-      const r = Math.min(Math.round(dealt * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
-      u.hp -= r; u.stats.taken += r; ev(B, u, r, 'recoil');
-      u.recover = true;
-      log(B, `♻️ ${u.name} takes ${fmt(r)} recoil and must recover next turn.`, 'dot');
+      recklessCost(B, u, dealt);
     }
   }
 

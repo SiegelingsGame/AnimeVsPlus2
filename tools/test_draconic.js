@@ -36,8 +36,8 @@ const oldDef = temporal.def, oldHp = temporal.hp, oldTargetHp = target.hp;
 E.act(temporalBattle, temporal, 'ultimate', target.uid);
 assert.equal(oldTargetHp - target.hp, 200);
 assert.equal(temporal.def, Math.round(oldDef * 1.5), 'Time source braces the user');
-assert.equal(temporal.hp, oldHp - 40, 'Reckless source applies recoil from its own AP');
-assert.equal(temporal.recover, true);
+// Reckless is a toss-up: recoil from its own AP, or the next turn lost. Never both.
+assert.ok(temporal.recover ? temporal.hp === oldHp : temporal.hp === oldHp - 40, 'Reckless source costs recoil or a turn');
 assert.equal(E.generateAttackMove('basic', 'DRACONIC', 10, []).element, 'FIRE');
 assert.equal(E.generateAttackMove('special', 'DRACONIC', 10, []).element, 'FIRE');
 assert.equal(E.generateAttackMove('ultimate', 'DRACONIC', 10, []).element, 'DRACONIC');
