@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #246 · Battle map shadows are drawn once
+**Shipped:**
+- Battles on stronger devices do less work each frame; the maps look the same.
+- Windmill sails, floating isles and scenery that fades from the camera keep a still shadow.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake1`. Battle rules, balance and data untouched.
+**Checks:** battle sky, battle locations and battle motion pass; preflight node tests as on main (`test_universe_select.js` fails there too). The all-maps camera sweep and the Auto camera test were not re-run. No physical phone test.
+**Reflect:**
+- A two-line change cut a windmill-map frame from 163 to 119 draw calls and about 223k to 128k triangles; a comment inside a one-line test block broke the test until it was moved.
+- Risks: anything added or moved after the map is built casts no shadow until the map is redrawn.
+**Next time:** the owner may want shadows on weaker phones now that they are cheap; needs a real-phone frame rate check first.
+
 ## 2026-12-31 · PR #244 · Battle maps are places, with skies, shadows and roadside lamps
 **Shipped:**
 - Every biome fights at a place of its own (windmill crossroads, forest shrine, shipwreck beach, caldera forge...), with a town square and a castle per biome.

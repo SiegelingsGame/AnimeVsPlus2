@@ -1,3 +1,9 @@
+Latest request (2026-12-31, bake battle map shadows)
+- **Implementation** — the sun's shadow map is drawn once at the end of `Battle3D.build()` (`shadowMap.autoUpdate = false`, one render while every piece is solid) and again after a restored graphics context. Lighting stays live for lightning and lamp glow.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks the shadows are reused, not redrawn. Windmill map: 163 to 119 draw calls a frame. No physical phone test.
+- **Godot impact** — presentation only; baked shadows in Godot (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — set `renderer.shadowMap.needsUpdate = true` after adding or moving anything that should cast a shadow. `renderer.info.render.calls` only includes the shadow pass with `info.autoReset = false`.
+
 Latest request (2026-12-31, battle maps as places, skies, roadsides, Auto camera)
 - **Implementation** — ordinary battle maps are composed places (`LOCATIONS`, `town()`, `castle()` in `js/battle_locations.js`) with two or three cover pieces, low undergrowth (`FILL`) and roadside lamps and things (`ROADSIDE`, `roadside()`). Each has an hour in `js/battle_sky.js` (`MOODS`): painted sky, clouds, sun with cast shadows, haze and weather. Auto battle uses its own saved camera (`autoView`, starts on Action; `viewKey`, `BT.syncView` in `js/game.js`).
 - **Verification** — `tools/test_battle_locations_browser.cjs`, `tools/test_battle_sky_browser.cjs`, `tools/test_auto_camera_browser.cjs`, `tools/test_battle_motion_browser.cjs`, and `tools/test_battle_views_browser.cjs` (83 maps, three cameras). No physical phone test.
