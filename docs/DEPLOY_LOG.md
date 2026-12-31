@@ -10,12 +10,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).
 - Getting caught starts the fight. In it, ☰ → Run replaces the free Retreat, costs the turn and gets 10 points easier per try.
 - Once won, a rematch can be cancelled as before. Other fights are unchanged.
-**Compatibility:** save v25 unchanged; `data.js`, `engine.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
-**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial and arcade style passed. `test_place_chip_browser.cjs` still fails at its world map step, as on main; its repaired ambush part passed without that step on one phone size.
+- The place chip ("Willowmere · Enter") no longer stays behind the open full map.
+**Compatibility:** save v25 unchanged; `data.js`, `engine.js`, `explore.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
+**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial, arcade style, place chip and world map passed. `test_universe_select.js` fails here and on main.
 **Reflect:**
-- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out.
+- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out, and the place chip test's old failure on main turned out to be a real bug.
 - Watch: new players at 50% may be caught often; Run needs Auto off; no physical phone test.
-**Next time:** other story battles could take `ambush: true`; fix the place chip test's world map step.
+**Next time:** other story battles could take `ambush: true`.
 
 ## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
 **Shipped:**

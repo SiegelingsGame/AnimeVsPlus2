@@ -574,6 +574,7 @@
       this.$('.xmap-caption').hidden = !open;
       this.$('.xmap-key').hidden = !open;
       this.updateMapControls();
+      this.updatePlace(); // no frame runs under the open map, so its chip is put away and brought back here
       this.updateGoal();
       this.drawMinimap(this.o.questMarkers?.(this.map) || []);
       if (open) this.pointHere();
