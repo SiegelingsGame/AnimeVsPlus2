@@ -20,6 +20,7 @@
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const FW = window.AVFiveWorlds; // the five worlds themselves (js/five_worlds.js)
   const FS = window.AVFiveScenes; // what happens at each step of their trails (js/five_scenes.js)
+  const EN = window.AVEnding; // the ending: the table, the dark doors and the three fights (js/ending.js)
   const BA = window.AVBastion; // the Rangers' home and the way to the five worlds (js/bastion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
@@ -4514,6 +4515,8 @@
   function siteAftermath() {
     const memory = UI.memoryWon; UI.memoryWon = null;
     if (memory && VIEW?.p) return playMemory(VIEW, memory.universe, memory);
+    const ended = UI.endingWon; UI.endingWon = null;
+    if (ended && VIEW?.p) return endingPlay(VIEW, ended.after, ended.here);
     const five = UI.fiveWon; UI.fiveWon = null;
     if (five && VIEW?.p) { const at = VIEW; return window.AVScenePlayer.play(at, five.scene, { ...fiveCast(five.scene), label: five.title, lore: '', told: true, steps: five.after, here: five.here, alive: () => VIEW === at && !$modal.firstChild, fight() {}, done: gifts => fivePaid(at, five.result, gifts, five.scene.joins) }); }
     const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
@@ -6114,6 +6117,13 @@
       fight: (foes, after, edge) => { S.ws.keys[tried] = 1; save(); preBattle({ type: 'five', map: id, part: o.part, title: FW.where(id, o.part), ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); },
     });
   }
+  /** The ending at the Bastion table (js/ending.js): `steps` is where to take it up, `here` who is already standing there after a fight. */
+  function endingPlay(exp, steps, here) {
+    const scene = EN.scene;
+    window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: BA.name, lore: '', told: true, steps, here, alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => { if (!EN.finish(S)) return; const got = gifts.map(([item, count]) => grantItem(item, count)).filter(Boolean); AU.sfx('levelup'); save(); exp.updateHud(); toast(['<b>It has stopped.</b>', got.join(' · ')].filter(Boolean).join('<br>')); },
+      fight: (foes, after, edge) => { EN.close(S); save(); preBattle({ type: 'ending', forced: true, title: EN.STAGES[EN.stage(S)].title, ri: 0, biome: 'rift', edge, foes, after }); } });
+  }
   /** Rangers wear their own clothes in a scene, and one who already walks with the party can speak up in it. */
   const rangerWait = new Map();
   function dressRanger(id) {
@@ -6161,6 +6171,9 @@
     }
     if (part === 'cage') return exp.say(BA.people.boggrin.name, BA.rescue.captive);
     if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
+    if (part === 'rift' && EN.dark(S)) return exp.say(o.name, EN.cold); // the doors went out at the table
+    if (part === 'chair' && EN.won(S)) return exp.say(o.name, EN.after);
+    if (part === 'chair' && EN.due(S)) return EN.dark(S) ? exp.say(o.name, EN.again, () => endingPlay(exp, EN.stepsFrom(EN.stage(S)))) : exp.choose(o.name, EN.offer.lines, [{ label: EN.offer.go, next: () => endingPlay(exp, EN.stepsFrom(0)) }, { label: EN.offer.stay, next: () => {} }]);
     if (part === 'rift') {
       const lines = BA.riftLines(BA.worlds.find(w => w.key === key)), T = BA.throughRift;
       if (!BA.seen(S, 'promised')) return exp.say(o.name, [...lines, T.wait]);
@@ -7249,6 +7262,10 @@
     if (spec.type === 'memory') { // js/sister_scenes.js: they rise with the party, since the worlds come in any order
       const level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()), foes = SITE.foes(UB.worlds[spec.universe], spec.foes, conscious().length);
       return { title: UB.landmark(spec.universe).name, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
+    }
+    if (spec.type === 'ending') { // one of the three fights at the Bastion table (js/ending.js): it rises with the party and with the stage
+      const st = EN.STAGES[EN.stage(S)], level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + st.rise, foes = SITE.foes(EN.scene, spec.foes, conscious().length);
+      return { title: spec.title, level, boss: !!st.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!st.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (st.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'five') { // a step of a world's trail (js/five_scenes.js): it rises with the party and with the trail
       const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length);
@@ -8765,6 +8782,7 @@
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
+    if (win && spec.type === 'ending') { EN.advance(S); UI.endingWon = { after: spec.after, here: spec.foes.map(f => f[0]) }; }
     if (win && spec.type === 'five') UI.fiveWon = { map: spec.map, part: spec.part, scene: FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), title: spec.title, after: spec.after, here: spec.foes.map(f => f[0]), result: FW.use(S, spec.map, spec.part) };
     if (win && spec.type === 'memory') { UI.memoryWon = { universe: spec.universe, after: spec.after, here: spec.foes.map(f => f[0]), fresh: UB.missing(S).length }; keepMemory(spec.universe); }
     let recruit = null, regionClear = null;

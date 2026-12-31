@@ -1,0 +1,22 @@
+// The ending's rules and scene (js/ending.js): it waits for all ten Rangers, the doors go dark once, three fights are counted, and a lost fight is taken up at its own stage.
+const assert = require('node:assert/strict'), path = require('node:path'), ROOT = path.join(__dirname, '..');
+global.window = global; for (const f of ['vs_data', 'data']) require(path.join(ROOT, 'js', f + '.js'));
+const EN = require(path.join(ROOT, 'js/ending.js')), D = global.AVData, CLS = Object.keys(D.CLASSES), ELS = Object.keys(D.ELEMENTS);
+assert.deepEqual([...EN.RANGERS].sort(), Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger).sort(), 'the ten at the table are the ten Rangers');
+const st = { recruited: EN.RANGERS.slice(0, 9), ws: { keys: {} } };
+assert(!EN.home(st) && !EN.due(st), 'nine is not ten'); st.recruited.push(EN.RANGERS[9]); assert(EN.due(st) && !EN.dark(st) && EN.stage(st) === 0);
+EN.close(st); assert(EN.dark(st)); assert.equal(EN.finish(st), false, 'not won before the fights');
+for (let n = 1; n <= EN.STAGES.length; n++) assert.equal(EN.advance(st), n); assert.equal(EN.advance(st), EN.STAGES.length, 'never past the last'); assert(EN.finish(st) && EN.won(st) && !EN.due(st)); assert(JSON.stringify(st));
+// the scene: every speaker and foe is in the cast, each fight ends its branch, and there are as many fights as stages
+let fights = 0;
+(function walk(steps) { for (const [kind, ...a] of steps) {
+  if (['enter', 'leave'].includes(kind)) a.forEach(id => assert(EN.scene.cast[id], id + ' is in the cast'));
+  if (kind === 'say') assert(EN.scene.cast[a[0]] && a[1]);
+  if (kind === 'ask') a.slice(2).forEach(([reply, then]) => { assert(reply); walk(then); });
+  if (kind === 'fight') { fights++; for (const [id, cls, el] of a[0]) assert(EN.scene.cast[id] && CLS.includes(cls) && ELS.includes(el), id + ' can fight'); assert.equal(steps.at(-1)[0], 'fight'); assert(a[1].length); walk(a[1]); }
+} })(EN.scene.steps);
+assert.equal(fights, EN.STAGES.length); assert.equal(EN.STAGES.filter(s => s.boss).length, 1); assert(EN.STAGES.at(-1).boss);
+for (const id of EN.RANGERS) assert.equal(EN.scene.cast[id][1], D.RECRUITS[id].name, id + ' is called by their name');
+for (let n = 0; n < EN.STAGES.length; n++) { const s = EN.stepsFrom(n); assert.equal(s.at(-1)[0], 'fight', 'stage ' + n + ' ends in its fight'); if (n) assert(['enter', 'fight'].includes(s[0][0]), 'and starts with who is fought'); }
+const text = JSON.stringify(EN); assert(!/\bxia\b/i.test(text), 'nobody speaks of her'); assert(!/math\.random|document|localStorage/i.test(require('node:fs').readFileSync(path.join(ROOT, 'js/ending.js'), 'utf8')), 'pure');
+console.log('ok    the ending: ten Rangers, dark doors, three fights');

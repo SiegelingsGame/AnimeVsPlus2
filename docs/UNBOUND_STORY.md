@@ -193,7 +193,7 @@ The owner's direction, which the ending should draw out of the above and not rep
 - **Summoning** follows from it: someone who has resolved can be called to help others, or can call others. Resolving opens a bridge between universes.
 - **What the Rangers work out** from having been through every world: the universes are being destroyed because **somebody is calling them all to one place**, because of a fight going on there.
 
-## The ending (owner's outline, 2026-12-31; not built)
+## The ending (owner's outline, 2026-12-31)
 
 - With all the Rangers back in the Bastion, they recognise the creature that is destroying the universes, and that it is coming.
 - The doors go out one by one. Those universes fade and are destroyed.
@@ -209,6 +209,10 @@ The owner's direction, which the ending should draw out of the above and not rep
 4. The pull reaches your world. The thing that breaks worlds arrives: the same thing your sister jumped in to stop in the opening.
 5. The final fight: three fighters at a time, in stages, drawing on everyone you saved. Resolve is how you win.
 6. Your sister: you hold the other end of her circle with the red cord and pull her back. She sits in the empty chair and says the world's name.
+
+**What is built (first playable pass, `js/ending.js`):** beats 1 to 5. Once all ten Rangers have joined, the empty chair at the Bastion table warns you and lets you sit. The Rangers put the pull together, the five doors go to plain stone for good, and three fights follow at the table (the Unmade, the Hand, the Breaker). A lost or interrupted fight is taken up at its own stage. The foes' names (Unmade, the Hand, the Breaker) and every line are drafts, not the owner's canon.
+
+**Not built:** the people of each world who can be recruited and are lost if they weren't (beat 3 only shuts the doors so far); drawing on a wider roster in stages; beat 6, which is still the older reunion at the Orrery; any film for it; fight tuning.
 
 The villain is the pull itself. Left out of this spine for now, to be fitted back in: finding her earlier at Aurelion's table, Xia's stone, and who started the pull.
 
