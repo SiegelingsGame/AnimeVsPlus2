@@ -626,8 +626,8 @@
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
     applyGear(u, opts.gear || src.gear, src, opts.abyssArms);
-    if (side === 'party' && u.cls === 'SUMMONER' && !u.summon && !opts.noInnateSummon) {
-      const pet = starterSummon(u);
+    if (side === 'party' && !u.summon && !opts.noInnateSummon) { // a Summoner's familiar, or a recruit's own summon (RECRUITS[id].summon)
+      const pet = starterSummon(u.cls === 'SUMMONER' ? u : src);
       if (pet) {
         u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: true, innate: true };
         refreshSummon(u);
@@ -636,8 +636,10 @@
     return u;
   }
 
-  /** Innate elemental familiar for Summoners when no other summon is equipped. Always deals elemental damage of its type. */
+  /** The summon a fighter has when none is equipped: a recruit's own (data), else a Summoner's elemental familiar. Always deals elemental damage of its type. */
   function starterSummon(src) {
+    const own = src && src.recruitId && D.RECRUITS[src.recruitId] && D.RECRUITS[src.recruitId].summon;
+    if (own) return { ...own, u: src.universe || 'Unbound', attack: true, innate: true };
     if (!src || src.cls !== 'SUMMONER') return null;
     const F = D.SUMMONER_FAMILIAR;
     if (!F) return null;

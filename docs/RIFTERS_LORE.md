@@ -29,10 +29,10 @@ The trail is set around Episodes 2 to 7, while Dr. Gir is moving out.
 | 1 | Sue Avenue, outside Van Lilo's | A senior flares his essence at you and finds you have none. An old man who paid Dr. Gir tells you where the others are. |
 | 2 | The Storm Drains under Hayes Row | Eralos, posing as a patient, has the names of forty-three people who paid. Gir's collectors come. Eralos **joins**. |
 | 3 | The Basement Lab under the Facility | Zahra and Rowan let you in. You fight Cooper. Rowan leaves the code 0419 scratched in the frame. |
-| 4 | The Vial Store at the New Site | Jake, among crates of stolen rifts. Talani was taken as a "peak specimen" and has cut her way out. |
-| 5 | The Dock Gate | Talani holds the gate up while the patients get out. Dr. Gir's R.C.U. finds nothing in you. You fight him. Association agents arrive late and call it contained. Talani **joins**. |
+| 4 | The Vial Store at the New Site | Jake, among crates of stolen rifts. Telani was taken as a "peak specimen" and has cut her way out. |
+| 5 | The Dock Gate | Telani holds the gate up while the patients get out. Dr. Gir's R.C.U. finds nothing in you. You fight him. Association agents arrive late and call it contained. Telani **joins**. |
 
-- **Talani and Eralos** are Rangers from outside this world (`docs/UNBOUND_STORY.md`). Neither has a rift, and nor has the hero: here all three are duds.
+- **Telani and Eralos** are Rangers from outside this world (`docs/UNBOUND_STORY.md`). Neither has a rift, and nor has the hero: here all three are duds.
 - **Invented for the game:** the bay and the bridges, the Storm Drains, the Vial Store and "the New Site" (the scripts only say Gir is moving), the Dock Gate, Hero Hill, the street name Gatefield, Mr. Pell, and the idea that forty-three people were scammed. Van Lilo's stands apart from the Facility; in the scripts it is across the street.
 - **The Bestketeers appear once, briefly** (owner's say-so): in step 1 Rachel and Bianca steer Bailey, arm in a cast, into Van Lilo's, as in Episodes 3 and 4. They are not fought and do not join. Retribution is not shown.
 - **Not used on purpose:** Dana, Amir, Kiera and Mr. D do not appear. Nothing from Episodes 20 to 21 is shown.

@@ -51,7 +51,7 @@
     { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
     { key: 'supercity', name: 'Super City', rangers: ['Mace', 'York'], x: 17, y: 6, light: '#5fd4ff', look: 'Traffic, a siren, and a crowd shouting somebody’s name.' },
     { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'Sand, and a light that never moves. Something in there is counting days.' },
-    { key: 'rifters', name: 'Rifters', rangers: ['Talani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'A street at dusk. A neon sign flickers pink and orange, and somebody is singing a birthday song.' },
+    { key: 'rifters', name: 'Rifters', rangers: ['Telani', 'Eralos'], x: 28, y: 11, light: '#79efd8', look: 'A street at dusk. A neon sign flickers pink and orange, and somebody is singing a birthday song.' },
   ];
 
   /* `look` is a fighter's look (js/lpc_custom.js); `key` stands in until it is dressed, or if it can't be. */
@@ -133,7 +133,7 @@
     return ['BASIC', 'SPECIAL', 'ULTIMATE'].flatMap(k => { const l = goods.domminus.filter(a => a.k === k), at = (state.shopSeed || 0) * 2; return [l[at % l.length], l[(at + 1) % l.length]]; });
   }
 
-  const RANGERS = 'Lunarion, Cora, Gog, Amnus, Raiz, York, Sprocket, Boggrin, Domminus, Talani, Eralos, Mace';
+  const RANGERS = 'Lunarion, Cora, Gog, Amnus, Raiz, York, Sprocket, Boggrin, Domminus, Telani, Eralos, Mace';
   const examines = {
     table: ['Twelve plates, twelve cups, twelve chairs. Two of the plates have been used.', `Names are cut into the wood in front of each one. ${RANGERS}.`],
     chair: ['A thirteenth chair, at the end. There’s no plate and no name. It’s pulled out a little, as if somebody is just about to sit down.', 'A groove is worn into one leg. Something thin was tied here. Something like a cord.', 'The cord on your wrist gives one small tug.'],

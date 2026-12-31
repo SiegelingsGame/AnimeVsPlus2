@@ -269,7 +269,7 @@
         { k: 'idol', on: 'idolyard', d: [4, 4], prop: 'fw_mark', title: 'A tally of footsteps', name: 'Find the mark in the Idol Yard', say: [feather, 'A chalk tally of footsteps. Ten, and a ring round an eleventh.', 'The prints go on toward the light. Every stair on the road stands open now.'], opens: ['stair:1', 'stair:2'] },
         { k: 'end', on: 'gloria', d: [0, 5], prop: 'sn_tenets', title: 'The Tenets, cut in stone', name: 'Follow the trail to the Day Wheel', say: ['The Tenets, every letter taller than you. The numbers skip from 17 to 19, and from 20 to 22.', 'The cord pulls once, gently, then rests. This is as far as the trail goes in Sinners for now.'] },
       ] },
-    rifters: { trail: 'Talani and Eralos', fence: 'sc_barrier', gate: 'sc_gate', lamp: 'sc_lamp', gold: 160, gems: 20,
+    rifters: { trail: 'Telani and Eralos', fence: 'sc_barrier', gate: 'sc_gate', lamp: 'sc_lamp', gold: 160, gems: 20,
       shut: ['The bridge is closed. Hero Association tape, and a sign: INCIDENT CONTAINED. Nobody is containing anything.'], ward: ['A shutter across the middle of the room, locked from a panel somewhere else.'],
       lever: { name: 'Panel', say: ['You throw the switch on the panel. It thinks about it.', 'A shutter somewhere in here rattles up.'], again: ['The switch is thrown. It hums to itself.'] },
       early: ['It doesn’t mean anything to you yet. The cord on your wrist is pulling somewhere else.'], again: ['Nothing more here. The cord has let go of it.'],

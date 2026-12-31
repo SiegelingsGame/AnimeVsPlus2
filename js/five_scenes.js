@@ -157,7 +157,7 @@
           ['“I don’t know.”', [say('eralos', 'Good. I don’t trust people who know.')]],
           ['“I’m looking for somebody too.”', [say('eralos', 'Then we have the same case, and I’ve been holding your half.')]]),
         say('eralos', 'Eralos. Junior, if my father’s in the room, and he never is. I finish what I start.'),
-        say('eralos', 'They took Talani for the knife work. They think it’s a rift. The clinic has a room marked Out of Order. Start there.'),
+        say('eralos', 'They took Telani for the knife work. They think it’s a rift. The clinic has a room marked Out of Order. Start there.'),
         note('East, somebody has propped the barrier on the Facility bridge with a boot.'), gift('potion', 2),
       ]),
     ] },
@@ -189,7 +189,7 @@
         note('South, somebody has got the Dock Gate open, and is keeping it open.'), gift('potion', 2),
       ]),
     ] },
-    'rifters:end': { rise: 4, boss: true, joins: 'talani', cast: { talani: ['npc_captain', 'Talani'], gir: ['en_Director Null', 'Dr. Gir'], o1: ['en_Psi Agent', 'Orderly'], o2: ['en_Psi Agent', 'Orderly'], agent: ['npc_police', 'Association Agent'], eralos: ['npc_detective', 'Eralos'] }, steps: [
+    'rifters:end': { rise: 4, boss: true, joins: 'talani', cast: { talani: ['npc_captain', 'Telani'], gir: ['en_Director Null', 'Dr. Gir'], o1: ['en_Psi Agent', 'Orderly'], o2: ['en_Psi Agent', 'Orderly'], agent: ['npc_police', 'Association Agent'], eralos: ['npc_detective', 'Eralos'] }, steps: [
       note('The Dock Gate is a slab of steel on a chain. It is halfway up. A swordfighter stands under it with a blade wedged in the track and one shoulder against the edge.'),
       note('People are ducking through under that arm, one at a time, in hospital gowns.'),
       enter('talani', 'gir'), say('gir', 'Hohoho. There’s my specimen. Do put the door down, dear. Those are my patients.'),
@@ -199,11 +199,11 @@
       note('He levels a steel pistol with a needle on it and a cold blue screen. The screen looks at you for a while.'),
       say('gir', 'Nothing. Not a flicker. A dud. Society’s doormat, walking about as if it had somewhere to be.'),
       ask('', 'The last three are still inside.',
-        ['Stand under the gate.', [note('You take the weight beside Talani. It is a great deal of weight.'), say('talani', 'Good. Don’t talk.')]],
+        ['Stand under the gate.', [note('You take the weight beside Telani. It is a great deal of weight.'), say('talani', 'Good. Don’t talk.')]],
         ['“Then you’ve nothing to take.”', [say('gir', 'From you, no. But I can certainly stop you being in the way.')]]),
       enter('o1', 'o2'),
       fight([['gir', 'MAGE', 'DARK'], ['o1', 'FIGHTER', 'PHYSICAL'], ['o2', 'TANK', 'PHYSICAL']], [
-        note('The last three come through. Talani pulls the blade out of the track and lets the gate fall. It leaves a notch in the steel.'),
+        note('The last three come through. Telani pulls the blade out of the track and lets the gate fall. It leaves a notch in the steel.'),
         say('gir', 'Mr. D will hear of this. …No. No, he won’t. I’ll think of something.'),
         enter('agent'), say('agent', 'Hero Association. This incident is contained. Thank you for your cooperation, citizens. You were never here.'),
         leave('gir', 'agent'), note('They take the doctor, the crates and the credit, in that order.'),
@@ -211,7 +211,7 @@
         ask('talani', 'You took the gate on my left. That is where our last one stands.',
           ['“I didn’t think about it.”', [say('talani', 'No. Your feet did.')]],
           ['“That’s my sister’s place.”', [say('talani', 'Then the count is right after all, and one of us is only late.')]]),
-        say('talani', 'Talani. I held a door so some people could go home. Now I would like to.'), gift('elixir', 2),
+        say('talani', 'Telani. I held a door so some people could go home. Now I would like to.'), gift('elixir', 2),
       ]),
     ] },
     // Super City is the owner's world (docs/SUPERCITY_LORE.md): everybody has a power, four rule, and there aren't enough heroes.

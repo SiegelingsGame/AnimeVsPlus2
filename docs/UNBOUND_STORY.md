@@ -44,7 +44,7 @@ Class is the closest fit among the game's ten. The last column is the trace she 
 | **Boggrin Azureflame** | A devout smith with a steel leg he built after a demon took the real one. Guards the Bastion. | Tank | He once forged a katana to fit a hand he can't place. |
 | **Domminus** | A curious, reckless witch who talks to animals and holds back a hunger. Where you come from isn't who you are. Guards the Bastion. | Summoner | The animals keep looking for someone who isn't there. |
 | **Eralos Jr.** | Raised by pirates, searching for his father. Finishes what he starts. | Assassin | He has a missing-person case with every page blank. |
-| **Talani** | The samurai-style fighter who gave the Phoenix Rangers their name. | Swordsman | Remembers naming the team for how many they were, and the number is wrong. |
+| **Telani** | The samurai-style fighter who gave the Phoenix Rangers their name. | Swordsman | Remembers naming the team for how many they were, and the number is wrong. |
 | **Mace** | A mercenary betrayed on his last job, cursed by a golden man and taken in by a circus. Wants to make up for it. | Healer | He knows a prayer for the lost and always leaves a space for a name. |
 
 Dark parts of these histories are told gently: what it did to them, not how it was done.
@@ -94,7 +94,7 @@ Xia is Cora's twin. She meets you at the Bastion, tells you about the missing Ra
 | **Magik & Curses** | Cora, Sprocket | Cora is bound by a curse and furious that she needs rescuing. Sprocket is being paid very well not to help. Built: Sprocket walks out of the Crown Coliseum, then Cora is taken off the striking post at the Scar (`docs/MAGIK_LORE.md`). |
 | **Super City** | Mace, York | Mace is fighting under another name to pay off a wrong. York has worn a hero's face for so long that the city thinks the hero is real. Built: Mace walks out of the Pit, then York takes the face of the hero Vigil off on floor 120 (`docs/SUPERCITY_LORE.md`). |
 | **Sinners** | Lunarion, Gog | Lunarion took a town's marks on himself and has been offered exactly the bargain he hates, with Hala as the price. Gog is reading the law, line by line, and two lines are missing. In the game (`docs/SINNERS_LORE.md`). |
-| **Rifters** | Talani, Eralos Jr. | Eralos has filled in one page of his case. Talani is holding a gate open so that somebody can get home. Built: Eralos's first page fills in under Hayes Row, and Talani holds the Dock Gate for Dr. Gir's patients (`docs/RIFTERS_LORE.md`). |
+| **Rifters** | Telani, Eralos Jr. | Eralos has filled in one page of his case. Telani is holding a gate open so that somebody can get home. Built: Eralos's first page fills in under Hayes Row, and Telani holds the Dock Gate for Dr. Gir's patients (`docs/RIFTERS_LORE.md`). |
 
 Each pair explains why nobody returned: they weren't defeated, they found someone who needed them. That is also why your sister never came home.
 
@@ -146,19 +146,19 @@ The in-game looks in `js/data.js` (`RECRUITS`) and `js/bastion.js` follow the ow
 | Amnus | Short and broad, big black afro, brown skin, amber eyes, black sleeveless top and short cape, cream trousers, a war hammer. No beard. |
 | Raiz | Pink bob, yellow horns, black eye mask, black sleeveless top. |
 | Eralos Jr. | Elf, dark skin, long white braided hair, amber eyes, black coat with gold trim, twin daggers and a bow. |
-| Talani | Samurai, tan skin, blue kimono cloak, a Masamune katana. |
+| Telani | Samurai, tan skin, blue kimono cloak, a Masamune katana. |
 | Mace | Big, tanned, black hair and beard, white open vest. Fights with fists and gauntlets. |
 | York | Elf, blue skin, dark blue hair, dark hooded cloak. Carries a blood sword that is bonded to him. |
 | Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. Fights with fists and gauntlets. |
 | Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots, a blessed gold blade. |
-| Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. Summons a demon ape. |
+| Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. His default summon is the Balgura. |
 | Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms, a staff. No beard. |
 | Boggrin | Dwarf, bald, long dark braided beard, plate armour with gold trim, sword and shield. |
 | Domminus | Wavy blonde hair, purple hood, cream and gold robe. |
 
 The kit has no eye mask with horns, no fur collar, no red plate, no red sword and no gold blade, so those are the nearest pieces.
 
-The owner also sent the Rangers' tabletop character sheets (nine; none for York). They are background only: the game takes looks, weapons and temperament from them, never tabletop class, spell, monster or item names. The sheets spell Talani "Taleni Lyandar" and give Cora the surname Williamson, while the art sheet says Faendal; both are open questions.
+The owner also sent the Rangers' tabletop character sheets (nine; none for York). They are background only: the game takes looks, weapons and temperament from them, never tabletop class, spell, monster or item names. The owner settled two names: the samurai is **Telani**, and Cora goes by two surnames, Faendal (her mother's) and **Williamson** once her father accepts her.
 
 
 ## People around the Rangers (owner, 2026-12-31)

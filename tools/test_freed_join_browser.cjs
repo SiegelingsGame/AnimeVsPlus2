@@ -50,12 +50,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     assert.deepEqual(await names(), ['Nara', 'Mace'], 'Mace joins alone'); assert.equal((await party())[1].trait, 'lastStand');
     const floor = 'five:supercity:in:penthouse'; await go(floor, ['mark', 'fog', 'bout', 'card']); await use('step:end'); assert.equal(await scene(top), 'panel'); assert(top.some(l => /^Mace: York\. It’s me/.test(l)), 'Mace speaks on floor 120'); await win(floor); assert.equal(await scene(top), 'idle');
     assert(top.some(l => /^Mira Vox: /.test(l))); assert.deepEqual(await names(), ['Nara', 'Mace', 'York']); assert.equal((await party())[2].trait, 'rival'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('supercity');
-    // Rifters: Eralos from the Storm Drains, then Talani at the Dock Gate, where Eralos speaks up
+    // Rifters: Eralos from the Storm Drains, then Telani at the Dock Gate, where Eralos speaks up
     await page.evaluate(() => { const s = fwTest.state(); s.roster = s.roster.filter(c => c.isHero); s.party = s.roster.map(c => c.id); s.recruited = []; });
     const drain = 'five:rifters:cave:throat', low = [], gate = []; await go(drain, ['mark', 'lever:throat']); await use('step:drain'); assert.equal(await scene(low), 'panel'); assert(low.some(l => /^Eralos: Forty-three/.test(l))); await win(drain); assert.equal(await scene(low), 'idle');
     assert.deepEqual(await names(), ['Nara', 'Eralos'], 'Eralos joins alone'); assert.equal((await party())[1].trait, 'reservoir');
     const bay = 'five:rifters'; await go(bay, ['mark', 'drain', 'lab', 'vials']); await use('step:end'); assert.equal(await scene(gate), 'panel'); assert(gate.some(l => /^Eralos: Forty-three\. It’s the same number/.test(l)), 'Eralos speaks at the gate'); await win(bay); assert.equal(await scene(gate), 'idle');
-    assert(gate.some(l => /^Dr\. Gir: Hohoho/.test(l))); assert.deepEqual(await names(), ['Nara', 'Eralos', 'Talani']); assert.equal((await party())[2].trait, 'zeroPoint'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('gale');
+    assert(gate.some(l => /^Dr\. Gir: Hohoho/.test(l))); assert.deepEqual(await names(), ['Nara', 'Eralos', 'Telani']); assert.equal((await party())[2].trait, 'zeroPoint'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('gale');
     // Sinners: Lunarion from the Quiet Rows, then Gog at the Day Wheel, where Lunarion speaks up
     await page.evaluate(() => { const s = fwTest.state(); s.roster = s.roster.filter(c => c.isHero); s.party = s.roster.map(c => c.id); s.recruited = []; });
     const rows = 'five:sinners:cave:rows', early = ['brand', 'shafir'], told = []; told.shot = false; await go(rows, [...early, 'lever:rows']); assert.deepEqual(await names(), ['Nara']);
@@ -69,6 +69,6 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const wheel = 'five:sinners', last = []; await go(wheel, [...early, 'offer', 'policy', 'idol', 'lever:rows']); await use('step:end'); assert.equal(await scene(last), 'panel'); assert(last.some(l => /^Lunarion: Gog\./.test(l)), 'Lunarion speaks at the Wheel');
     await win(wheel); assert.equal(await scene(last), 'idle'); assert(last.some(l => /^Shabach: Sabel!/.test(l)), 'Shabach strolls by'); assert.equal(await chip(), undefined, 'paid: no more counting'); assert.deepEqual(await names(), ['Nara', 'Lunarion', 'Gog']); assert.equal((await party())[2].trait, 'counterguard'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('celesto');
     await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX?.map.id === 'five:sinners');
-    assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'Amnus then Raiz, Eralos then Talani, Mace then York, Sprocket then Cora, Lunarion then Gog, and somebody rests');
+    assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'Amnus then Raiz, Eralos then Telani, Mace then York, Sprocket then Cora, Lunarion then Gog, and somebody rests');
   })); } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
