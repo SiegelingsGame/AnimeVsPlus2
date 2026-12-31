@@ -30,6 +30,13 @@
       return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || small;
     } catch (e) { return false; }
   })();
+  // Real cast shadows in battle locations: the size of the shadow map, or 0 on devices with few cores or little memory (phones get the smaller map).
+  const SHADOWS = (() => {
+    try {
+      if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 0;
+      return Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
+    } catch (e) { return 0; }
+  })();
   // Equipped arms tint the weapon's glow and trail by kind.
   const ARM_GLOW = { BASIC: '#cfd7e2', SPECIAL: '#ffd34a', ULTIMATE: '#ff8a3a', SHIELD: '#7fe0ff', BARRIER: '#5affd0', PARRY: '#ffe08a', SIPHON: '#ff3a55', ULTIMAX: '#e0a0ff', MANA: '#6a8aff' };
   // Buffs (and burning) set the weapon alight: [test, particle element, colour].
@@ -271,25 +278,30 @@
     build() {
       const S = this.scene, P = this.P, rnd = rng(hash(this.biome + (this.o.site || 'wild')));
       const place = this.place, dark = DARK.includes(this.biome) || !!P.dark;
-      const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
-      S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
-      // sky dome with a vertical gradient (top → horizon → below)
-      const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
-      const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
-      const cols = []; const pos = skyG.attributes.position;
-      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
-      skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      S.add(new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
-      // sun / moon glow
-      const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, dark ? 'rgba(235,225,255,1)' : 'rgba(255,252,230,1)'); r.addColorStop(0.18, dark ? 'rgba(200,180,255,.8)' : 'rgba(255,240,190,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-      glow.minFilter = THREE.LinearFilter; glow.magFilter = THREE.LinearFilter;
-      const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, fog: false, depthWrite: false, transparent: true }));
-      sun.position.set(-80, 55, -110); sun.scale.set(60, 60, 1); S.add(sun);
-      if (dark && !P.inside) { // stars
-        const g = new THREE.BufferGeometry(), p = [];
-        for (let i = 0; i < 500; i++) { const a = rnd() * Math.PI * 2, e = 0.05 + rnd() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180); }
-        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-        S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
+      // a battle location brings its own hour: painted sky, sun, shadows and weather (js/battle_sky.js). Previews and story areas keep the plain dome.
+      const mood = !this.o.preview && !place && !this.o.city && root.AVBattleSky && root.AVBattleLocations ? root.AVBattleSky.mood(this.biome) : null;
+      const horizon = mood ? mood.haze : P.sky[1];
+      if (!mood) {
+        const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
+        S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
+        // sky dome with a vertical gradient (top → horizon → below)
+        const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
+        const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
+        const cols = []; const pos = skyG.attributes.position;
+        for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
+        skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+        S.add(new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+        // sun / moon glow
+        const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, dark ? 'rgba(235,225,255,1)' : 'rgba(255,252,230,1)'); r.addColorStop(0.18, dark ? 'rgba(200,180,255,.8)' : 'rgba(255,240,190,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+        glow.minFilter = THREE.LinearFilter; glow.magFilter = THREE.LinearFilter;
+        const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, fog: false, depthWrite: false, transparent: true }));
+        sun.position.set(-80, 55, -110); sun.scale.set(60, 60, 1); S.add(sun);
+        if (dark && !P.inside) { // stars
+          const g = new THREE.BufferGeometry(), p = [];
+          for (let i = 0; i < 500; i++) { const a = rnd() * Math.PI * 2, e = 0.05 + rnd() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180); }
+          g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+          S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
+        }
       }
       // mountain rings (far ones fade into the fog: atmospheric depth; skipped in lightweight modal previews to save 3x 1024x128 canvases)
       const ridgeTex = (seed, jag) => canvasTex(1024, 128, (g, w, h) => {
@@ -297,20 +309,27 @@
         let y = h * 0.5; for (let x = 0; x <= w; x += 8) { y = clamp(y + (r() - 0.5) * jag, h * 0.08, h * 0.9); g.lineTo(x, y); if (r() < 0.25) g.lineTo(x + 4, y - r() * jag * 0.8); }
         g.lineTo(w, h); g.closePath(); g.fill();
       }, [3, 1]);
-      (P.inside || this.o.preview ? [] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(P.sky[1]), 1 - shadeK) }));
+      (P.inside || this.o.preview || (mood && mood.inside) ? [] : mood ? [[100, 34, 0.3, 50], [135, 50, 0.16, 70]] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(horizon), 1 - shadeK) }));
         m.position.y = hgt / 2 - 10 - i * 2; m.rotation.y = rnd() * 6; S.add(m);
       });
       // sea of mist under the floating stadium
-      const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshBasicMaterial({ color: col(P.sky[1]).multiplyScalar(dark ? 0.45 : 0.92), transparent: true, opacity: 0.92 }));
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshBasicMaterial({ color: mood ? col(horizon) : col(P.sky[1]).multiplyScalar(dark ? 0.45 : 0.92), transparent: true, opacity: 0.92 }));
       sea.rotation.x = -Math.PI / 2; sea.position.y = -14; S.add(sea);
       // lights
-      if (place) { // the light of the area's own hour, a little brighter than on the map so every fighter reads
-        const h = place.light; S.add(new THREE.HemisphereLight(col(h.hemiS), col(h.hemiG), h.hemiI + (dark ? 0.3 : 0.06)));
-        const sunP = new THREE.DirectionalLight(col(h.sun), h.sunI + (dark ? 0.1 : -0.12)); sunP.position.set(-8, 14, -6); S.add(sunP);
-      } else S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
-      if (!place) { const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL); }
+      if (!mood) {
+        if (place) { // the light of the area's own hour, a little brighter than on the map so every fighter reads
+          const h = place.light; S.add(new THREE.HemisphereLight(col(h.hemiS), col(h.hemiG), h.hemiI + (dark ? 0.3 : 0.06)));
+          const sunP = new THREE.DirectionalLight(col(h.sun), h.sunI + (dark ? 0.1 : -0.12)); sunP.position.set(-8, 14, -6); S.add(sunP);
+        } else S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
+        if (!place) { const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL); }
+      }
       this.buildLandscape(S, P, rnd);
+      if (mood && this.location) { // Godot: DirectionalLight3D shadows (off on low-end phones)
+        const shadows = SHADOWS; this.renderer.shadowMap.enabled = !!shadows; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.sky = root.AVBattleSky.build(THREE, S, { biome: this.biome, inside: this.location.inside, rnd, lowEnd: LOW_END, reduced: REDUCED, glows: this.location.glows, shadows });
+        this.landscape.hour = this.sky.hour;
+      }
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);
       const pg = new THREE.BufferGeometry(), pp = [];
@@ -344,7 +363,7 @@
       floor.rotation.x = -Math.PI / 2; floor.position.y = -0.035; floor.receiveShadow = true; S.add(floor);
       if (this.place) { this.placeLook = root.AVBattlePlaces.build(THREE, S, this.place, rnd, { spriteTex }); this.landscape = { site, biome: this.biome, place: this.place.id, hour: this.place.hour }; return; }
       if (!this.o.preview && root.AVBattleLocations) { // a composed place (js/battle_locations.js); the small menu previews stay bare
-        this.location = root.AVBattleLocations.build(THREE, S, { biome: this.biome, site, P, rnd, spriteTex, lowEnd: LOW_END });
+        this.location = root.AVBattleLocations.build(THREE, S, { biome: this.biome, site, P, rnd, spriteTex, lowEnd: LOW_END, shadows: !!SHADOWS && !!root.AVBattleSky });
         this.waterTex = this.location.waterTex; this.landscape = { site, biome: this.biome, name: this.location.name }; return;
       }
       if (site === 'town' || site === 'castle') {
@@ -1662,7 +1681,7 @@
       });
       for (const f of this.fx) this.updateFx(f, now);
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
-      this.placeLook?.(cam); this.location?.look(cam, p.look, now, dt); this.renderer.render(this.scene, cam);
+      this.placeLook?.(cam); this.location?.look(cam, p.look, now, dt); this.sky?.tick(now, dt, cam); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
       this.o.onFrame?.(true);
     }

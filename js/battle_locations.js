@@ -4,6 +4,7 @@
  * -, the camera starts at the front (+). Nothing but `cover` may stand within 8.6 tiles, where the fighters run (js/battle_motion.js), and
  * cover keeps clear of the line-up, so every camera sees the same place. Towns and castles are one layout each in the style of the biome.
  * Expansion areas bring their own places (js/battle_places.js) and cities their streets (js/battle_city.js). Small menu previews stay bare.
+ * Low undergrowth (FILL) fills the ground between the fight and the woods. The hour, sky, sun and weather of each place are in js/battle_sky.js.
  * Pieces are part lists in the format of js/town_props.js. Nothing here touches the battle or the engine's RNG.
  * Godot: one PackedScene per location, built from the same table; an occlusion fade on the pieces; ground ops as Decals or a splat map.
  */
@@ -238,6 +239,24 @@
       cover: [[drum(c, d), 2.9, -5.1, 0.25, [1.4, 0.7], 1.05], [crates('#a07a50', '#5a4030'), -3.7, 4.6, 0.4, [1.1, 0.75]]],
       scrub: [TUFT(old.scrub[0][1], 60), PEB([c, d], 50)], woods: { ...old.woods, from: 27, gaps: [] }, hills: old.hills, lights: [[-3.5, 3, -8.8, '#ffa04a', 0.9, 13], [3.5, 3, -8.8, '#ffa04a', 0.9, 13]] };
   }
+  // Undergrowth: low things (under a tile tall) scattered between the fight and the woods so the middle distance is never bare: [parts, size].
+  const FILL = {
+    outskirts: [[bush('#4f8f3c', '#66a84c', '#e2475a'), 0.7], [bush('#5a9a44', '#74b458'), 0.6], [rock(STONE, DARKSTONE, 0.5), 1], [stump('#6a4e34', '#c9a070'), 0.6]],
+    meadow: [[bush('#6aa84a', '#86c25c', '#ff9ac0'), 0.7], [bush('#5c9c3e', '#7ab854', '#ffd84a'), 0.6], [rock('#b0b0a8', '#96968e', 0.5), 1]],
+    grove: [[bush('#2f6d42', '#3f8552'), 0.75], [mushrooms('#c0492f', '#e8dcc8'), 0.5], [mushrooms('#7fd8c8', '#d8f0e8', true), 0.45], [rock('#7c8a74', '#5f7a50', 0.6), 1], [stump('#5f4a32', '#b48a58'), 0.6]],
+    marsh: [[reeds('#8aa05c', '#6a4a34'), 0.6], [bush('#547f55', '#6a9468'), 0.65], [mushrooms('#b89a5c', '#d8ccb0'), 0.45], [rock('#6a7468', '#566054', 0.55), 1]],
+    coast: [[rock('#a79f8f', '#8b8475', 0.55), 1], [bush('#7f9a4c', '#96b05c'), 0.6], [reeds('#b8b070', '#8a7a4a'), 0.5]],
+    highlands: [[rock('#8f969c', '#73806c', 0.6), 1], [bush('#6f8a62', '#86a078', '#b8a0e0'), 0.6], [rock('#a2a8ab', '#8d9398', 0.4), 1]],
+    frost: [[rock('#f2f8ff', '#cfe0ee', 0.6), 1], [crystals('#a6e4ff', '#d8f4ff'), 0.38], [bush('#dfeaf4', '#c6d8e6'), 0.6]],
+    ember: [[rock('#b8703c', '#96552e', 0.55), 1], [bush('#a89a4c', '#c0ac5a'), 0.5], [bones('#e8dcc0'), 0.5], [rock('#c47f48', '#a5642f', 0.4), 1]],
+    volcanic: [[rock('#4a4341', '#352f2e', 0.6), 1], [spires('#453c3a', '#332c2b'), 0.32], [rock('#5a4a44', '#8a4526', 0.4), 1]],
+    storm: [[rock('#6c7088', '#565a70', 0.6), 1], [crystals('#6ff0ff', '#b8f8ff'), 0.34], [spires('#5a5e76', '#474a60'), 0.3]],
+    abyss: [[rock('#544664', '#3f3350', 0.6), 1], [crystals('#c07aff', '#e6b8ff'), 0.34], [bones('#b8a8c8'), 0.5], [mushrooms('#a24fd0', '#c9bcd6', true), 0.45]],
+    crypt: [[grave('#8a8896', '#626070'), 0.6], [rock('#6e6c7a', '#55535f', 0.55), 1], [bones('#d8d2c4'), 0.45]],
+    rift: [[crystals('#b89aff', '#e4d6ff'), 0.38], [rock('#5f58a4', '#4f4890', 0.55), 1], [spires('#5b52a8', '#443d86'), 0.3]],
+    ruins: [[rock('#a59f8a', '#857f6c', 0.6), 1], [bush('#6d8f4c', '#80a05c'), 0.65], [fallen('#b8b19a', '#918a76'), 0.5]],
+    cave: [[rock('#6a5c4e', '#52463a', 0.6), 1], [crystals('#7fd0ff', '#c8ecff'), 0.36], [mushrooms('#7fd8c8', '#d8f0e8', true), 0.45], [spires('#5c4f42', '#4a3f35'), 0.3]],
+  };
   /** The layout for a battle: the site's own, else the biome's. */
   const pick = (biome, site) => site === 'town' ? town(biome) : site === 'castle' ? castle(biome) : LOCATIONS[biome] || LOCATIONS.outskirts;
 
@@ -286,9 +305,9 @@
 
   /** Put the location in the scene. Returns { name, pieces, cover, waterTex, look(camera, target, now, dt) }: look() runs each frame and fades whatever
    *  stands between the camera and the fight, turns sails, flickers fires and walks the animals. */
-  function build(THREE, scene, { biome, site, P, rnd, spriteTex, lowEnd }) {
+  function build(THREE, scene, { biome, site, P, rnd, spriteTex, lowEnd, shadows }) {
     const D = pick(biome, site), pieces = [], cover = [], spins = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-    scene.add(paintGround(THREE, D.ground, rnd, lowEnd, D.dim || 1));
+    const painted = paintGround(THREE, D.ground, rnd, lowEnd, D.dim || 1); painted.receiveShadow = true; scene.add(painted);
 
     // ---- water, or lava
     let waterTex = null;
@@ -322,9 +341,9 @@
     }
 
     // ---- what stands here: each piece is its own mesh, so it can fade alone
-    const meshes = (parts, size) => { const mats = [], g = new THREE.Group(); mold(THREE, [{ parts, at: new THREE.Matrix4().makeScale(size, size, size) }]).forEach((geo, i) => { if (!geo.attributes.position.count) return geo.dispose(); const mat = i ? new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true }); mats.push(mat); const mesh = new THREE.Mesh(deepen(geo), mat); mesh.userData.lit = !!i; g.add(mesh); }); return { g, mats }; };
+    const meshes = (parts, size) => { const mats = [], g = new THREE.Group(); mold(THREE, [{ parts, at: new THREE.Matrix4().makeScale(size, size, size) }]).forEach((geo, i) => { if (!geo.attributes.position.count) return geo.dispose(); const mat = i ? new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true }); mats.push(mat); const mesh = new THREE.Mesh(deepen(geo), mat); mesh.userData.lit = !!i; mesh.castShadow = !i; mesh.receiveShadow = !i; g.add(mesh); }); return { g, mats }; };
     const soft = document.createElement('canvas'); soft.width = soft.height = 32; { const g = soft.getContext('2d'), r = g.createRadialGradient(16, 16, 2, 16, 16, 16); r.addColorStop(0, 'rgba(0,0,0,.5)'); r.addColorStop(0.55, 'rgba(0,0,0,.34)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
-    const softTex = new THREE.CanvasTexture(soft); softTex._ownedCanvas = true; const shade = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, depthWrite: false }), shadeGeo = new THREE.PlaneGeometry(2, 2); shadeGeo.rotateX(-PI / 2);
+    const softTex = new THREE.CanvasTexture(soft); softTex._ownedCanvas = true; const shade = new THREE.MeshBasicMaterial({ map: softTex, transparent: true, depthWrite: false, opacity: shadows ? 0.55 : 1 }), shadeGeo = new THREE.PlaneGeometry(2, 2); shadeGeo.rotateX(-PI / 2);
     const shadow = (g, w, d) => { const s = new THREE.Mesh(shadeGeo, shade); s.scale.set(w, 1, d); s.position.y = 0.008; s.renderOrder = -1; g.add(s); };
     for (const [parts, x, z, o = {}] of D.at) {
       const size = o.s || 1, { g, mats } = meshes(parts, size), span = Math.min(6, Math.max(spanOf(parts), o.spin ? spanOf(o.spin[0]) : 0) * size);
@@ -335,13 +354,19 @@
     }
     for (const [parts, x, z, turn, half, size = 1] of D.cover) { const { g, mats } = meshes(parts, size); g.position.set(x, 0, z); g.rotation.y = turn; shadow(g, half[0] * size * 1.5, half[1] * size * 1.7); scene.add(g); cover.push({ kind: 'piece', g, at: V(x, 0, z), half: half.map(v => v * size + 0.05), yaw: turn, tall: Math.min(1.7, heightOf(parts) * size), mats, a: 1 }); } // `tall` and `mats`: it turns to glass when it hides a fighter (js/battle_motion.js)
 
+    // ---- undergrowth between the fight and the woods; each one sinks away when the lens comes close, so it never fills the picture
+    const fill = [], kindsOf = FILL[biome] || FILL.outskirts, crowd = Array.from(kindsOf, () => []), clear = (x, z) => !inWater(x, z, 0.8) && !paved.some(f => f(x, z)) && !D.at.some(([parts, ax, az, o = {}]) => Math.hypot(ax - x, az - z) < Math.min(6, spanOf(parts) * (o.s || 1)) + 1.1);
+    for (let i = 0, n = lowEnd ? 28 : 64; i < n; i++) { let x, z, ok = false; for (let t = 0; t < 6 && !ok; t++) { const a = rnd() * TAU, r = 9.8 + Math.pow(rnd(), 1.5) * 17; x = Math.cos(a) * r; z = Math.sin(a) * r; ok = clear(x, z); } if (ok) crowd[i % crowd.length].push({ x, z, s: 0.8 + rnd() * 0.5, turn: rnd() * TAU, k: 1 }); }
+    const setFill = (f, i, meshes) => { const s = f.s * f.k; m.compose(V(f.x, -0.03 - (1 - f.k) * 0.3, f.z), q.setFromAxisAngle(up, f.turn), V(s, s, s)); for (const mesh of meshes) { mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; } };
+    kindsOf.forEach(([parts, size], k) => { if (!crowd[k].length) return; const meshes = []; mold(THREE, [{ parts, at: new THREE.Matrix4().makeScale(size, size, size) }]).forEach((geo, lit) => { if (!geo.attributes.position.count) return geo.dispose(); const mesh = new THREE.InstancedMesh(deepen(geo), lit ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), crowd[k].length); mesh.frustumCulled = false; mesh.castShadow = !lit; mesh.receiveShadow = !lit; scene.add(mesh); meshes.push(mesh); }); crowd[k].forEach((f, i) => { f.i = i; f.meshes = meshes; setFill(f, i, meshes); fill.push(f); }); });
+
     // ---- the country beyond, in twelve slices so the ones the camera backs into can step aside
     const slices = [], W = D.woods, from = W.from || 23, open = a => W.gaps.some(([lo, hi]) => [a - 360, a, a + 360].some(v => v >= lo && v <= hi)), spots = Array.from({ length: 12 }, () => []);
     for (let i = 0, n = Math.round(W.n * (lowEnd ? 0.5 : 1)); i < n; i++) { const a = rnd() * TAU, r = from + Math.pow(rnd(), 0.75) * (i % 4 ? 26 : 52), x = Math.cos(a) * r, z = Math.sin(a) * r; if (open(a * 360 / TAU) || inWater(x, z, 1)) continue; spots[a / TAU * 12 | 0].push([x, z, W.kinds.length * rnd() | 0, a]); }
     const kinds = W.kinds.map(parts => mold(THREE, [{ parts, at: new THREE.Matrix4() }]).map(geo => geo.attributes.position.count ? deepen(geo) : (geo.dispose(), null))), woodMats = [new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), new THREE.MeshBasicMaterial({ vertexColors: true })], built = kindIsBuilding(D);
     spots.forEach((list, slice) => W.kinds.forEach((_, k) => {
       const own = list.filter(s => s[2] === k); if (!own.length) return;
-      kinds[k].forEach((geo, lit) => { if (!geo) return; const mesh = new THREE.InstancedMesh(geo, woodMats[lit], own.length); own.forEach(([x, z, , a], i) => { const s = built && !(k % 2) ? 1.2 + grain(x, z) * 0.3 : 1.15 + grain(x, z) * 0.75; m.compose(V(x, -0.05, z), q.setFromAxisAngle(up, built && !(k % 2) ? -PI / 2 - a : grain(z, x) * TAU), V(s, s * (0.9 + grain(z, x) * 0.25), s)); mesh.setMatrixAt(i, m); }); mesh.frustumCulled = false; scene.add(mesh); slices.push({ mesh, a: (slice + 0.5) * TAU / 12 }); });
+      kinds[k].forEach((geo, lit) => { if (!geo) return; const mesh = new THREE.InstancedMesh(geo, woodMats[lit], own.length); own.forEach(([x, z, , a], i) => { const s = built && !(k % 2) ? 1.2 + grain(x, z) * 0.3 : 1.15 + grain(x, z) * 0.75; m.compose(V(x, -0.05, z), q.setFromAxisAngle(up, built && !(k % 2) ? -PI / 2 - a : grain(z, x) * TAU), V(s, s * (0.9 + grain(z, x) * 0.25), s)); mesh.setMatrixAt(i, m); }); mesh.frustumCulled = false; mesh.castShadow = !lit; scene.add(mesh); slices.push({ mesh, a: (slice + 0.5) * TAU / 12 }); });
     }));
     kinds.forEach(set => set.forEach(geo => { if (geo && !slices.some(s => s.mesh.geometry === geo)) geo.dispose(); }));
     (D.hills || []).forEach((colour, i) => { for (let j = 0; j < 4; j++) { const a = (j + i * 0.37 + rnd() * 0.3) * TAU / 4, r = 54 + i * 7, h = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 7, 0, TAU, 0, PI / 2), new THREE.MeshLambertMaterial({ color: c.set(colour).clone().convertSRGBToLinear(), flatShading: true })); if (D.water && D.water[0][0] === 'sea' && Math.sin(a) < 0.1) continue; h.position.set(Math.cos(a) * r, -0.6, Math.sin(a) * r); h.scale.set(17 + rnd() * 9, 6 + rnd() * 5, 15 + rnd() * 8); scene.add(h); } });
@@ -368,6 +393,7 @@
         if (p.bob) p.g.position.y = p.y + Math.sin(now / 1100 + p.ph) * p.bob;
         if (p.fire) { const flick = 0.9 + Math.sin(now / 90 + p.ph) * 0.06 + Math.sin(now / 37 + p.ph) * 0.04; for (const o of p.g.children) if (o.userData.lit) o.material.color.setScalar(flick); }
       }
+      for (const f of fill) { const near = Math.hypot(f.x - px, f.z - pz) < 5.2, k = near ? (first ? 0 : Math.max(0, f.k - dt * 5)) : Math.min(1, f.k + dt * 3); if (k !== f.k) { f.k = k; setFill(f, f.i, f.meshes); } }
       first = false;
       for (const s of slices) s.mesh.visible = !(out > from - 6 && (Math.cos(s.a) * px + Math.sin(s.a) * pz) / out > 0.55);
       for (const s of spins) s.g.rotation.z = -now / 1000 * s.speed;
@@ -378,7 +404,9 @@
         const d = Math.hypot(x - px, z - pz); w.s.material.opacity = Math.max(0, Math.min(1, (d - 9.5) / 2)); w.s.visible = d > 9.5; // close to the lens an animal would look as big as a fighter
       }
     };
-    return { name: D.name, pieces, cover, animals, waterTex, look };
+    // where fires and lamps burn, for the bloom and the night lights of js/battle_sky.js: [x, y, z, colour, has a light already]
+    const glows = [...(D.lights || []).map(([x, y, z, colour]) => [x, y, z, colour, true]), ...pieces.filter(p => p.fire).map(p => [p.x, Math.min(p.h, 2.2) * 0.8, p.z, '#ffa04a', (D.lights || []).some(l => Math.hypot(l[0] - p.x, l[2] - p.z) < 3)])];
+    return { name: D.name, pieces, cover, animals, waterTex, look, glows, inside: !!D.dome, fill };
   }
   const kindIsBuilding = D => !!D.wide && D.woods.kinds.length === 4; // a town's outskirts: houses between the trees
   root.AVBattleLocations = { LOCATIONS, TOWNS, CASTLES, pick, build };
