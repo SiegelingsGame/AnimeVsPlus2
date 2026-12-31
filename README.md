@@ -802,12 +802,41 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - Battle statuses appear as compact, color coded chips on fighter cards, including on phones. Inspect a fighter for each effect's meaning and remaining count. The arena shows buff and debuff auras, an ice shell when frozen, and a bleed cue on bonus bleed damage; a short ribbon announces status changes. Tactician Strategy Points and active trait counters are visible during combat.
 - Animated Pokémon use the PMDCollab directional frames for idle, movement, poses, attacks, and hits. Their horizontal facing is corrected at frame selection so party and enemy Pokémon face each other in 3D and 2D battles and follow movement direction in the world.
 
+## Emblems
+
+Elements, enhancers, abilities and classes have drawn emblems in place of emoji. The frame says what kind of thing it is: elements are round coins, enhancers are rounded tiles (green boost, magenta steal, orange trade, violet hex, red strike), abilities are slanted plates, and every class has a frame of its own.
+
+- A class emblem grows with the fighter: the subclass (level 3) keeps the class frame and adds a double rim, rays and a reworked mark; the speciality (level 5) adds wings, a field in the subclass and Ultimate element colours and an element seal. A pure path (the same element twice) wears a crown.
+- They show on battle move buttons, Resolve, the summon, Blitz and Block, fighter plates and the scan header, element and class tags, Party move rows and the subclass and speciality badges, the level 2, 3 and 5 choices, the class profile and the Vs Guide class, element, enhancer and Focus cards.
+- In the character studio, **Full details** on the class step lists the three subclasses. Tap one to open its own page: crest, sprite, Special move and the three specialities with their crests, Ultimates and looks. Tabs at the top switch subclass.
+- The battle log, toasts and the Codex lists still use emoji.
+- Shapes live in `tools/emblem_source.js`. After editing one, run `node tools/build_emblems.js` (writes `js/emblem_data.js`) and `node tools/test_emblems.js`. `js/emblems.js` draws them: `AVEmblems.element(key, size)`, `.enhancer`, `.ability`, `.cls`, `.subclass(cls, element)`, `.speciality(cls, element, ultimate)` and `.fighter(character)`. Leave the size out for an emblem that follows the text size.
+
+## Path titles
+
+Every subclass and every speciality comes with a title, earned the moment a fighter takes that route (120 in all, `js/path_titles.js`).
+
+- A subclass title raises damage of the subclass element by 12%. A Tidecaller earns **Voice of the Tide** (+12% Water).
+- A speciality title raises damage of the Ultimate element by 15% and adds the class's own effect: Fighter and Swordsman gain ATK each turn, Tank gains DEF, Healer heals, Mage gets 50% more from Focus, Ranger never misses, Assassin dodges 10% of hits, Monstrosity and Summoner grow max HP, Tactician gets a Parry with Block.
+- The level 3 and level 5 choices and the subclass pages show the title each option earns. Titles go to the shared Gear list like any other, so any fighter can wear them. Fighters who chose their route before this update get their titles when the save loads.
+- `node tools/test_path_titles.js` checks that every route has one, the names are unique, and a title works in a battle.
+
+In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
+
+**Draconic** (Ultimate only) fuses your Basic and Special: their base power added together as fixed damage, plus both element effects. It penetrates a protection only if one of the two fused elements does, so Fire with Poison goes through Shields and Parries but a Barrier still stops it. It can miss and can crit for 2.5× damage, and the fused elements bring their own rules: Wind never misses, Ranged gains accuracy, Energy crits more often and those crits penetrate everything.
+
+**Reckless** deals double damage (triple once Resolved), and then it is a toss-up: you take 40% of the damage as recoil, or you lose your next turn. Never both.
+
+**Wind** never misses. Each time a Wind attack crits or would have missed, 40% of its damage is added to every Wind attack your party makes for the rest of the battle. The bonus stacks and is shared by all allies. Enemies build their own at 25%.
+
 ## Project layout
 
 ```
 index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
+js/path_titles.js the title each subclass and speciality earns
+js/emblem_data.js generated emblem shapes (tools/build_emblems.js); js/emblems.js draws them as SVG
 js/engine.js      characters, leveling, gear, summons and the battle engine (pure logic, runs in Node too)
 js/traits.js      universe traits and title passives (hooks the engine calls)
 js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, universes, bosses, Abyss

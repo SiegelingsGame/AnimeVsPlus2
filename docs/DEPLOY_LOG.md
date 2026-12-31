@@ -9,12 +9,26 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 **Shipped:**
 - Upright phones lose the stats bar under the buttons; the raised fighter card shows the same numbers, with status chips on its top edge.
 - On short screens (720 px or less) moves take two lines, Resolve and the summon one, and Blitz / Block are lower. The button area went from 285 to 219 px, and from 303 to 277 px at 393x800.
-**Compatibility:** save v25 unchanged. Tag `smallphone1` (battle-hud.css). CSS only; sideways phones, tablets and desktop are unchanged.
+**Compatibility:** save v25 unchanged. Tag `smallphone2` (battle-hud.css). CSS only; sideways phones, tablets and desktop are unchanged.
 **Checks:** the new `test_small_phone_battle_browser.cjs` (four sizes, one and three fighters), tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style pass. `test_fab_docks_browser.cjs`, `test_universe_select.js` and `test_world_areas.js` fail as already listed for main. No physical phone test.
 **Reflect:**
 - Reusing the sideways layout's two-line moves and desktop's edge chips made it quick and consistent.
 - Risks: at 320 px, long move names are shortened, and one-on-one fights with enemy cards on are still tight.
 **Next time:** hide enemy cards by default at 320 px, or make them shorter there.
+
+## 2026-12-31 · PR #249 · Emblems, subclass pages, path titles and plain rule text
+**Shipped:**
+- Drawn emblems replace emoji for classes, subclasses, specialities, elements, enhancers and abilities on the main battle and menu screens.
+- Tapping a subclass in the class details opens a page for it; the premade **Full details** is a full fighter sheet.
+- Every subclass and speciality earns a title (120), shown on the level 3 and 5 choices.
+- Class, trait, enhancer and element text is rewritten in plain words; move cards show a short line with the numbers behind **Details**.
+- Rule changes: Reckless costs recoil or a turn (not both), party Wind grows faster and is no longer shared with enemies, Draconic penetrates, crits and misses by its two fused elements.
+**Compatibility:** save v25 unchanged, no migration; path titles go to the shared gear list and are granted on load for routes already taken. New files `js/emblem_data.js`, `js/emblems.js`, `js/path_titles.js`. New data `D.WIND`, `D.RECKLESS`, element `short`, enhancer `rule`. Battle state: `B.wind` is `{ party, enemy }`. Balance moved: The Splitpusher 1.9 to 1.7 HP; `simulate.js 1 20` still wins the last stages 95-100%.
+**Checks:** emblem, path title, rule text and Draconic tests are new and pass with the other Node tests; arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests pass. `test_universe_select.js` and `test_fab_docks_browser.cjs` fail on main too; `test_world_areas.js` is the known noisy road-walk check.
+**Reflect:**
+- Keeping emblems, titles and text in data tables made each request a small step; the balance checks caught Wind at 35% and the Reckless boss before they shipped.
+- Risks: the Splitpusher solo check sits near its floor; path title powers (+12% / +15%) and Draconic against protected foes are untested in real play; text was checked by eye on the premade sheet and level-up choice only.
+**Next time:** emoji remain in the battle log, toasts, Codex rows and Abyss screens; the subclass page could open from Party and the Codex; a Wind fusion does not feed the party Wind bonus.
 
 ## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
 **Shipped:**

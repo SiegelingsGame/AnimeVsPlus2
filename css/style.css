@@ -6183,3 +6183,81 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap.is-open .xmap-goal.is-place.is-small { width: 34px; height: 34px; border-radius: 9px; background-size: 28px auto; } /* the World map has no room to spare for its names */
 .xmap.is-open .xmap-goal.is-place.is-small i { width: 13px; height: 13px; right: -4px; top: -5px; font-size: 8px; }
 @media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place.is-small { width: 27px; height: 27px; background-size: 22px auto; } }
+
+/* Emblems (js/emblems.js): inline SVG stickers that replace emoji. Without a size they follow the text. */
+.emb { display: inline-block; flex: none; width: auto; height: 1.35em; vertical-align: -.3em; overflow: visible; }
+.emb[width] { height: auto; vertical-align: middle; }
+.emb.emb-spec:not([width]) { height: 1.6em; vertical-align: -.4em; }
+.bg-ico .emb { display: block; margin: 0 auto; }
+.pbadge:has(.emb) { flex-direction: row; align-items: center; gap: 8px; }
+.pbadge > span { display: flex; flex-direction: column; min-width: 0; }
+.profile-branch-title h4 .emb { height: 1.6em; vertical-align: -.45em; }
+.profile-branch li { display: flex; align-items: center; gap: 6px; padding-left: 0; text-indent: 0; }
+.profile-branch li > span { display: inline-flex; flex: none; min-width: 0; }
+.level-choice-option b .emb, .level-choice-selected b .emb { height: 1.9em; vertical-align: -.55em; }
+/* Subclass page (studio > Full details > a subclass card). */
+.profile-branch[data-subclass] { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.profile-branch[data-subclass]:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); outline: 0; }
+.profile-branch-more { display: block; margin-top: 6px; color: #b3126b; font-size: 11px; font-weight: 900; text-align: right; }
+.subclass-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.subclass-tab { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 4px 6px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: 800 12px/1.1 Inter, sans-serif; cursor: pointer; }
+.subclass-tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subclass-tab.sel { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink); }
+.subclass-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 14px; background: linear-gradient(120deg, #fff, color-mix(in srgb, var(--elc) 26%, #fff)); box-shadow: 0 5px 0 var(--ink); }
+.subclass-head > div { flex: 1; min-width: 0; }
+.subclass-head small { display: block; color: #b3126b; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.subclass-head h2 { margin: 2px 0 6px; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.subclass-head .pxi { flex: none; }
+.subclass-page .tag { padding: 3px 9px; border: 2px solid color-mix(in srgb, var(--elc) 78%, var(--ink)); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 12px; font-weight: 800; }
+.subclass-page .profile-stage { margin-bottom: 10px; }
+.subclass-page .profile-stage p { margin: 6px 0 0; font-size: 13px; line-height: 1.35; }
+.subclass-page p.subclass-move { font-size: 15px; }
+.subclass-move small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.spec-cards { display: grid; gap: 9px; margin-top: 8px; }
+.spec-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 2px solid var(--ink); border-left: 6px solid var(--elc); border-radius: 12px; background: #fff; }
+.spec-card > div { flex: 1; min-width: 0; }
+.spec-card h4 { margin: 0 0 5px; color: var(--arc-text); font: 400 21px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; }
+.spec-card .pxi { flex: none; }
+.spec-pure { display: inline-block; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); font: 900 10px/1.4 Inter, sans-serif; letter-spacing: .05em; text-transform: uppercase; vertical-align: 3px; }
+@media (max-width: 420px) { .subclass-head > .emb { width: 66px; } .spec-card > .emb { width: 62px; } .spec-card .pxi { display: none; } }
+.profile-branch-more { grid-column: 1 / -1; }
+/* With its crest beside the name a subclass card needs the full width before its paths: stack them on phones. */
+@media (max-width: 480px) { .profile-branch { display: block; } .profile-branch p.profile-ultimate-label { margin: 7px 0 3px; } }
+/* The title a subclass or speciality earns (js/path_titles.js). */
+.path-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 6px 0 0; font-size: 13px; line-height: 1.25; }
+.path-title:empty { display: none; }
+.path-title small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.path-title span { flex-basis: 100%; font-size: 12px; opacity: .85; }
+.path-title.boxed { margin: 0 0 12px; padding: 8px 10px; border: 2px dashed var(--ink); border-radius: 12px; background: #fff; }
+.level-choice-title { margin: 0 0 10px; }
+.level-choice-title small { color: var(--arc-yellow); }
+.result-page .level-choice-title { justify-content: center; text-align: center; color: var(--arc-text); }
+.result-page .level-choice-title small { color: #b3126b; }
+/* Premade fighter sheet (Select a fighter > Full details). Shares the subclass page's parts. */
+.premade-page-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.premade-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.premade-stats span { display: grid; justify-items: center; padding: 6px 4px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); }
+.premade-stats small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+.premade-stats b { font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; color: var(--arc-text); }
+.premade-page .spec-card small { display: block; margin-bottom: 2px; color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.premade-page .spec-card.enh { border-left-color: #2f9e6e; }
+.premade-page .spec-card.enh .tag { border-color: var(--ink); }
+.premade-aff { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; }
+.premade-aff b { flex: none; width: 5.6em; }
+.premade-aff span { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 420px) { .premade-page .spec-card > .emb { width: 40px; } }
+/* Class, trait and enhancer rules are written one idea per line ("\n" in the data), so these keep the line breaks. */
+.bg-desc, .class-profile-description, .premade-page .profile-stage p, .studio-detail > p, #universe-traits p, .level-choice-desc,
+details.cx > div, .gtile.wide > small { white-space: pre-line; }
+.premade-page .profile-stage p + p, .class-profile-description { line-height: 1.5; }
+/* Short rule line with the numbers behind a "Details" toggle (elRule in js/game.js). */
+.rule-short { margin: 4px 0 0; }
+.rule-more { margin-top: 4px; font-size: 12px; }
+.rule-more summary { display: inline-block; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-weight: 800; cursor: pointer; list-style: none; }
+.rule-more summary::-webkit-details-marker { display: none; }
+.rule-more summary::after { content: ' +'; }
+.rule-more[open] summary::after { content: ' −'; }
+.rule-more[open] summary { background: var(--arc-yellow); }
+.rule-more p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45; }
+.level-choice-desc .rule-short { margin: 0; }
+.level-choice-desc .rule-more p { opacity: .9; }

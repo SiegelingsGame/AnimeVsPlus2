@@ -890,7 +890,7 @@
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const { known, rules, ...rest } = meta;
     meta = rest;
-    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
+    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: { party: 0, enemy: 0 }, over: false, winner: null, current: null, meta };
     B.rules = { ...D.BATTLE_RULES.defaults, ...(rules || {}) };
     if (B.rules.turnOrder === 'track') { B.track = Object.fromEntries(B.units.map(u => [u.uid, 0])); B.trackTurns = 0; }
     if (B.rules.ultMeter) for (const u of B.units) u.ult = 0; // no `ult` field means the meter rule is off
@@ -1348,7 +1348,12 @@
   }
 
   function penetration(u, el, crit, sneak) {
-    const all = sneak || el === 'DARK' || el === 'DRACONIC' || (el === 'ENERGY' && crit);
+    // Draconic fuses the Basic and Special, so it penetrates whatever either of those two elements penetrates.
+    if (el === 'DRACONIC') {
+      const parts = draconicSources(u).map(source => penetration(u, source.element, crit, sneak));
+      return { barrier: parts.some(p => p.barrier), parry: parts.some(p => p.parry), shield: parts.some(p => p.shield) };
+    }
+    const all = sneak || el === 'DARK' || (el === 'ENERGY' && crit);
     return {
       barrier: all || ['PSYCHIC', 'GRAVITY', 'TIME'].includes(el),
       parry: all || !!titleHas(u, 'OBLITERATE') || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP', 'ROT'].includes(el),
@@ -1420,7 +1425,7 @@
     if (!u || !t || !m?.element) return { affinity: null, defenses: [], engagement: null };
     const el = m.element, defenses = [];
     const engagement = el === 'DRACONIC' ? null : engagementInfo(u.atk, t.def);
-    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => ({ text: `Pierces ${name}`, tone: 'pierce' })) };
+    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: (pierce => ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => pierce[name.toLowerCase()] ? { text: `Pierces ${name}`, tone: 'pierce' } : { text: `${name} ${{ Barrier: 'blocks', Parry: 'counters', Shield: 'absorbs' }[name]}`, tone: 'guard' }))(penetration(u, el, !!(u.tr.cursed || u.critStrikes > 0), u.sneak > 0)) };
     const affinity = ({
       immune: { text: 'IMMUNE', tone: 'danger' }, absorb: { text: 'ABSORBS', tone: 'danger' },
       repel: { text: 'REPELS', tone: 'danger' }, weak: { text: 'WEAK ×1.6', tone: 'strong' },
@@ -1675,6 +1680,43 @@
   }
 
   // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
+  /** Barrier, Parry and Shield answer a hit unless it penetrates them. Returns the damage left, or -1 when the hit is stopped. */
+  function throughProtections(B, u, t, m, dmg, pierce) {
+    if (t.barrier > 0 && !pierce.barrier) {
+      t.barrier--;
+      log(B, `💠 ${t.name}'s barrier nullifies ${u.name}'s ${m.name}! [${t.barrier} left]`, 'prot');
+      ev(B, t, 0, 'barrier');
+      return -1;
+    }
+    if (t.parry > 0 && !pierce.parry) {
+      t.parry--;
+      const back = Math.round(dmg * 0.25);
+      dmg = Math.round(dmg * 0.75);
+      applyDamage(B, t, u, back, 'parry');
+      log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
+    }
+    if (t.shield > 0 && !pierce.shield) {
+      const abs = Math.min(t.shield, dmg);
+      t.shield -= abs; dmg -= abs;
+      log(B, `🌐 ${t.name}'s shield absorbs ${fmt(abs)}${t.shield <= 0 ? ' and shatters!' : ` [${fmt(t.shield)} left]`}`, 'prot');
+      if (dmg <= 0) { ev(B, t, 0, 'shield'); return -1; }
+    }
+    return dmg;
+  }
+  /** The price of a Reckless attack is a toss-up (D.RECKLESS): recoil damage from `base`, or the next turn lost. Never both. */
+  function recklessCost(B, u, base) {
+    const R = D.RECKLESS;
+    if (chance(R.recoilChance)) {
+      const r = Math.min(Math.round(base * (u.resolved ? R.recoilResolved : R.recoil)), Math.max(0, u.hp - 1));
+      u.hp -= r; u.stats.taken += r; ev(B, u, r, 'recoil');
+      log(B, `♻️ ${u.name} takes ${fmt(r)} recoil.`, 'dot');
+    } else {
+      u.recover = true;
+      log(B, `♻️ ${u.name} overreaches and must recover next turn.`, 'dot');
+    }
+  }
+  /** Wind power built up this battle by the unit's side. Every Wind attack from that side adds it as damage. */
+  const windOf = (B, u) => (B.wind && B.wind[u.side]) || 0;
   function wavePower(u, m) {
     return m.ap > 0 ? Math.max(1, Math.floor(m.ap * 0.5 ** (u.waveDecay || 0))) : 0;
   }
@@ -1693,7 +1735,7 @@
    * Wind is added after engagement, so keep it separate rather than treating it as attack AP. */
   function movePower(B, u, m) {
     const ap = m.type ? enhancerPower(B, u, m) : m.element === 'DRACONIC' ? draconicAp(u, m) : attackPower(B, u, m);
-    const power = { ap, wind: m.element === 'WIND' ? B.wind || 0 : 0 };
+    const power = { ap, wind: m.element === 'WIND' ? windOf(B, u) : 0 };
     if (m.type === 'WAVE') power.atCap = !u.waveDecay;
     return power;
   }
@@ -1767,18 +1809,32 @@
     const el = m.element;
     if (el === 'DRACONIC') {
       const sources = draconicSources(u);
-      const damage = draconicAp(u, m);
-      log(B, `🐲 ${u.name}'s ${m.name} hits ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
-      const dealt = applyDamage(B, u, t, damage, 'dmg');
+      // Draconic has no damage roll, but it rolls to hit like any attack, and the fused elements bring their own rules:
+      // Wind never misses, Ranged builds accuracy, Energy crits from 16.
+      const fused = name => sources.some(source => source.element === name);
+      let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
+      if (fused('RANGED')) { u.counters.rangedAcc = (u.counters.rangedAcc || 0) + 1; roll += Math.floor(u.counters.rangedAcc / 3); }
+      const cursed = u.tr.cursed; if (cursed) u.tr.cursed = false;
+      const forced = o.forceCrit || cursed || u.critStrikes > 0;
+      if (u.critStrikes > 0) u.critStrikes--;
+      if (titleHas(u, 'SHARPSHOOTER') && roll <= 1) roll = 2;
+      let crit = forced || roll >= 20 || (fused('ENERGY') && roll >= 16);
+      let miss = !crit && roll <= 1 && !fused('WIND');
+      if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
+      if (!miss && titleHas(t, 'FORESIGHT') && chance(0.1)) miss = true;
+      if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
+      const critMult = crit ? (trait(u)?.critMult || 2.5) : 1;
+      const damage = throughProtections(B, u, t, m, Math.round(draconicAp(u, m) * critMult), penetration(u, el, crit, o.sneak));
+      if (damage < 0) return;
+      log(B, `🐲 ${u.name}'s ${m.name} ${crit ? 'CRITICALLY hits' : 'hits'} ${t.name} for ${fmt(damage)} fixed damage (${sources.map(source => source.element).join(' + ')})!`, u.side === 'party' ? 'hit' : 'ehit');
+      const dealt = applyDamage(B, u, t, damage, crit ? 'crit' : 'dmg');
       if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
       hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
       for (const source of sources) elementEffect(B, u, t, source, source.ap, o);
       for (const source of sources) {
         if (source?.element === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`, 'eff'); }
         if (source?.element === 'RECKLESS' && !u.dead) {
-          const recoil = Math.min(Math.round(source.ap * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
-          u.hp -= recoil; u.stats.taken += recoil; ev(B, u, recoil, 'recoil'); u.recover = true;
-          log(B, `♻️ ${u.name} takes ${fmt(recoil)} recoil and must recover next turn.`, 'dot');
+          recklessCost(B, u, source.ap);
         }
       }
       return;
@@ -1817,8 +1873,8 @@
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
     if (el === 'WIND') {
-      if (crit || roll <= 1) { B.wind += Math.round(dmg * 0.25); log(B, `🌪️ All wind power rises by ${fmt(Math.round(dmg * 0.25))}!`); }
-      dmg += B.wind;
+      if (crit || roll <= 1) { const gain = Math.round(dmg * D.WIND.share[u.side]); B.wind[u.side] = windOf(B, u) + gain; log(B, `🌪️ Wind power rises by ${fmt(gain)} for ${u.name}'s whole side!`); }
+      dmg += windOf(B, u);
     }
     const tb = titleHas(u, 'ELEMENTAL BUFF');
     if (tb && (!tb[2] || tb[2] === el)) dmg *= 1 + (tb[1] || 20) / 100;
@@ -1858,25 +1914,8 @@
     if (dmg <= 0) { ev(B, t, 0, 'miss'); return; }
     const pierce = penetration(u, el, crit, o.sneak);
     const verb = crit ? 'CRITICALLY hits' : 'hits';
-    if (t.barrier > 0 && !pierce.barrier) {
-      t.barrier--;
-      log(B, `💠 ${t.name}'s barrier nullifies ${u.name}'s ${m.name}! [${t.barrier} left]`, 'prot');
-      ev(B, t, 0, 'barrier');
-      return;
-    }
-    if (t.parry > 0 && !pierce.parry) {
-      t.parry--;
-      const back = Math.round(dmg * 0.25);
-      dmg = Math.round(dmg * 0.75);
-      applyDamage(B, t, u, back, 'parry');
-      log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
-    }
-    if (t.shield > 0 && !pierce.shield) {
-      const abs = Math.min(t.shield, dmg);
-      t.shield -= abs; dmg -= abs;
-      log(B, `🌐 ${t.name}'s shield absorbs ${fmt(abs)}${t.shield <= 0 ? ' and shatters!' : ` [${fmt(t.shield)} left]`}`, 'prot');
-      if (dmg <= 0) { ev(B, t, 0, 'shield'); return; }
-    }
+    dmg = throughProtections(B, u, t, m, dmg, pierce);
+    if (dmg < 0) return;
 
     // --- Poison / Rot: no direct damage; the hit's damage becomes a stack (elementEffect → addStack) ---
     if (D.STACK_ELEMENTS[el]) {
@@ -1911,10 +1950,7 @@
 
     if (ELEMENTS[el]) elementEffect(B, u, t, m, dealt, o);
     if (el === 'RECKLESS' && !u.dead) {
-      const r = Math.min(Math.round(dealt * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
-      u.hp -= r; u.stats.taken += r; ev(B, u, r, 'recoil');
-      u.recover = true;
-      log(B, `♻️ ${u.name} takes ${fmt(r)} recoil and must recover next turn.`, 'dot');
+      recklessCost(B, u, dealt);
     }
   }
 
@@ -2141,7 +2177,14 @@
   function estimateHit(B, u, t, slot, defOverride) {
     const m = u.moves[slot]; if (!m?.element || !t) return 0;
     const el = m.element;
-    if (el === 'DRACONIC') return draconicAp(u, m);
+    if (el === 'DRACONIC') {
+      const pierce = penetration(u, el, u.critStrikes > 0, u.sneak > 0);
+      if (t.barrier > 0 && !pierce.barrier) return 0;
+      let fixed = draconicAp(u, m) * (u.critStrikes > 0 ? trait(u)?.critMult || 2.5 : 1);
+      if (t.parry > 0 && !pierce.parry) fixed *= 0.75;
+      if (t.shield > 0 && !pierce.shield) fixed = Math.max(0, fixed - t.shield);
+      return Math.round(fixed);
+    }
     if (D.STACK_ELEMENTS[el]) return 0; // Poison / Rot deal no direct damage
     const affinity = attackAffinity(u, t, el);
     if (['immune', 'absorb', 'repel'].includes(affinity)) return 0;
@@ -2156,7 +2199,7 @@
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
     if (el === 'PHYSICAL' && slot === 'ultimate' && u.stamina > 80) dmg *= 1.5;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
-    if (el === 'WIND') dmg += B.wind || 0;
+    if (el === 'WIND') dmg += windOf(B, u);
     if (affinity === 'weak') dmg *= 1.6;
     if (affinity === 'resist') dmg *= 0.45;
     if (t.parry > 0 && !pierce.parry) dmg *= 0.75;
@@ -2476,6 +2519,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

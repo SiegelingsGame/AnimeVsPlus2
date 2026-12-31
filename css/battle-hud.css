@@ -42,7 +42,8 @@
 .ahud .bp.enemy { background: #fff4fa; }
 .ahud .bp-face { grid-area: face; position: relative; display: grid; place-items: center; width: 34px; height: 34px; margin-top: 3px; border: 2.5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff, color-mix(in srgb, var(--elc) 45%, #fff)); }
 .ahud .bp-face .pxi { border-radius: 50%; }
-.ahud .bp-cls { position: absolute; right: -7px; bottom: -6px; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid var(--ink); border-radius: 50%; background: var(--arc-yellow); font-size: 10px; line-height: 1; }
+.ahud .bp-cls { position: absolute; right: -8px; bottom: -7px; display: grid; place-items: center; width: 21px; height: 21px; line-height: 1; }
+.ahud .bp-cls .emb { width: 21px; height: auto; }
 .ahud .bp-body { display: contents; }
 .ahud .bp-name { grid-area: name; display: flex; align-items: center; gap: 3px; min-width: 0; line-height: 1.1; }
 .ahud .bp-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 900; }
