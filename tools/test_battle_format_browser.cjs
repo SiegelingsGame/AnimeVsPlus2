@@ -26,6 +26,7 @@ const SHOTS = process.env.FORMAT_SCREENSHOTS;
             const c = E.createCharacter({ name, cls, element, universe: 'Naruto' }); S.roster.push(c); S.party.push(c.id);
           }
           for (const c of S.roster) c.level = 25;
+          S.ws.keys[P.PORTAL_SCENE.key] = 1; // the Universe Rift opens by rescue now, not by level (js/bastion.js)
           S.settings.cutscenes = 'off';
           enterWorld(true);
         };
