@@ -1,3 +1,8 @@
+Latest request (2026-12-31, bake battle map shadows)
+- **Implementation** — the sun's shadow map is drawn once at the end of `Battle3D.build()` (`shadowMap.autoUpdate = false`, one render while every piece is solid) and again after a restored graphics context. Lighting stays live for lightning and lamp glow.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks the shadows are reused, not redrawn. Windmill map: 163 to 119 draw calls a frame. No physical phone test.
+- **Godot impact** — presentation only; baked shadows in Godot (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — set `renderer.shadowMap.needsUpdate = true` after adding or moving anything that should cast a shadow. `renderer.info.render.calls` only includes the shadow pass with `info.autoReset = false`.
 Latest request (2026-12-31, the portal film without rebuilding Willowmere)
 - **Implementation** — in Willowmere the film now borrows the open town and only moves the camera and the crowd (`borrow` in `js/film.js`). Elsewhere it builds only what its shots show (`sight`). The hero no longer slides off the map when the rift opens. Losing the graphics mid-film, or an error after a film, no longer leaves a black screen.
 - **Verification** — `tools/test_portal_scene_browser.cjs` checks that the same town comes back unchanged, the save keeps its position, and lost graphics recover. The prologue, reunion, sister, unbound and Willowmere browser tests pass. The reported crash was never reproduced, and no physical phone was tested.

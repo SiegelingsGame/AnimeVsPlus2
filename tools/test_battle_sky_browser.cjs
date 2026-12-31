@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Battle skies, light and weather (js/battle_sky.js): every biome has an hour of its own, a battle location gets one sky, one sun and haze
- * the colour of its horizon, strong devices get cast shadows and weak ones do not, undergrowth stays off the field and sinks away from the
+ * the colour of its horizon, strong devices get cast shadows (drawn once, then reused) and weak ones do not, undergrowth stays off the field and sinks away from the
  * lens, lightning does not flash with reduced effects, previews, story areas and cities keep their own light, and nothing is left behind.
  * Serve the repo with python3 -m http.server 8765 first. */
 const assert = require('node:assert/strict');
@@ -45,9 +45,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       assert.ok(s.fill.every(r => r > 9.7), `${key}: undergrowth stays off the field`); if (site === 'wild') assert.ok(s.fill.length >= 12, `${key}: ${s.fill.length} bits of undergrowth`);
       assert.equal(s.sunk, 0, `${key}: undergrowth sinks away from the lens`);
     }
-    // strong devices: real shadows, cast by what stands there onto the ground
-    const cast = await strong.evaluate(() => { stage('ember', 'wild'); arena.renderer.render(arena.scene, arena.camera); let casters = 0, takers = 0; arena.scene.traverse(o => { if (o.castShadow && o.isMesh) casters++; if (o.receiveShadow) takers++; }); return { on: arena.renderer.shadowMap.enabled, sun: arena.sky.sun.castShadow, map: !!arena.sky.sun.shadow.map, size: arena.sky.sun.shadow.mapSize.x, casters, takers }; });
+    // strong devices: real shadows, cast by what stands there onto the ground (the draw count only includes the shadow pass when it is reset by hand)
+    const cast = await strong.evaluate(() => { stage('ember', 'wild'); const info = arena.renderer.info, baked = !arena.renderer.shadowMap.autoUpdate && !!arena.sky.sun.shadow.map; info.autoReset = false; info.reset(); arena.renderer.render(arena.scene, arena.camera); const still = info.render.calls; arena.renderer.shadowMap.needsUpdate = true; info.reset(); arena.renderer.render(arena.scene, arena.camera); const redrawn = info.render.calls; info.autoReset = true; let casters = 0, takers = 0; arena.scene.traverse(o => { if (o.castShadow && o.isMesh) casters++; if (o.receiveShadow) takers++; }); return { baked, still, redrawn, on: arena.renderer.shadowMap.enabled, sun: arena.sky.sun.castShadow, map: !!arena.sky.sun.shadow.map, size: arena.sky.sun.shadow.mapSize.x, casters, takers }; });
     assert.ok(cast.on && cast.sun && cast.map && cast.size >= 1024 && cast.casters > 20 && cast.takers > 2, `shadows on a strong device: ${JSON.stringify(cast)}`);
+    assert.ok(cast.baked && cast.redrawn > cast.still + 15, `shadows are drawn once and reused, not every frame: ${JSON.stringify(cast)}`);
     // lightning: it flashes the sky light, but not with reduced effects
     const flash = await weak.evaluate(() => { const run = mode => { window.AVEffectsMode = mode; stage('storm', 'wild'); const cam = { position: new THREE.Vector3(0, 5, 15) }, base = arena.sky.hemi.intensity; let peak = base; for (let t = 0; t < 30000; t += 16) { arena.sky.tick(t, 0.016, cam); peak = Math.max(peak, arena.sky.hemi.intensity); } return peak - base; }; const out = { full: run('full'), reduced: run('reduced') }; window.AVEffectsMode = 'full'; return out; });
     assert.ok(flash.full > 0.2 && flash.reduced === 0, `lightning flashes only with full effects: ${JSON.stringify(flash)}`);

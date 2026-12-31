@@ -231,6 +231,7 @@
       this._restored = () => {
         this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
         this.resize();
+        if (this.sky) this.renderer.shadowMap.needsUpdate = true; // the baked shadows went with the old context
         this.pause(false, 'context');
       };
       canvas.addEventListener('webglcontextlost', this._lost);
@@ -329,6 +330,9 @@
         const shadows = SHADOWS; this.renderer.shadowMap.enabled = !!shadows; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.sky = root.AVBattleSky.build(THREE, S, { biome: this.biome, inside: this.location.inside, rnd, lowEnd: LOW_END, reduced: REDUCED, glows: this.location.glows, shadows });
         this.landscape.hour = this.sky.hour;
+        // The sun and the scenery never move, so the shadows are drawn once, here, while every piece is still solid, and reused every frame.
+        // (Sails, floating isles and faded pieces keep the shadow they had.) Godot: DirectionalLight3D with baked shadows / LightmapGI.
+        if (shadows) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.renderer.render(S, this.camera); }
       }
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);
