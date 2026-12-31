@@ -176,3 +176,20 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
 
 - **Spellings:** Eralos, Sprocket, Boggrin (not the spellings on the art sheets). Telani, not Talani.
 - **Two Coras.** The Cora of Magik & Curses and Cora the Phoenix Ranger are different people: variants of each other. The one you free and recruit in the game is the **Ranger**, who is a visitor to that world. Don't give her the Magik & Curses Cora's history, and don't treat the two as one. There is **no Cora native to Magik & Curses** in the game, and none is to be added. "A duke's unwanted twin, and a knight anyway" is the Ranger's own story, from her home world.
+
+## What Focus, Resolve and summoning mean in the story (owner, 2026-12-31)
+
+These are not only battle rules. They are things that happen in the universe.
+
+- **Focus** is something that happens in the universe.
+- **Resolve** is a person choosing to change their fate: to defy their destiny. That choice is the huge power-up.
+- **Summoning** follows from Resolve. Someone who has resolved can sometimes be *called* to help others, or can call others to them. Resolving opens a bridge between universes.
+- **What the Rangers work out:** by travelling through all the worlds they put this together. The universes are being destroyed because **somebody is calling them all to one place**, and that is because of a fight that is going on there.
+
+## The ending (owner's outline, 2026-12-31; not built)
+
+- With all the Rangers back in the Bastion, they recognise the creature that is destroying the universes, and that it is coming.
+- The doors go out one by one. Those universes fade and are destroyed.
+- **Only the people you saved and made party members make it out.** Each universe should have up to about ten people who can be recruited while you are there (about fifty in all, besides the Rangers). Anyone not recruited by then is lost. This is meant to give replay value.
+- Then it comes to the Unbound world, and the final fight.
+- Still open: the creature's name, who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
