@@ -1,3 +1,9 @@
+Latest request (2026-12-31, enemy name plates, engagement emblems, emblems in the log, subclass page links, Wind in Draconic)
+- **Implementation** — `ENGAGEMENT` art in `tools/emblem_source.js` builds to `js/emblem_data.js`; `AVEmblems.engagement`, `AVEmblems.url` and `AVEmblems.swap` in `js/emblems.js`. `AVEngine.engagementAgainst(B, foe)` picks the band; `drawOverlay` / `engagementMark` in `js/battle3d.js` draw the red name and emblem. `openSubclass` in `js/game.js` serves the Party badges and Codex chips. The Draconic branch of `strike` feeds and adds side Wind power when Wind is fused.
+- **Verification** — `tools/test_emblems.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, arcade style, turn order, party menu and combat tutorial browser tests; phone and desktop screenshots of the name plate.
+- **Godot impact** — the band and art are engine and data; the canvas name plate and the log swap are web-only (rows in `docs/GODOT_PORT.md`).
+- **Notes for next change** — after editing emblem art run `node tools/build_emblems.js` (the test fails on a stale table). Use `elEm` / `clsEm` only where the string is drawn as HTML; scene deed details and Abyss move pills are escaped.
+
 Latest request (2026-12-31, more battle, smaller buttons on phones)
 - **Implementation** — on upright phones the stat strip under the dock is gone and status chips sit on the card's top edge. At 720 px of height or less, moves take two lines, Resolve and the summon one, and the dock is lower. CSS only (`css/battle-hud.css`).
 - **Verification** — `tools/test_small_phone_battle_browser.cjs` (new) checks four sizes with one and three fighters. The buttons went from 285 to 219 px on small phones and from 303 to 277 px at 393x800. Tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style browser tests pass. No physical phone test.
