@@ -64,7 +64,7 @@ console.log('Round order: 150 seeded Northern Road duels, live Speed changes, Fo
   const { B, roc, poacher } = duel(32, [51,50]);
   roc.level=2;
   roc.shock=12; roc.apBuff=5; roc.waterBuff=21; roc.reap=8;
-  B.turn=9; B.round=5; B.wind=25;
+  B.turn=9; B.round=5; B.wind={party:25,enemy:25};
   const m={ap:100,slot:'basic'};
   assert.deepEqual(E.movePower(B,roc,{...m,element:'TIME'}),{ap:153,wind:0});
   assert.deepEqual(E.movePower(B,roc,{...m,element:'WIND'}),{ap:117,wind:25});

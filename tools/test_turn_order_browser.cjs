@@ -28,7 +28,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
         window.ambushPower = (shock, wind) => {
           const B = BT.B, u = E.byUid(B, B.current);
           u.shock = shock;
-          if (wind) { u.moves.basic = {...u.moves.basic,element:'WIND'}; B.wind = wind; }
+          if (wind) { u.moves.basic = {...u.moves.basic,element:'WIND'}; B.wind = { party: wind, enemy: wind }; }
           renderBattle();
           return u.moves.basic.ap;
         };

@@ -1,0 +1,85 @@
+// Emblems: draws the shape tables in js/emblem_data.js as inline SVG "arcade stickers".
+// Presentation only. It builds strings, so it also runs in Node for tests.
+// Godot: one emblem = a Control that draws the same paths (or SVGs exported from this file),
+// with the frame, field colour and tier passed in as properties.
+(function (root) {
+  const DATA = root.AVEmblemData || (typeof require === 'function' ? require('./emblem_data.js') : null);
+  const INK = DATA.ink, GOLD = '#ffe066';
+  const hex = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+  const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  const lum = c => { const [r, g, b] = hex(c); return (.3 * r + .59 * g + .11 * b) / 255; };
+  // Mark colours for a field colour: white main, tinted shade, and accents that stay readable on light fields.
+  function palette(field) {
+    const light = lum(field) > .62, accent = light ? mix(field, '#7a1f5c', .6) : mix(field, '#ffffff', .5);
+    return { w: '#ffffff', s: mix('#d9cdf0', field, .22), c: accent, d: mix(accent, INK, .35), g: GOLD, a: light ? mix(field, '#5a2a6a', .6) : mix(field, INK, .12) };
+  }
+  // Each layer draws every ink outline first and the fills second, so touching pieces of one layer
+  // merge into one silhouette while a new layer sits on top with its own edge.
+  function drawShapes(list, pal, edge) {
+    const n = v => +v.toFixed(2);
+    const one = ([role, d, w, x, y, s, rot], outline) => {
+      const t = (x || y || s !== 1 || rot) ? ` transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''}${s !== 1 ? ` scale(${s})` : ''}"` : '';
+      if (outline) return role === 'k' ? '' : `<path d="${d}"${t} fill="${w ? 'none' : INK}" stroke-width="${n(w + edge / s)}"/>`;
+      const color = role === 'k' ? INK : pal[role];
+      return w ? `<path d="${d}"${t} fill="none" stroke="${color}" stroke-width="${w}"/>` : `<path d="${d}"${t} fill="${color}"/>`;
+    };
+    const layers = [[]];
+    for (const shape of list) shape[0] === 'L' ? layers.push([]) : layers[layers.length - 1].push(shape);
+    return layers.map(layer => `<g stroke="${INK}" stroke-linejoin="round" stroke-linecap="round">${layer.map(s => one(s, true)).join('')}</g><g stroke-linejoin="round" stroke-linecap="round">${layer.map(s => one(s, false)).join('')}</g>`).join('');
+  }
+  let uid = 0;
+  const RAYS = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, p = q => `${(80 * Math.cos(q)).toFixed(1)} ${(80 * Math.sin(q)).toFixed(1)}`; return `M0 0L${p(a)}L${p(a + .39)}Z`; }).join('');
+  /**
+   * tier 0 = plain frame, 1 = double rim and rays (subclass), 2 = wings, split field and element seal (speciality).
+   * size is the height in px of a tier-0 emblem; leave it out for an inline emblem sized by the text (.emb).
+   */
+  function badge({ frame, field, field2, pure, shapes, tier = 0, seal, scale = 1 }, size, label) {
+    const id = 'emb' + (++uid), big = tier === 2;
+    const W = big ? 136 : 112, H = big ? 138 : 120, top = big ? -68 : -56;
+    let out = '';
+    if (big) {
+      const wing = m => `<g transform="scale(${m} 1)"><path d="M34 -12Q52 -20 64 -38Q66 -22 60 -13Q66 -13 66 -13Q64 0 57 4Q62 5 62 5Q57 19 38 20Z" fill="${GOLD}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M42 0Q54 -6 60 -13M42 10Q52 9 57 4" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+      out += wing(1) + wing(-1);
+    }
+    out += `<path d="${frame}" transform="translate(0 6)" fill="${INK}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>`
+      + `<path d="${frame}" fill="${INK}" stroke="${INK}" stroke-width="${tier ? 12 : 10}" stroke-linejoin="round"/>`
+      + `<path d="${frame}" fill="#fff" stroke="#fff" stroke-width="${tier ? 4 : 2}" stroke-linejoin="round"/>`
+      + `<g clip-path="url(#${id})"><g transform="scale(${tier ? .88 : .93})"><path d="${frame}" fill="${field}"${tier ? ` stroke="${INK}" stroke-width="3.5"` : ''} stroke-linejoin="round"/><g clip-path="url(#${id})">`
+      + (field2 && !pure ? `<path d="M60 -60V60H-60Z" fill="${field2}"/>` : `<path d="M60 -30V60H-60Q30 40 60 -30Z" fill="${mix(field, INK, .25)}" opacity=".55"/>`)
+      + (tier ? `<path d="${RAYS}" fill="#fff" opacity=".16"/>` : `<path d="M-60 -60H20Q-30 -40 -60 20Z" fill="#fff" opacity=".22"/>`)
+      + `</g></g></g><g transform="translate(0 ${big ? -8 : 0}) scale(${scale})">${drawShapes(shapes, palette(field), 5)}</g>`;
+    if (seal) out += `<g transform="translate(0 47)"><circle r="18" fill="${seal.color}" stroke="${INK}" stroke-width="4"/><circle r="15.5" fill="none" stroke="#fff" stroke-width="1.6"/><g transform="scale(.4)">${drawShapes(seal.shapes, palette(seal.color), 6)}</g></g>`;
+    if (big && pure) out += `<g transform="translate(0 -52)">${drawShapes(DATA.crown, { g: GOLD }, 5)}</g>`;
+    const box = size ? ` width="${Math.round(size * W / 112)}" height="${Math.round(size * H / 112)}"` : '';
+    const a11y = label ? ` role="img" aria-label="${String(label).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))}"` : ' aria-hidden="true"';
+    return `<svg class="emb${big ? ' emb-spec' : ''}" viewBox="${-W / 2} ${top} ${W} ${H}"${box}${a11y}><defs><clipPath id="${id}"><path d="${frame}"/></clipPath></defs>${out}</svg>`;
+  }
+  const E = DATA.elements, N = DATA.enhancers, A = DATA.abilities, C = DATA.classes;
+  const subKey = (cls, sub) => !sub ? null : C[cls].subclasses[sub.element || sub] ? (sub.element || sub) : Object.keys(C[cls].subclasses).find(k => C[cls].subclasses[k].name === (sub.name || sub)) || null;
+  const AVEmblems = {
+    has: (kind, key) => !!({ element: E, enhancer: N, ability: A, cls: C }[kind] || {})[key],
+    element: (key, size, label) => E[key] ? badge({ frame: DATA.frames.element, field: E[key].color, shapes: E[key].shapes, scale: .94 }, size, label) : '',
+    enhancer: (key, size, label) => N[key] ? badge({ frame: DATA.frames.enhancer, field: DATA.enhancerGroups[N[key].group], shapes: N[key].shapes, scale: 1.1 }, size, label) : '',
+    ability: (key, size, label) => A[key] ? badge({ frame: DATA.frames.ability, field: A[key].color, shapes: A[key].shapes, scale: .9 }, size, label) : '',
+    cls: (key, size, label) => C[key] ? badge({ frame: C[key].frame, field: C[key].color, shapes: C[key].shapes, scale: 1.04 }, size, label) : '',
+    /** sub: the subclass element, or the subclass name, or { element, name }. */
+    subclass(cls, sub, size, label) {
+      const key = C[cls] && subKey(cls, sub);
+      return key ? badge({ frame: C[cls].frame, field: C[cls].color, shapes: C[cls].subclasses[key].shapes, tier: 1, scale: .9 }, size, label) : AVEmblems.cls(cls, size, label);
+    },
+    /** ult: the Ultimate element that names the speciality. A pure path (same element twice) wears the crown. */
+    speciality(cls, sub, ult, size, label) {
+      const key = C[cls] && subKey(cls, sub);
+      if (!key || !E[ult]) return AVEmblems.subclass(cls, sub, size, label);
+      return badge({ frame: C[cls].frame, field: E[key].color, field2: E[ult].color, pure: key === ult, shapes: C[cls].subclasses[key].shapes, tier: 2, seal: E[ult], scale: .8 }, size, label);
+    },
+    /** The highest emblem a fighter has earned: speciality, else subclass, else class. */
+    fighter(c, size, label) {
+      if (!c || !C[c.cls]) return '';
+      if (c.subclass && c.speciality) return AVEmblems.speciality(c.cls, c.subclass, c.speciality.element, size, label);
+      return c.subclass ? AVEmblems.subclass(c.cls, c.subclass, size, label) : AVEmblems.cls(c.cls, size, label);
+    },
+  };
+  root.AVEmblems = AVEmblems;
+  if (typeof module !== 'undefined' && module.exports) module.exports = AVEmblems;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -5,6 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #249 · Emblems, subclass pages, path titles and plain rule text
+**Shipped:**
+- Drawn emblems replace emoji for classes, subclasses, specialities, elements, enhancers and abilities on the main battle and menu screens.
+- Tapping a subclass in the class details opens a page for it; the premade **Full details** is a full fighter sheet.
+- Every subclass and speciality earns a title (120), shown on the level 3 and 5 choices.
+- Class, trait, enhancer and element text is rewritten in plain words; move cards show a short line with the numbers behind **Details**.
+- Rule changes: Reckless costs recoil or a turn (not both), party Wind grows faster and is no longer shared with enemies, Draconic penetrates, crits and misses by its two fused elements.
+**Compatibility:** save v25 unchanged, no migration; path titles go to the shared gear list and are granted on load for routes already taken. New files `js/emblem_data.js`, `js/emblems.js`, `js/path_titles.js`. New data `D.WIND`, `D.RECKLESS`, element `short`, enhancer `rule`. Battle state: `B.wind` is `{ party, enemy }`. Balance moved: The Splitpusher 1.9 to 1.7 HP; `simulate.js 1 20` still wins the last stages 95-100%.
+**Checks:** emblem, path title, rule text and Draconic tests are new and pass with the other Node tests; arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests pass. `test_universe_select.js` and `test_fab_docks_browser.cjs` fail on main too; `test_world_areas.js` is the known noisy road-walk check.
+**Reflect:**
+- Keeping emblems, titles and text in data tables made each request a small step; the balance checks caught Wind at 35% and the Reckless boss before they shipped.
+- Risks: the Splitpusher solo check sits near its floor; path title powers (+12% / +15%) and Draconic against protected foes are untested in real play; text was checked by eye on the premade sheet and level-up choice only.
+**Next time:** emoji remain in the battle log, toasts, Codex rows and Abyss screens; the subclass page could open from Party and the Codex; a Wind fusion does not feed the party Wind bonus.
 ## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
 **Shipped:**
 - With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
