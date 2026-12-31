@@ -82,6 +82,7 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
 | Web module | What it does | Godot target | Port effort |
 |---|---|---|---|
 | `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
+| `js/original_looks_data.js` (from `tools/build_original_looks.js`), `js/original_looks.js` | An original sprite-builder look for every person on the cards; the web version dresses them in the browser behind a switch | Load the looks as data and bake each to a SpriteFrames once (`docs/ORIGINAL_SPRITES_PLAN.md`). `js/original_looks.js` (alias getters, staged dressing) is web-only and is not ported | Small |
 | `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics; rule tables `FOCUS_RULES`, `RESOLVE_RULES`, `DEATH_REAP`, `BURN_END`, `LIFE_STEAL`; card availability (`CARD_UNLOCKS`, `cardAvailable`, `HIDDEN_UNIVERSES`) | `res://data/*.json` or Resources (port `cardAvailable` as a static function) | Trivial |
 | `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |
