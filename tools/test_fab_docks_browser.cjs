@@ -100,7 +100,8 @@ const assert = require('node:assert/strict'),
         const row = rail.getBoundingClientRect();
         const turns = document.querySelector('#ah-turns').getBoundingClientRect();
         return {
-          top: turns.height ? row.top : Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
+          top: document.querySelector('.ah-bottom > #ah-turns') ? row.top : // beside the arena the cards are never raised
+            Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
           turns: turns.bottom,
           ids: cards.map(c => c.dataset.uid),
           actor: document.querySelector('#bfab').dataset.uid,

@@ -7859,7 +7859,7 @@
     return true;
   }
 
-  // Use the card/deck footprint, leaving the turn tracker, arena and dock in place.
+  // Use the card/deck footprint, leaving the turn timeline, arena and dock in place.
   function fitFighterScan(panel) {
     if (!panel.isConnected || panel.hidden) return;
     const rail = document.getElementById('side-party');

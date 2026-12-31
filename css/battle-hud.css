@@ -406,7 +406,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
 @media (orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; --ah-side-layout: 1; }
   /* Two columns: the arena on the left, and a full-height pink column on the right that runs through the right
-     and bottom safe areas. Top to bottom it holds the turn tracker, the party cards, the move deck and the dock.
+     and bottom safe areas. Top to bottom it holds the turn timeline, the party cards, the move deck and the dock.
      The column's background is the grid's ::before so its three parts share one panel. */
   .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) calc(clamp(300px, 42%, 400px) + env(safe-area-inset-right)); grid-template-rows: auto auto minmax(0, 1fr); padding-right: 0; }
   .battle.full.ahud .hud::before { content: ''; grid-column: 2; grid-row: 1 / -1; margin-top: calc(-4px - env(safe-area-inset-top)); background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px), linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-left: 3px solid var(--ink); border-top-left-radius: 16px; pointer-events: auto; }
@@ -428,7 +428,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .ah-party .bp-st { height: 8px; }
   .ahud .ah-party .bp-stats { margin-top: 3px; }
   .ahud .ah-party .bp-fx { margin-top: 3px; }
-  /* Three or more fighters: cards are narrow, so the face goes (the turn tracker shows faces) and the name gets the row. */
+  /* Three or more fighters: cards are narrow, so the face goes (the turn timeline shows faces) and the name gets the row. */
   .ahud .ah-party:is([data-n="3"], .dense) .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "hp" "st" "stats" "fx"; }
   .ahud .ah-party:is([data-n="3"], .dense) .bp-face { display: none; }
   .ahud .ah-party.dense .bp-lv { display: inline; }

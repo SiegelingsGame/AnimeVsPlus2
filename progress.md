@@ -1,3 +1,9 @@
+Latest request (2026-12-31, battle turn timeline)
+- **Implementation** — a row of faces shows who acts now and every coming turn, in every layout. Rows come from the new read-only `E.turnTimeline` in `js/engine.js`; `renderTurns` in `js/game.js` draws them. In a Speed race a bar shows how far each fighter is along the track. Badges mark lost turns (`D.TURN_SKIPS`). A tap scans or targets.
+- **Verification** — `tools/test_battle_rules.js` plays the forecast out turn by turn under both rules; `tools/test_turn_timeline_browser.cjs` covers six screen sizes. `simulate.js 1 20 7` matches main. No physical phone test.
+- **Godot impact** — plain rows from the engine; only the row is redrawn (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the row takes arena height on upright phones. Check the scan bubbles at 375x667 after changing its size.
+
 Latest request (2026-12-30, Abyss map on desktop)
 - **Implementation** — on desktop the chasm was painted left to right while the floors kept the phone's top-to-bottom places. `fitMap` in `js/abyss_view.js` now decides the direction once from the map's shape, and the painting, floors, crossings and camera follow it. A zoomed wide map scrolls sideways and stops at 2800 px. Crossing diamonds follow the path's curve.
 - **Verification** — `tools/test_abyss_wide_map_browser.cjs`: seven window sizes, both zooms, in layer 1, a crossing, layer 2 and the finale. No physical phone test.
