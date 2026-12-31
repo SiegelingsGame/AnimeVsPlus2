@@ -49,7 +49,7 @@ One of the Academy's seven Houses. Motto on the owner's art: "Different paths. S
 
 | Who | From the owner | Look in the art |
 |---|---|---|
-| **Johnathan** (the group art spells it Jonathan) | The leader. A dragon inside him | Dark skin, short black hair, brown clothes |
+| **Johnathon** (the roster's spelling; the group art says Jonathan) | The leader. A dragon inside him | Dark skin, short black hair, brown clothes |
 | **Casmos** | Hellfire magic and swords. When it's time to fight he says **"I Up Pole!"** (owner, 2026-12-31) | Red skin, dark red horns, black hair, orange eyes |
 | **Lucas** | The cook, a curse user, a prince, quiet; an archer | Purple hair, pointed ears |
 | **Myra** | Mends. **Sol** was her wolf; he died and was put inside her, and she transforms into a giant version of him (owner, 2026-12-31) | Dark skin, pointed ears, long white hair, one purple eye and an eyepatch. The group art labels her "Myra & Sol" beside a great dark wolf |
@@ -61,4 +61,4 @@ One of the Academy's seven Houses. Motto on the owner's art: "Different paths. S
 - **Jean** is the House Instructor (green hair, a pistol). Not in the game yet.
 - Two more pictures the owner sent (a welcome-home party, and someone with blond and purple hair and glasses) have no names on them, so nothing is taken from them.
 - In the game the seven stand in Londra and can come out with you (`docs/ENDING_RECRUITS.md`). The three are only spoken of.
-- **Spellings and full names** (from the owner's campaign roster, 2026-12-31; names only, nothing else on the sheets is used in the game): **Alphreid Valeborne** (the Valeborn line of the history faced Chimera), **Azreal Uriel** and **Ezrael Uriel** (the game had "Ezreal" first, which clashed with another company's character; "Ezrael" does not), **Casmos Bloodhorn**, **Lucas Davi Vyr’kalthar** (an archer), **Myra Noir** (pictured with Sol beside her), **Bodeya**. The roster spells the leader "Johnathon", the owner types "Johnathan" and the group art says "Jonathan": the game uses Johnathan until the owner picks.
+- **Spellings and full names** (from the owner's campaign roster, 2026-12-31; names only, nothing else on the sheets is used in the game): **Alphreid Valeborne** (the Valeborn line of the history faced Chimera), **Azreal Uriel** and **Ezrael Uriel** (the game had "Ezreal" first, which clashed with another company's character; "Ezrael" does not), **Casmos Bloodhorn**, **Lucas Davi Vyr’kalthar** (an archer), **Myra Noir** (pictured with Sol beside her), **Bodeya**. The leader is **Johnathon**, as the roster spells it (the owner sent the roster again when asked, 2026-12-31; the owner has also typed "Johnathan" and the group art says "Jonathan").
