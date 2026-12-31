@@ -200,3 +200,15 @@ The owner's direction, which the ending should draw out of the above and not rep
 - **Only the people you saved and made party members make it out.** Each universe should have up to about ten people who can be recruited while you are there (about fifty in all, besides the Rangers). Anyone not recruited by then is lost. This is meant to give replay value.
 - Then it comes to the Unbound world, and the final fight.
 - Still open: whether the creature is Abyssonis (the cycle above says so; the owner has not confirmed it for the ending), who is calling the universes together and what the fight is, who the recruits in each world are, and whether lost worlds stay lost.
+
+### The ending in six beats (owner approved the shape, 2026-12-31)
+
+1. You bring the last Ranger home. All ten are at the Bastion table with Boggrin and Domminus.
+2. They compare notes. In every world someone was being pulled away by a summoning circle, as your sister was. It is one pull, dragging whole universes to one spot.
+3. The doors go dark, one world at a time. Whoever you recruited is in the Bastion and safe; everyone else in that world is lost.
+4. The pull reaches your world. The thing that breaks worlds arrives: the same thing your sister jumped in to stop in the opening.
+5. The final fight: three fighters at a time, in stages, drawing on everyone you saved. Resolve is how you win.
+6. Your sister: you hold the other end of her circle with the red cord and pull her back. She sits in the empty chair and says the world's name.
+
+The villain is the pull itself. Left out of this spine for now, to be fitted back in: finding her earlier at Aurelion's table, Xia's stone, and who started the pull.
+
