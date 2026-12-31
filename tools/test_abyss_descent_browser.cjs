@@ -31,7 +31,8 @@ const assert = require('node:assert/strict');
         await page.reload({waitUntil:'domcontentloaded'});
         await page.click('[data-m="abyss"]');
         await page.click('.abyss-intro .xskip');
-        await page.waitForSelector('#abyss-act');
+        // A run saved on a crossing receipt reopens on the receipt, whose Continue takes the action button's place.
+        await page.waitForSelector('#abyss-act, #abyss-roll-go');
       };
       await open('crossing');
       await page.click('#abyss-zoom');

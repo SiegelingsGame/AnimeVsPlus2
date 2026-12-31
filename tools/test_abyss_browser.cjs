@@ -295,7 +295,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.match(await page.locator('#abyss-buy-sel').innerText(), /Sold out/i);
 
   await page.evaluate(() => {
-    const r = AVAbyss.newRun(42);
+    // On seed 30 no crossing before floor 3 scouts ahead, fights or recruits, so floor 2 is still a mystery on arrival.
+    const r = AVAbyss.newRun(30);
     AVAbyss.begin(r);
     r.room.resolved = true;
     r.rooms[1] = 'summon'; r.revealed[1] = false;
