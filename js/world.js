@@ -1002,7 +1002,7 @@
     }
     root.AVWorldCaves?.open(shaped, { key });
     showOre(shaped); buildRoads(shaped);
-    if (shaped.tileLook) { standSites(shaped); standVillages(shaped); }
+    if (shaped.tileLook) { standSites(shaped); standVillages(shaped); bendRoads(shaped); }
     return shaped;
   }
 
@@ -1088,6 +1088,62 @@
       for (let dy = 0; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = vx + dx, y = vy + dy; if (dy) for (const o of by.get(key(x, y)) || []) if (o.tree) Object.assign(o, { key: 'none', tree: false, block: false }); if (!BLOCKING.has(get(m, x, y))) set(m, x, y, K.PLAZA); }
       m.objs.push({ x: vx, y: vy, key: `vl_${v.id}`, scale: 1, block: false, keep: true, solid: true, title: v.name });
     }
+  }
+
+  /** Roads go round what was built on them: a story battle's place, a cave's rock, a village. The road leaves the footprint and
+   *  gets a two-tile bend on the cheaper side, joined to both its ends. Nothing solid is added and nobody is moved, so every way stays open. */
+  function bendRoads(m) {
+    const shut = new Map(), at = (x, y) => idx(m, x, y);
+    for (const o of m.objs) { const k = at(o.x, o.y), fixed = o.keep && o.block || o.solid || o.act && !o.tree ? 2 : 1; shut.set(k, Math.max(shut.get(k) || 0, fixed)); }
+    for (const n of m.npcs) shut.set(at(n.x, n.y), 2);
+    const roadish = (x, y) => m.tileRoad[at(x, y)] > 0 || get(m, x, y) === K.ROAD || get(m, x, y) === K.BRIDGE;
+    // what it takes to pave a tile: nothing on a road, not at all through rock, water, a wall or a thing with a purpose
+    const price = (x, y) => { const t = get(m, x, y), i = at(x, y); return roadish(x, y) || t === K.PLAZA && !shut.get(i) ? 0 : m.bmask[i] || shut.get(i) === 2 || m.warps[key(x, y)] || m.triggers[key(x, y)] || BLOCKING.has(t) && t !== K.FOREST ? 60 : t === K.FOREST ? 4 : 1; };
+    const cleared = new Set(), pave = (x, y, kind, cls) => {
+      const i = at(x, y); if (price(x, y) >= 60 || get(m, x, y) === K.BRIDGE) return;
+      if (shut.get(i) === 1) cleared.add(i);
+      if (kind === K.ROAD || ![K.ROAD, K.PLAZA].includes(get(m, x, y))) m.tiles[i] = kind; m.height[i] = 0; m.tileRoad[i] = Math.max(m.tileRoad[i], cls);
+    };
+    const solidAt = new Set(m.objs.filter(o => o.key === 'none' && o.keep && o.block).map(o => at(o.x, o.y)));
+    const spots = [...m.places.map(p => { const big = p.size >= 1.25; return [p.x - (big ? 2 : 1), p.y - (big ? 2 : 1), p.x + (big ? 2 : 1), p.y]; }),
+      ...Object.values(m.caveDoors).map(d => { const foot = (root.AVWorldCaves?.FOOT || []).filter(([a, b]) => solidAt.has(at(d.x + a, d.y + b)) || BLOCKING.has(get(m, d.x + a, d.y + b))), xs = foot.map(f => f[0]), ys = foot.map(f => f[1]), y0 = d.y + Math.min(0, ...ys), x0 = d.x + Math.min(0, ...xs), x1 = d.x + Math.max(0, ...xs);
+        // the rock is drawn wider than it is solid: a tile more on each side where the road has room to move over
+        const room = x => { for (let y = y0 - 1; y <= d.y + 1; y++) if (price(x, y) >= 60) return 0; return 1; };
+        return [x0 - room(x0 - 3), y0, x1 + room(x1 + 3), d.y]; }),
+      ...VILLAGES.map(({ entry: [x, y] }) => [x - 2, y - 3, x + 2, y - 1])];
+    for (const [x0, y0, x1, y1] of spots) {
+      const off = []; let cls = 0, kind = K.GROUND;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (roadish(x, y) && !m.warps[key(x, y)] && get(m, x, y) !== K.BRIDGE) off.push([x, y]);
+      if (!off.length) continue;
+      const above = [], street = m.tileArea[at(x0, y0)] === 2; // 2: the ruined city, whose streets lie in pavement
+      for (let x = x0; x <= x1; x++) if (roadish(x, y0) && roadish(x, y0 - 1)) above.push(x);
+      for (const [x, y] of off) { const i = at(x, y); cls = Math.max(cls, m.tileRoad[i]); if (get(m, x, y) === K.ROAD) { kind = K.ROAD; m.tiles[i] = street ? K.PLAZA : K.GROUND; } m.tileRoad[i] = 0; }
+      cls ||= 2;
+      const beside = side => (side < 0 ? [x0 - 1, x0 - 2] : [x1 + 1, x1 + 2]);
+      if (above.length || off.some(([, y]) => y < y1)) { // it ran in at the back: down one side and in again at the front
+        const lanes = side => {
+          const [near, far] = beside(side), tiles = [], join = above.length ? above : [near];
+          for (let y = y0 - 1; y <= y1 + 1; y++) tiles.push([near, y], [far, y]);
+          for (let x = Math.min(near, far, ...join); x <= Math.max(near, far, ...join); x++) if (above.length) tiles.push([x, y0 - 1], [x, y0 - 2]);
+          for (let x = Math.min(near, x0 + x1 >> 1); x <= Math.max(near, x0 + x1 >> 1); x++) tiles.push([x, y1 + 1]);
+          return tiles;
+        };
+        const runs = side => { let n = 0; for (let y = y0; y <= y1; y++) if (beside(side).some(x => roadish(x, y))) n++; return n > (y1 - y0 + 1) / 2 && off.every(([x]) => (2 * x - x0 - x1) * side > 0); }; // it runs past and only clipped this side: it stays there
+        const cost = side => lanes(side).reduce((sum, [x, y]) => sum + price(x, y), 0) - (runs(side) ? 1000 : 0), side = cost(-1) <= cost(1) ? -1 : 1;
+        for (const [x, y] of lanes(side)) pave(x, y, kind, cls);
+      } else for (let x = x0 - 1; x <= x1 + 1; x++) for (const y of [y1 + 1, y1 + 2]) pave(x, y, kind, cls); // it ran along the front: a tile further out
+    }
+    // loose ore and cacti on a road step to its side (what has `keep` was set there on purpose: boss rooms, rivals). They keep their uid, so what a save has taken stays taken.
+    const full = new Set([...m.objs, ...m.npcs].map(o => at(o.x, o.y))), bare = (x, y) => inb(m, x, y) && !BLOCKING.has(get(m, x, y)) && !m.bmask[at(x, y)] && !full.has(at(x, y)) && !m.warps[key(x, y)] && !m.triggers[key(x, y)];
+    for (const o of m.objs) if (o.block && !o.keep && ['ore', 'cactus'].includes(o.act) && roadish(o.x, o.y)) {
+      let to = null, best = 1e9;
+      for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) {
+        const x = o.x + a, y = o.y + b, d = Math.hypot(a, b); if (d >= best || !bare(x, y) || roadish(x, y)) continue;
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].every(([c, e]) => bare(x + c, y + e))) { best = d; to = [x, y]; } // open all round, so it closes no way
+      }
+      if (to) { full.delete(at(o.x, o.y)); [o.x, o.y] = to; full.add(at(...to)); }
+    }
+    if (cleared.size) m.objs = m.objs.filter(o => !(cleared.has(at(o.x, o.y)) && (!o.act || o.tree) && !o.keep && !o.solid && o.town == null)); // a tree is cut, never moved: saves know it by its tile
   }
 
   function populateCardinalArea(m, c, rnd, road) {

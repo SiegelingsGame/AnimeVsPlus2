@@ -1,3 +1,9 @@
+Latest request (2026-12-31, roads that ran under caves and places)
+- **Implementation** — `bendRoads` in `js/world.js` takes the road out from under story battle places, cave entrances and villages and lays a two-tile bend round them. Loose ore and cacti step off the road, and trees under a bend are cut. Battle rings, doors and villages did not move.
+- **Verification** — `tools/test_quest_places.js` now fails if a road runs under one of them, or if a road behind a place no longer reaches its ring. World geography, caves, roads, quests and areas tests pass; before and after pictures of ten spots were compared. No physical phone test.
+- **Godot impact** — world data only: the same tile arrays, finished before any view reads them.
+- **Notes for next change** — skeletons and rivals on Starfall's floors are boss rooms and stay. The street wrecks in the ruined city stay too.
+
 Latest request (2026-12-31, the portal film without rebuilding Willowmere)
 - **Implementation** — in Willowmere the film now borrows the open town and only moves the camera and the crowd (`borrow` in `js/film.js`). Elsewhere it builds only what its shots show (`sight`). The hero no longer slides off the map when the rift opens. Losing the graphics mid-film, or an error after a film, no longer leaves a black screen.
 - **Verification** — `tools/test_portal_scene_browser.cjs` checks that the same town comes back unchanged, the save keeps its position, and lost graphics recover. The prologue, reunion, sister, unbound and Willowmere browser tests pass. The reported crash was never reproduced, and no physical phone was tested.
