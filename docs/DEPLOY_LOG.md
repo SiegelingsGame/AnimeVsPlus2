@@ -5,6 +5,17 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
+**Shipped:**
+- Phones and other devices with 4 cores or 4 GB and below now see scenery cast shadows on battle maps, a little plainer than on desktop.
+- Only the weakest devices (2 cores or 2 GB and below) keep blob shadows alone.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake2`. Battle rules, balance and data untouched.
+**Checks:** battle sky (three device tiers), battle locations, battle motion and Auto camera pass; all 83 maps pass in three cameras. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- Cheap to do once shadows were drawn once per battle; the sky test's lightning threshold was timing-dependent and had to be loosened.
+- Risks: frame rate on weak phones, which now do more work per pixel. If battles stutter, raise the cut-off in `SHADOWS` (`js/battle3d.js`).
+**Next time:** a Settings switch for shadows would let players decide.
+
 ## 2026-12-31 · PR #247 · Roads go round what was built on them
 **Shipped:**
 - Roads curve around story battle places, cave entrances and villages instead of running underneath. 22 of the 30 story places had a road under them.
