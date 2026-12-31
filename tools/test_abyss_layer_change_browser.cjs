@@ -26,6 +26,7 @@ const assert = require('node:assert/strict');
         await page.evaluate(() => { AVAbyssIntro.playLayerReveal = AVAbyssIntro.playFinaleReveal = done => done(); });
         await page.click('[data-m="abyss"]');
         await page.click('.abyss-intro .xskip');
+        assert.equal(await page.locator('.abyss-stock-row.is-relic').count(), 3, `${tag}: an Abyss-only title, move and summon`);
         await page.click('#abyss-award-claim');
         await page.waitForSelector('#abyss-map.is-arriving .abyss-arrival');
         if (process.env.SHOTS) { await page.waitForTimeout(1000); await page.screenshot({ path: `${process.env.SHOTS}/layer-${width}-${depth + 1}-arrive.png` }); }
