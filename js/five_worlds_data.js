@@ -285,7 +285,7 @@
   LEVELS.supercity.noStops = ['The board is dark except for this stop.', 'It lights a stop once you’ve stood on its platform.'];
   LEVELS.supercity.noFloors = ['The panel wants a card.'];
   // What makes a village of Anchors a place to stand in: [place, dx, dy, prop]. Each lands on the nearest free tile off the road.
-  /* Who can come out with you: by the name they stand under in `people`. `after`: the step of the trail that must be done first; `ask`: what they say then; `yes`: as they join. Godot: rows of a Resource. */
+  /* Who can come out with you: by the name they stand under in `people`. `after`: the step of the trail that must be done first; `ask`: what they say then; `yes`: as they join; `late`: they are not there until then. Godot: rows of a Resource. */
   LEVELS.anchors.folk = {
     'Tolo': { id: 'an_tolo', after: 'mark', ask: "You found the big one? Then I’m done guarding feathers. Can I come? I can throw a nut really far.", yes: "Mum says yes. I didn’t ask, but she’d say yes." },
     'Old Venn': { id: 'an_venn', after: 'horn', ask: "She let you through, and you came back. Nobody comes back. I’ve one more road in me, if you want an old man on it.", yes: "Slowly, mind. I know a shorter way." },
@@ -298,6 +298,57 @@
     'Ilse': { id: 'an_ilse', after: 'mask', ask: "There’s a place on my charts that isn’t in this world at all. You came out of it. Take me to look.", yes: "I’ll bring ink. And a second pen, for when you lose the first." },
     'Wren': { id: 'an_wren', after: 'end', ask: "A hundred feet, and I heard every one stop. It’s very quiet now. I don’t care for it. Where are you going that’s loud?", yes: "Good. Speak up when we get there." },
   };
+  LEVELS.magik.folk = {
+    "Pim": { id: 'mk_pim', after: 'mark', ask: "You’re not from a House at all, are you? Then I’ll be in yours. Has it got coats?", yes: "I’ll learn fast. I already know two spells and one of them works." },
+    "Officer Bray": { id: 'mk_bray', after: 'struck', ask: "I read what was struck out of the files. I can’t stand on this corner any more and tell people to show their sleeves.", yes: "Badge stays here. The shield comes." },
+    "Bea": { id: 'mk_bea', after: 'mark', ask: "I’ve a potion for leaving town. The price is leaving town. Buying?", yes: "Sold. Mind the green one, it’s for emergencies. Or it is one." },
+    "Ticket Tan": { id: 'mk_tan', after: 'champion', ask: "The champion walked out, and my whole trade walked with him. I know every fighter’s tell from here to Veris. Want them?", yes: "Front row. Finally." },
+    "Father Joce": { id: 'mk_joce', after: 'fox', ask: "Somebody did curse a Great Spirit. You went down and looked it in the face. I’ve prayed at it for forty years from up here.", yes: "Then I’ll pray walking." },
+    "Cass": { id: 'mk_cass', after: 'mark', ask: "That one flies. That one thinks. This one follows me about, and I’d like to see what it does outside.", yes: "It’s meant to do that. Probably." },
+    "Master Odo": { id: 'mk_odo', after: 'lot', ask: "We don’t talk about the pulse. You’ve seen what’s sold under Blackscale, so you know why. I’m done not talking.", yes: "The Guild can mind itself. It always said it could." },
+    "Squire Ned": { id: 'mk_ned', after: 'end', ask: "Fewer than thirty, you run. That was the rule. You didn’t. There’s three of you!", yes: "Then I’m four." },
+    "Gerald Marcis": { id: 'mk_marcis', after: 'champion', late: true, ask: "You cost me a champion. Do you know what a champion is worth? …No. Neither did I. Take me where he’s going.", yes: "I’ll pay my own way. That’s new." },
+    "Bron": { id: 'mk_bron', after: 'lot', ask: "Everything in here was somebody’s. I’d like to make one thing that’s only been mine. Got a use for a hammer?", yes: "I’ll bring the old anvil. No, I won’t. Just the hammer." },
+  };
+  magik.people.push(["coliseum", 3, 4, "Gerald Marcis", "npc_dealer", ["The champion’s gone. I’m told I should be grateful.", "A man gets used to owning the best of something."]]); // they are only met on the trail, so they stand here once their step is done (`late`)
+  LEVELS.supercity.folk = {
+    "Mira Vox": { id: 'sc_mira', after: 'mark', late: true, ask: "You proved it. I don’t say that twice. I’ve been building a crew; it seems I’m joining one.", yes: "Stay out of my head and I’ll stay out of yours. Mostly." },
+    "Dot": { id: 'sc_dot', after: 'mark', ask: "Look, it’s a whole dog now! It wants to go with you. So do I. It’s the dog’s idea.", yes: "He’s called Nearly." },
+    "Lila Grayson": { id: 'sc_lila', after: 'fog', ask: "The fog’s gone, and it wasn’t mine. I do rain at six and sun by eight. I’d like to do something that matters at nine.", yes: "Bring a coat. I get carried away." },
+    "Coach Ibby": { id: 'sc_ibby', after: 'bout', ask: "I watched your bout. You’ve got no power and you knew when. I’ve waited thirty years to coach that.", yes: "Hands up. No, higher. We’ll work on it." },
+    "Auntie Po": { id: 'sc_po', after: 'mark', ask: "You don’t eat enough. None of you. Somebody ought to come along and see to it.", yes: "Trouble keeps. Soup doesn’t." },
+    "Pipes": { id: 'sc_pipes', after: 'fog', ask: "The General’s stopped talking. First quiet I’ve had down here. I know every pipe in this city, and I’d like to see the top of one.", yes: "Don’t breathe the green. That goes for everywhere." },
+    "Sergeant Cole": { id: 'sc_cole', after: 'card', ask: "Four of them for the whole city, and I’ve seen the card now. I’m done filling in the form.", yes: "I’ll keep the desk key. Habit." },
+    "Kai Soto": { id: 'sc_kai', after: 'mark', ask: "I fix the towers from the outside. Nobody’s ever asked me to fix anything that mattered. Ask me.", yes: "Which way’s up? Doesn’t matter. Go." },
+    "Gus": { id: 'sc_gus', after: 'card', ask: "I was a sidekick. Good hours. I’ve one more good hour in me, and I’d sooner spend it than keep it.", yes: "Stand behind me. That’s the job." },
+    "Stoker Uri": { id: 'sc_uri', after: 'bout', ask: "Twelve hours of fire for somebody else’s fight. I’d like twelve for my own.", yes: "Warm, isn’t it? That’s me." },
+  };
+  supercity.people.push(["crossing", 2, 6, "Mira Vox", "npc_girl", ["Keep walking. We don’t know each other out here.", "The drones count how long people stand still."]]); // they are only met on the trail, so they stand here once their step is done (`late`)
+  LEVELS.sinners.folk = {
+    "Mercy Vane": { id: 'sn_mercy', after: 'brand', ask: "It came on you too. Everybody here looks away. You didn’t look away from me. I’m coming.", yes: "I count the days out loud. You’ll get used to it." },
+    "Saul": { id: 'sn_saul', after: 'shafir', ask: "You came back. Nobody comes back to pay. I don’t know what to do with a shop where people come back.", yes: "Rope, water, lamp oil. I’ll carry it." },
+    "Tallow": { id: 'sn_tallow', after: 'shafir', ask: "The wind told me your name. It isn’t wind. It says you’re leaving, and that I should too.", yes: "It’s gone quiet. I think it’s pleased." },
+    "Old Brand": { id: 'sn_brand', after: 'policy', ask: "Nine times marked, nine times paid. I saw what the paying buys. Let the tenth be for something.", yes: "Slow, but I don’t fall down." },
+    "Sexton Vale": { id: 'sn_vale', after: 'shafir', ask: "A demon is only Shafir that stood up. You put one down again. I’ve buried enough. I’d like to walk beside somebody for once.", yes: "They’ll come when I call. They owe me." },
+    "Wick": { id: 'sn_wick', after: 'offer', ask: "I give out lamps at the end of the street and never see where they go. Take me to where they go.", yes: "Two lamps. Always two." },
+    "Howe": { id: 'sn_howe', after: 'idol', ask: "The chain hummed this morning and I stayed in the field. First time. I think I’m done going indoors.", yes: "I’ll bring the hoe. It’s what I know." },
+    "Toby": { id: 'sn_toby', after: 'policy', ask: "Eleven years Pa paid. You saw the vaults. You know where it went. I’m not paying. I’m coming.", yes: "It’s Pa’s. He never used it." },
+    "Number 4471": { id: 'sn_4471', after: 'end', ask: "I’ve stopped waiting to be told what I did. I’d rather go and do something.", yes: "I had a name. I’ll remember it on the way." },
+    "Bone Picker": { id: 'sn_picker', after: 'idol', ask: "They say Shabach felled this beast on the first day. I’ve guarded its bones my whole life and never asked who saw it. I’m asking now.", yes: "Nothing here needs guarding. It’s bones." },
+  };
+  LEVELS.rifters.folk = {
+    "Lilo": { id: 'rf_lilo', after: 'mark', ask: "Hey hey! It IS your special day. I asked. Lilo’s going on tour!", yes: "One Pasta Party Deluxe, to go. Forever." },
+    "Hero Fan": { id: 'rf_fan', after: 'end', ask: "You’re not on any ranking and you did THAT? I’ve got to see what else isn’t on the list.", yes: "I’ll keep score. Somebody should." },
+    "Lorenzo": { id: 'rf_lorenzo', after: 'drain', ask: "The men in the drains have stopped coming up for free refills. You did that. Let me feed you somewhere that isn’t-a here.", yes: "One Hero Melt. On the house. The house is coming too." },
+    "Senior": { id: 'rf_senior', after: 'lab', ask: "Rift, ranking, friends. I had it backwards. You haven’t even got a rift.", yes: "Friends first. I’m practising." },
+    "Mr. Hayes": { id: 'rf_hayes', after: 'end', ask: "The store can shut for a bit. It’s been open through worse, and I’ve never once been anywhere.", yes: "I’ll leave a note on the door. Back soon." },
+    "Zahra": { id: 'rf_zahra', after: 'lab', late: true, ask: "I can’t go back in there. I don’t want to. I know what the vials do, and how to undo some of it.", yes: "I kept one amplifier. For emergencies." },
+    "Rowan": { id: 'rf_rowan', after: 'lab', late: true, ask: "I wanted to be a hero and I took a job holding people down. Let me do the first thing.", yes: "0419. I’ll never forget that number." },
+    "Bianca": { id: 'rf_bianca', after: 'lab', late: true, ask: "You’re the one who went under the Facility. I read people. You’re not lying about why. I’ll come, if she does.", yes: "Hold still. No, I mean them." },
+    "Rachel": { id: 'rf_rachel', after: 'lab', late: true, ask: "Aye captain! Wait, you’re not the captain. Are you a captain? Is there food?", yes: "Food first. Then heroics." },
+    "Bailey": { id: 'rf_bailey', after: 'end', late: true, ask: "He’s finished, then. I wanted to be the one. …No. I wanted it done. You don’t have a rift either, do you?", yes: "I can hit with the cast. I’ve checked." },
+  };
+  rifters.people.push(["hollowcamp", 3, 4, "Zahra", "npc_scholar", ["I don’t work there any more.", "If you have a headache that beats like a heart, tell me."]], ["hollowcamp", -3, 5, "Rowan", "npc_villager", ["I’m just standing here. I’m allowed to stand here."]], ["waystation", 2, 6, "Bianca", "npc_girl", ["She says she’s fine. Her arm’s in a cast.", "You watch people’s shoulders. Good."]], ["waystation", -2, 6, "Rachel", "npc_girl", ["Have you tried the Pasta Dog? Don’t. Try it. Don’t."]], ["waystation", 0, 7, "Bailey", "npc_girl", ["I’m fine.", "He’s going to pay."]]); // they are only met on the trail, so they stand here once their step is done (`late`)
   LEVELS.anchors.arch = ['an_arch', 'an_arch_side']; LEVELS.anchors.villages = ['junbari', 'makdar', 'blackwater', 'hollowoak'];
   LEVELS.anchors.dress = [
     ['junbari', -5, 3, 'an_stall'], ['junbari', 5, 4, 'an_stall'], ['junbari', -8, 8, 'an_stall'], ['junbari', -3, 6, 'an_bench'], ['junbari', 3, 7, 'an_bench'], ['junbari', -10, 1, 'an_pot'], ['junbari', -9, 1, 'an_pot'], ['junbari', 10, -1, 'an_pot'],

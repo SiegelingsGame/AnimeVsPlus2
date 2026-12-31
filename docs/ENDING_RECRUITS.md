@@ -1,12 +1,15 @@
 # The people you can bring out (draft)
 
-The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change.** Anchors' ten are built (see below); the other four worlds are not.
+The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change.** All five worlds' ten are built (owner, 2026-12-31: "Yes build the other four, add Bailey Bianca and Rachel"). Every line they say, and each class, element and trait, is a draft.
 
 - Everybody here already stands in that world today, so no new names are invented.
 - Class, element, trait and how you win them are proposals. Each takes one of their world's two traits.
-- **Owner, 2026-12-31: anybody can be lost except the Rangers.** So the owner's own characters may be on these lists, and Bailey, Bianca and Rachel can be added to Rifters.
+- **Owner, 2026-12-31: anybody can be lost except the Rangers.** So the owner's own characters may be on these lists, and Bailey, Bianca and Rachel are in Rifters' ten.
 - **Later, not now (owner):** a few enemies might be won over with the right class and dialogue choices. No relationship system for now.
-- **How it works in the game (Anchors):** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
+- **Swapped out because they are their world's bed or healer:** Ashka, Moth, Bao, Dr. Osei, Nan Hollow.
+- **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey. They appear the next time you come into the area.
+- **Guesses about the owner's characters:** Rachel's rift is not in the scripts I have, so her class is a guess. Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
+- **How it works in the game:** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
 ## Anchors (Bonded / Link Chain)
 
@@ -25,66 +28,67 @@ The owner asked for about ten people in each world who can join you and who are 
 
 ## Magik & Curses (Crescendo / Phases)
 
-| Who | Where | Class | Element | Trait | How they come with you |
+| Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Pim | Londra | Mage | Fire | Crescendo | Wants the House with the better coats. Comes if you pick one with her. |
-| Officer Bray | Londra | Tank | Physical | Phases | Majik Authority. Comes after the Wardens’ files are opened. |
-| Bea | Potion shop | Healer | Poison | Phases | "The price is a bad idea." Comes if you pay it. |
-| Moth | The Lantern | Tactician | Time | Phases | The innkeeper under the clock. Comes after three nights there. |
-| Father Joce | Nine | Healer | Light | Crescendo | Met the foreign knight. Comes once the Great Spirit’s curse is named. |
-| Cass | Lucrocose Expo | Summoner | Electric | Crescendo | Runs the Expo floor. Comes if you break the right exhibit. |
-| Master Odo | Guild Dome | Swordsman | Sword | Crescendo | "We don’t talk about the pulse." Comes when you make him. |
-| Squire Ned | Thirty | Fighter | Physical | Crescendo | "Fewer than thirty, you run." Comes if you don’t. |
-| Gerald Marcis | Crown Coliseum | Fighter | Earth | Crescendo | The champion from the trail. Owner’s character: only with the owner’s say. |
-| Bron | Smithy | Tank | Fire | Phases | Everything he has was owned. Comes if you return one piece. |
+| Pim | Mage | Fire | Crescendo | the Patrol stops you in Londra | She wants whichever House has the better coats. |
+| Officer Bray | Tank | Physical | Phases | the struck-out files | Majik Authority, until he read the files. |
+| Bea | Healer | Poison | Phases | the Patrol stops you in Londra | Her potions work. The price is always a bad idea. |
+| Ticket Tan | Tactician | Time | Phases | the Crown Coliseum | He sold every ticket to every bout at the Crown. |
+| Father Joce | Healer | Light | Crescendo | the Labyrinth | He kept the vigil at Nine for a spirit nobody would name. |
+| Cass | Summoner | Electric | Crescendo | the Patrol stops you in Londra | She runs the Expo floor, where things fly, think and burn. |
+| Master Odo | Swordsman | Sword | Crescendo | lot twelve | Master of the Dome, who did not talk about the pulse. |
+| Squire Ned | Fighter | Physical | Crescendo | the trail ends | Fewer than thirty, you run. He is tired of running. |
+| Gerald Marcis | Tactician | Earth | Crescendo | the Crown Coliseum | He owned the Crown’s champion, until the champion left. |
+| Bron | Tank | Fire | Phases | lot twelve | A smith. Everything he has was owned by somebody. |
 
 ## Super City (Rival / Last Stand)
 
-| Who | Where | Class | Element | Trait | How they come with you |
+| Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Mira Vox | The Crossing | Fighter | Energy | Rival | She fights you and you prove yourself. Owner’s character: only with the owner’s say. |
-| Dot | The Crossing | Mage | Light | Last Stand | Makes light into shapes. "It’s nearly a dog." |
-| Lila Grayson | Academy | Mage | Water | Last Stand | Does the weather for the gardens. Comes after the fog is cleared. |
-| Coach Ibby | Gym | Fighter | Physical | Rival | "Nobody’s born knowing when." Comes if you win a bout his way. |
-| Bao | Night market | Healer | Fire | Last Stand | Heats the bowls with his hands. Comes with his brother or not at all. |
-| Dr. Osei | Clinic | Healer | Life | Last Stand | Mends by touch. Comes when the waiting room is empty. |
-| Sergeant Cole | Precinct | Ranger | Gun | Rival | A desk and a form for the whole city. Comes after the Accord card. |
-| Kai Soto | Tower flats | Assassin | Gravity | Rival | Fixes the towers. Gravity is a suggestion. |
-| Gus | Tower flats | Tank | Physical | Last Stand | A sidekick from Generation One. One more good hour. |
-| Stoker Uri | Fishline | Fighter | Fire | Last Stand | Stokes the Crucible. Comes after the Pit. |
+| Mira Vox | Mage | Psychic | Rival | Mira tests you | A rogue telepath who tested you first, and then took you on. |
+| Dot | Mage | Light | Last Stand | Mira tests you | She makes light into shapes. It is nearly a dog. |
+| Lila Grayson | Mage | Water | Last Stand | General Gaslighter | She does the weather for the academy gardens. |
+| Coach Ibby | Fighter | Physical | Rival | the bout at the Knockout | Everybody is born with a punch. He teaches when. |
+| Auntie Po | Healer | Life | Last Stand | Mira tests you | Eat first. Trouble keeps. |
+| Pipes | Assassin | Poison | Rival | General Gaslighter | He knows every way down, and what not to breathe. |
+| Sergeant Cole | Ranger | Gun | Rival | the Accord card | One desk and one form for the whole city. |
+| Kai Soto | Assassin | Gravity | Rival | Mira tests you | He fixes the towers. Gravity is a suggestion. |
+| Gus | Tank | Physical | Last Stand | the Accord card | Somebody’s sidekick, before thirty. Generation One. |
+| Stoker Uri | Fighter | Fire | Last Stand | the bout at the Knockout | He stokes the Crucible, twelve hours a day. |
 
 ## Sinners (Final Hour / Counterguard)
 
-| Who | Where | Class | Element | Trait | How they come with you |
+| Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Mercy Vane | Last Lamp | Ranger | Light | Final Hour | The girl who saw you branded. Comes on your first day. |
-| Saul | Last Lamp | Tactician | Earth | Counterguard | "Pay me when you come back." Comes when you do. |
-| Nan Hollow | Inn | Healer | Life | Counterguard | Keeps beds for people on their way out. |
-| Tallow | The Scour | Assassin | Wind | Final Hour | The child who knows the wind isn’t wind. |
-| Old Brand | Palace steps | Tank | Fire | Counterguard | Marked nine times, paid nine times. Comes for a tenth. |
-| Sexton Vale | The Ribs | Summoner | Death | Final Hour | "A demon is only Shafir that stood up." |
-| Wick | Longshade | Mage | Light | Final Hour | Hands out lamps where the dark starts. Old Wick stays. |
-| Howe | Chainfield | Fighter | Earth | Counterguard | Goes indoors when the chain hums. Comes the day he doesn’t. |
-| Toby | Pardon row | Swordsman | Bleed | Final Hour | His pa paid for Forgiveness for eleven years. |
-| Number 4471 | Register | Fighter | Physical | Counterguard | Came to ask which Tenet he broke. Comes if you find his name. |
+| Mercy Vane | Ranger | Light | Final Hour | you are branded | She saw the brand come. Nobody puts it on you. |
+| Saul | Tactician | Earth | Counterguard | the Cradle | Rope, water, lamp oil. Pay him when you come back. |
+| Tallow | Assassin | Wind | Final Hour | the Cradle | The child who knows the wind in the Scour is not wind. |
+| Old Brand | Tank | Fire | Counterguard | the Vaults | Marked nine times, and paid nine times. |
+| Sexton Vale | Summoner | Death | Final Hour | the Cradle | He tends the Ribs. A demon is only Shafir that stood up. |
+| Wick | Mage | Light | Final Hour | the Rows | She hands out lamps where the dark starts. |
+| Howe | Fighter | Earth | Counterguard | the Idol Yard | When the chain hums, he goes indoors. |
+| Toby | Swordsman | Bleed | Final Hour | the Vaults | His pa paid for Forgiveness every month for eleven years. |
+| Number 4471 | Fighter | Physical | Counterguard | the trail ends | He came to ask which Tenet he broke, and is still waiting. |
+| Bone Picker | Tank | Death | Counterguard | the Idol Yard | He guards the bones of the beast Shabach is said to have felled. |
 
 ## Rifters (Zero Point / Reservoir)
 
-| Who | Where | Class | Element | Trait | How they come with you |
+| Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Lilo | Sue Avenue | Summoner | Fire | Reservoir | Van Lilo’s mascot. "It’s your special day!" |
-| Hero Fan | Sue Avenue | Tactician | Psychic | Zero Point | Knows every ranking. Comes after Hero Hill. |
-| Lorenzo | Van Lilo’s | Healer | Life | Reservoir | Feeds anybody. Comes when the shop is safe. |
-| Senior | Gale High | Swordsman | Energy | Zero Point | "Rift, ranking, friends. In that order." Comes when he changes the order. |
-| Mr. Hayes | Hayes General Store | Tank | Physical | Reservoir | Keeping the job open. Comes after the Facility. |
-| Shop Boy | Hayes Row | Ranger | Ranged | Zero Point | Saw the three with their rifts out. |
-| Officer | Hayes Row | Ranger | Gun | Zero Point | Gale police. Watches shoulders, not hands. |
-| Zahra | The Basement Lab | Mage | Energy | Reservoir | Freed in the lab. Owner’s character: only with the owner’s say. |
-| Rowan | The Basement Lab | Fighter | Energy | Reservoir | Freed in the lab. Owner’s character: only with the owner’s say. |
-| Docker | The Dock Gate | Fighter | Earth | Reservoir | Night shift. Comes once he opens a cold crate. |
+| Lilo | Summoner | Fire | Reservoir | Sue Avenue | Van Lilo’s mascot. Every day is your special day. |
+| Hero Fan | Tactician | Psychic | Zero Point | Dr. Gir is beaten | She knows every ranking, and what one loss does to it. |
+| Lorenzo | Healer | Life | Reservoir | the Storm Drains | He feeds anybody who comes through the door. |
+| Senior | Swordsman | Energy | Zero Point | the Basement Lab | Rift, ranking, friends. In that order. |
+| Mr. Hayes | Tank | Physical | Reservoir | Dr. Gir is beaten | He kept her job open. |
+| Zahra | Healer | Energy | Reservoir | the Basement Lab | She worked in the lab, and on the other side in secret. |
+| Rowan | Fighter | Electric | Reservoir | the Basement Lab | He wanted to be a hero, and took the wrong job. |
+| Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis. |
+| Rachel | Ranger | Ranged | Zero Point | the Basement Lab | One of the Bestketeers. Food first. |
+| Bailey | Fighter | Physical | Zero Point | Dr. Gir is beaten | She believes she is a dud. She fights anyway. |
 
 ## To settle
 
 - Which of these the owner keeps, renames or replaces with their own characters.
 - Whether a lost person is gone for good in that save.
-- Some need real names: Senior, Shop Boy, Officer, Docker, Hero Fan, Number 4471.
+- Some need real names: Senior, Hero Fan, Number 4471, Bone Picker, Pipes.
+- Bailey joining after the hero beats Dr. Gir sits awkwardly beside Episode 7, where she beats him herself.

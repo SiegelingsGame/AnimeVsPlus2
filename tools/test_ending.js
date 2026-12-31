@@ -24,6 +24,14 @@ for (const w of F.worlds) for (const [name, f] of Object.entries(w.level.folk ||
   assert(who && !who[6], `${name} stands in ${w.name}, and is free to leave`); assert(w.level.steps.some(q => q.k === f.after) && f.ask && f.yes);
   assert(r && r.world === w.key && r.name === name && !r.ranger && CLS.includes(r.cls) && ELS.includes(r.element) && D.TRAITS?.[r.trait] !== null && r.sprite === who[4], `${name} can fight`); }
 assert.equal(Object.values(D.RECRUITS).filter(r => r.world).length, folk, 'everybody who can be lost can be asked');
+// every one of them really stands on a map of their world, where they can be walked up to, and each world has ten
+{ const fs = require('node:fs'), html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const [, f] of html.matchAll(/src="js\/(\w+)\.js/g)) if (!['game', 'explore', 'render', 'battle3d', 'world3d', 'audio'].includes(f)) try { require(path.join(ROOT, 'js', f + '.js')); } catch {}
+  const FW = global.AVFiveWorlds, W = global.AVWorld;
+  for (const w of FW.worlds) { const want = Object.values(w.level.folk).map(f => f.id); assert.equal(want.length, 10, w.name + ' has ten');
+    const found = new Set(); for (const id of FW.idsOf(w)) { const m = W.getMap(id), walk = W.reachable({ ...m, objs: m.objs.filter(o => !/^gate:/.test(o.part || '')) });
+      for (const n of m.npcs) if (n.folk) { found.add(n.folk); assert([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => walk.has(W.key ? W.key(n.x + a, n.y + b) : `${n.x + a},${n.y + b}`)), `${n.name} can be walked up to`); assert.equal(!!n.late, !!w.level.folk[n.name].late); } }
+    assert.deepEqual([...found].sort(), want.sort(), w.name + ': all ten stand somewhere'); } }
 { const t = { recruited: ['an_tolo', 'amnus'], ws: { keys: {} } }; assert.deepEqual(EN.tally(t, D.RECRUITS), { all: folk, out: 1 }, 'Rangers are not counted: they cannot be lost'); }
 const text = JSON.stringify(EN); assert(!/\bxia\b/i.test(text), 'nobody speaks of her'); assert(!/math\.random|document|localStorage/i.test(require('node:fs').readFileSync(path.join(ROOT, 'js/ending.js'), 'utf8')), 'pure');
 console.log('ok    the ending: ten Rangers, dark doors, three fights');

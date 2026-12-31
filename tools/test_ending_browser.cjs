@@ -26,15 +26,21 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const party = () => page.evaluate(() => fwTest.party()), names = async () => (await party()).map(c => c.name);
     // not everybody is home: the chair is only a chair, and the doors are lit
     const hall = 'bastion:hall', chair = () => page.evaluate(() => { const x = __AVX, o = x.map.objs.find(o => o.part === 'chair'), p = x.p; x.path = []; p.mv = null; p.x = p.px = o.x; p.y = p.py = o.y + 1; x.interact({ x: o.x, y: o.y }); });
-    const lines = () => page.evaluate(() => __AVX.dialog ? __AVX.dialog.lines.join(' | ') : ''), keys = () => page.evaluate(() => { const k = fwTest.state().ws.keys; return [k['end:dark'] || 0, k['end:stage'] || 0, k['end:won'] || 0]; });
+    const keys = () => page.evaluate(() => { const k = fwTest.state().ws.keys; return [k['end:dark'] || 0, k['end:stage'] || 0, k['end:won'] || 0]; });
     // somebody of Anchors asks to come once their step is done, joins, and no longer stands at home
+    const lines = () => page.evaluate(() => __AVX.dialog ? __AVX.dialog.lines.join(' | ') : '');
     const talk = name => page.evaluate(name => { const x = __AVX, n = x.npcs.find(n => n.name === name), p = x.p; x.path = []; n.mv = null; n.path = []; p.mv = null; p.x = p.px = n.x; p.y = p.py = n.y + 1; x.interact({ x: n.x, y: n.y }); }, name);
     await go('five:anchors', []); await talk('Tolo'); await page.waitForFunction(() => __AVX.dialog); assert.doesNotMatch(await page.evaluate(() => __AVX.dialog.lines.join(' ')), /guarding feathers/, 'not before the feather is found'); await page.evaluate(() => { __AVX.dialog = null; });
     await go('five:anchors', ['mark']); await talk('Tolo'); await page.waitForFunction(() => __AVX.dialog); await page.evaluate(() => { const d = __AVX.dialog; d.shown = 1e4; d.i = d.lines.length - 1; }); await page.waitForSelector('.xreplies:not([hidden]) button'); await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => /Come with me/.test(b.innerText)).click());
     await page.waitForFunction(() => { if (__AVX.dialog && !fwTest.state().recruited.includes('an_tolo')) __AVX.advanceDialog(); return fwTest.state().recruited.includes('an_tolo'); }, null, { polling: 150 }); await page.evaluate(() => { __AVX.dialog = null; });
     assert((await names()).includes('Tolo')); assert.equal(await page.evaluate(() => __AVX.npcs.some(n => n.name === 'Tolo')), false, 'he left with you'); await shot('tolo');
     await page.evaluate(() => { const x = __AVX; fwTest.state().world = { map: x.map.id, x: x.p.x, y: x.p.y, dir: 'up' }; }); await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await on('five:anchors'); await page.waitForTimeout(1200); assert.equal(await page.evaluate(() => __AVX.npcs.some(n => n.name === 'Tolo')), false, 'and is not back at home');
-    await go(hall, []); for (const id of AVE.RANGERS.slice(0, 9)) await page.evaluate(id => fwTest.recruit(id), id);
+    // somebody only met on the trail is not standing about before it: Bailey is on Sue Avenue once Dr. Gir is finished, and asks
+    const there = name => page.evaluate(name => __AVX.npcs.some(n => n.name === name), name);
+    await go('five:rifters', ['mark']); assert.equal(await there('Bailey'), false); assert.equal(await there('Zahra'), false); assert.equal(await there('Lilo'), true);
+    await go('five:rifters', ['mark', 'drain', 'lab', 'vials', 'end']); assert.equal(await there('Bailey'), true); assert.equal(await there('Zahra'), true); await page.waitForTimeout(3000); await page.evaluate(() => { __AVX.dialog = null; document.querySelector('.xreplies')?.setAttribute('hidden', ''); }); await talk('Bailey'); await page.waitForFunction(() => __AVX.dialog); assert.match(await lines(), /You don’t have a rift either/); await shot('bailey'); await page.evaluate(() => { __AVX.dialog = null; });
+    await go(hall, []); await page.evaluate(ids => { const st = fwTest.state(), gone = st.roster.filter(c => ids.includes(c.recruitId)).map(c => c.id); st.roster = st.roster.filter(c => !gone.includes(c.id)); st.party = st.party.filter(id => !gone.includes(id)); st.recruited = st.recruited.filter(id => !ids.includes(id)); }, AVE.RANGERS); // a Ranger who caught up on Sue Avenue is counted again below
+    for (const id of AVE.RANGERS.slice(0, 9)) await page.evaluate(id => fwTest.recruit(id), id);
     assert.equal(await page.evaluate(() => AVEnding.due(fwTest.state())), false, 'nine is not ten');
     await page.evaluate(id => fwTest.recruit(id), AVE.RANGERS[9]); assert.equal(await page.evaluate(() => AVEnding.due(fwTest.state())), true); assert.deepEqual(await keys(), [0, 0, 0]);
     // the warning comes first, and "Not yet" changes nothing
