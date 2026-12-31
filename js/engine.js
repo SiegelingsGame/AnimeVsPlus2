@@ -1446,6 +1446,19 @@
       return result;
     });
   }
+  /** Chance (0..1) that a party gets away from an ambush: average Speed against average Speed. Anything with `spd` will do. */
+  function runChance(party, foes, tries = 0) {
+    const mean = list => list.reduce((sum, x) => sum + Math.max(1, x.spd), 0) / Math.max(1, list.length), R = D.RUN;
+    return clamp(R.even + R.perDouble * Math.log2(mean(party) / mean(foes)) + R.perTry * tries, R.min, R.max);
+  }
+  const rollRun = (party, foes, tries) => chance(runChance(party, foes, tries));
+  /** The acting fighter leads a run from the fight. True: the party is away and the caller leaves the battle. False: the turn is spent. */
+  function tryRun(B, u) {
+    if (root.AVEngine.rollRun(alliesOf(B, u), foesOf(B, u), B.runs || 0)) { log(B, '🏃 The party gets away!', 'eff'); return true; }
+    B.runs = (B.runs || 0) + 1; u.lastTurnAction = 'run'; decayWave(u);
+    log(B, `🏃 ${u.name} looks for a way out, but there is none. The turn is lost.`);
+    return false;
+  }
   function actInner(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
@@ -2457,6 +2470,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

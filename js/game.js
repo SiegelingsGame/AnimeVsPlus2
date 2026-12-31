@@ -7129,7 +7129,7 @@
       return { title: `👑 ${st.name}`, enemies: [boss, ...mins], level: st.level, boss: true };
     }
     const foes = st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)); if (spec.edge) foes.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
-    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null };
+    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null, ambush: !!st.ambush && cleared(r.id) <= spec.si };
   }
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
@@ -7154,6 +7154,7 @@
   const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">${duelLabel()}</button>${only ? '' : `
     <button type="button" class="btn primary" data-format="team" ${conscious().length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button>`}`;
   /** The panel before a fight. What there is to read scrolls; the buttons stay in a footer that is always on the screen. */
+  const runPct = (party, foes, tries) => Math.round(100 * E.runChance(party, foes, tries));
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
@@ -7167,6 +7168,7 @@
     // Before a boss, a party that is hurt is told so: nobody rests between the rounds of one fight.
     const health = Math.round(100 * partyChars().reduce((t, c) => t + hpOf(c) / maxHpOf(c), 0) / Math.max(1, partyChars().length));
     const hurt = (enc.boss || mech?.length) && health < 70 ? `<p class="small mission-tip hurt-tip">Your party is at ${health}% health. Rest first for a better chance.</p>` : '';
+    const runners = conscious().map(c => E.charStats(c));
     const abyssPreview = spec.type === 'abyssRoom';
     const abyssFoe = e => `<article class="abyss-event-spotlight is-foe" style="${elc(e.element)}">
       <div class="abyss-event-art">${pxIcon(spriteForUnit(e), 64)}</div>
@@ -7193,8 +7195,9 @@
       <div>${hurt}<div class="movelist">${enc.enemies.map(e => abyssPreview ? abyssFoe(e) : `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
+      ${enc.ambush ? '<p class="small mission-tip run-tip">No way around this one: fight, or try to run. The faster your party, the better the chance. If they catch you, you must fight.</p>' : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
-      ${abyssActions || `<footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
+      ${abyssActions || `<footer class="prebattle-actions">${enc.ambush ? `<button class="btn ghost" id="run">Run · ${runPct(runners, enc.enemies)}%</button>` : '<button class="btn ghost" id="x">Cancel</button>'}${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
       m.classList.add('prebattle');
       if (abyssPreview) {
         m.classList.add('abyss-fight-preview', 'abyss-fight-tray');
@@ -7208,6 +7211,12 @@
       $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
+      if (enc.ambush) m.parentElement.dataset.dismiss = 'no'; // a tap beside the panel is not a way out either
+      on('#run', 'click', () => {
+        const away = E.rollRun(runners, enc.enemies, 0); closeModal();
+        if (away) { AU.sfx('zip'); return toast('🏃 You got away! They are still waiting on the road.'); }
+        startBattle(spec, enc); BT.B.runs = 1; checkpointFight(false); toast('🏃 They caught you! You have to fight.');
+      }, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
       on('[data-duelist]', 'click', b => {
         UI.duelFighter = b.dataset.duelist;
@@ -7980,7 +7989,7 @@
               <button type="button" class="ah-mbtn" id="viewbtn"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
-              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
+              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.ambush ? '🏃<b>Run</b><small></small>' : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
               <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
             </div>
           </div>
@@ -8065,7 +8074,12 @@
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
       if (BT.spec.type === 'abyssRoom') return retreatAbyss();
-      if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
+      if (BT.enc.ambush) {
+        const B = BT.B; if (!BT.waiting || BT.cutting || B.over) return toast('You can only run on your own turn.');
+        setBattleMenu(false); BT.pending = null;
+        if (!E.tryRun(B, E.byUid(B, B.current))) { BT.waiting = false; toast('🏃 No way out! That cost your turn.'); renderBattle(); BT.timer = setTimeout(loop, actionDelay(1000)); return; }
+        toast('🏃 You got away! They are still waiting on the road.');
+      } else if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
     on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
@@ -8218,6 +8232,8 @@
     BT.menu = !!open;
     const m = document.getElementById('ah-menu');
     if (m) m.hidden = !BT.menu;
+    const run = BT.enc.ambush && document.querySelector('#flee small'), B = BT.B; // the chance now: it changes with who still stands and with every try
+    if (run) run.textContent = `${runPct(...['party', 'enemy'].map(side => E.alive(B).filter(u => u.side === side)), B.runs || 0)}% · costs a turn`;
     $app.querySelector('.battle')?.classList.toggle('menu-open', BT.menu);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
