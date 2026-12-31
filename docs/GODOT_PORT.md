@@ -82,6 +82,7 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
 | Web module | What it does | Godot target | Port effort |
 |---|---|---|---|
 | `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
+| `js/original_roster_data.js` (from `tools/build_original_roster.js`) | Original names for the borrowed cards: old universe → world and chapter, card id → name, three move names, enhancer name, trait. `AVEngine.applyOriginalRoster` lays them over the cards; ids (`n`, `u`) stay. Save v26 runs `adoptOriginalNames` on each fighter | JSON in `res://data/`, applied when the card Resources load. Port `cardName`, `universeName` and the v26 save step as they are | Trivial |
 | `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics; rule tables `FOCUS_RULES`, `RESOLVE_RULES`, `DEATH_REAP`, `BURN_END`, `LIFE_STEAL`; card availability (`CARD_UNLOCKS`, `cardAvailable`, `HIDDEN_UNIVERSES`) | `res://data/*.json` or Resources (port `cardAvailable` as a static function) | Trivial |
 | `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |

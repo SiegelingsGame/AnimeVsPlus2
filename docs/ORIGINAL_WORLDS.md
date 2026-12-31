@@ -34,6 +34,8 @@ The Siegelings (17 fighters) live in Anchors.
 
 The full list is [`original_roster.csv`](original_roster.csv), written by `node tools/build_original_roster.js`. The tool refuses any name that reuses a word from a borrowed character's name, or a move name already in the game, and checks that every Tale, Dungeon, boss, mission, raid and Abyss floor still has all the fighters it has today. Names picked by hand go in `KEEP` at the top of the tool.
 
+**The game now shows these names.** The tool also writes `js/original_roster_data.js`, and the game loads it for fighter names, move names and chapter labels. Sprites, traits, arms, titles, summons, story text and places are still the borrowed ones: [`ORIGINAL_ROSTER_SWITCH.md`](ORIGINAL_ROSTER_SWITCH.md) has the full list.
+
 ## Chapters
 
 | World | Chapter | Boss | Fighters | Reworked from |
