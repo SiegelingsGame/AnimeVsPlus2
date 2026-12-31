@@ -386,6 +386,7 @@ They nest when several are active. The barrier is the inner shell. The shield si
 - To rebuild: `node tools/build_lpc.js <LPC generator checkout>` (`--plan` checks layers and licences first). Loadouts live in `tools/lpc_classes.js`, `tools/lpc_subclasses.js`, `tools/lpc_specialities.js` and `tools/lpc_designs.js`.
 - Only CC0/OGA-BY/CC-BY art is accepted, and credits are generated (see `assets/ATTRIBUTION.md`).
 - Custom Twirl and Reverse Grip previews use the equipped weapon art and keep round and heater shields on the off hand.
+- `node tools/build_original_looks.js` gives every person on the cards an original look (`js/original_looks_data.js`); it is switched off until the cards are renamed. See `docs/ORIGINAL_SPRITES_PLAN.md`; `node tools/test_original_looks_browser.cjs` checks it.
 - `node tools/test_lpc_browser.cjs` tests the battle integration, and `node tools/test_lpc_moves_browser.cjs` tests the movement styles.
 
 **Cutscenes.** Battles play short anime cut-ins rendered by PixelForge (`js/cutscene_data.js` builds the specs, `js/cutscene.js` plays them):
