@@ -16,7 +16,7 @@ This file is a working digest. **The owner's notes win over this file.** Don't i
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | Grand Crossing | A drone scans you: no S-Gene, no power. Mira Vox recruits you anyway and sends you after Gaslighter. |
+| 1 | Grand Crossing | A drone scans you: no S-Gene, no power. **Mira Vox fights you to test you** (owner, 2026-12-31). You prove yourself, and she takes you on and sends you after Gaslighter. |
 | 2 | Gaslight Row, under the Gasworks | General Gaslighter tells you nobody is missing and you made her up. You fight him. His radio says "Swarm protocol". |
 | 3 | The Pit (Fringe) | Mace fights as "the Penitent", mends the men he beats and gives his purse away. The Neon Syndicate owns his card. He **joins**. |
 | 4 | The Cold Room, under the Pinnacle | The 2130 invasion is on a loop, marked RENDER 14 OF 60. A file on the hero Vigil: six faces, "Useful. Do not correct." |

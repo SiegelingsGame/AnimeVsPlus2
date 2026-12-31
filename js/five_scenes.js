@@ -125,19 +125,26 @@
       ]),
     ] },
     // Super City is the owner's world (docs/SUPERCITY_LORE.md): everybody has a power, four rule, and there aren't enough heroes.
-    'supercity:mark': { cast: { mira: ['npc_detective', 'Mira Vox'], drone: ['en_Psi Agent', 'Accord Drone'] }, steps: [
+    'supercity:mark': { rise: 0, cast: { mira: ['npc_detective', 'Mira Vox'], drone: ['en_Psi Agent', 'Accord Drone'] }, steps: [
       note('The Rangers’ mark is scratched under a poster: HEROES WANTED. A vendor next to it is roasting chestnuts on a fireball he is juggling.'),
       enter('drone'), say('drone', 'CITIZEN. HOLD FOR SCAN.'), note('A blue lens looks through you for a while.'),
       say('drone', 'S-GENE: NOT FOUND. POWER: NONE. …RESCANNING.'), leave('drone'),
       note('It drifts off to ask somebody. A woman in a worn trench coat has been watching from the metro stairs.'),
       enter('mira'), say('mira', 'It has never said that to anybody before. I checked. I’m in its head.'),
       say('mira', 'Mira Vox. I read minds, and yours is the only one on this street with no noise in it. Everybody here can do something. Nobody here does anything.'),
-      say('mira', 'Four heroes for a whole city, and they are busy being statues. I’m putting a crew together. First job is a man called General Gaslighter, down in the Lower Districts.'),
-      ask('mira', 'He doesn’t throw a punch. He talks, and people come out wrong. Are you in?',
-        ['“I’m looking for two people.”', [say('mira', 'I know. You’re thinking it very loudly. One of them went down those stairs to see him.')]],
-        ['“I haven’t got a power.”', [say('mira', 'Good. He works on what you can do. I’d like to see him try it on you.')]]),
-      note('She shows you something in her fist for a second. A crystal, violet, bending the air round it.'),
-      say('mira', 'Later. If you come back up as yourself.'), leave('mira'),
+      say('mira', 'I’m putting a crew together, and I don’t take anybody on a feeling. I’ve buried people I took on a feeling.'),
+      ask('mira', 'So. No power, and a bit of red string. Show me what’s left when I take the rest away.',
+        ['“I’m looking for two people.”', [say('mira', 'I know. You’re thinking it very loudly. Earn the directions.')]],
+        ['“I haven’t got a power.”', [say('mira', 'That’s what I want to see.')]]),
+      note('Something presses on the inside of your head, like a thumb. The street goes quiet. She has stopped being polite.'),
+      fight([['mira', 'MAGE', 'PSYCHIC']], [
+        note('She lets go. The street comes back, and the chestnut man is still juggling.'),
+        say('mira', 'I pushed on every door you have. There was somebody already standing behind each one. That isn’t a power. I don’t know what it is.'),
+        say('mira', 'You’re in. Four heroes for a whole city, and they are busy being statues. First job is a man called General Gaslighter, down in the Lower Districts.'),
+        say('mira', 'He doesn’t throw a punch. He talks, and people come out wrong. One of your two went down those stairs to see him.'),
+        note('She shows you something in her fist for a second. A crystal, violet, bending the air round it.'),
+        say('mira', 'Later. If you come back up as yourself.'), leave('mira'),
+      ]),
     ] },
     'supercity:fog': { rise: 1, cast: { gas: ['en_Plague Doctor', 'General Gaslighter'], t1: ['en_Hill Bandit', 'Fogged Thug'], t2: ['en_Bandit Archer', 'Fogged Thug'] }, steps: [
       note('A warehouse at the end of the row. Pale green fog pours down from a catwalk. A broken sign up there says HOPE, and under it another says EXIT.'),
