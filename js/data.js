@@ -836,8 +836,17 @@
       ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
       finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
     skip: { label: 'Leave', small: 'Skip the lesson' },
-    // One line on the player's own turns until their first move, while Basic is outlined.
-    firstFight: { title: 'Pick Basic to attack.', text: 'Win to level up!' },
+    // A line or two on the player's own turns. `basic` is for a new hero, until their first move. The rest are for a fighter
+    // who has an Ultimate (premades), until they use it; which one shows is AVCombatTutorial.firstFight's choice.
+    // `act` is the button to outline. `charge`, `again` and `blitz` only come up with the Ultimate meter on.
+    firstFight: {
+      basic: { act: 'basic', title: 'Pick Basic to attack.', text: 'Win to level up!' },
+      charge: { title: 'Charge your Ultimate.', text: 'Use your moves. When ST runs low you Focus: +{focus}%.' },
+      again: { title: 'Ultimate {now}% charged.', text: 'Keep using moves until you Focus again: +{focus}%.' },
+      blitz: { act: 'blitz', title: 'Ultimate {now}% charged.', text: 'Blitz to Focus right now: +{focus}%.' },
+      stamina: { title: 'Your Ultimate needs {cost} ST.', text: 'Use your moves. When ST runs low you Focus: back to {st}.' },
+      ready: { act: 'ultimate', title: 'Ultimate ready!', text: 'Your biggest hit, for {cost} ST.' },
+    },
     // On the defeat page, while the party is level {until} or lower.
     lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
     // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.

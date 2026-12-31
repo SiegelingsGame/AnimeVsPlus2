@@ -7359,7 +7359,7 @@
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    // Only after Play Tutorial, until the first win: one line, gone after the first move. A lost or fled fight brings it back.
+    // Only after Play Tutorial, until the first win: a line or two, gone after the first move (or the first Ultimate, for a fighter who has one). A lost or fled fight brings it back.
     const firstTip = !practice && S.tutorial === true && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
@@ -7465,9 +7465,9 @@
       if (step?.action !== action) return toast(`Press ${step.name}, the button with the green outline.`);
     }
     const B = BT.B; const u = E.byUid(B, B.current);
-    const entry = E.actionList(B, u).find(a => a.action === action);
+    const list = E.actionList(B, u), entry = list.find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (BT.firstTip) { BT.firstTip = false; renderFirstTip(); }
+    if (BT.firstTip && window.AVCombatTutorial.firstFightDone(list, action)) { BT.firstTip = false; renderFirstTip(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (entry.needsCharge) return toast(`Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.`);
@@ -7923,17 +7923,14 @@
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
-  /** The tutorial player's first fight: one line under the foes, on their own turns only. renderFirstTip shows it. */
-  function firstFightTip() {
-    const T = D.TUTORIAL.firstFight;
-    return `<aside class="ah-tip" id="ah-tip" role="status" hidden><strong>${esc(T.title)}</strong> <span>${esc(T.text)}</span></aside>`;
-  }
+  /** The tutorial player's first fight: a line or two under the foes, on their own turns only. */
   function renderFirstTip() {
     const tip = document.getElementById('ah-tip');
     if (!tip) return;
-    const on = BT.firstTip && BT.waiting;
-    tip.hidden = !on;
-    document.querySelector('.ahud .ah-move[data-act="basic"]')?.classList.toggle('tutorial-next', on);
+    const u = BT.firstTip && BT.waiting && E.byUid(BT.B, BT.B.current), now = u ? window.AVCombatTutorial.firstFight(u, E.actionList(BT.B, u)) : null;
+    tip.hidden = !now;
+    if (now) tip.innerHTML = `<strong>${esc(now.title)}</strong> <span>${esc(now.text)}</span>`;
+    for (const b of document.querySelectorAll('.ahud [data-act]')) b.classList.toggle('tutorial-next', !!now?.act && b.dataset.act === now.act);
   }
   const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
   /** The setting that holds the battle camera: auto battle keeps its own, so taking control brings the player's camera back. */
@@ -7964,7 +7961,7 @@
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? '<aside class="ah-tip" id="ah-tip" role="status" hidden></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <div class="ah-orbit" id="ah-orbit" hidden></div>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>

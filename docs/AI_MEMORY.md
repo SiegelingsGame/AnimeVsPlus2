@@ -162,7 +162,7 @@ Last updated: 2026-12-31 (roads round places, battle map shadows drawn once, the
 
 ## Current systems (recent)
 Playtest rules `turnOrder: 'track'` and `ultMeter: true` (`D.BATTLE_RULES`, Settings) are off by default. Standard rules must keep the same `simulate.js` output. With them on, bosses win far more often (Director Null 43% → 3% player wins with both), so retune bosses before making either the default. The owner rejected heavy moves pushing a fighter back on the track. Turns are held to `track.maxTurnRatio` (3) per opponent's turn and SPD to `maxSpeed` (100): the owner reported never getting a turn against fast foes. Card SPD typos are corrected in `SPD_FIX` (`tools/build_vs_data.py`).
-Tutorial tips are opt-in: the first-fight line needs `S.tutorial` (set by Play Tutorial). Keep it to one line, clear of the fighters.
+Tutorial tips are opt-in: the first-fight line needs `S.tutorial` (set by Play Tutorial). Keep it to a line or two, clear of the fighters. `AVCombatTutorial.firstFight` picks the words by what the fighter has: Basic for a new hero, charging the Ultimate for a premade (with wording for the meter on and off).
 The Summary opens on Level up, then Battle; tests that need loot must click `[data-summary-group="Loot"]`. Call `askGrowth(c)` before giving XP, or an unasked fighter's plan spends the points. Enhancer moves show their name and an `.enh-tag` badge (`D.enhancerTag`), never the code. The owner does not want an effect sentence ("Heals 40 HP") on the move itself; `enhancerDoes` is for scan text and screen readers.
 Abyss opens as 12 floors, then 94, then 100. Crossings sit between floors, including after layer awards. Choose Hero opens Pacts. Run save v3; an 18-floor save is discarded and the gem wallet is kept.
 

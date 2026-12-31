@@ -14,6 +14,8 @@ const path = require('node:path');
     await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__first = {
+        premade(meter) { S = newState(E.charFromCard(E.findCard('E Rank Jin Woo'), { isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })); Object.assign(S.settings, { cutscenes: 'off', ultMeter: meter }); S.tutorial = true; this.fight(); },
+        set(o) { Object.assign(E.byUid(BT.B, BT.B.current), o); renderBattle(); },
         begin(tutorial) { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; S.tutorial = tutorial; this.fight(); },
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }; closeModal(); startBattle(spec, buildEncounter(spec)); },
         end(winner) { clearTimeout(BT.timer); BT.B.winner = winner; BT.B.over = true; endBattle(); },
@@ -39,6 +41,19 @@ const path = require('node:path');
     await page.locator('.ah-deck.waiting').waitFor(); await page.evaluate(() => __first.end('party'));
     await page.locator('.results-header').getByText('Victory').waitFor(); assert.equal(await page.locator('#result-lost').count(), 0);
     await page.evaluate(() => __first.fight()); await page.locator('.ah-deck.waiting').waitFor(); assert.equal(await tip.count(), 0, 'Not after a win');
+    // A premade has every move: the tip is about the Ultimate, turn by turn, until it is used.
+    const outlined = () => page.evaluate(() => [...document.querySelectorAll('.tutorial-next')].map(b => b.dataset.act).join());
+    await page.evaluate(() => __first.premade(false)); await tip.getByText(/Ultimate ready!.*80 ST/).waitFor(); // meter off: only stamina
+    await page.evaluate(() => __first.premade(true)); await tip.getByText(/Charge your Ultimate.*Focus: \+60%/).waitFor(); assert.equal(await outlined(), '');
+    const two = await tip.boundingBox(); assert.ok(two.height < 60 && two.x >= 0 && two.x + two.width <= 390, `Two lines: ${JSON.stringify(two)}`);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-premade.png') });
+    await page.locator('[data-act="basic"]').click(); await page.waitForFunction(() => document.querySelector('#ah-tip').hidden);
+    await page.evaluate(() => __first.set({ stamina: 100 })); await tip.waitFor({ timeout: 60000 }); // the next turn: still teaching
+    await page.evaluate(() => __first.set({ focusCount: 1, ult: 62.4, stamina: 90 })); await tip.getByText(/62% charged.*Keep using moves/).waitFor();
+    await page.evaluate(() => __first.set({ stamina: 40 })); await tip.getByText(/62% charged.*Blitz/).waitFor(); assert.equal(await outlined(), 'blitz');
+    await page.evaluate(() => __first.set({ ult: 100 })); await tip.getByText(/needs 80 ST.*back to 90/).waitFor(); assert.equal(await outlined(), '');
+    await page.evaluate(() => __first.set({ stamina: 90 })); await tip.getByText(/Ultimate ready!/).waitFor(); assert.equal(await outlined(), 'ultimate');
+    await page.locator('[data-act="ultimate"]').click(); assert.equal(await tip.isVisible(), false); assert.equal(await outlined(), '');
     assert.deepEqual(errors, []); await page.close();
   };
   /** The whole lesson from the Dojo, on both phones. */
