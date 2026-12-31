@@ -34,11 +34,11 @@ The owner asked for about ten people in each world who can join you and who are 
 |---|---|---|---|---|---|
 | Johnathan | Fighter | Physical | Phases | Dragon Within (Draconic ultimate) | The leader. A dragon inside him |
 | Casmos | Swordsman | Fire | Crescendo | Twin Cut, Hellfire, Burning Answer | Hellfire and swords. Starts fights |
-| Lucas | Mage | Dark | Phases | Kitchen Knife, Hex, Quiet Curse | The cook, a curse user, a prince, quiet |
+| Lucas | Ranger | Dark | Phases | Hexed Arrow, Kitchen Knife, Quiet Curse | The cook, a curse user, a prince, quiet; an archer |
 | Myra | Monstrosity | Life | Phases | Mending Light, Chimera Wolf | Mends, and becomes a giant chimera wolf |
-| Ezreal | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |
+| Ezrael | Healer | Light | Crescendo | (class moves) | The tall twin. He heals |
 | Azreal | Mage | Time | Crescendo | Hex Mark, Borrowed Hour, Favourite Curse | The other twin. Time, curses and healing; obsessed with curses |
-| Alphried | Swordsman | Light | Crescendo | Knight's Cut, Vow, Smiting Sword | A knight, 18, half-elf, with a smiting sword |
+| Alphreid | Swordsman | Light | Crescendo | Knight's Cut, Vow, Smiting Sword | A knight, 18, half-elf, with a smiting sword |
 | Pim | Mage | Fire | Crescendo | | Draft: the child who wants a House |
 | Father Joce | Healer | Light | Crescendo | | Draft: kept the vigil at Nine |
 | Gerald Marcis | Tactician | Earth | Crescendo | | Owner's character; his joining is a draft |

@@ -44,7 +44,6 @@ for (const p of w.places) F.step(s, id, ...p.at); assert(!F.goals(s, here).some(
 
 // ---- nobody else's names. The rosters of the old universes are the list of names to stay away from.
 const taken = new Set(); (function walk(o) { if (typeof o === 'string') taken.add(o.toLowerCase()); else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { Object.values(o).forEach(walk); } })([AVVS.cards.map(c => c.n), AVVS.universes, AVVS.titles.map(t => t.n), AVVS.pets.map(p => p.n)]);
-taken.delete('ezreal'); // the owner's own House Sloth twin (docs/MAGIK_LORE.md); the old roster's fighter of that name goes when the borrowed cards do
 assert(taken.size > 100); for (const w of F.worlds) for (const n of [...w.people.map(p => p[3]), ...w.places.map(p => p.name), ...w.caves.map(c => c.name)]) assert(!taken.has(String(n).toLowerCase()), `${w.name}: “${n}” is a name from the old rosters`);
 for (const p of F.worlds.flatMap(w => w.people)) assert.notEqual(p[3].toLowerCase(), 'xia', 'she is never anywhere else');
 
