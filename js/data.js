@@ -13,6 +13,7 @@
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
   const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10 };
+  const WIND = { share: 0.3 };   // a Wind crit or saved miss adds this share of its damage to the side's wind power for the battle
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
@@ -285,7 +286,7 @@
     WATER:    { emoji: '💧', color: '#3d8bff', short: 'Each hit boosts your Water moves. Builds Shields.', desc: 'Each strike raises the power of all your Water moves.\nEvery 3rd strike gives you a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
     EARTH:    { emoji: '⛰️', color: '#a0783c', short: 'Penetrates Parries. Gives you a Shield.', desc: 'Penetrates Parries.\nGives you a Shield worth 50% of the damage and raises your DEF.', weak: ['WATER', 'NATURE', 'ICE'], resist: ['ELECTRIC', 'POISON'] },
     ELECTRIC: { emoji: '🌩️', color: '#ffd93d', short: 'Builds Shock to power up your moves.', desc: 'Each hit adds part of its damage to Shock.\nShock raises the power of your moves.\nUsing a move that is not Electric resets Shock to 0.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
-    WIND:     { emoji: '🌪️', color: '#9be8c8', short: 'Never misses. Wind damage grows all battle.', desc: 'Never misses.\nEach time a Wind attack would have missed, or crits, all your Wind damage rises for the rest of the battle.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
+    WIND:     { emoji: '🌪️', color: '#9be8c8', short: 'Never misses. Wind damage grows all battle, for all allies.', desc: 'Never misses.\nEach time a Wind attack crits or would have missed, 30% of its damage is added to every Wind attack your side makes for the rest of the battle.\nThe bonus keeps stacking and is shared by all allies.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
     PSYCHIC:  { emoji: '🔮', color: '#c77dff', short: 'Penetrates Barriers. Lowers ATK and DEF.', desc: 'Penetrates Barriers.\nLowers the target\'s ATK and DEF.\nEvery 3rd hit gives you a Barrier.', weak: ['DARK', 'BLEED'], resist: ['PHYSICAL', 'PSYCHIC'] },
     DEATH:    { emoji: '☠️', color: '#7a7a8c', short: 'Cuts max HP. Executes weak targets.', desc: 'Cuts the target\'s max HP.\nThe damage dealt raises the power of your Death moves.\nExecutes a target at or below 10% of its max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
     LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', short: 'Steals max HP and heals you.', desc: 'Steals max HP from the target.\nHeals you for 40% of the damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
@@ -1982,7 +1983,7 @@
     },
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    WIND, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

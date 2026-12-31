@@ -890,7 +890,7 @@
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const { known, rules, ...rest } = meta;
     meta = rest;
-    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
+    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: { party: 0, enemy: 0 }, over: false, winner: null, current: null, meta };
     B.rules = { ...D.BATTLE_RULES.defaults, ...(rules || {}) };
     if (B.rules.turnOrder === 'track') { B.track = Object.fromEntries(B.units.map(u => [u.uid, 0])); B.trackTurns = 0; }
     if (B.rules.ultMeter) for (const u of B.units) u.ult = 0; // no `ult` field means the meter rule is off
@@ -1656,6 +1656,8 @@
   }
 
   // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
+  /** Wind power built up this battle by the unit's side. Every Wind attack from that side adds it as damage. */
+  const windOf = (B, u) => (B.wind && B.wind[u.side]) || 0;
   function wavePower(u, m) {
     return m.ap > 0 ? Math.max(1, Math.floor(m.ap * 0.5 ** (u.waveDecay || 0))) : 0;
   }
@@ -1674,7 +1676,7 @@
    * Wind is added after engagement, so keep it separate rather than treating it as attack AP. */
   function movePower(B, u, m) {
     const ap = m.type ? enhancerPower(B, u, m) : m.element === 'DRACONIC' ? draconicAp(u, m) : attackPower(B, u, m);
-    const power = { ap, wind: m.element === 'WIND' ? B.wind || 0 : 0 };
+    const power = { ap, wind: m.element === 'WIND' ? windOf(B, u) : 0 };
     if (m.type === 'WAVE') power.atCap = !u.waveDecay;
     return power;
   }
@@ -1798,8 +1800,8 @@
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
     if (el === 'WIND') {
-      if (crit || roll <= 1) { B.wind += Math.round(dmg * 0.25); log(B, `🌪️ All wind power rises by ${fmt(Math.round(dmg * 0.25))}!`); }
-      dmg += B.wind;
+      if (crit || roll <= 1) { const gain = Math.round(dmg * D.WIND.share); B.wind[u.side] = windOf(B, u) + gain; log(B, `🌪️ Wind power rises by ${fmt(gain)} for ${u.name}'s whole side!`); }
+      dmg += windOf(B, u);
     }
     const tb = titleHas(u, 'ELEMENTAL BUFF');
     if (tb && (!tb[2] || tb[2] === el)) dmg *= 1 + (tb[1] || 20) / 100;
@@ -2137,7 +2139,7 @@
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
     if (el === 'PHYSICAL' && slot === 'ultimate' && u.stamina > 80) dmg *= 1.5;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
-    if (el === 'WIND') dmg += B.wind || 0;
+    if (el === 'WIND') dmg += windOf(B, u);
     if (affinity === 'weak') dmg *= 1.6;
     if (affinity === 'resist') dmg *= 0.45;
     if (t.parry > 0 && !pierce.parry) dmg *= 0.75;

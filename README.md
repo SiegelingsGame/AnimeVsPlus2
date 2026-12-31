@@ -823,6 +823,8 @@ Every subclass and every speciality comes with a title, earned the moment a figh
 
 In **Select a fighter**, **Full details** opens the premade's sheet: class crest and sprite, level 1 stats, class perk, universe trait, each move with its element, unlock level, stamina cost and effect, the enhancer, and what the fighter is weak to, resists, repels, absorbs or is immune to.
 
+**Wind** never misses. Each time a Wind attack crits or would have missed, 30% of its damage is added to every Wind attack that side makes for the rest of the battle. The bonus stacks and is shared by all allies; each side builds its own.
+
 ## Project layout
 
 ```
