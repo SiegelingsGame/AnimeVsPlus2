@@ -55,7 +55,7 @@
     },
     vex: {
       title: 'Say it once',
-      intro: 'Call me Vex. The curse that ate my world traveled from mouth to mouth. All it needed was somebody’s real name.',
+      intro: 'Call me Nim. The curse that ate my world traveled from mouth to mouth. All it needed was somebody’s real name.',
       questions: [
         ['How did you survive?', 'My brother cut my name out of every register. Burned the school rolls. Then he paid me to kill the last person who knew it. I couldn’t do it.'],
         ['What’s the coin for?', 'My last fee. My brother walked out to the square and shouted his own name before I could give it back. I’d rather you didn’t leave me alone tonight.']

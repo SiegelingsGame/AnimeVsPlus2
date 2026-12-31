@@ -163,16 +163,16 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
 
 ## People around the Rangers (owner, 2026-12-31)
 
-- **Fauna Faendal** is Cora's mother: an elf herbalist with dark hair, a tan hooded cape and a flower satchel. She also has a "blessed" look in white and gold.
+- **Fauna Faendal** is Cora's mother, and **is not to be seen** in the game: an elf herbalist with dark hair, a tan hooded cape and a flower satchel. She also has a "blessed" look in white and gold.
 - **Yohan** died to **Duke Ungie**. His sheet shows a grey-haired half-elf, half-vampire warden in a fur-collared red cloak with a great axe.
   - Duke Ungie killed him: Yohan was speared and crucified beside **Vex** and **Bobo**.
   - Yohan and York are never with the Rangers at the same time. In the game Yohan can only be a **memory**, never a party member or a living person you meet.
   - **Vex** was a horned child of a devil and **Bobo** was a small dragonling. All three were crucified in the centre of **Lootas Bae**, a large orc harbour city.
   - The Rangers who were there can talk about it: **Cora, Eralos and Sprocket**. In the game each has a Talk card on the party screen (`js/companion_stories.js`); nobody else brings it up.
-  - This Vex is not the old campaign recruit also called Vex (`RECRUITS.vex`); that name clash is unresolved.
+  - Nobody else in the game is called Vex: the old campaign recruit is now **Nim** (key still `vex`) and the roster's nine generated "Vex" fighters are "Vale".
 - Neither is in the game yet. Don't write scenes for them, or for Duke Ungie, until the owner says where they belong.
 
 ## Settled by the owner (2026-12-31)
 
 - **Spellings:** Eralos, Sprocket, Boggrin (not the spellings on the art sheets). Telani, not Talani.
-- **Two Coras.** The Cora of Magik & Curses and Cora the Phoenix Ranger are different people: variants of each other. The one you free and recruit in the game is the **Ranger**, who is a visitor to that world. Don't give her the Magik & Curses Cora's history, and don't treat the two as one. The native Cora is not in the game.
+- **Two Coras.** The Cora of Magik & Curses and Cora the Phoenix Ranger are different people: variants of each other. The one you free and recruit in the game is the **Ranger**, who is a visitor to that world. Don't give her the Magik & Curses Cora's history, and don't treat the two as one. There is **no Cora native to Magik & Curses** in the game, and none is to be added. "A duke's unwanted twin, and a knight anyway" is the Ranger's own story, from her home world.

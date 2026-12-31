@@ -767,7 +767,7 @@
     brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', universe: 'Attack On Titan', blurb: 'A mountain of a man who never takes a step back.' },
     lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', universe: 'Fairy Tail', blurb: 'A field medic who heals with a warm, stubborn smile.' },
     riko:  { name: 'Riko Tempest', cls: 'MAGE', element: 'ELECTRIC', universe: 'Black Clover', blurb: 'Storm-touched prodigy. Hair permanently frizzy.' },
-    vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
+    vex:   { name: 'Nim', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Nim came from. Nim likes it that way.' },
     garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
     onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
     // The Rangers of the five worlds: they join when they are freed (`joins` in js/five_scenes.js). `trait`: their world's own; `look`: the sprite builder's parts.

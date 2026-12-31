@@ -52,8 +52,8 @@ Sinners,Pardon,Gideon Ember,Final Hour,,person,MAGE,3,TALES,1800,120,280,75,Toll
 Magik & Curses,Thirtyfield,Sybil Ashbane,Phases,,person,FIGHTER,10,SCENARIO,2150,405,170,100,Clear Beacon,LIGHT,Cinder Furnace,FIRE,Blazing Coven,FIRE,Stubborn Habit,WAVE,Angel Of Death,7ds
 Anchors,Shadowfoot,Vakrek,Link Chain,,person,MAGE,4,TALES,1850,280,145,48,Arcing Arrow,RANGED,Feathered Arrow,RANGED,Searing Anchor,FIRE,Lasting Vow,BLAST,Anko Mitarashi,Naruto
 Super City,Nexus,Titanium Vandal,Last Stand,,person,SUMMONER,7,SCENARIO,2000,300,200,63,Searing Blaze,FIRE,Kindled Furnace,FIRE,Showdown Flare,FIRE,Patient Gift,HLT,Ann Takamaki,Persona
-Rifters,The Dock Gate,Vex Breakcutter,Zero Point,,person,FIGHTER,5,TALES,1900,325,125,12,Squared Tackle,PHYSICAL,Lagging Second,TIME,Swift Singularity,PHYSICAL,Second Gift,CRYSTAL,Annie,Attack On Titan
-Rifters,The Facility,Blaise The Facilityer,Reservoir,,person,MONSTROSITY,8,TALES,2050,357,168,85,Crushing Jab,PHYSICAL,Nettled Blight,POISON,Collapse Umbra,DARK,Borrowed Turn,BRACE,Ant King,Solo Leveling
+Rifters,The Dock Gate,Vale Breakcutter,Zero Point,,person,FIGHTER,5,TALES,1900,325,125,12,Squared Tackle,PHYSICAL,Lagging Second,TIME,Swift Singularity,PHYSICAL,Second Gift,CRYSTAL,Annie,Attack On Titan
+Rifters,The Facility,Blaise Gatebreaker,Reservoir,,person,MONSTROSITY,8,TALES,2050,357,168,85,Crushing Jab,PHYSICAL,Nettled Blight,POISON,Collapse Umbra,DARK,Borrowed Turn,BRACE,Ant King,Solo Leveling
 Rifters,The Facility,Finn Vectorward,Zero Point,,person,FIGHTER,10,BOSS,2150,250,325,75,Jagged Thorn,BLEED,Ragged Thorn,BLEED,Cinder Collapse,FIRE,Patient Guise,FLOG,Antares,Solo Leveling
 Sinners,The Register,Cain Crow,Final Hour,,person,TACTICIAN,5,TALES,1900,100,350,17,Squared Jab,PHYSICAL,Dead-Eye Shot,GUN,Loaded Penance,GUN,Sworn Promise,DRAIN,Anthony Rester,Death Note
 Rifters,Gale High,Colt Fluxrunner,Reservoir,,person,MONSTROSITY,7,DUNGEON,2000,150,350,10,Falling Pull,GRAVITY,Ticking Delay,TIME,Lightless Portal,DARK,Second Guise,CONFUSE,Anti Spiral,Crown Rift Slayers
@@ -141,7 +141,7 @@ Rifters,Gale High,Mara Edgecutter,Zero Point,,person,SWORDSMAN,3,SCENARIO,1800,2
 Magik & Curses,Crown Coliseum,Nyra Hexcraft,Phases,,person,FIGHTER,5,DUNGEON,1900,275,175,60,Live Jolt,ELECTRIC,Live Arc,ELECTRIC,Curse Charge,RECKLESS,Steady Stance,GROWTH,Berserker Of Black,Fate
 Magik & Curses,Crown Coliseum,Yorrick Covenmore,Phases,,person,MONSTROSITY,6,DUNGEON,1950,400,75,30,Crushing Hook,PHYSICAL,Unchecked Gamble,RECKLESS,Humming Omen,ENERGY,Second Stance,CONFUSE,Berserker Of Red,Fate
 Rifters,The Dock Gate,Sloane Fluxline,Zero Point,,person,SWORDSMAN,4,TALES,1850,125,300,32,Falling Plunge,GRAVITY,Squared Hook,PHYSICAL,Rift Crash,RECKLESS,Stubborn Promise,STANCE,Bertholdt,Attack On Titan
-Rifters,The Facility,Vex Voidcutter,Zero Point,,person,ASSASSIN,8,DESTINY,2050,340,185,86,Rolling Jab,PHYSICAL,Nettled Fume,POISON,Jagged Portal,BLEED,Quiet Promise,FLOG,Beru Shadow,Solo Leveling
+Rifters,The Facility,Vale Voidcutter,Zero Point,,person,ASSASSIN,8,DESTINY,2050,340,185,86,Rolling Jab,PHYSICAL,Nettled Fume,POISON,Jagged Portal,BLEED,Quiet Promise,FLOG,Beru Shadow,Solo Leveling
 Super City,Haven,Turbo Racer,Rival,,person,RANGER,7,DUNGEON,2000,260,239,55,Dazzling Daybreak,LIGHT,Clear Daybreak,LIGHT,Skyline Halo,LIGHT,Lasting Promise,DRAIN,Best Jeanist,My Hero Academia
 Rifters,The Facility,Zev Edgestrider,Reservoir,,person,RANGER,7,DUNGEON,2000,250,250,50,Long Dart,RANGED,Granite Bedrock,EARTH,Bursting Singularity,ENERGY,Lasting Habit,RAGE,Beta,The Eminence in Shadow
 Rifters,Gale High,Vera Nullward,Reservoir,,person,MAGE,5,SCENARIO,1900,315,135,80,Humming Discharge,ENERGY,Ricochet Shot,GUN,Paradox Discharge,ENERGY,Sworn Lesson,WITHER,BG9,Bleach
@@ -548,7 +548,7 @@ Anchors,Beastlands,Thornador,Bonded,,creature,TANK,5,SCENARIO,1900,100,350,50,He
 Anchors,Beastlands,Pookoth,Bonded,,creature,FIGHTER,9,RAID,2100,230,320,62,Granite Bedrock,EARTH,Buried Quake,EARTH,Tether Furnace,FIRE,Patient Stance,BLAST,Groudon,Pokemon
 Anchors,Beastlands,Zigunga,Bonded,,creature,RANGER,5,SCENARIO,1900,315,135,75,Crushing Haymaker,PHYSICAL,Boulder Slab,EARTH,Gleaming Fang,LIGHT,Steady Turn,STAM,Grovyle,Pokemon
 Sinners,Pardon,Magdalene Tithe,Final Hour,,person,RANGER,7,DESTINY,2000,325,175,95,Snap Barrage,GUN,Dead-Eye Barrage,GUN,Sin Shot,GUN,Lasting Guise,SOULCHAIN,Gun Devil,Chainsawman
-Rifters,Gale High,Vex Nullward,Reservoir,,person,TANK,4,DUNGEON,1850,225,200,30,Crushing Hook,PHYSICAL,Breakneck Crash,RECKLESS,Paradox Discharge,ENERGY,Hidden Measure,CONFUSE,Gurren,Crown Rift Slayers
+Rifters,Gale High,Vale Nullward,Reservoir,,person,TANK,4,DUNGEON,1850,225,200,30,Crushing Hook,PHYSICAL,Breakneck Crash,RECKLESS,Paradox Discharge,ENERGY,Hidden Measure,CONFUSE,Gurren,Crown Rift Slayers
 Rifters,Gale High,Wren Warpstrider,Zero Point,,person,FIGHTER,6,DUNGEON,1950,240,235,60,Headlong Crash,RECKLESS,Rolling Haymaker,PHYSICAL,Breach Discharge,ENERGY,Second Measure,CONFUSE,Gurren Lagann,Crown Rift Slayers
 Magik & Curses,Fangspire,Ulric Thornlocke,Phases,,person,MONSTROSITY,10,DESTINY,2150,500,75,75,Lagging Delay,TIME,Coiled Pulse,ENERGY,Hushed Hex,DEATH,Quiet Vow,ATK,Guy Crimson,That Time I Got Reincarnated as a Slime
 Rifters,Hayes Row,Axel Farhawk,Zero Point,,person,FIGHTER,7,DUNGEON,2050,330,170,40,Ragged Gash,BLEED,Raking Claw,BLEED,Ragged Rift,BLEED,Second Gift,BLAST,Gwen,League Of Legends
@@ -622,7 +622,7 @@ Sinners,The Scour,Ezra Gallows,Counterguard,,person,MONSTROSITY,1,TALES,1725,250
 Sinners,The Scour,Tobias Ruin,Final Hour,,person,HEALER,1,TALES,1725,125,200,75,Verdant Breath,LIFE,Live Arc,ELECTRIC,Sunlit Sermon,LIGHT,Quiet Breath,HLT,Hollow Cleric,Souls
 Sinners,The Scour,Ezekiel Thorne,Counterguard,,person,TANK,1,TALES,1725,75,250,25,Leaden Anchor,GRAVITY,Crushing Jab,PHYSICAL,Judgment Rush,RECKLESS,Quiet Habit,CRYSTAL,Hollow Garrison,Souls
 Sinners,The Scour,Barabbas Crow,Final Hour,,person,TACTICIAN,1,TALES,1725,100,225,50,Long Dart,RANGED,Kindled Kindling,FIRE,Sermon Requiem,DEATH,Steady Stance,DESTRUCTION,Hollow Greatbow,Souls
-Rifters,Gale High,Vex Edgewalker,Zero Point,,person,SWORDSMAN,5,DESTINY,1925,300,150,81,Moonless Gloom,DARK,Murky Nightfall,DARK,Singularity Gloom,DARK,Hidden Breath,RAGE,Hollow Ichigo,Bleach
+Rifters,Gale High,Vale Edgewalker,Zero Point,,person,SWORDSMAN,5,DESTINY,1925,300,150,81,Moonless Gloom,DARK,Murky Nightfall,DARK,Singularity Gloom,DARK,Hidden Breath,RAGE,Hollow Ichigo,Bleach
 Sinners,The Scour,Obadiah Graves,Counterguard,,person,FIGHTER,1,TALES,1725,150,175,50,Heavy Hook,PHYSICAL,Crossing Cleave,SWORD,Careless Gallows,RECKLESS,Open Measure,BRACE,Hollow Knight,Souls
 Sinners,The Scour,Delilah Sorrow,Final Hour,,person,MAGE,1,TALES,1725,165,160,50,Scorching Furnace,FIRE,Scorching Flare,FIRE,Confession Kindling,FIRE,Quiet Gift,WAVE,Hollow Pyromancer,Souls
 Sinners,The Scour,Solomon Sorrow,Final Hour,,person,MAGE,1,TALES,1725,225,100,75,Gleaming Glint,LIGHT,Overbright Pulse,ENERGY,Penance Beam,ENERGY,Open Lesson,DRAIN,Hollow Sorcerer,Souls
@@ -790,7 +790,7 @@ Magik & Curses,Crown Coliseum,Silas Covenmark,Phases,,person,ASSASSIN,4,DUNGEON,
 Magik & Curses,The Scar,Velda Bonebane,Crescendo,,person,MAGE,3,TALES,1800,200,200,19,Mossy Bramble,NATURE,Mossy Briar,NATURE,Omen Thicket,NATURE,Steady Gift,FLOG,Kirsch Vermillion,Black Clover
 Anchors,Shadowfoot,Vartun,Bonded,,person,FIGHTER,8,SCENARIO,2050,400,125,80,Flood Undertow,WATER,Rushing Current,WATER,Stampede Breaker,WATER,Hidden Turn,WITHER,Kisame,Naruto
 Rifters,Gale High,Cade Warphawk,Zero Point,,person,ASSASSIN,9,DUNGEON,2100,355,195,79,Lightless Umbra,DARK,Sunken Nightfall,DARK,Shrouded Rift,DARK,Stubborn Guise,RAGE,Kisuke Urahara,Bleach
-Rifters,Gale High,Vex Farward,Zero Point,,person,FIGHTER,1,DUNGEON,1725,225,100,50,Squared Jab,PHYSICAL,Rolling Tackle,PHYSICAL,Headlong Singularity,RECKLESS,Quiet Turn,DRAIN,Kittan,Crown Rift Slayers
+Rifters,Gale High,Vale Farward,Zero Point,,person,FIGHTER,1,DUNGEON,1725,225,100,50,Squared Jab,PHYSICAL,Rolling Tackle,PHYSICAL,Headlong Singularity,RECKLESS,Quiet Turn,DRAIN,Kittan,Crown Rift Slayers
 Sinners,The Ribs,Abel Slaughter,Final Hour,,person,MAGE,5,DUNGEON,1840,280,175,40,Raking Gash,BLEED,Jagged Thorn,BLEED,Crimson Judgment,BLEED,Lasting Gift,STAM,Kiyomasa Senji,Crown Rift Awakening
 Sinners,The Register,Lilith Ruin,Final Hour,,person,TACTICIAN,1,TALES,1725,100,225,12,Hollow Shot,GUN,Hollow Volley,GUN,Gallows Volley,GUN,Open Promise,ATK,Kiyomi Takada,Death Note
 Anchors,Blackwater,Mungrim,Bonded,,person,FIGHTER,8,SCENARIO,2050,400,125,60,Sunlit Halo,LIGHT,Radiant Daybreak,LIGHT,Sunlit Stampede,LIGHT,Stubborn Stance,CONFUSE,Kizaru,One Piece
@@ -994,7 +994,7 @@ Magik & Curses,Lucrocose,Velda Spellcraft,Phases,,person,FIGHTER,5,TALES,1900,20
 Super City,Haven,Thunder Cannon,Last Stand,,person,FIGHTER,7,DUNGEON,2000,359,140,90,Gleaming Halo,LIGHT,Sunlit Glint,LIGHT,Knockout Halo,LIGHT,Patient Breath,STAM,Miriko,My Hero Academia
 Super City,Haven,Concrete Blitz,Last Stand,,person,FIGHTER,7,SCENARIO,2000,275,225,74,Rolling Haymaker,PHYSICAL,Crushing Haymaker,PHYSICAL,Skyline Haymaker,PHYSICAL,Steady Breath,STANCE,Mirio,My Hero Academia
 Sinners,The Register,Temperance Rust,Final Hour,,person,SUMMONER,9,DESTINY,2100,100,450,60,Waking Thought,PSYCHIC,Clear Halo,LIGHT,Judgment Requiem,DEATH,Sworn Turn,LIFE,Misa Amane,Death Note
-Rifters,Gale High,Vex Starhawk,Reservoir,,person,MAGE,7,DUNGEON,2000,300,200,85,Live Surge,ELECTRIC,Sparking Surge,ELECTRIC,Singularity Arc,ELECTRIC,Steady Guise,CONFUSE,Misaka Mikoto,Crown Rift Slayers
+Rifters,Gale High,Vale Starhawk,Reservoir,,person,MAGE,7,DUNGEON,2000,300,200,85,Live Surge,ELECTRIC,Sparking Surge,ELECTRIC,Singularity Arc,ELECTRIC,Steady Guise,CONFUSE,Misaka Mikoto,Crown Rift Slayers
 Rifters,Hayes Row,Vera Warphawk,Reservoir,,person,RANGER,6,DUNGEON,1950,350,135,80,Long Toss,RANGED,Falling Collapse,GRAVITY,Blazing Rupture,FIRE,Lasting Guise,STANCE,Miss Fortune,League Of Legends
 Anchors,Blackwater,Razmoa,Link Chain,,person,MONSTROSITY,3,TALES,1800,200,200,55,Rolling Tackle,PHYSICAL,Granite Slab,EARTH,Swift Fang,PHYSICAL,Patient Turn,CONFUSE,Miss Merry Christmas,One Piece
 Anchors,Blackwater,Tekshan,Bonded,,person,FIGHTER,3,TALES,1800,300,100,70,Rolling Tackle,PHYSICAL,Squared Hook,PHYSICAL,Hunt Tackle,PHYSICAL,Hidden Turn,ATK,Miss Valentine,One Piece
@@ -1199,7 +1199,7 @@ Sinners,The Register,Bathsheba Creed,Counterguard,,person,MONSTROSITY,9,DESTINY,
 Magik & Curses,Lucrocose,Vexa Covenmark,Crescendo,,person,MAGE,2,TALES,1750,150,200,50,Drifting Draft,WIND,Howling Squall,WIND,Curse Whirl,WIND,Second Gift,WAVE,Ren Akatsuki,Fairy Tail
 Super City,Nexus,Turbo Siren,Last Stand,,person,SUMMONER,9,DESTINY,2100,330,220,86,Ricochet Salvo,GUN,Humming Beam,ENERGY,Spotlight Shroud,DARK,Stubborn Measure,CREATION,Ren Amamiya,Persona
 Rifters,Hayes Row,Tess Voidhawk,Zero Point,,person,FIGHTER,4,DUNGEON,1975,275,260,59,Crimson Thorn,BLEED,Lucid Thought,PSYCHIC,Singularity Laceration,BLEED,Steady Guise,GROWTH,Renekton,League Of Legends
-Rifters,Gale High,Vex Fluxline,Zero Point,,person,SWORDSMAN,5,DUNGEON,1900,255,255,78,Whirring Arrow,RANGED,Feathered Dart,RANGED,Portal Dart,RANGED,Steady Stance,LIFE,Renji Abarai,Bleach
+Rifters,Gale High,Vale Fluxline,Zero Point,,person,SWORDSMAN,5,DUNGEON,1900,255,255,78,Whirring Arrow,RANGED,Feathered Dart,RANGED,Portal Dart,RANGED,Steady Stance,LIFE,Renji Abarai,Bleach
 Sinners,The Scour,Barabbas Ember,Final Hour,,person,SUMMONER,8,BOSS,2050,263,263,25,Lucid Thought,PSYCHIC,Radiant Glint,LIGHT,Overbright Verdict,ENERGY,Stubborn Habit,GROWTH,"Rennala, Queen of the Full Moon",Souls
 Rifters,Gale High,Kade Vectorborn,Reservoir,,person,HEALER,4,DUNGEON,1850,100,325,50,Keen Cleave,SWORD,Sunken Shroud,DARK,Barbed Rift,BLEED,Open Stance,LIFE,Retsu Unohana,Bleach
 Sinners,Pardon,Thaddeus Cross,Final Hour,,person,MAGE,6,SCENARIO,1950,450,25,70,Crushing Jab,PHYSICAL,Swift Hook,PHYSICAL,Searing Confession,FIRE,Patient Turn,BLAST,Reze,Chainsawman
@@ -1456,7 +1456,7 @@ Sinners,The Scour,Micah Thorne,Final Hour,,person,MAGE,4,DESTINY,1850,250,150,40
 Rifters,The Facility,Zuri Voidward,Zero Point,,person,FIGHTER,8,DUNGEON,2050,180,295,24,Granite Landslide,EARTH,Clay Slab,EARTH,Clay Collapse,EARTH,Quiet Vow,CRYSTAL,Thomas Andre,Solo Leveling
 Sinners,Idol Yard,Enoch Blackwell,Counterguard,,person,TANK,9,SCENARIO,2100,300,250,75,Crackling Surge,ELECTRIC,Arcing Dart,RANGED,Confession Arc,ELECTRIC,Lasting Habit,WAVE,Thor,God Of War
 Sinners,Pardon,Verity Coffin,Counterguard,,person,ASSASSIN,1,TALES,1725,230,95,9,Jagged Gash,BLEED,Dead-Eye Salvo,GUN,Gallows Discharge,ENERGY,Borrowed Vow,HLT,Three Brothers,Chainsawman
-Rifters,Hayes Row,Vex Vectorstrider,Reservoir,,person,TANK,2,DUNGEON,1761,79,328,1,Marked Dart,RANGED,Swift Haymaker,PHYSICAL,Tolling Paradox,DEATH,Stubborn Lesson,CREATION,Thresh,League Of Legends
+Rifters,Hayes Row,Vale Vectorstrider,Reservoir,,person,TANK,2,DUNGEON,1761,79,328,1,Marked Dart,RANGED,Swift Haymaker,PHYSICAL,Tolling Paradox,DEATH,Stubborn Lesson,CREATION,Thresh,League Of Legends
 Sinners,Idol Yard,Malachi Tithe,Counterguard,,person,FIGHTER,4,DUNGEON,1850,200,300,50,Live Arc,ELECTRIC,Crushing Tackle,PHYSICAL,Gallows Arc,ELECTRIC,Quiet Lesson,DEF,Thrud,God Of War
 Super City,Nexus,Magnet Knuckle,Rival,,person,ASSASSIN,3,TALES,1800,300,100,70,Kindled Furnace,FIRE,Moonless Umbra,DARK,Showdown Blight,POISON,Hidden Turn,LIFE,Tia,Unbound
 Super City,The Pinnacle,Mega Brawler,Last Stand,,person,TANK,2,DUNGEON,1850,210,250,35,Rolling Haymaker,PHYSICAL,Radiant Daybreak,LIGHT,Gleaming Headline,LIGHT,Lasting Vow,WITHER,Tien,Dragon Ball Z
@@ -1623,7 +1623,7 @@ Super City,Nexus,Rapid Cannon,Rival,,person,HEALER,7,TALES,2000,220,280,45,Howli
 Magik & Curses,Veris,Hexa Moonfell,Phases,,person,FIGHTER,8,SCENARIO,2050,300,225,50,Overbright Discharge,ENERGY,Sunken Umbra,DARK,Hex Gloom,DARK,Quiet Gift,STAM,Yuki Tsukumo,Jujutsu Kaisen
 Super City,Nexus,Turbo Falcon,Rival,,person,HEALER,7,SCENARIO,2000,330,170,40,Searing Flare,FIRE,Blazing Furnace,FIRE,Spotlight Flare,FIRE,Patient Promise,HLT,Yukiko Amagi,Persona
 Magik & Curses,Lucrocose,Vexa Hexwood,Crescendo,,person,SUMMONER,3,TALES,1800,150,250,25,Coiled Discharge,ENERGY,Pulsing Discharge,ENERGY,Overbright Pentacle,ENERGY,Open Vow,STANCE,Yukino Agria,Fairy Tail
-Rifters,Gale High,Vex Gateborn,Reservoir,,person,MAGE,3,TALES,1800,150,200,12,Silent Hunch,PSYCHIC,Bending Vision,PSYCHIC,Paradox Thought,PSYCHIC,Borrowed Gift,DRAIN,Yukio Hans Vorarlberna,Bleach
+Rifters,Gale High,Vale Gateborn,Reservoir,,person,MAGE,3,TALES,1800,150,200,12,Silent Hunch,PSYCHIC,Bending Vision,PSYCHIC,Paradox Thought,PSYCHIC,Borrowed Gift,DRAIN,Yukio Hans Vorarlberna,Bleach
 Rifters,Gale High,Rook Fluxrunner,Zero Point,,person,SWORDSMAN,4,TALES,1850,298,128,55,Drawn Riposte,SWORD,Bursting Beam,ENERGY,Budding Collapse,LIFE,Lasting Vow,ATK,Yumichika Ayasegawa,Bleach
 Magik & Curses,The Scar,Orix Nightwright,Crescendo,,person,MAGE,5,SCENARIO,1900,250,200,79,Whistling Draft,WIND,Whistling Squall,WIND,Gusting Magik,WIND,Second Gift,FLOG,Yuno,Black Clover
 Sinners,The Ribs,Bathsheba Thorne,Final Hour,,person,HEALER,3,TALES,1800,150,250,40,Swift Jab,PHYSICAL,Gleaming Glint,LIGHT,Sermon Jab,PHYSICAL,Sworn Turn,DEF,Yuri Alpha,Overlord

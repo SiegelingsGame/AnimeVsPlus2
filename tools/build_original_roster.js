@@ -72,7 +72,7 @@ const WORLDS = {
   },
   Rifters: { // short names and call signs
     from: ['Bleach', 'League Of Legends', 'Solo Leveling', 'Attack On Titan', 'Digimon', 'The Eminence in Shadow', 'Crown Rift Slayers'], beasts: ['Digimon'], join: ' ',
-    a: w('Kade Jax Nova Zane Ryker Vex Lyra Dax Sable Kira Orion Tess Cole Nyx Rook Mara Zev Juno Axel Rhea Cade Tova Knox Iris Bram Sloane Finn Echo Drex Wren Colt Vera Talon Skye Hale Remy Blaise Zuri Ash Pike'),
+    a: w('Kade Jax Nova Zane Ryker Vale Lyra Dax Sable Kira Orion Tess Cole Nyx Rook Mara Zev Juno Axel Rhea Cade Tova Knox Iris Bram Sloane Finn Echo Drex Wren Colt Vera Talon Skye Hale Remy Blaise Zuri Ash Pike'),
     b: w('Null Rift Void Warp Gate Star Flux Edge Drift Shard Vector Break Fall Far Storm'), c: w('walker runner born strider hawk line breaker lock ward cutter'),
     beast: { join: '', a: w('Glitch Byte Volt Null Warp Pixel Static Flux Shard Hex Cyber Ion'), b: w('fang claw wing tail maw horn hound drake crab moth') },
     ult: w('Rift Breach Collapse Horizon Paradox Portal Singularity Rupture'),
