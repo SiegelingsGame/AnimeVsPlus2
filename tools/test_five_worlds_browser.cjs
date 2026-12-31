@@ -33,7 +33,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       if (key !== 'supercity') { await use('home'); await on('bastion:hall'); await page.waitForTimeout(300); }
     }
     await use('metro:crossing'); await speech(); assert.match((await says()).lines[0], /dark except/, 'the metro only knows the stops you have stood at'); await read();
-    await page.evaluate(() => { fwTest.state().ws.keys['five:supercity:stop:skybreak'] = 1; }); await use('metro:crossing'); await speech(); await pick('Skybreak'); await page.waitForFunction(() => __AVX.map.id === 'five:supercity' && __AVX.p.y < 60); await shot('metro');
+    await page.evaluate(() => { fwTest.state().ws.keys['five:supercity:stop:skybreak'] = 1; }); await use('metro:crossing'); await speech(); await pick('Pinnacle'); await page.waitForFunction(() => __AVX.map.id === 'five:supercity' && __AVX.p.y < 60); await shot('metro');
     const lobby = await page.evaluate(() => { const [at] = Object.entries(__AVX.map.warps).find(([, w]) => w.to === 'five:supercity:in:lobby'); return at.split(',').map(Number); });
     await page.evaluate(([x, y]) => { const p = __AVX.p; p.mv = null; p.x = p.px = x; p.y = p.py = y + 1; __AVX.path = []; __AVX.walkTo(x, y); }, lobby); await on('five:supercity:in:lobby'); await quiet(); await shot('lobby');
     await use('lift:lobby'); await speech(); assert(!(await says()).choices.some(c => /120/.test(c)), 'floor 120 wants the key card'); await pick('Stay here');

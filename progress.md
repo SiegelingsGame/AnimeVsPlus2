@@ -1,4 +1,10 @@
-Latest request (2026-12-31, Magik & Curses from the owner's lore)
+Latest request (2026-12-31, Super City from the owner's lore)
+- **Implementation** — Super City is rebuilt as the owner's world: everybody has a power and there aren't enough heroes. Districts are Haven, Pinnacle, Fringe, Lower Districts, Nexus and Forge. Five trail scenes with four fights: Mira Vox, General Gaslighter, Mace at the Pit (joins), the Cold Room, York as the hero Vigil on floor 120 (joins). `docs/SUPERCITY_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
+- **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.
+- **Godot impact** — Data and scenes only.
+
+Earlier (2026-12-31, Magik & Curses from the owner's lore)
 - **Implementation** — Magik & Curses is rebuilt as the owner's world: Londra in Albrynn with the Aeternum Chronolock and Chronos Spire Academy, Veris, Lucrocose, the Crown Coliseum, Blackscale, Fangspire, Thirtyfield and the Scar. Six trail scenes with five fights; Sprocket joins at the Coliseum and Cora at the Scar. `docs/MAGIK_LORE.md` is the digest.
 - **Checks** — test_five_worlds, freed-join browser test at 390 and 1280 (Sprocket, then Cora).
 - **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.

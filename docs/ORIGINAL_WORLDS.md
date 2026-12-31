@@ -48,11 +48,11 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 | Magik & Curses | Crown Coliseum | Ozrith | 42 | Fate |
 | Magik & Curses | Blackscale | The Dealer | 36 | Full Metal Alchemist |
 | Magik & Curses | Fangspire | King Glorp | 26 | That Time I Got Reincarnated as a Slime |
-| Super City | Cape Academy | Copycat Prime | 70 | My Hero Academia |
-| Super City | Skybreak | Auric | 70 | Dragon Ball Z |
-| Super City | Knockout District | Megaton Brund | 62 | One Punch Man |
-| Super City | Midnight Mile | Maestro Vant | 51 | Persona |
-| Super City | The Underground | Bastion Crull | 26 | YuYu Hakusho |
+| Super City | Haven | Copycat Prime | 70 | My Hero Academia |
+| Super City | The Pinnacle | Auric | 70 | Dragon Ball Z |
+| Super City | The Fringe | Megaton Brund | 62 | One Punch Man |
+| Super City | Nexus | Maestro Vant | 51 | Persona |
+| Super City | Lower Districts | Bastion Crull | 26 | YuYu Hakusho |
 | Sinners | The Scour | King Gaspar | 121 | Souls |
 | Sinners | The Ribs | Lord Marrow | 57 | Overlord |
 | Sinners | Longshade | The Snuffer | 43 | Demon Slayer |

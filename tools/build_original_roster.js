@@ -20,7 +20,7 @@ const CHAPTERS = {
   Pokemon: ['Beastlands', 'Mother Gorun'], 'One Piece': ['Blackwater', 'Warlord Karg'], Naruto: ['Shadowfoot', 'Grand Ozhar'],
   'Jujutsu Kaisen': ['Veris', 'Vorath the Cursed'], 'Fairy Tail': ['Lucrocose', 'Mordane'], 'Black Clover': ['The Scar', 'Vexmaw'], '7ds': ['Thirtyfield', 'Sir Halewyn'],
   Fate: ['Crown Coliseum', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Fangspire', 'King Glorp'], 'Full Metal Alchemist': ['Blackscale', 'The Dealer'],
-  'One Punch Man': ['Knockout District', 'Megaton Brund'], 'My Hero Academia': ['Cape Academy', 'Copycat Prime'], 'Dragon Ball Z': ['Skybreak', 'Auric'], Persona: ['Midnight Mile', 'Maestro Vant'], 'YuYu Hakusho': ['The Underground', 'Bastion Crull'],
+  'One Punch Man': ['The Fringe', 'Megaton Brund'], 'My Hero Academia': ['Haven', 'Copycat Prime'], 'Dragon Ball Z': ['The Pinnacle', 'Auric'], Persona: ['Nexus', 'Maestro Vant'], 'YuYu Hakusho': ['Lower Districts', 'Bastion Crull'],
   Souls: ['The Scour', 'King Gaspar'], 'Demon Slayer': ['Longshade', 'The Snuffer'], Overlord: ['The Ribs', 'Lord Marrow'], 'Soul Eater': ['Chainfield', 'Shiverskin'], Chainsawman: ['Pardon', 'Madame Leash'],
   'Death Note': ['The Register', 'Mister Ink'], 'God Of War': ['Idol Yard', 'Skyfather Orn'],
   Bleach: ['Pale Desert', 'Voidwright'], 'League Of Legends': ['Three Fronts', 'The Gulper'], 'Solo Leveling': ['Gatebreak', 'The Marble King'], 'Attack On Titan': ['Last Wall', 'The Strider'], Digimon: ['Glitchwood', 'Overgrowth'],

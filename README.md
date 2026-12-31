@@ -145,7 +145,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 |---|---|---|
 | **Anchors** | Jungle, coast and river, with drum halls and a wrecked warship | Mother's Den, The Drowned Choir, Root Hollow |
 | **Magik & Curses** | The owner's world (`docs/MAGIK_LORE.md`): Londra in Albrynn under its clock tower, with Veris, Lucrocose, the Crown Coliseum, Blackscale, Fangspire, Thirtyfield and the Scar round it. Sprocket joins at the Coliseum, then Cora at the Scar | The Struck Archive, The Lot Rooms, Fangspire Labyrinth |
-| **Super City** | Avenues, skyscrapers, hover traffic and an elevated train, with a **metro** between districts and **lifts** to the 120th floor | The Undercity, The Cold Room |
+| **Super City** | Avenues, skyscrapers, hover traffic and an elevated train, with a **metro** between districts and **lifts** to the 120th floor. The owner's world (`docs/SUPERCITY_LORE.md`): everybody has a power and there aren't enough heroes. Mira Vox recruits you, you take down General Gaslighter, Mace joins at the Pit and York on floor 120 of the Pinnacle | Gaslight Row, The Cold Room |
 | **Sinners** | Celesto, a desert world under a sun that never moves: one road winds in from the dark lands to the spire of Gloria and its Day Wheel. You are branded on arrival and have **ten days** (shown under your party: a day is about 220 steps or a night at an inn; after the last one, judgment comes for you and buys one more day). You free Lunarion, then Gog, and can meet Shabach strolling round Gloria | The Policy Vaults, The Quiet Rows, The Ember Cradle |
 | **Rifters** | Pieces of many places hanging in nothing, joined by bridges of light | The Between, The Gulper's Throat, The Buffer |
 
