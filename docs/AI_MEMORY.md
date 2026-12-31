@@ -263,7 +263,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 
 ## Known pre-existing issues
 - 2026-12-31: `test_universe_select.js` fails on main and branches alike.
-- 2026-12-31 (PR #250): `test_world_areas.js` fails on mothhollow/wick and saltstair/sump, "tries when it walks the road". It is noise: 20 walks from one seed, with true means of 2.1 to 2.2 against a limit of 2.2. Most other seeds fail too, before and after #250. The owner chose to leave the fights as they are; fix the sampling, not the fights.
+- `test_world_areas.js` measures fights by chance. A result past its limit is measured again with 400 walks or 800 battles (`tooManyTries`, `winCheck` in `tools/area_balance.js`) and fails only when clearly past it. If it fails now, believe it. Several fights sit close to a limit: mothhollow/wick, saltstair/sump and finalnotice/arrears. The owner chose to leave the fights as they are.
 - 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
 - 2026-12-30: `test_world_quests_browser.cjs` still expects save v23, `test_world_areas_browser.cjs` needs about 5 minutes, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
