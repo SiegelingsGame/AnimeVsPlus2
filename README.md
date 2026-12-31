@@ -10,7 +10,7 @@ In Party and shops, gold AP shows power and navy ST shows the stamina cost. Gear
 Each move button has full-width elemental artwork in Choose Hero, Party, shops and battle. Look for a pink heartbeat for Life and dripping crimson for Bleed.
 Enhancers have no element. Their dark panels use rose for HP, cyan for stamina, copper for attack, ivory for defense and gold for move power.
 
-The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. Switch between Build and Moves, then close to return to your selection. Long lists scroll inside the panel.
+The Abyss trays, Pact details and full Fighter Scan meet the side buttons under the center badge. Full Scan replaces the cards and move deck. It opens on the four moves as battle-style cards (power right now, cost and what each one does; tap a card for the full rule). **Build** shows stats, affinities, gear and effects. Close it to return to your selection. Long lists scroll inside the panel.
 
 In the Abyss, open Party and tap a move, gear item, or trait for its full details. Return or Escape keeps the selected fighter. Retreat in an Abyss fight returns to the same room: wounds stay and the foe is still waiting. A crossing keeps your marker until Continue, even after reload. Seven Deadly Sins fighters refill unlocked summon charges when a foe focuses, in addition to their existing stat gains.
 

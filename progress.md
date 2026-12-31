@@ -1,3 +1,9 @@
+Latest request (2026-12-31, moves on the full scan, the chance-based world test and the live checker)
+- **Implementation** — Full Scan opens on Moves, drawn by `scanMoveCard` in `js/game.js` as battle-style cards with a line about what each does; phones hide the stats row there so all four fit. `tooManyTries` and `winCheck` (`tools/area_balance.js`) measure a near miss again before failing. `verify_live.sh` reads every tag, hyphens included, and compares the merged js/css files byte for byte. In landscape the Pacts dock sits under the Pact details and the circle takes the full height (`css/abyss-events.css`).
+- **Verification** — `test_fab_docks_browser.cjs` and `test_abyss_roots_browser.cjs` pass at all four sizes. `test_fighter_bubbles_browser.cjs` checks four whole cards on three phone sizes. `test_world_areas.js` passes; making one fight's foes 20% healthier still fails it. The old live checker called a copy of the previous version live; the new one does not.
+- **Godot impact** — presentation and tools only.
+- **Notes for next change** — limits in `test_world_areas.js` are unchanged; a fight must be past one by more than two standard errors to fail.
+
 Latest request (2026-12-31, better layer rewards and boosts that scale)
 - **Implementation** — `ABYSS.relics` (48 titles, moves and summons, four qualities) in `js/data.js`; `abyssRelic` in `js/engine.js`; `rollRelic`, `buildLayerOffers` and `boostAmount` in `js/abyss.js`. The two midpoint boons roll relics too. Award rows show the quality; the detail panel is only as tall as its text.
 - **Verification** — `tools/test_abyss.js` (scaling, relic table, luck, save and reload), Abyss browser tests, automated boss fights with old and new rewards.
@@ -9,6 +15,7 @@ Latest request (2026-12-31, preview shop purchases in the Abyss tray)
 - **Verification** — `tools/test_abyss_shop_preview_browser.cjs` (new) at four sizes, `tools/test_abyss.js`, arcade style.
 - **Godot impact** — the preview rule is pure and portable; the tray page and its sticky Buy bar are presentation.
 - **Notes for next change** — loot, summon and find screens still use `compareBoxHtml` under the list.
+
 
 Latest request (2026-12-31, enemy name plates, engagement emblems, emblems in the log, subclass page links, Wind in Draconic)
 - **Implementation** — `ENGAGEMENT` art in `tools/emblem_source.js` builds to `js/emblem_data.js`; `AVEmblems.engagement`, `AVEmblems.url` and `AVEmblems.swap` in `js/emblems.js`. `AVEngine.engagementAgainst(B, foe)` picks the band; `drawOverlay` / `engagementMark` in `js/battle3d.js` draw the red name and emblem. `openSubclass` in `js/game.js` serves the Party badges and Codex chips. The Draconic branch of `strike` feeds and adds side Wind power when Wind is fused.

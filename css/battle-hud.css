@@ -651,8 +651,34 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 }
 .ahud #battle-inspect .inspect-affinities > span { flex-wrap:wrap; }
 .ahud #battle-inspect .inspect-moves { margin:0; padding-top:3px; }
-.ahud #battle-inspect[data-page="build"] .inspect-moves,
-.ahud #battle-inspect[data-page="moves"] .inspect-grid { display:none; }
+.ahud #battle-inspect[data-page="build"] .inspect-moves { display:none; }
+.ahud #battle-inspect[data-page="moves"] :is(.inspect-grid, .inspect-affinities) { display:none; }
+/* Moves on the scan are cards like the battle deck's, with room for what each one does. They share the height that is left. */
+.ahud #battle-inspect[data-page="moves"] .inspect-content { flex:1; grid-template-rows:auto auto auto 1fr; align-content:stretch; }
+.ahud #battle-inspect .inspect-moves { display:grid; padding:0; border-top:0; }
+.ahud #battle-inspect .inspect-moves > div { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:7px; max-height:270px; padding:1px 1px 4px; }
+.ahud .scan-move { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0, 1fr); align-content:center; row-gap:2px; min-width:0; padding:4px 7px 4px 14px; overflow:hidden; text-align:left; font-family:Inter,sans-serif; color:var(--arc-text); background:var(--paper); border:3px solid var(--ink); border-radius:12px; box-shadow:0 3px 0 var(--ink); cursor:pointer; }
+.ahud .scan-move[style*="--element-art"]::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(95deg,#fffffff2,#ffffffdb 55%,#ffffff66 90%), var(--element-art) right center / contain no-repeat, var(--scene-base); }
+.ahud .scan-move .ah-slot { padding-right:52px; }
+.ahud .scan-move .ah-name { white-space:normal; overflow-wrap:anywhere; line-height:1.15; }
+.ahud .scan-move.enh .ah-tag { background:repeating-linear-gradient(45deg, var(--arc-mint) 0 5px, #5fc993 5px 10px); }
+.ahud .scan-move .enh-tag { padding:0 6px; font-size:10.5px; line-height:13px; }
+.ahud .scan-move.locked { background:var(--paper-3); border-style:dashed; opacity:.75; cursor:default; }
+.ahud .scan-move .scan-does { font-size:11px; font-weight:700; line-height:1.2; color:var(--arc-text); }
+.ahud .scan-move:active:not(.locked) { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+/* Phones: all four moves at once. The stats give up their row here; they are on the Build page. */
+@media (orientation:portrait) and (max-width:600px), (orientation:landscape) and (max-height:560px) {
+  .ahud #battle-inspect[data-page="moves"] :is(.inspect-stats, .inspect-meter) { display:none; }
+  .ahud #battle-inspect[data-page="moves"] .inspect-content { grid-template-rows:auto 1fr; }
+  .ahud #battle-inspect .inspect-moves > div { gap:6px; padding-bottom:3px; }
+  .ahud .scan-move { row-gap:0; padding:1px 5px 1px 12px; }
+  .ahud .scan-move .ah-slot { min-height:12px; line-height:12px; }
+  .ahud .scan-move .ah-name { font-size:12.5px; }
+  .ahud .scan-move .ah-cost { top:1px; right:2px; font-size:11px; line-height:12px; }
+  .ahud .scan-move .scan-does { font-size:10.5px; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } /* the tap has the full text */
+}
+@media (max-width:350px) { .ahud .scan-move .ah-name { white-space:nowrap; } }
+.ahud .scan-move:focus-visible { outline:3px solid var(--arc-pink); outline-offset:1px; }
 @media (orientation:landscape) and (max-height:560px) {
   .ahud #battle-inspect { left:0; right:0; padding-bottom:11px; }
   .ahud .ah-dock { margin-inline:0; }

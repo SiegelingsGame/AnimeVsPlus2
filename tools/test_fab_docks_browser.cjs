@@ -121,10 +121,11 @@ const assert = require('node:assert/strict'),
       console.log('hand/scan', width, hand.top, fit);
       if (Math.abs(hand.top - fit.top) > 1 || fit.top < hand.turns || fit.overflow) gaps.push({hand,fit});
       assert(await p.isHidden('#side-party .bp'));
-      await p.click('#scan-page');
-      assert(await p.isVisible('.inspect-moves'));
+      assert(await p.isVisible('.inspect-moves')); // the scan opens on the moves
       await p.click('#scan-page');
       assert(await p.isVisible('.inspect-grid'));
+      await p.click('#scan-page');
+      assert(await p.isVisible('.inspect-moves'));
       await p.click('#close-inspect');
       assert.deepEqual(await p.locator('#side-party .bp').evaluateAll(cards => cards.map(c => c.dataset.uid)), hand.ids);
       assert.equal(await p.getAttribute('#bfab', 'data-uid'), hand.actor);
