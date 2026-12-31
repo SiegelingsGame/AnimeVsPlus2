@@ -32,6 +32,7 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 | Lucrocose | Lucrocose City, the Expo, the pulse, the jailed half-witch | Off the trail; townspeople talk. |
 | The Scar | Noctrine as "a scar left upon the world" | *Invented place name.* The Wardens are striking Cora because her curse can't be lifted. She **joins**, still cursed. |
 
+- **This world has its own Cora**, a variant of the Ranger (owner, 2026-12-31). She is a different person and is not in the game; the Cora you free is the Phoenix Ranger.
 - **Cora and Sprocket** are Rangers from outside this world, as in `docs/UNBOUND_STORY.md`: she is cursed and furious at being rescued; he is being paid very well not to help, and keeps a debt in his ledger with no name on it.
 - **Not used on purpose:** the campaign's player characters (they belong to their players), people the archive leaves in open stories (Parsley, Selia, Bargo Kaisen and the Dark Hounds are only talked about or left out), and peoples whose names come from a tabletop game's rulebooks.
 - The auction's trade in people is shown only as numbered doors that you open. Nothing more is described.

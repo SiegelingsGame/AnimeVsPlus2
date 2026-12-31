@@ -171,3 +171,8 @@ The owner also sent the Rangers' tabletop character sheets (nine; none for York)
   - The Rangers who were there can talk about it: **Cora, Eralos and Sprocket**. In the game each has a Talk card on the party screen (`js/companion_stories.js`); nobody else brings it up.
   - This Vex is not the old campaign recruit also called Vex (`RECRUITS.vex`); that name clash is unresolved.
 - Neither is in the game yet. Don't write scenes for them, or for Duke Ungie, until the owner says where they belong.
+
+## Settled by the owner (2026-12-31)
+
+- **Spellings:** Eralos, Sprocket, Boggrin (not the spellings on the art sheets). Telani, not Talani.
+- **Two Coras.** The Cora of Magik & Curses and Cora the Phoenix Ranger are different people: variants of each other. The one you free and recruit in the game is the **Ranger**, who is a visitor to that world. Don't give her the Magik & Curses Cora's history, and don't treat the two as one. The native Cora is not in the game.
