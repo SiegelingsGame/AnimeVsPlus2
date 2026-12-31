@@ -41,4 +41,3 @@ Don't invent canon. If the archive is silent, leave it open or ask the owner.
 - May Gerald Marcis appear and speak as he does at the Coliseum? May the Inquisition be fought?
 - The four unnamed Houses, the headmaster, the current Grand Saint Mages: yours to name.
 - Should the seven chapter names (Veris, Lucrocose, The Scar, Thirtyfield, Crown Coliseum, Blackscale, Fangspire) keep their old boss names (Vorath, Mordane, Vexmaw, Sir Halewyn, Ozrith, The Dealer, King Glorp)?
-- Cora's and Sprocket's looks are guesses.

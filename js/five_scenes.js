@@ -61,7 +61,7 @@
       act('Don’t sing back!', [note('You bite your tongue. The song trips over the gap where your voice should be.'), edge], [note('One note gets out of you before you can stop it. They turn, all together, pleased.')]),
       fight([['c', 'MAGE', 'WATER'], ['a', 'ASSASSIN', 'DARK'], ['b', 'ASSASSIN', 'DARK']], [
         note('The song stops in the middle of a word. One voice carries on alone for a bit, badly, and then notices.'),
-        enter('amnus'), say('amnus', '…and a barrel for the — oh. Hello! How long was I…? My beard’s wet. Why’s my beard wet?'),
+        enter('amnus'), say('amnus', '…and a barrel for the — oh. Hello! How long was I…? My hair’s wet. Why’s my hair wet?'),
         say('amnus', 'That was my city’s birthday song. Nobody’s left who knows that song. So when they sang it, I sat down.'),
         ask('amnus', 'You’ve got a red cord on. Where’d you get a red cord?',
           ['It was my sister’s.', [say('amnus', 'Your sister’s. Huh. Huh! Somebody used to laugh at my drumming. Just now, when you said that, I could hear it.')]],
@@ -341,7 +341,7 @@
       ]),
     ] },
     'magik:champion': { rise: 2, joins: 'sprocket', cast: { sprocket: ['npc_merchant', 'Sprocket'], marcis: ['npc_dealer', 'Gerald Marcis'], c1: ['en_Grave Knight', 'Undercard'], c2: ['en_Magma Golem', 'Undercard'] }, steps: [
-      note('Tonight the floor of the arena is a volcano. In the middle of it a goblin in a very good waistcoat is bowing to the cheap seats first.'),
+      note('Tonight the floor of the arena is a volcano. In the middle of it a goblin in a red bandana is bowing to the cheap seats first.'),
       enter('sprocket', 'marcis'), say('marcis', 'There you are. I do like punctual trouble. Gerald. And this is my champion, who is not going anywhere.'),
       say('sprocket', 'He pays me by the night. Double if somebody comes asking for me. Triple if I don’t ask why.'),
       say('sprocket', 'I’ve a tribe to feed, tall one. I counted. It’s a lot of nights.'),

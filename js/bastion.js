@@ -59,9 +59,9 @@
     xia: { id: 'bastion:xia', name: 'Xia', key: 'npc_girl', x: 15, y: 21, dir: 'right', offMap: true, brief: true, // says her piece: no “Where is…?”, no goodbye
       look: { body: 'female', build: 'lean', head: 'elf', hair: 'bob', torso: 'longcloak', cape: 'none', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'light', eye: 'red', hair: 'white', torso: 'gray', legs: 'gray', feet: 'charcoal' } } },
     boggrin: { id: 'bastion:boggrin', name: 'Boggrin', key: 'npc_blacksmith', x: 9, y: 17, dir: 'right', shop: 'bastion',
-      look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'braid', torso: 'leather', cape: 'none', hands: 'gloves', legs: 'pants', feet: 'plate', weapon: 'none', colors: { skin: 'light', eye: 'blue', hair: 'ginger', torso: 'blue', hands: 'brown', legs: 'charcoal', feet: 'steel' } } },
+      look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'none', torso: 'plate', cape: 'none', hands: 'gloves', legs: 'plate', feet: 'plate', weapon: 'none', colors: { skin: 'olive', eye: 'brown', hair: 'dark_brown', torso: 'steel', hands: 'brown', legs: 'steel', feet: 'steel' } } },
     domminus: { id: 'bastion:domminus', name: 'Domminus', key: 'npc_wizard', x: 25, y: 17, dir: 'left', shop: 'bastion',
-      look: { body: 'female', height: 'short', head: 'human', hair: 'long', headwear: 'none', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', torso: 'purple', cape: 'lavender', legs: 'purple', feet: 'brown' } } },
+      look: { body: 'female', height: 'average', head: 'human', hair: 'wavy', headwear: 'hood', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', headwear: 'purple', torso: 'tan', cape: 'purple', legs: 'brown', feet: 'brown' } } },
   };
 
   /** While Boggrin makes the introductions nobody looks at her. After that she is beside the empty chair, until she has spoken. Where the hero stands to meet Domminus: `meetAt`. */

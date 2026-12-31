@@ -136,3 +136,25 @@ Everybody who is freed joins the party, one at a time, at a different point of t
 When Xia is built, a test should read every line in the game and fail if anyone but her says her name.
 
 Scenes, clues and Rangers are plain data in the formats `js/site_scenes.js` and `js/companion_arcs.js` already use. "Which clues you have" is saved as ordinary story keys.
+
+## The Rangers' looks (owner's character sheets, 2026-12-31)
+
+The in-game looks in `js/data.js` (`RECRUITS`) and `js/bastion.js` follow the owner's art. Keep them this way.
+
+| Ranger | Look |
+|---|---|
+| Amnus | Short and broad, big black afro, brown skin, amber eyes, black sleeveless top and short cape, cream trousers, a war hammer. No beard. |
+| Raiz | Pink bob, yellow horns, black eye mask, black sleeveless top. |
+| Eralos Jr. | Elf, dark skin, long white braided hair, amber eyes, black coat with gold trim, twin daggers and a bow. |
+| Talani | Samurai, tan skin, blue kimono cloak, a Masamune katana. |
+| Mace | Big, tanned, black hair and beard, white open vest, bare fists. |
+| York | Elf, blue skin, dark blue hair, dark hooded cloak. |
+| Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. |
+| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots, a straight sword. |
+| Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. |
+| Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms. No beard. |
+| Boggrin | Dwarf, bald, long dark braided beard, plate armour with gold trim, sword and shield. |
+| Domminus | Wavy blonde hair, purple hood, cream and gold robe. |
+
+The kit has no eye mask with horns, no fur collar and no red plate, so those are the nearest pieces.
+

@@ -49,4 +49,3 @@ The trail is set around Episodes 2 to 7, while Dr. Gir is moving out.
 - May Retribution appear?
 - Is Gale City on water? (The bay is the game's invention, to reuse the old island map.)
 - The five roster chapters now read Gale High, Hayes Row, The Facility, The Dock Gate and The New Site. Keep their old boss names?
-- Talani's and Eralos's looks are guesses.

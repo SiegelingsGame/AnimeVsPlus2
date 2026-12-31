@@ -34,4 +34,3 @@ This file is a working digest. **The owner's notes win over this file.** Don't i
 - Is "Vigil" a good name for York's hero face?
 - Is Gaslighter's lair in the Fringe (DM guide) or the Lower Districts (intro)? The game uses the Lower Districts.
 - The five Super City roster chapters now read Haven, The Pinnacle, The Fringe, Nexus and Lower Districts. Keep their old boss names (Copycat Prime, Auric, Megaton Brund, Maestro Vant, Bastion Crull)?
-- Mace's and York's looks are guesses.

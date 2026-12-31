@@ -86,4 +86,4 @@ Quiet Rows, bars "older than the Order", a bone picker who says the great beast 
 - What verses 18 and 21 say, when the owner writes them. Seven days or ten. Is the tower called Gloria or Babel?
 - May Shabach ever be fought? His look (owner: Middle Eastern royalty, vibrant robes, head covered) uses a hood, the nearest piece the sprite builder has; a proper headcloth needs new art.
 - Is 220 steps a day the right pace, and is judgment the right price for running out?
-- What Lunarion and Gog look like (the sprites are guesses), and whether the seven chapter bosses keep their names.
+- Whether the seven chapter bosses keep their names. (Lunarion's and Gog's looks now follow the owner's sheets.)
