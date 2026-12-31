@@ -32,6 +32,29 @@ const guarded = slow.def; E.nextTurn(B); assert.equal(slow.def, guarded);
 // Track state survives the battle checkpoint's JSON round trip.
 const copy = JSON.parse(JSON.stringify(B)); assert.deepEqual(E.turnForecast(copy, 8), E.turnForecast(B, 8));
 
+// Timeline rows (the turn-order display): right order and round numbers under both rules, and nothing moves.
+for (const turnOrder of ['rounds', 'track']) {
+  B = fight({ turnOrder }, hero('Fast', 90), hero('Mid', 60), foe(30));
+  const rest = b => { for (const x of b.units) { x.stamina = 100; x.hp = x.maxHp; } };
+  for (let start = 0; start < 5; start++) {
+    rest(B);
+    const was = JSON.stringify(B), rows = E.turnTimeline(B, 9), sim = JSON.parse(was);
+    assert.equal(JSON.stringify(B), was, 'the timeline is read-only');
+    assert.deepEqual(rows.map(t => t.uid), E.turnForecast(B, 9));
+    const real = rows.map(() => { rest(sim); const id = E.nextTurn(sim).unit.uid; return [id, sim.round]; });
+    assert.deepEqual(rows.map(t => [t.uid, t.round]), real, `${turnOrder} after ${start} turns`);
+    assert.equal(rows.filter(t => t.first).length, new Set(rows.map(t => t.uid)).size, 'one soonest turn each');
+    for (const t of rows) assert.ok(turnOrder === 'track' ? t.charge >= 0 && t.charge <= 1 : t.charge === null);
+    E.nextTurn(B);
+  }
+  // A lost turn is marked once, on the soonest turn only.
+  const slowest = B.units[2]; slowest.stunned = true;
+  assert.deepEqual(E.turnTimeline(B, 14).filter(t => t.uid === slowest.uid).map(t => t.skip).slice(0, 2), ['stunned', null]);
+  slowest.stunned = false; slowest.stamina = 0; slowest.sneak = 0;
+  assert.equal(E.turnTimeline(B, 14).find(t => t.uid === slowest.uid).skip, 'focus');
+}
+for (const s of Object.values(D.TURN_SKIPS)) assert.ok(s.icon && s.label);
+
 // Meter: starts empty, blocks the Ultimate, fills by Focus and by trading blows, empties on use.
 B = fight({ ultMeter: true }, hero('Ult', 50), foe(40));
 const u = B.units[0], t = B.units[1], ult = () => E.actionList(B, u).find(a => a.action === 'ultimate');

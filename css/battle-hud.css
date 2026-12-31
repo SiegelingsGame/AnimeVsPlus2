@@ -1,5 +1,5 @@
 /* Arcade battle HUD — the paper-arcade house style (menus, guide, results) carried into battle.
-   Layout, top to bottom: title + round chips · "Up next" speed queue · foe plates · open arena · log ticker ·
+   Layout, top to bottom: title + round chips · turn timeline · foe plates · open arena · log ticker ·
    party rail · stage band (move deck + dock). The dock mirrors the hub FAB pattern: Blitz ·
    current-actor FAB ringed by stamina (opens fighter details) · Block flank.
    Scoped to .battle.full.ahud so the older battle rules in style.css never leak in.
@@ -133,17 +133,33 @@
 .ahud .bp.up .bp-tabhp { opacity: 0; }
 @media (hover: hover) and (pointer: fine) { .ahud .ah-party .bp:not(.dead):hover { transform: translateY(calc(var(--ah-tab) - 100% - 2px)); } }
 
-/* ---------- turn tracker (phone sideways only) ----------
-   Who acts now (big, ringed), the rest of the round, then a forecast of the next round by speed. */
-.ahud .ah-turns { display: none; align-items: center; gap: 4px; min-width: 0; overflow: hidden; padding-top: 5px !important; padding-bottom: 4px; pointer-events: none; }
-.ahud .ah-turn { flex: none; position: relative; display: grid; place-items: center; width: 28px; height: 28px; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff8d0, var(--arc-yellow) 75%); box-shadow: 0 2px 0 var(--ink); }
-.ahud .ah-turn.enemy { background: radial-gradient(circle at 50% 35%, #ffe6f2, var(--arc-pink) 80%); }
+/* ---------- turn timeline ----------
+   Who acts now (big, ringed), then every coming turn, left to right, with a tag where a round starts.
+   It runs along the top; beside the arena (phone sideways, widescreen) it heads the HUD column.
+   Faces that don't fit wrap to a second line that is clipped, so none is ever cut in half. */
+.ahud .ah-turns { --turn: 28px; --turn-now: 34px; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 12px 4px; min-width: 0; height: 45px; overflow: hidden; padding: 5px 3px 0; pointer-events: none; }
+.ahud .ah-top .ah-turns { margin: 2px -3px 0; }
+.ahud .ah-turn-slot { flex: none; position: relative; display: grid; align-content: center; height: 40px; }
+.ahud .ah-turns-round { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.ahud .ah-turn { display: grid; place-items: center; width: var(--turn); height: var(--turn); padding: 0; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff8d0, var(--arc-yellow) 75%); box-shadow: 0 2px 0 var(--ink); pointer-events: auto; cursor: pointer; }
+.ahud .ah-turn.enemy { border-radius: 8px; background: radial-gradient(circle at 50% 35%, #ffe6f2, var(--arc-pink) 80%); }
 .ahud .ah-turn .pxi { margin-top: 4px; }
-.ahud .ah-turn.now { width: 34px; height: 34px; border-width: 3px; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px #fff; }
+.ahud .ah-turn.now { width: var(--turn-now); height: var(--turn-now); border-width: 3px; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px #fff; }
 .ahud .ah-turn.now .pxi { transform: scale(1.25); }
-.ahud .ah-turn.soon { opacity: .6; filter: saturate(.6); }
+.ahud .ah-turn.soon { filter: saturate(.75) brightness(.86); }
+.ahud .ah-turn.skip .pxi { opacity: .45; }
+.ahud .ah-turn.scanned { box-shadow: 0 2px 0 var(--ink), 0 0 0 3px var(--arc-sky); }
+.ahud .ah-turn.targetable { box-shadow: 0 2px 0 var(--ink), 0 0 0 3px var(--arc-mint); }
+.ahud .ah-turn-slot > i { position: absolute; font-style: normal; pointer-events: none; }
+.ahud .ah-turn-n { left: -3px; top: 3px; min-width: 13px; border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; color: var(--ink); font: 900 9px/11px Inter, sans-serif; text-align: center; }
+.ahud .ah-turn-skip { right: -4px; top: 1px; font-size: 13px; line-height: 14px; }
+/* Speed race: how far along the track this fighter is. Full means it acts. */
+.ahud .ah-turn-charge { left: 1px; right: 1px; bottom: 0; height: 6px; border: 1.5px solid var(--ink); border-radius: 4px; background: linear-gradient(90deg, var(--arc-mint) var(--c), #fff var(--c)); }
 .ahud .ah-turns-label { flex: none; padding: 0 5px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--arc-yellow); font: 14px/16px 'Bebas Neue', sans-serif; letter-spacing: .06em; }
-.ahud .ah-turns-label.next { margin-left: 4px; background: #fff; color: var(--ink); }
+.ahud .ah-turns-label.next { margin-left: 2px; background: #fff; color: var(--ink); }
+.ahud .ah-turns > .step { animation: ah-turn-step .32s cubic-bezier(.2, .9, .3, 1); }
+@keyframes ah-turn-step { from { transform: translateX(32px); } }
+@media (prefers-reduced-motion: reduce) { .ahud .ah-turns > .step { animation: none; } }
 
 /* ---------- open arena + ribbon ---------- */
 .ahud .ah-spacer { position: relative; flex: 1 1 auto; min-height: 0; pointer-events: none; }
@@ -373,6 +389,8 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
 
 /* ---------- wide and short screens ---------- */
 @media (max-height: 720px) and (orientation: portrait) {
+  .ahud .ah-turns { --turn: 26px; --turn-now: 30px; height: 38px; padding-top: 2px; }
+  .ahud .ah-turn-slot { height: 35px; }
   .battle.full.ahud { --ah-deck-h: 166px; --ah-dock-h: 70px; }
   .ahud .ah-tac { height: 38px; }
   .ahud .ah-move { height: 57px; padding-top: 2px; padding-bottom: 2px; }
@@ -388,7 +406,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
 @media (orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4) {
   .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; --ah-side-layout: 1; }
   /* Two columns: the arena on the left, and a full-height pink column on the right that runs through the right
-     and bottom safe areas. Top to bottom it holds the turn tracker, the party cards, the move deck and the dock.
+     and bottom safe areas. Top to bottom it holds the turn timeline, the party cards, the move deck and the dock.
      The column's background is the grid's ::before so its three parts share one panel. */
   .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) calc(clamp(300px, 42%, 400px) + env(safe-area-inset-right)); grid-template-rows: auto auto minmax(0, 1fr); padding-right: 0; }
   .battle.full.ahud .hud::before { content: ''; grid-column: 2; grid-row: 1 / -1; margin-top: calc(-4px - env(safe-area-inset-top)); background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px), linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-left: 3px solid var(--ink); border-top-left-radius: 16px; pointer-events: auto; }
@@ -397,8 +415,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   /* one column of its own, so tall enemy cards on the left never push it down */
   .ahud .ah-bottom { grid-column: 2; grid-row: 1 / -1; align-self: stretch; width: auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .ahud .ah-bottom > :is(.ah-turns, .ah-party) { flex: none; }
-  .ahud .ah-turns { order: -1; }
-  .ahud .ah-turns { display: flex; grid-column: 2; grid-row: 1; padding: 6px calc(env(safe-area-inset-right) + 8px) 0 10px; }
+  .ahud .ah-turns { padding: 5px calc(env(safe-area-inset-right) + 8px) 0 10px; }
   /* Party cards: always shown, side by side at the top of the column (no punch-card tuck). */
   .ahud .ah-party { grid-column: 2; grid-row: 2; height: auto; margin: 10px 0 0; padding: 0 calc(env(safe-area-inset-right) + 8px) 0 10px; justify-content: stretch; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
   .ahud .ah-party .bp, .ahud .ah-party .bp.up, .ahud .ah-party .bp:not(.dead):hover { transform: none; animation: none; }
@@ -411,7 +428,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .ah-party .bp-st { height: 8px; }
   .ahud .ah-party .bp-stats { margin-top: 3px; }
   .ahud .ah-party .bp-fx { margin-top: 3px; }
-  /* Three or more fighters: cards are narrow, so the face goes (the turn tracker shows faces) and the name gets the row. */
+  /* Three or more fighters: cards are narrow, so the face goes (the turn timeline shows faces) and the name gets the row. */
   .ahud .ah-party:is([data-n="3"], .dense) .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "hp" "st" "stats" "fx"; }
   .ahud .ah-party:is([data-n="3"], .dense) .bp-face { display: none; }
   .ahud .ah-party.dense .bp-lv { display: inline; }
@@ -453,8 +470,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
 /* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
   .ahud .ah-stage { --tac-h: 28px; }
-  .ahud .ah-turn { width: 26px; height: 26px; }
-  .ahud .ah-turn.now { width: 32px; height: 32px; }
+  .ahud .ah-turns { --turn: 26px; --turn-now: 32px; }
   .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 16px; }
   .ahud .ah-flank.l { padding-left: 7px; padding-right: 20px; }
   .ahud .ah-flank.r { padding-right: 7px; padding-left: 22px; }
@@ -484,7 +500,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .battle.full.ahud { --ah-dock-h: 78px; }
   .battle.full.ahud .hud { grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 480px); }
   .ahud .ah-top { padding: 6px 16px 0; }
-  .ahud .ah-turns { padding: 14px 14px 0; }
+  .ahud .ah-turns { --turn: 32px; --turn-now: 38px; height: 56px; padding: 14px 14px 0; }
   .ahud .ah-party { margin-top: 18px; padding: 0 14px; gap: 14px 8px; grid-template-columns: repeat(min(var(--n, 3), 3), minmax(0, 1fr)); }
   .ahud .ah-party .bp, .ahud .ah-party.dense .bp { padding: 9px 8px 8px; }
   .ahud .ah-party .bp-hp { height: 17px; }

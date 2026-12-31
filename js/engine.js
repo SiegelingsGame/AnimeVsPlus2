@@ -984,14 +984,33 @@
     track[next.uid] = 0;
     return next;
   }
-  /** The next n turns at current Speed, as uids. Read-only. Rounds: what is left of this one, then the next. */
-  function turnForecast(B, n) {
-    const out = B.queue.filter(uid => !byUid(B, uid).dead);
-    if (B.over || !alive(B).length) return out.slice(0, n);
-    const track = { ...B.track };
-    while (out.length < n) { if (onTrack(B)) out.push(advanceTrack(B, track).uid); else out.push(...roundOrder(B).map(u => u.uid)); }
-    return out.slice(0, n);
+  /** Why a fighter's next turn will be lost, as a key of D.TURN_SKIPS, or null. Same order as startOfTurn. Read-only. */
+  function turnSkip(u) {
+    return u.stunned ? 'stunned' : u.frozen ? 'frozen' : u.recover ? 'recover' : needsFocus(u) ? (u.rest > 0 ? 'rest' : 'focus') : null;
   }
+  /** The next n turns at current Speed, in order. Read-only: plain rows for a turn-order display.
+   *  { uid, round, first, skip, charge }: `first` marks a fighter's soonest turn in the list, and only that row can carry
+   *  `skip` (see turnSkip). `charge` is how full its track is now, 0..1, or null when the fight is played in rounds. */
+  function turnTimeline(B, n) {
+    const rows = [], seen = {}, standing = alive(B).length, track = { ...B.track };
+    const add = (uid, round) => {
+      const u = byUid(B, uid), first = !seen[uid];
+      seen[uid] = true;
+      rows.push({ uid, round, first, skip: first ? turnSkip(u) : null, charge: onTrack(B) ? Math.min(1, (B.track[uid] || 0) / D.BATTLE_RULES.track.goal) : null });
+    };
+    let round = B.round, taken = B.trackTurns || 0;
+    for (const uid of B.queue) if (!byUid(B, uid).dead) add(uid, round);
+    if (B.over || !standing) return rows.slice(0, n);
+    while (rows.length < n) {
+      if (onTrack(B)) {
+        if (!round || taken >= standing) { round++; taken = 0; } // as countTrackTurn does
+        add(advanceTrack(B, track).uid, round); taken++;
+      } else { round++; for (const u of roundOrder(B)) add(u.uid, round); }
+    }
+    return rows.slice(0, n);
+  }
+  /** The next n turns, as uids. Read-only. */
+  const turnForecast = (B, n) => turnTimeline(B, n).map(t => t.uid);
   /** Track rule: start the next round once every standing fighter's worth of turns has been taken. */
   function countTrackTurn(B) {
     if (B.round && B.trackTurns < alive(B).length) return;
@@ -2438,6 +2457,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, turnForecast, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
+    newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

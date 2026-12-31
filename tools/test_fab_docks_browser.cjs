@@ -90,7 +90,7 @@ const assert = require('node:assert/strict'),
       await p.click('#abyss-menu-btn');
       assert(await p.isHidden('#abyss-tray'));
       await p.click('#abyss-act');
-      await p.click('.prebattle-actions #go');
+      await p.click('.modal #go, #modal-root #go'); // Abyss fights have their own footer
       await p.waitForSelector('#bfab[data-uid]');
       await p.waitForTimeout(2200);
       await p.waitForSelector('#ah-turns .ah-turn.party.now', { state: 'attached' });
@@ -100,7 +100,8 @@ const assert = require('node:assert/strict'),
         const row = rail.getBoundingClientRect();
         const turns = document.querySelector('#ah-turns').getBoundingClientRect();
         return {
-          top: turns.height ? row.top : Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
+          top: document.querySelector('.ah-bottom > #ah-turns') ? row.top : // beside the arena the cards are never raised
+            Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
           turns: turns.bottom,
           ids: cards.map(c => c.dataset.uid),
           actor: document.querySelector('#bfab').dataset.uid,
