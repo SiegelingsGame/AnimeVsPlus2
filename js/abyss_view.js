@@ -35,7 +35,7 @@
 
   let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
   let lastScroll = null;
-  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null;
+  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null, arrivedAt = null;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -464,7 +464,7 @@
     g.scale(dpr, dpr);
 
     // 1. Deep velvety Abyssal void sky tinted by active Abyss layer
-    const activeLayer = run && run.phase !== 'build' ? X().layerOf(run.depth || 0) : null;
+    const activeLayer = run && run.phase !== 'build' ? layerNow() : null;
     const lp = activeLayer?.palette;
     const sky = g.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, lp && activeLayer.index > 0 ? lp.sky[1] : '#1e0b3d');
@@ -1690,7 +1690,8 @@
     }
     // Layers 2-8 (12 stops each; Layer 8 has 14 stops 85..98): serpentine descent with unique per-layer phase
     const frac = localCount < 2 ? 0.5 : localIdx / (localCount - 1);
-    const along = +(6.2 + frac * 86.8).toFixed(2);
+    const start = wide ? 15 : 21; // the crossings from the layer above fill the first stretch, clear of the map buttons
+    const along = +(start + frac * (93 - start)).toFixed(2);
     const flip = li % 2 ? 1 : 0;
     const jitter = (hash01(seed || 1, gd * 23 + li * 97 + 11) - 0.5) * 10;
     if (wide) {
@@ -1705,6 +1706,12 @@
     const x = base + jitter * 0.85;
     return { x: +Math.max(20, Math.min(80, x)).toFixed(2), y: along };
   }
+
+  /** Where the path comes in from the layer above. The first layer has none. */
+  const layerEntry = layer => layer.index > 0 ? { px: 92, py: layer.index === 8 ? 4 : 11, lx: 2.5, ly: 50 } : null;
+
+  /** The layer the party is in: once a floor is cleared, the crossings already belong to the next floor's layer. */
+  const layerNow = () => X().layerOf(run.phase === 'room' && run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth || 0);
 
   function floorSpriteKey(preview, state) {
     const sp = A().sprites || {};
@@ -2320,25 +2327,28 @@
         y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y,
       };
     };
+    // `path` is the stops with the way in from the layer above put first
+    const entry = cfg.entry && { x: (wide ? cfg.entry.lx : cfg.entry.px) * w / 100, y: (wide ? cfg.entry.ly : cfg.entry.py) * h / 100 };
+    const path = entry ? [entry, ...pts] : pts, lead = entry ? 1 : 0;
     const traceAll = (fromIdx, toIdx) => {
       if (toIdx <= fromIdx) return;
-      g.beginPath(); g.moveTo(pts[fromIdx].x, pts[fromIdx].y);
+      g.beginPath(); g.moveTo(path[fromIdx].x, path[fromIdx].y);
       for (let i = fromIdx; i < toIdx; i++) {
-        const a = pts[i], b = pts[i + 1];
+        const a = path[i], b = path[i + 1];
         if (wide) { const cx = (a.x + b.x) / 2; g.bezierCurveTo(cx, a.y, cx, b.y, b.x, b.y); }
         else { const cy = (a.y + b.y) / 2; g.bezierCurveTo(a.x, cy, b.x, cy, b.x, b.y); }
       }
     };
     g.save();
     g.lineCap = 'round'; g.lineJoin = 'round';
-    traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
-    traceAll(0, pts.length - 1); g.strokeStyle = (pal.accent || '#ffe066') + '66'; g.lineWidth = 3; g.stroke();
+    traceAll(0, path.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
+    traceAll(0, path.length - 1); g.strokeStyle = (pal.accent || '#ffe066') + '66'; g.lineWidth = 3; g.stroke();
 
-    const clearedLocal = Math.min(pts.length - 1, (cfg.resolved ? cfg.depth : cfg.depth - 1) - layerFrom);
-    for (let i = 0; i < pts.length - 1; i++) {
+    const clearedLocal = Math.min(path.length - 1, (cfg.resolved ? cfg.depth : cfg.depth - 1) - layerFrom + lead);
+    for (let i = 0; i < path.length - 1; i++) {
       const done = i < clearedLocal;
       for (let k = 1; k < 5; k++) {
-        const pt = sampleBezier(pts[i], pts[i + 1], k / 5);
+        const pt = sampleBezier(path[i], path[i + 1], k / 5);
         g.fillStyle = done ? '#7be0a8' : (pal.accent || '#f7e6ff');
         g.strokeStyle = INK; g.lineWidth = 1.6;
         g.beginPath(); g.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -3485,8 +3495,8 @@
     const zoomed = mapZoom === 'close';
     const isActiveLayer = layer.index === activeLayerIdx;
     const standLocal = isActiveLayer ? Math.max(0, Math.min(localCount - 1, stand - layer.from)) : localCount - 1;
-    const baseDark = isActiveLayer ? X().darknessAt(stand) : X().darknessAt(layer.to) * 0.42;
-    const lightRadius = isActiveLayer ? X().lightRadiusAt(stand) : Math.max(0.55, X().lightRadiusAt(layer.to));
+    const baseDark = isActiveLayer ? X().darknessAt(Math.max(stand, layer.from)) : X().darknessAt(layer.to) * 0.42;
+    const lightRadius = isActiveLayer ? X().lightRadiusAt(Math.max(stand, layer.from)) : Math.max(0.55, X().lightRadiusAt(layer.to));
 
     const spots = [];
     const bossIndices = [];
@@ -3565,9 +3575,11 @@
 
     const mids = [];
     const stopCount = A().crossingStops;
-    for (let k = 0; k < spots.length && layer.from + k < run.rooms.length - 1; k++) {
-      const a = spots[k];
-      const b = spots[k + 1] || { px: a.px, py: a.py - 14, lx: a.lx, ly: a.ly - 14 };
+    const entry = layerEntry(layer);
+    // The crossings after a layer's last floor are drawn on the next layer's map, on the way in to its first floor.
+    for (let k = entry ? -1 : 0; k < spots.length - 1; k++) {
+      const a = k < 0 ? entry : spots[k];
+      const b = spots[k + 1];
       for (let i = 0; i < stopCount; i++) {
         const t = (i + 1) / (stopCount + 1);
         // The same Bézier as the painted path: `along` the descent and `across` it.
@@ -3603,6 +3615,7 @@
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
+      entry,
       bossIndices,
       boonIndices,
       standLocal,
@@ -3840,7 +3853,8 @@
     const receipt = run.room.crossing?.awaitingContinue ? run.room.crossing : null;
     const mid = !!receipt || X().pending(run);
     const at = !mid && ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
-    const activeLayer = X().layerOf(at);
+    const activeLayer = layerNow();
+    const entering = mid && activeLayer.index !== X().layerOf(run.depth).index;
     const activeLayerIdx = activeLayer.index;
     if (viewLayer == null || viewLayer > activeLayerIdx || !run.layer1Revealed) viewLayer = activeLayerIdx;
     const shownLayer = viewLayer === 8 ? (A().finaleLayer || activeLayer) : ((A().layers || [])[viewLayer] || activeLayer);
@@ -3890,7 +3904,7 @@
             };
 
     const intel = finish ? `Descent cleared · +${run.room.gems || 0} gems`
-      : mid ? `Floor ${at + 1} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · Roll the small diamond`
+      : mid ? `Floor ${at + 1} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · ${entering ? `Entering ${esc(activeLayer.name)}` : 'Roll the small diamond'}`
       : intelText(shownPv, floorState(shownPv.depth), ready, at);
     const visTotal = X().visibleTotal(run);
     const headTitle = mid
@@ -3911,7 +3925,7 @@
     const viewport = app().querySelector('#abyss-viewport');
     const canvas = app().querySelector('.abyss-canvas');
     const mapCfg = {
-      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at,
+      seed: run.seed, spots: map.spots, entry: map.entry, depth: run.depth, resolved: ready, stand: at,
       standLocal: map.standLocal, activeSpot: map.activeSpot,
       scoutSpot: scout != null ? map.spots[scout - shownLayer.from] : null,
       revealedZone: revZone, prevRevealedZone: prevRevZone,
@@ -3921,6 +3935,18 @@
     fitMap(viewport, mapCfg);
     if (canvas) startMapCanvas(canvas, mapCfg);
     wireViewportDrag(viewport);
+    // First sight of a new layer: its map rises into place under its name. Godot: AnimationPlayer on the map Control.
+    const arrival = `${run.seed}:${activeLayerIdx}`;
+    if (entering && !receipt && !X().crossingCount(run) && arrivedAt !== arrival) {
+      arrivedAt = arrival;
+      const card = document.createElement('div');
+      card.className = 'abyss-arrival';
+      card.setAttribute('aria-hidden', 'true');
+      card.innerHTML = `<small>${activeLayerIdx === 8 ? 'Final Layer' : `Layer ${activeLayer.num}`}</small><b>${esc(activeLayer.name)}</b>`;
+      card.onanimationend = () => { card.remove(); mapEl.classList.remove('is-arriving'); };
+      mapEl.classList.add('is-arriving');
+      mapEl.appendChild(card);
+    }
     viewport.dataset.layer = shownLayer.id;
     viewport.dataset.zoom = mapZoom;
     requestAnimationFrame(() => {

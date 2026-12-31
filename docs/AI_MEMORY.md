@@ -1,5 +1,5 @@
 # Shared AI memory
-The Abyss map picks its direction once, in fitMap (js/abyss_view.js), from the viewport's shape. The painter reads cfg.wide and the stops read .is-wide. Do not add a media query for it: that left desktop stops off the path. Run tools/test_abyss_wide_map_browser.cjs.
+The Abyss map picks its direction once, in fitMap (js/abyss_view.js), from the viewport's shape. The painter reads cfg.wide and the stops read .is-wide. Do not add a media query for it: that left desktop stops off the path. Run tools/test_abyss_wide_map_browser.cjs. The map's layer comes from `layerNow()`, not `layerOf(run.depth)`: once a floor is cleared, its crossings belong to the next floor's layer. Run tools/test_abyss_layer_change_browser.cjs.
 Abyss v6 retains paid crossing receipts and saves shop recruit offers. Resolve Arm checkout previews with the engine before applying mutations.
 Souls keeps post-gear moves in battle-only tr.phaseMoves. Use afterAttack for once-per-action strikes and endResolve when clearing Resolve. The settings fixture in test_universe_select.js currently omits mobileMenu.
 Alternate weapon exports repaint the complete held prop before rotation. Mace and knight alternate poses carry the shield at the near hand when borrowed LPC poses lack shield art. Run tools/test_lpc_kit.js.
@@ -77,7 +77,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-31 (the battle turn timeline, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
+Last updated: 2026-12-31 (the battle turn timeline, the Abyss map after a layer's last floor, the Abyss map on desktop, road shops and ruins, cave entrances, the five villages, Starfall Sanctum, Gloamhaven, Neon Harbor, caves, ore and hidden rooms, Sunscar, Rimehold, story-battle places, the entrance camera; before that three battle cameras).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -250,7 +250,6 @@ Adventure victories save before optional films. Covered scenes resume when their
 ## Known pre-existing issues
 - 2026-12-31: `test_fab_docks_browser.cjs` reaches its battle scan checks again and they pass; it still fails at the end, on main too, because the Pacts detail panel is not centred over its dock on wide screens (844x390 and 1366x768).
 - 2026-12-30: `test_world_quests_browser.cjs` still expects save v23, `test_world_areas_browser.cjs` needs about 5 minutes, `test_world_map_browser.cjs` misses its 50 ms reopen limit on slow machines, and `test_place_chip_browser.cjs` times out; the same on main. `test_mobile_stability_browser.cjs` fails now and then at line 207 on both: it reads the world view in the moment before the map reopens after a won mission.
-- 2026-12-30: `test_abyss_browser.cjs` (line 314, Roll Stop label), `test_abyss_descent_browser.cjs` (line 34) and `test_abyss_roots_browser.cjs` (line 51) fail on main too.
 - 2026-12-30: `test_landing_settings_browser.cjs`, `test_roster_browser.cjs` and `test_fab_docks_browser.cjs` fail on main and branches alike.
 - 2026-12-30: on main and branches alike, `test_towns_browser.cjs` stops on an expected save version that is older than the game, `test_reunion_browser.cjs` fails on main, and `test_intro_browser`, `test_menu_navigation_browser` and `test_mobile_stability_browser` fail on GitHub's headless Chromium.
 - PR #173 preflight on Windows saw world_areas and world_geography fail under load on both revisions and pass alone. Set OMP_NUM_THREADS=2 for one browser at a time when the machine is busy.
@@ -294,6 +293,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 
 ## Session log (newest first, keep about 10 lines)
 - 2026-12-31 · [PR #242](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/242) (via /gamedeploy): turn timeline in every battle layout (`E.turnTimeline`, `renderTurns`, `D.TURN_SKIPS`).
+- 2026-12-31 · [PR #243](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/243) (via /gamedeploy): the Abyss map moves to the next layer once a layer's award is claimed (`layerNow` in `js/abyss_view.js`); the lowest Pacts clear the dock in landscape.
 - 2026-12-30 · [PR #241](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/241) (via /gamedeploy): the Abyss map lines up on desktop (`fitMap` in `js/abyss_view.js`, `.is-wide`).
 - 2026-12-30 · [PR #240](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/240) (via /gamedeploy): road shops, homes and ruins rebuilt (`buildRoads`, `js/road_props.js`), Enter at road doors (`nearbyDoor`), buildings drawn on the maps (`buildingPicture`).
 - 2026-12-30 · [PR #239](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/239) (via /gamedeploy): nine cave entrances by `look` (`LOOKS` in `js/cave_props.js`), name boards, Enter at caves (`nearbyCave`), caves drawn and named on the maps.

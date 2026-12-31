@@ -90,7 +90,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
         assert.equal(await p.locator('.crossing-pawn .abyss-pawn').count(), 1);
         assert.equal(await p.locator('.abyss-point .abyss-pawn').count(), 0);
         await p.waitForTimeout(450);
-        assert.equal(await p.locator('[data-mid]').count(), 36);
+        assert.equal(await p.locator('[data-mid]').count(), 33);
         assert.equal(await p.locator('[data-floor]').count(), 12);
         await shot(view);
         await p.click('#abyss-zoom');
