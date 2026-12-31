@@ -2554,7 +2554,8 @@
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: D.STARTER_ELEMENTS.FIGHTER[0], enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = premadeCards().sort((a, b) => a.t - b.t || cardName(a).localeCompare(cardName(b)));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort((a, b) => D.universeName(a).localeCompare(D.universeName(b)));
-    const uniMatches = query => { const q = query.trim().toLowerCase(); return presetUnis.filter(u => !q || u.toLowerCase().includes(q) || D.universeName(u).toLowerCase().includes(q)); };
+    // Search finds a chapter by its shown name or its world. The key is only matched where it is also the shown name (Unbound, Siegelings).
+    const uniMatches = query => { const q = query.trim().toLowerCase(); return presetUnis.filter(u => !q || D.universeName(u).toLowerCase().includes(q) || D.universeWorld(u).toLowerCase().includes(q) || (!D.universeWorld(u) && u.toLowerCase().includes(q))); };
     const leave = () => opts.onBack ? opts.onBack() : fighterStartScreen(mode === 'card' ? '#premade-path' : '#create-path');
     // LPC class loadouts (weapon variants) first, then the atlas sprites.
     const lpcKeys = window.AVLpc ? window.AVLpc.allKeys() : [];

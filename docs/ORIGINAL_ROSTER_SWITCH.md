@@ -35,7 +35,7 @@ Save version **v26**. `migrate()` in `js/game.js` runs `adoptOriginalNames` on e
 
 ## What now shows original names
 
-- **Premade picker:** world list (chapter names), fighter name, the two neighbours in the carousel, search, move list, details panel, preview.
+- **Premade picker:** world list (chapter names; search finds a chapter by its name or its world, and no longer by the borrowed name), fighter name, the two neighbours in the carousel, search, move list, details panel, preview.
 - **New fighters:** a premade hero, a hired or recruited card fighter, an Abyss fighter.
 - **Party menu, battle, results, logs:** they print the fighter's own `name` and its moves, so they follow.
 - **Foes built from cards:** wild card foes, mission foes, Tale and Dungeon foes, Abyss foes, rift and universe bosses. A boss whose record used the old name, or a short form of it, gets its card's new name: the 27 chapter bosses of `ORIGINAL_WORLDS.md`.
