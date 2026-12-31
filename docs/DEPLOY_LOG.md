@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-30 · PR #241 · The Abyss map lines up on desktop
+**Shipped:**
+- On desktop and widescreen, Abyss floors sit on the painted path; they used to float away from it.
+- Zooming in on a wide window scrolls sideways, and the map turns correctly when the window is resized.
+- Crossing diamonds follow the curve of the path, and floors are larger on the desktop full map.
+**Compatibility:** save v25 and the Abyss run save unchanged, no migration. Tag `abysswide1`. Battle rules and tuning untouched.
+**Checks:** the new `test_abyss_wide_map_browser.cjs` passes, with the arms, cabinet, retreat, move art and arcade style browser checks. `test_abyss_browser.cjs` (line 314), `test_abyss_descent_browser.cjs` (line 34) and `test_abyss_roots_browser.cjs` (line 51) fail at the same lines on main. No physical phone test.
+**Reflect:**
+- One shape test now drives everything; before, the painting and the floors each had their own.
+- Risks: the zoomed desktop map runs sideways now, which players used to the old downward view will notice.
+**Next time:** the layer name scrolls out of view on a zoomed wide map.
+
 ## 2026-12-30 · PR #240 · Real shops and ruins along the roads
 **Shipped:**
 - Road shops and homes are built like the towns' own, in the style of each land, with the shop's name on a board.

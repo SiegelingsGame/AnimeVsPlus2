@@ -4520,14 +4520,9 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
   .abyss-shell { --dock-inset: max(5px, env(safe-area-inset-bottom)); padding-top: max(5px, env(safe-area-inset-top)); gap: 4px; }
   .abyss-body { gap: 4px; }
   .abyss-hud { padding: 3px 8px; }
-  .abyss-viewport { overflow-x: auto; overflow-y: hidden; }
-  .abyss-map.is-zoomed .abyss-world { width: calc(var(--zoom-wide, 2.15) * 100%); height: 100%; }
   .abyss-map-tools { left: auto; top: 6px; right: 8px; bottom: auto; }
-  .abyss-zone-tag { top: 5px; bottom: auto; right: auto; font-size: 12px; }
-  .abyss-zone-tag.z-0 { left: 8px; }
-  .abyss-zone-tag.z-1 { left: 36%; top: 5px; }
-  .abyss-zone-tag.z-2 { left: 70%; top: 5px; }
-  .abyss-point { left: calc(var(--lx) * 1%); top: calc(var(--ly) * 1%); width: 46px; height: 46px; }
+  .abyss-zone-tag { top: 5px; right: auto; left: 8px; font-size: 12px; }
+  .abyss-point { width: 46px; height: 46px; }
   .abyss-point.is-now, .abyss-point.is-next { width: 52px; height: 52px; }
   .abyss-point[data-kind="boss"] { width: 54px; height: 54px; }
   .abyss-point small { font-size: 9px; top: calc(100% + 1px); }
@@ -5755,8 +5750,20 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .abyss-mid.current { background:var(--arc-yellow); box-shadow:0 0 0 3px var(--arc-pink); cursor:pointer }
 .abyss-mid.current::after { content:""; position:absolute; inset:-12px }
 .is-full .abyss-mid { width:12px; height:12px; font-size:0; border-radius:2px }
-@media (orientation: landscape) and (max-height:520px) {
-  .abyss-mid { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+/* A map wider than it is tall runs left to right. js/abyss_view.js (fitMap) sets .is-wide from the map's own shape and
+   paints the chasm the same way, so the stops always sit on the path. Never decide this with a screen media query.
+   The zoomed world stops at 2800px, the sharpest the canvas is painted. */
+.abyss-map.is-wide :is(.abyss-point, .abyss-mid, .crossing-pawn) { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+.abyss-map.is-wide.is-zoomed .abyss-viewport { overflow-x:auto; overflow-y:hidden }
+.abyss-map.is-wide.is-zoomed .abyss-world { width:max(100%, min(var(--zoom-wide, 2.15) * 100%, 2800px)); height:100% }
+/* Desktop has room for full-size stops on the full map. */
+@media (min-width:960px) and (min-height:600px) {
+  .abyss-map.is-wide.is-full .abyss-point { width:54px; height:54px }
+  .abyss-map.is-wide.is-full .abyss-point:is(.is-now, .is-next) { width:62px; height:62px }
+  .abyss-map.is-wide.is-full .abyss-point[data-kind="boss"] { width:66px; height:66px }
+  .abyss-map.is-wide.is-full .abyss-point .pxi { transform:none }
+  .abyss-map.is-wide.is-full .abyss-point small { font-size:11px; padding:2px 8px }
+  .abyss-map.is-wide.is-full .abyss-point b { min-width:20px; height:20px; font-size:11px }
 }
 #abyss-roots { cursor:pointer; min-height:34px }
 .abyss-mid span { display:block; transform:rotate(-45deg) }
@@ -5854,9 +5861,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .crossing-pawn {
   position:absolute; pointer-events:none; z-index:5;
   left:calc(var(--px)*1%); top:calc(var(--py)*1%);
-}
-@media (orientation:landscape) and (max-height:520px) {
-  .crossing-pawn { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
 }
 
 .abyss-tray .abyss-tray-card { padding-bottom: 25px; scroll-padding-bottom: 25px }

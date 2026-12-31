@@ -1,3 +1,9 @@
+Latest request (2026-12-30, Abyss map on desktop)
+- **Implementation** — on desktop the chasm was painted left to right while the floors kept the phone's top-to-bottom places. `fitMap` in `js/abyss_view.js` now decides the direction once from the map's shape, and the painting, floors, crossings and camera follow it. A zoomed wide map scrolls sideways and stops at 2800 px. Crossing diamonds follow the path's curve.
+- **Verification** — `tools/test_abyss_wide_map_browser.cjs`: seven window sizes, both zooms, in layer 1, a crossing, layer 2 and the finale. No physical phone test.
+- **Godot impact** — presentation only (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — never choose the map's direction with a media query, or the floors leave the path again.
+
 Latest request (2026-12-30, shops and ruins)
 - **Implementation** — road shops and homes use the towns' house styles (`ROAD_HOUSES`, `buildRoads` in `js/world.js`); ruins are new models (`js/road_props.js`) in four stones; an Enter prompt at every open door (`nearbyDoor`); the maps draw every building (`buildingPicture`), in towns too.
 - **Verification** — `tools/test_roads.js`, `tools/test_roads_browser.cjs`. Draw calls in the busiest area rose by 0-3%. No physical phone test.
