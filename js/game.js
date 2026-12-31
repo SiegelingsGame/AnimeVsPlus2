@@ -7389,6 +7389,7 @@
     const B = BT.B;
     if (BT.practice?.meet) return renderBattle(); // the first card waits for its button
     if (B.over) return endBattle();
+    BT.syncView();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
     if (B.turn) checkpointFight(false);
     BT.waveSpent = null;
@@ -7435,7 +7436,7 @@
   function aiAgain(u) {
     const B = BT.B;
     if (B.over) return setTimeout(endBattle, actionDelay(1000));
-    if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
+    if (u.side === 'party' && !S.settings.auto) { BT.syncView(); BT.waiting = true; BT.pending = null; return renderBattle(); }
     let c = E.aiChoose(B, u);
     if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
     const battle = BT;
@@ -7918,8 +7919,10 @@
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
   const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
-  /** The battle camera in use, as [key, name, what it does]. Saves from before the setting get 'vs'. */
-  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.battleView) || VIEW_TILE.options.find(([k]) => k === 'vs');
+  /** The setting that holds the battle camera: auto battle keeps its own, so taking control brings the player's camera back. */
+  const viewKey = state => state?.settings?.auto ? 'autoView' : 'battleView';
+  /** The battle camera in use, as [key, name, what it does]. Saves without the setting get the tile's `start` for it. */
+  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.[viewKey(state)]) || VIEW_TILE.options.find(([k]) => k === VIEW_TILE.start[viewKey(state)]);
   function battlePlace(spec,state) {
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
@@ -7983,8 +7986,9 @@
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     const makeScene = () => {
       let scene = null;
+      BT.view = battleView(S)[0];
       if (R.Battle3D && R.Battle3D.supported()) {
-        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: battleView(S)[0], spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
+        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: BT.view, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
         catch (e) {
           console.warn('3D battle unavailable', e);
           // A canvas that acquired WebGL cannot be reused by the 2D fallback.
@@ -7997,17 +8001,23 @@
       setView(scene);
     };
     makeScene();
-    /** Another battle camera: the arena is built again around the same fight. */
-    const cycleView = () => {
-      const all = VIEW_TILE.options.map(([k]) => k); S.settings.battleView = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+    /** Switch to the battle camera in use, if it changed: the arena is built again around the same fight. */
+    const syncView = BT.syncView = () => {
+      if (BT.view === battleView(S)[0]) return;
       if (BT.inspectUid) inspectBattleUnit(null);
       setView(null);
       const old = document.getElementById('arena'); old.replaceWith(old.cloneNode(false)); // a released WebGL canvas cannot be used again
       makeScene(); renderBattle();
     };
+    const cycleView = () => {
+      const all = VIEW_TILE.options.map(([k]) => k); S.settings[viewKey(S)] = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+      syncView(); renderBattle();
+    };
     const toggleAuto = () => {
       if (BT.practice) return;
       S.settings.auto = !S.settings.auto; save();
+      // Auto battle has its own camera. Mid-action the switch waits for the next turn (loop), so no attack is cut short.
+      if (BT.waiting) syncView();
       if (S.settings.auto && BT.waiting) {
         BT.waiting = false; BT.pending = null;
         const u = E.byUid(B, B.current), c = E.aiChoose(B, u);
