@@ -103,4 +103,4 @@ The map layouts, terrain atlas, train, neon signs, capsule ship, and Hueco Mundo
 - **Tile packs** (Modern Interiors, the Egypt pack): the owner says not to worry about these; they stay as they are.
 - **Licensed or borrowed art is to be removed**: the fighter and creature sprite sets taken from fan sprite sites and game rips, and `assets/lpc/named/`. They come out as original replacements land, so the game never shows an empty fighter.
 - **`assets/music/`** and the **`animevs-*` logos and icons** are the owner's own work.
-- Not yet stated: the source of the title-screen images (`title-town-*.webp`, `arcade-aisle*`).
+- The **title-screen images** (`title-town-*.webp`, `arcade-aisle*`) are the owner's own work.
