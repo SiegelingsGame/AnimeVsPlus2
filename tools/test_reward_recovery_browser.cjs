@@ -80,11 +80,6 @@ const path = require('node:path');
         };
       });
       await page.locator('#x').click();
-      // A fresh level-seven fixture also unlocks the level-six portal movie.
-      if (recruit === 'brakk') {
-        await page.locator('.cine > .xskip').click();
-        await page.waitForSelector('.cine', {state:'detached'});
-      }
       await page.waitForSelector('#world-host .x3d');
       assert.deepEqual(await page.locator('#world-host .xcanvas').evaluate(c => [c.width, c.height]), [1, 1]);
       await page.waitForFunction(() => window.firstReturnFrame);
@@ -92,6 +87,8 @@ const path = require('node:path');
       assert.ok(first.grounded && first.count <= 4, JSON.stringify(first));
       const intro = page.locator('.companion-card');
       await intro.waitFor();
+      // Reaching level six no longer plays a portal film: the Old Arch opens by rescue (js/bastion.js), so nothing covers the introduction.
+      assert.equal(await page.locator('.cine').count(), 0, 'no film plays on the way back from a reward');
       assert.match(await intro.locator('h2').innerText(), recruit === 'kaede' ? /Kaede/i : /Brakk/i);
       await page.screenshot({ path: 'output/' + recruit + '-intro.png' });
       await intro.locator('.story-done').click();
