@@ -8,7 +8,8 @@ The owner asked for about ten people in each world who can join you and who are 
 - **Later, not now (owner):** a few enemies might be won over with the right class and dialogue choices. No relationship system for now.
 - **Swapped out because they are their world's bed or healer:** Ashka, Moth, Bao, Dr. Osei, Nan Hollow.
 - **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey. They appear the next time you come into the area.
-- **Guesses about the owner's characters:** Rachel's rift is not in the scripts I have, so her class is a guess. Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
+- **Owner, 2026-12-31:** Rachel's rift creates threads; Bailey's rift is neon manipulation.
+- **From the scripts:** Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
 - **How it works in the game:** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
 ## Anchors (Bonded / Link Chain)
@@ -87,8 +88,8 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 | Zahra | Healer | Energy | Reservoir | the Basement Lab | She worked in the lab, and on the other side in secret. |
 | Rowan | Fighter | Electric | Reservoir | the Basement Lab | He wanted to be a hero, and took the wrong job. |
 | Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis. |
-| Rachel | Ranger | Ranged | Zero Point | the Basement Lab | One of the Bestketeers. Food first. |
-| Bailey | Fighter | Physical | Zero Point | Dr. Gir is beaten | She believes she is a dud. She fights anyway. |
+| Rachel | Ranger | Ranged | Zero Point | the Basement Lab | One of the Bestketeers. Her rift makes threads (owner): Thread Shot, Stitch, Cat's Cradle |
+| Bailey | Fighter | Energy | Zero Point | Dr. Gir is beaten | Believes she is a dud. Her rift is neon manipulation (owner): Cast Swing, Neon Flare, Neon Surge |
 
 ## To settle
 
