@@ -5,6 +5,18 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #255 · Abyss shop previews, Abyss-only layer rewards, boosts that scale
+**Shipped:**
+- Tapping an Abyss shop item opens a preview in the tray above the dock, with stats and moves before and after, and Buy. Recruits show their whole fighter page.
+- Shop rows keep their height and sold items move to the end. The layer award panel is no longer mostly empty.
+- Clearing a layer offers a title, a move and a summon found nowhere else (48 in all), each with a random quality: Relic, Radiant, Mythic or Abyssal.
+- HP, ATK and DEF boosts across the Abyss grow with the party's level.
+**Compatibility:** adventure save v25 and Abyss run v6 unchanged, no migration. Saved runs keep stock and rewards already rolled. Tags `abyssrelics1`. Tuning in `ABYSS`: `upgrade`, `award.boost`, `shrine`, `partyBoost` are now shares; `relics` is new. Simulated even-level boss wins on floor 94 went from 68% to 82%, most others up 3 to 10 points; eight levels under, 13% to 45%.
+**Checks:** `test_abyss.js`, the new `test_abyss_shop_preview_browser.cjs` (four sizes), layer change, crossings, Abyss and arcade style browser tests pass. `test_universe_select.js`, `test_world_areas.js`, `test_world_geography.js` and (on Windows line endings) `test_emblems.js` fail on main too. No physical phone test.
+**Reflect:**
+- Previews run the real purchase on a copy, so they can't disagree with Buy.
+- Risks: runs may be easier deep down, and some relic and boost pairs were not tried. The simulation used the AI for both sides.
+**Next time:** open loot, summon and find rewards in the same tray; raise late bosses if deep floors feel easy.
 ## 2026-12-31 · PR #253 · Enemy name plates, engagement emblems, emblems in the log, subclass page links
 **Shipped:**
 - An enemy's name in battle is bright red, with an engagement emblem beside it (two down chevrons to two up) showing how the fighter whose turn it is stands against it.

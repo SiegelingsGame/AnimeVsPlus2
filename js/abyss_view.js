@@ -33,7 +33,7 @@
   const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
+  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, shopPick = null, partySel = null, guideTab = 'stops';
   let lastScroll = null;
   let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null, arrivedAt = null;
 
@@ -221,19 +221,9 @@
       </div>`;
   }
 
-  function partyTrayHtml() {
-    const party = activeParty();
+  /** The full fighter page: stats, gear, moves and trait. Used by the Party tray and by shop recruits. */
+  function fighterSheetHtml(sel) {
     const sp = A().sprites || {};
-    const visTot = X().visibleTotal(run);
-    const layer = run ? X().layerOf(run.depth || 0) : null;
-    const draftNote = run?.phase === 'build'
-      ? 'Draft preview'
-      : `${run?.layer1Revealed && layer ? `L${layer.num} · ` : ''}Floor ${(run?.depth || 0) + 1}/${visTot}`;
-    if (!party.length) {
-      return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
-    }
-    const sel = party.find(c => c.id === partySel) || party[0];
-    partySel = sel.id;
     const h = hpInfo(sel);
     const hpTone = h.pct <= 30 ? 'low' : h.pct <= 65 ? 'mid' : 'hi';
     const st = E().charStats(sel);
@@ -246,29 +236,7 @@
     const pet = E().findPet(sel.gear?.pet) || E().starterSummon(sel);
     const pSum = formatPetSummary(pet);
     const { moves } = championDetails(sel);
-
-    const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
-      ${party.map(c => {
-        const ch = hpInfo(c);
-        const on = c.id === sel.id;
-        return `<button type="button" class="abyss-p-tab${on ? ' is-on' : ''}" data-party-id="${esc(c.id)}" role="tab" aria-selected="${on}">
-          ${host.icon(spriteOf(c), 26)}
-          <span class="abyss-p-tab-meta">
-            <b>${c.id === run?.heroId ? '★ ' : ''}${esc(c.name.split(' ')[0])}</b>
-            <span class="abyss-hp is-${ch.pct <= 30 ? 'low' : ch.pct <= 65 ? 'mid' : 'hi'}"><i style="width:${ch.pct}%"></i><em>${ch.hp}/${ch.max}</em></span>
-          </span>
-        </button>`;
-      }).join('')}
-    </div>` : '';
-
     return `
-      <div class="abyss-tray-head">
-        <h3>Your Party</h3>
-        <span class="abyss-p-badge">${esc(draftNote)}</span>
-        <span class="abyss-gold" aria-label="${run?.gold || 0} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run?.gold || 0}</b></span>
-        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button>
-      </div>
-      ${tabs}
       <div class="abyss-p-sheet" style="--elc:${esc(elCol)}">
         <div class="abyss-p-id">
           <span class="abyss-p-face">${host.icon(spriteOf(sel), 44)}</span>
@@ -323,22 +291,85 @@
       </div>`;
   }
 
+  function partyTrayHtml() {
+    const party = activeParty();
+    const sp = A().sprites || {};
+    const visTot = X().visibleTotal(run);
+    const layer = run ? X().layerOf(run.depth || 0) : null;
+    const draftNote = run?.phase === 'build'
+      ? 'Draft preview'
+      : `${run?.layer1Revealed && layer ? `L${layer.num} · ` : ''}Floor ${(run?.depth || 0) + 1}/${visTot}`;
+    if (!party.length) {
+      return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
+    }
+    const sel = party.find(c => c.id === partySel) || party[0];
+    partySel = sel.id;
+    const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
+      ${party.map(c => {
+        const ch = hpInfo(c);
+        const on = c.id === sel.id;
+        return `<button type="button" class="abyss-p-tab${on ? ' is-on' : ''}" data-party-id="${esc(c.id)}" role="tab" aria-selected="${on}">
+          ${host.icon(spriteOf(c), 26)}
+          <span class="abyss-p-tab-meta">
+            <b>${c.id === run?.heroId ? '★ ' : ''}${esc(c.name.split(' ')[0])}</b>
+            <span class="abyss-hp is-${ch.pct <= 30 ? 'low' : ch.pct <= 65 ? 'mid' : 'hi'}"><i style="width:${ch.pct}%"></i><em>${ch.hp}/${ch.max}</em></span>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>` : '';
+
+    return `
+      <div class="abyss-tray-head">
+        <h3>Your Party</h3>
+        <span class="abyss-p-badge">${esc(draftNote)}</span>
+        <span class="abyss-gold" aria-label="${run?.gold || 0} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run?.gold || 0}</b></span>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button>
+      </div>
+      ${tabs}
+      ${fighterSheetHtml(sel)}`;
+  }
+
+  /** Tapping a move, gear or trait on a fighter page swaps the page for its details, inside the same tray. */
+  function bindSheet(card, member) {
+    const sheet = card.querySelector('.abyss-p-sheet');
+    card.querySelectorAll('[data-inspect]').forEach(btn => {
+      btn.onclick = () => {
+        const item = inspectItem(btn.dataset.inspect, member, championDetails(member));
+        if (!item) return;
+        const scroll = card.scrollTop;
+        const detail = document.createElement('div');
+        detail.className = 'party-detail';
+        detail.innerHTML = detailPageHtml(item);
+        sheet.replaceWith(detail);
+        const back = detail.querySelector('[data-detail-back]');
+        back.onclick = () => {
+          detail.replaceWith(sheet);
+          card.scrollTop = scroll;
+          btn.focus({preventScroll:true});
+        };
+        card.scrollTop = 0;
+        back.focus({preventScroll:true});
+      };
+    });
+  }
+
   function renderTray() {
     const tray = app().querySelector('#abyss-tray');
     const card = tray?.querySelector('.abyss-tray-card');
     const menuBtn = app().querySelector('#abyss-menu-btn');
     const partyBtn = app().querySelector('#abyss-party-btn');
     if (!tray || !card) return;
-    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide';
+    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide', isShop = openTray === 'shop';
     tray.hidden = !openTray;
     menuBtn?.setAttribute('aria-expanded', String(isMenu || isGuide));
     partyBtn?.setAttribute('aria-expanded', String(isParty));
     card.classList.toggle('is-party', isParty);
     card.classList.toggle('is-menu', isMenu);
     card.classList.toggle('is-guide', isGuide);
+    card.classList.toggle('is-shop', isShop);
     if (!openTray) { card.innerHTML = ''; return; }
-    card.setAttribute('aria-label', isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
-    card.innerHTML = isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
+    card.setAttribute('aria-label', isShop ? 'Item preview' : isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
+    card.innerHTML = isShop ? shopPick.html : isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
 
     card.querySelectorAll('[data-tray-close]').forEach(b => { b.onclick = () => setTray(null); });
     if (isMenu) {
@@ -389,28 +420,10 @@
       });
       const brBtn = card.querySelector('#abyss-battle-rules');
       if (brBtn) brBtn.onclick = () => { setTray(null); host.openGuide?.(); };
+    } else if (isShop) {
+      shopPick.bind(card);
     } else if (isParty) {
-      const sheet = card.querySelector('.abyss-p-sheet');
-      const member = activeParty().find(c => c.id === partySel);
-      card.querySelectorAll('[data-inspect]').forEach(btn => {
-        btn.onclick = () => {
-          const item = inspectItem(btn.dataset.inspect, member, championDetails(member));
-          if (!item) return;
-          const scroll = card.scrollTop;
-          const detail = document.createElement('div');
-          detail.className = 'party-detail';
-          detail.innerHTML = detailPageHtml(item);
-          sheet.replaceWith(detail);
-          const back = detail.querySelector('[data-detail-back]');
-          back.onclick = () => {
-            detail.replaceWith(sheet);
-            card.scrollTop = scroll;
-            btn.focus({preventScroll:true});
-          };
-          card.scrollTop = 0;
-          back.focus({preventScroll:true});
-        };
-      });
+      bindSheet(card, activeParty().find(c => c.id === partySel));
       card.querySelectorAll('[data-party-id]').forEach(b => {
         b.onclick = () => { partySel = b.dataset.partyId; renderTray(); };
       });
@@ -1341,7 +1354,7 @@
     return null;
   };
 
-  const detailPageHtml = item => `
+  const detailPageHtml = (item, back = true) => `
     <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
       ${item.move ? host.elFlairBg(item.move.type || item.move.element, item.move) : ''}
       <div class="draft-detail-head">
@@ -1360,7 +1373,7 @@
         ${item.armNote ? `<p class="draft-detail-arm-note"><strong>🦾 Arm:</strong> ${esc(item.armNote)}</p>` : ''}
         <p class="draft-detail-desc">${esc(item.desc)}</p>
       </div>
-      <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
+      ${back ? '<button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>' : ''}
     </div>`;
 
   const statBar = (label, val, max, tone) => {
@@ -4069,6 +4082,12 @@
 
   // Resolve real effect summaries + current equipped comparison for any Shop or Loot item.
   function itemDetails(item, fighter) {
+    const info = gearDetails(item, fighter);
+    const find = { title: E().findTitle, arm: E().findArm, pet: E().findPet }[item.kind];
+    const quality = A().relics.qualities.find(q => q.id === find?.(item.name)?.relic);
+    return quality ? { ...info, relic: quality.id, tag: `${quality.label} ${item.kind === 'arm' ? 'MOVE' : info.tag}`.toUpperCase() } : info;
+  }
+  function gearDetails(item, fighter) {
     const sp = A().sprites || {};
     if (item.kind === 'recruit') {
       const ally = item.fighter;
@@ -4176,7 +4195,7 @@
         ${tile(after[slot], after[slot]?.abyssArm ? 'New Arm move' : 'Restored fighter move')}</div>`).join('')}
       ${changes.length ? '' : '<p>No move slots change.</p>'}
       <button type="button" class="abyss-buy-inline" id="abyss-cancel-arm">Back to offers</button>
-    </div>`, { id: 'abyss-confirm-arm', label: 'Confirm swap ▸', sub: item.price ? item.price + ' gold' : 'Equip Arm' });
+    </div>`, { id: 'abyss-confirm-arm', label: 'Confirm swap ▸', sub: 'Equip Arm' });
     app().querySelector('#abyss-cancel-arm').onclick = back;
     app().querySelector('#abyss-confirm-arm').onclick = ({currentTarget}) => {
       currentTarget.disabled = true;
@@ -4184,8 +4203,8 @@
     };
   }
 
-  function compareBoxHtml(item, info, fighter, actionHtml) {
-    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p>${actionHtml || ''}</section>`;
+  function compareBoxHtml(item, info, fighter) {
+    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p></section>`;
     const isGear = item.kind === 'title' || item.kind === 'arm' || item.kind === 'pet';
     const isBoost = item.kind === 'upgrade';
     return `<section class="abyss-compare" id="abyss-compare" role="status">
@@ -4200,7 +4219,6 @@
         <i class="abyss-swap-arrow" aria-hidden="true">→</i>
         <div class="abyss-swap-col is-new abyss-art-tile">${moveArtwork(info.move)}<small>NEW ${esc(info.tag)}</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
       </div>` : isBoost && info.nowShort ? `<div class="abyss-boost-line"><span>${esc(fighter.name)}</span><b>${esc(info.nowShort)}</b></div>` : ''}
-      ${actionHtml || ''}
     </section>`;
   }
 
@@ -4259,18 +4277,80 @@
     };
   }
 
-  function shopScreen(selId, targetId) {
+  // Numbers a purchase can move, read from the battle unit so class, tier and gear effects all count.
+  const PREVIEW_STATS = [['maxHp', 'HP'], ['atk', 'ATK'], ['def', 'DEF'], ['spd', 'SPD']];
+  const PREVIEW_EXTRAS = [['tier', 'Class tier'], ['shield', 'Shield'], ['barrier', 'Barrier'], ['parry', 'Parry'], ['siphon', 'Siphon'],
+    ['critStrikes', 'Crit strikes'], ['doubleStrikes', 'Double strikes'], ['apBuff', 'AP bonus']];
+
+  function changeHtml(before, after, showMoves = true) {
+    const a = E().makeUnit(before, 'ally', { abyssArms: true }), b = E().makeUnit(after, 'ally', { abyssArms: true });
+    const line = (label, x, y) => `<span class="${y > x ? 'is-up' : y < x ? 'is-down' : ''}"><em>${label}</em><b>${x === y ? y : `${x} → ${y}`}</b></span>`;
+    const extras = PREVIEW_EXTRAS.filter(([k]) => (a[k] || 0) !== (b[k] || 0));
+    const slots = !showMoves ? [] : ['basic', 'special', 'ultimate', 'enhancer']
+      .filter(k => a.moves[k]?.name !== b.moves[k]?.name || a.moves[k]?.ap !== b.moves[k]?.ap);
+    const tile = (m, label, cls) => `<div class="abyss-swap-col ${cls} abyss-art-tile">${moveArtwork(m)}<small>${esc(label)}</small><b>${esc(m?.name || 'None')}</b>
+      <span>${m ? esc(`${moveKind(m)} · ${m.type ? `+${m.ap}` : `${m.ap} AP`}`) : 'Empty slot'}</span></div>`;
+    return `<div class="shop-stats">${[...PREVIEW_STATS, ...extras].map(([k, label]) => line(label, a[k] || 0, b[k] || 0)).join('')}</div>
+      ${slots.map(k => `<div class="abyss-swap-grid">${tile(a.moves[k], `${k} now`, 'is-old')}<i class="abyss-swap-arrow" aria-hidden="true">→</i>${tile(b.moves[k], `${k} after`, 'is-new')}</div>`).join('')}`;
+  }
+
+  /** The tray page for one shop item: what it is, who gets it, what changes, and the only Buy button. */
+  function shopTrayHtml(item, who, party) {
+    const sp = A().sprites || {};
+    const info = itemDetails(item, who);
+    const recruit = item.kind === 'recruit', full = party.length >= A().partyMax;
+    const targets = item.kind === 'heal' || (recruit && !full) ? [] : recruit ? party.filter(c => c.id !== run.heroId) : party;
+    const res = item.sold ? null : X().previewBuy(run, item.id, who.id);
+    const after = res?.ok ? X().partyOf(res.run).find(c => c.id === who.id) : null;
+    const first = c => esc(c.name.split(' ')[0]);
+
+    let page = '', change = '';
+    if (recruit) {
+      page = fighterSheetHtml(item.fighter);
+      if (res?.ok && full) change = `<h4>${first(who)} → ${first(item.fighter)}</h4>${changeHtml(who, item.fighter, false)}`;
+    } else if (['title', 'arm', 'pet'].includes(item.kind)) {
+      const worn = { ...who, gear: { ...who.gear, [item.kind]: item.name } };
+      page = detailPageHtml(inspectItem(item.kind, worn, championDetails(worn)), false);
+      if (after) change = `<h4>${first(who)}’s ${esc(draftType(item.kind === 'pet' ? 'summon' : item.kind))}</h4>
+        <div class="abyss-swap-grid">
+          <div class="abyss-swap-col is-old"><small>WEARING NOW</small><b>${esc(info.nowName)}</b><span>${esc(info.nowShort)}</span></div>
+          <i class="abyss-swap-arrow" aria-hidden="true">→</i>
+          <div class="abyss-swap-col is-new"><small>REPLACES IT</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
+        </div>${changeHtml(who, after)}`;
+    } else {
+      page = detailPageHtml({ tone: 'is-title', kind: info.tag, name: item.name, iconHtml: host.icon(info.icon, 26), accent: '#ffda57', pills: [info.short], desc: info.full }, false);
+      if (item.kind === 'heal') change = res?.ok ? `<h4>Party HP</h4><div class="shop-stats is-party">${party.map(c => {
+        const h = hpInfo(c);
+        return `<span class="${h.hp < h.max ? 'is-up' : ''}"><em>${first(c)}</em><b>${h.hp < h.max ? `${h.hp} → ${h.max}` : `${h.max} · full`}</b></span>`;
+      }).join('')}</div>` : '';
+      else if (after) change = `<h4>${first(who)}</h4>${changeHtml(who, after)}`;
+    }
+
+    const blocked = item.sold ? 'Sold out' : !res.ok ? res.why : run.gold < item.price ? `Need ${item.price - run.gold} more gold` : '';
+    const verb = recruit ? (full ? `Replace ${first(who)}` : 'Recruit') : 'Buy';
+    return `<div class="abyss-tray-head">
+        <h3>Preview</h3><span class="abyss-tag is-${esc(info.tone)}">${esc(info.tag)}</span>
+        <span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run.gold}</b></span>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close preview">✕</button>
+      </div>
+      ${targets.length && !item.sold ? `<div class="shop-for"><small>${recruit ? 'Who leaves the party?' : 'Who is it for?'}</small>${partyPickerRow(targets, who.id)}</div>` : ''}
+      ${page}
+      ${change ? `<section class="abyss-compare shop-change" aria-label="What changes">${change}</section>` : ''}
+      <div class="shop-buy"><button type="button" class="abyss-buy-inline" id="abyss-buy-sel"${blocked ? ' disabled' : ''}>${blocked ? esc(blocked) : `${verb} · ${item.price}g`}</button></div>`;
+  }
+
+  function shopScreen(selId, targetId, preview) {
     const stock = X().openShop(run);
     saveRun();
     const party = X().partyOf(run);
-    const who = party.find(c => c.id === targetId) || party[0];
-    const picked = stock.find(x => x.id === selId) || stock.find(x => !x.sold) || stock[0] || null;
-    const pickedInfo = picked ? itemDetails(picked, who) : null;
-    const recruitDetails = picked?.fighter ? championDetails(picked.fighter) : null;
-    const canBuy = !!(picked && !picked.sold && run.gold >= picked.price);
+    const picked = stock.find(x => x.id === selId) || null;
+    let who = party.find(c => c.id === targetId) || party[0];
+    // The hero can't be replaced, so a recruit for a full party starts on an ally.
+    if (preview && picked?.kind === 'recruit' && party.length >= A().partyMax && who.id === run.heroId) who = party.find(c => c.id !== run.heroId) || who;
     const sp = A().sprites || {};
     const coinSm = host.icon(sp.coin || 'ui_coin', 14);
-    const buyBtn = `<button type="button" class="abyss-buy-inline" id="abyss-buy-sel"${canBuy ? '' : ' disabled'}>${!picked || picked.sold ? 'Sold out' : run.gold < picked.price ? `Need ${picked.price}g` : `Buy · ${picked.price}g`}</button>`;
+    const scroll = app().querySelector('.shop-stock')?.scrollTop || 0;
+    const reopened = openTray === 'shop';
 
     shell('Shop', `
       <div class="abyss-stall">
@@ -4279,51 +4359,50 @@
           <span class="abyss-stall-npc">${host.icon('npc_merchant', 42)}</span>
           <div class="abyss-stall-copy">
             <strong>Abyss Merchant</strong>
-            <small>Tap any item to see its effect &amp; compare before buying.</small>
+            <small>Tap any item to preview it before you buy.</small>
           </div>
           ${partyPickerRow(party, who.id)}
         </section>
-        <div class="abyss-stall-main">
-          <div class="abyss-stock-list" role="listbox" aria-label="Shop inventory">
-            ${stock.map(item => {
-              const info = itemDetails(item, who);
-              const on = picked && picked.id === item.id;
-              const poor = !item.sold && run.gold < item.price;
-              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}${item.sold ? ' is-sold' : ''}${poor ? ' is-poor' : ''}" data-select="${esc(item.id)}" aria-selected="${on}">
-                ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
-                <span class="abyss-stock-meta">
-                  <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(item.name)}</strong></span>
-                  <em class="abyss-stock-desc">${esc(info.short)}</em>
-                </span>
-                <span class="abyss-price-pill${item.sold ? ' is-sold' : poor ? ' is-poor' : ''}">${item.sold ? 'SOLD' : `${coinSm}<b>${item.price}</b>`}</span>
-              </button>`;
-            }).join('')}
-          </div>
-          ${compareBoxHtml(picked, pickedInfo, who, buyBtn)}
-          ${recruitDetails ? `<section class="abyss-build abyss-shop-recruit">
-            ${fighterCard(picked.fighter)}${gearAndMovesHtml(picked.fighter, recruitDetails, false)}
-          </section>` : ''}
+        <div class="abyss-stock-list shop-stock" aria-label="Shop inventory">
+          ${[...stock].sort((a, b) => !!a.sold - !!b.sold).map(item => {
+            const info = itemDetails(item, who);
+            const on = picked?.id === item.id;
+            const poor = !item.sold && run.gold < item.price;
+            return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}${item.sold ? ' is-sold' : ''}${poor ? ' is-poor' : ''}" data-select="${esc(item.id)}" aria-haspopup="dialog">
+              ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+              <span class="abyss-stock-meta">
+                <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(item.name)}</strong></span>
+                <em class="abyss-stock-desc">${esc(info.short)}</em>
+              </span>
+              <span class="abyss-price-pill${item.sold ? ' is-sold' : poor ? ' is-poor' : ''}">${item.sold ? 'SOLD' : `${coinSm}<b>${item.price}</b>`}</span>
+            </button>`;
+          }).join('')}
         </div>
       </div>`,
       { id: 'abyss-leave-shop', label: 'Continue ▸', sub: 'Leave shop' },
       `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
 
-    if (recruitDetails) bindInspect(app(), () => [picked.fighter, recruitDetails], false);
+    app().querySelector('.shop-stock').scrollTop = scroll;
     app().querySelector('#abyss-leave-shop').onclick = () => { X().leaveShop(run); saveRun(); show(); };
-    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => shopScreen(picked?.id, b.dataset.target));
-    app().querySelectorAll('[data-select]').forEach(b => b.onclick = () => shopScreen(b.dataset.select, who.id));
-    app().querySelector('#abyss-buy-sel').onclick = () => {
-      if (!canBuy) return;
-      const back = () => shopScreen(picked.id, who.id);
-      const buy = () => {
-        const r = X().buy(run, picked.id, picked.kind === 'heal' ? run.heroId : who.id);
-        if (!r.ok) host.toast(r.why);
-        saveRun();
-        back();
-      };
-      if (picked.kind === 'arm') return armCheckout(picked, who, back, buy);
-      buy();
+    app().querySelectorAll('.abyss-stall [data-target]').forEach(b => b.onclick = () => shopScreen(picked?.id, b.dataset.target));
+    app().querySelectorAll('[data-select]').forEach(b => b.onclick = () => shopScreen(b.dataset.select, who.id, true));
+    if (!preview || !picked) return;
+    shopPick = {
+      html: shopTrayHtml(picked, who, party),
+      bind(card) {
+        // Changing the fighter redraws the open tray; only the first opening slides in.
+        card.classList.toggle('is-still', reopened);
+        if (picked.kind === 'recruit') bindSheet(card, picked.fighter);
+        card.querySelectorAll('[data-target]').forEach(b => b.onclick = () => shopScreen(picked.id, b.dataset.target, true));
+        card.querySelector('#abyss-buy-sel').onclick = () => {
+          const r = X().buy(run, picked.id, picked.kind === 'heal' ? run.heroId : who.id);
+          host.toast(r.ok ? `Bought ${picked.name}` : r.why);
+          saveRun();
+          shopScreen(picked.id, who.id);
+        };
+      },
     };
+    setTray('shop');
   }
 
   function restScreen() {
@@ -4777,13 +4856,13 @@
               const info = itemDetails(o, who);
               const title = o.kind === 'upgrade' ? `+${o.amount} ${o.stat.toUpperCase()}` : o.name;
               const on = i === idx;
-              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}" data-award-offer="${i}" aria-selected="${on}">
+              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${info.relic ? ` is-relic q-${info.relic}` : ''}${on ? ' is-sel' : ''}" data-award-offer="${i}" aria-selected="${on}">
                 ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
                 <span class="abyss-stock-meta">
                   <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(title)}</strong></span>
                   <em class="abyss-stock-desc">${esc(info.short)}</em>
                 </span>
-                <span class="abyss-price-pill is-free">AWARD</span>
+                <span class="abyss-price-pill is-free">${info.relic ? 'ABYSS ONLY' : 'AWARD'}</span>
               </button>`;
             }).join('')}
           </div>

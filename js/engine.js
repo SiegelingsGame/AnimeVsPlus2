@@ -51,7 +51,7 @@
   /** A move built from an arm record: AP follows the level curve, scaled by how strong the arm is. */
   function moveFromArm(a, level, id = newId('m')) {
     const slot = a.k.toLowerCase();
-    const ratio = clamp(a.v / VS().medians.arm[a.k], 0.85, 1.2);
+    const ratio = a.relic ? a.v / VS().medians.arm[a.k] : clamp(a.v / VS().medians.arm[a.k], 0.85, 1.2);
     return { id, slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
   }
   // Abyss catalog Arms are stable replacements, without Adventure training state.
@@ -161,13 +161,27 @@
       || cs.find(x => x.n.toLowerCase().includes(low)) || null;
     return (cardCache[name] = c);
   }
-  function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || null : null; }
-  function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || null : null; }
+  /** Abyss-only gear (D.ABYSS.relics): the name's prefix is its quality, so the record is rebuilt from the table. */
+  function abyssRelic(kind, name) {
+    const R = D.ABYSS?.relics;
+    if (!R || typeof name !== 'string') return null;
+    for (const q of R.qualities) {
+      const base = name.startsWith(q.prefix) && R[kind].find(r => q.prefix + r.n === name);
+      if (!base) continue;
+      const rec = { n: name, u: R.universe, relic: q.id, layer: base.layer };
+      if (kind === 'title') return { ...rec, a: base.a.map(([ab, p, el]) => [ab, Math.round(p * q.mult), el || null, 0]) };
+      if (kind === 'arm') return { ...rec, k: base.k, e: base.e, v: Math.round(VS().medians.arm[base.k] * R.armPower * q.mult) };
+      return { ...rec, an: base.an, ty: base.ty, attack: true, p: Math.round((R.petPower + R.petPowerPerLayer * base.layer) * q.mult) };
+    }
+    return null;
+  }
+  function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || abyssRelic('arm', name) : null; }
+  function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || abyssRelic('title', name) : null; }
   // Summons built from cards (win spin) live beside VS.pets: plain records, saved in S.cardSummons and re-registered on load.
   const extraPets = {};
   function registerPets(list) { for (const pet of list || []) if (pet && pet.n && !extraPets[pet.n]) extraPets[pet.n] = pet; }
   function findPet(name, chickMode) {
-    const pet = VS() && name ? VS().pets.find(a => a.n === name) || extraPets[name] || null : null;
+    const pet = VS() && name ? VS().pets.find(a => a.n === name) || extraPets[name] || abyssRelic('pet', name) : null;
     return pet?.n === 'Chick' && chickMode !== 'attack' ? { ...pet, an: 'Healing Chirp', ty: 'HLT' } : pet;
   }
   /** The card's main element: its most used move element. */

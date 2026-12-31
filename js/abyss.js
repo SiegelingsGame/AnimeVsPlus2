@@ -132,10 +132,26 @@
   }
 
   /** Upgrade stat value scaled gently by layer depth so late-layer boosts stay meaningful. */
-  function upgradeAmount(stat, depth) {
-    const base = (A().upgrade && A().upgrade[stat]) || 8;
-    const li = Math.min(7, layerIdxOf(depth || 0));
-    return Math.round(base * (1 + li * (A().layerUpgradeScale || 0)));
+  /** A permanent boost's size: a share of what the party's average level gives in that stat, a little more per layer.
+   *  Earlier boosts and class are left out, so boosts never feed on each other and suit any fighter equally. */
+  function boostAmount(run, stat, share) {
+    const party = partyOf(run).length ? partyOf(run) : run.fighters;
+    const level = party.reduce((sum, c) => sum + c.level, 0) / party.length;
+    const base = D.baseStats(Math.round(level), 'FIGHTER', 1), cls = D.CLASSES.FIGHTER;
+    const flat = stat === 'hp' ? base.maxHp / cls.hp : base[stat] / cls[stat];
+    return Math.round(flat * share * (1 + Math.min(7, layerIdxOf(run.depth || 0)) * (A().layerUpgradeScale || 0)));
+  }
+  const upgradeAmount = (run, stat) => boostAmount(run, stat, A().upgrade[stat]);
+
+  /** An Abyss-only title, move or summon with a random quality. Deeper layers favour better ones. */
+  function rollRelic(rng, kind, layer) {
+    const R = A().relics;
+    const own = rng.chance(R.ownLayer);
+    const pool = R[kind].filter(r => own ? r.layer === layer : r.layer <= layer);
+    const weights = R.qualities.map((q, i) => q.weight * (i ? 1 + layer * R.luckPerLayer : 1));
+    let roll = rng.random() * weights.reduce((a, b) => a + b, 0), q = 0;
+    while (q < weights.length - 1 && (roll -= weights[q]) >= 0) q++;
+    return R.qualities[q].prefix + rng.pick(pool).n;
   }
 
   /** Gold payout scaled gently by layer depth. */
@@ -625,8 +641,18 @@
       { kind: 'title', name: pickGear(rng, 'title') },
       { kind: 'arm', name: pickGear(rng, 'arm') },
       { kind: 'pet', name: pickGear(rng, 'pet') },
-      { kind: 'upgrade', stat, amount: upgradeAmount(stat, run.depth) },
+      { kind: 'upgrade', stat, amount: upgradeAmount(run, stat) },
     ].filter(o => o.kind === 'upgrade' || o.name);
+  }
+
+  /** A cleared layer's choices: an Abyss-only title, move and summon, or a large stat boost. */
+  function buildLayerOffers(run) {
+    const rng = rngFrom(stopSeed(run, 211));
+    const layer = Math.min(7, layerIdxOf(run.depth)), stat = rng.pick(Object.keys(A().upgrade));
+    return [
+      ...['title', 'arm', 'pet'].map(kind => ({ kind, name: rollRelic(rng, kind, layer) })),
+      { kind: 'upgrade', stat, amount: boostAmount(run, stat, A().upgrade[stat] * A().layerBoostMult) },
+    ];
   }
 
   function rerollLoot(run) {
@@ -702,7 +728,7 @@
     const rng = rngFrom(stopSeed(run, 53));
     const upgradeKeys = Object.keys(A().upgrade);
     const stat = rng.pick(upgradeKeys);
-    const amt = upgradeAmount(stat, run.depth);
+    const amt = upgradeAmount(run, stat);
     run.shop = [
       { id: 'heal', kind: 'heal', name: 'Field dressing', price: A().shop.heal, line: 'Heal the party.' },
       { id: 'upgrade', kind: 'upgrade', stat, amount: amt, name: stat === 'hp' ? 'Life tonic' : stat === 'atk' ? 'Power seed' : 'Guard seed', price: A().shop.upgrade, line: `+${amt} ${stat.toUpperCase()} for one fighter.` },
@@ -754,6 +780,14 @@
     run.phase = 'room';
     run.room.used = true;
     return { ok: true, item };
+  }
+
+  /** What buying an item would do: the real purchase on a copy of the run, so it always matches. Gold is not checked. */
+  function previewBuy(run, itemId, fighterId) {
+    const copy = JSON.parse(JSON.stringify(run));
+    const item = (copy.shop || openShop(copy)).find(x => x.id === itemId);
+    if (item) copy.gold = Math.max(copy.gold, item.price);
+    return { ...buy(copy, itemId, fighterId), run: copy };
   }
 
   function healStarter(run, amount) {
@@ -896,7 +930,7 @@
       run.find = { type: 'elixir', title: 'Abyssal Elixir', desc: `Restores ${Math.round(F.elixirHeal * 100)}% of missing HP across your party and adds +${F.elixirGold} gold.`, heal: F.elixirHeal, gold: F.elixirGold };
     } else if (roll === 'crystal') {
       const stat = rng.pick(Object.keys(A().upgrade));
-      const amount = upgradeAmount(stat, run.depth);
+      const amount = upgradeAmount(run, stat);
       const label = stat === 'hp' ? 'MAX HP' : stat.toUpperCase();
       run.find = { type: 'crystal', title: `${label} Soul Crystal`, desc: `Absorb its light for a permanent +${amount} ${label} boost on one fighter.`, offer: { kind: 'upgrade', stat, amount } };
     } else {
@@ -932,7 +966,7 @@
       game: rng.pick(games),
       seed: stopSeed(run, 109),
       stat,
-      amount: upgradeAmount(stat, run.depth),
+      amount: upgradeAmount(run, stat),
       settled: false,
       result: null,
     };
@@ -957,14 +991,13 @@
   /** Abyssal Altar: trade HP or gold for permanent power, or walk away safely. */
   function openShrine(run) {
     if (run.shrine) return run.shrine;
-    const S = A().shrine || { bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10, tributeGold: 30, tributeHp: 110 };
-    const mult = 1 + Math.min(7, layerIdxOf(run.depth)) * (A().layerUpgradeScale || 0);
+    const S = A().shrine || { bloodHpShare: 0.25, bloodAtk: 0.14, bloodDef: 0.1, tributeGold: 30, tributeHp: 0.14 };
     run.shrine = {
       bloodHpShare: S.bloodHpShare,
-      bloodAtk: Math.round(S.bloodAtk * mult),
-      bloodDef: Math.round(S.bloodDef * mult),
+      bloodAtk: boostAmount(run, 'atk', S.bloodAtk),
+      bloodDef: boostAmount(run, 'def', S.bloodDef),
       tributeGold: S.tributeGold,
-      tributeHp: Math.round(S.tributeHp * mult),
+      tributeHp: boostAmount(run, 'hp', S.tributeHp),
       used: false,
     };
     return run.shrine;
@@ -1007,14 +1040,15 @@
     const rng = rngFrom(stopSeed(run, 131));
     const avail = pool.filter(x => !used.has(x.id));
     const picked = rng.pick(avail.length ? avail : pool);
-    const gear = picked.gearKind ? { kind: picked.gearKind, name: pickGear(rng, picked.gearKind) } : null;
+    const gear = picked.gearKind ? { kind: picked.gearKind, name: rollRelic(rng, picked.gearKind, 7) } : null;
+    const partyBoost = Object.fromEntries(Object.entries(picked.partyBoost || {}).map(([stat, share]) => [stat, boostAmount(run, stat, share)]));
     run.boon = {
       id: picked.id,
       icon: picked.icon,
       name: picked.name,
       tag: picked.tag,
-      desc: picked.desc,
-      partyBoost: { ...(picked.partyBoost || {}) },
+      desc: picked.desc.replace(/\{(atk|def|hp)\}/g, (_, stat) => partyBoost[stat] || 0),
+      partyBoost,
       gold: picked.gold || 0,
       levels: picked.levels || 0,
       gear: gear && gear.name ? gear : null,
@@ -1121,8 +1155,8 @@
     }
     if (kind === 'boss' && prof?.layerClear) {
       const layer = layerOf(run.depth);
-      const aw = layer.award || { trophy: `Layer ${layer.num} Cleared`, gold: 120, atk: 12, def: 12, hp: 120, note: 'Layer cleared!' };
-      run.offers = buildOffers(run, true);
+      const aw = layer.award || { trophy: `Layer ${layer.num} Cleared`, gold: 120, boost: 0.08, note: 'Layer cleared!' };
+      run.offers = buildLayerOffers(run);
       run.layerReward = {
         depth: run.depth,
         floor: run.depth + 1,
@@ -1132,9 +1166,9 @@
         bossTitle: prof.title,
         trophy: aw.trophy,
         gold: aw.gold,
-        atk: aw.atk,
-        def: aw.def,
-        hp: aw.hp,
+        atk: boostAmount(run, 'atk', aw.boost),
+        def: boostAmount(run, 'def', aw.boost),
+        hp: boostAmount(run, 'hp', aw.boost),
         note: aw.note,
         reveal: prof.reveal || null,
       };
@@ -1290,13 +1324,13 @@
     prerequisites, preparePacts, rerollLoot, profile, bank, purchase, pending, crossing, crossingCount, rollCrossing, acknowledgeCrossing,
     WALL, FLOOR, ROCK, newRun, rollChoices, selectChoice, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
     nearFeature, tryExit, autoCross, currentKind, isCurrentResolved, isMystery, revealFloor,
-    offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
+    offerLoot, applyOffer, skipLoot, openShop, buy, previewBuy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache,
     offerSummons, takeSummon, skipSummon, rollFind, claimFind, openMinigame, settleMinigame, openShrine, useShrine,
     rollBoon, claimBoon, claimLayerReward,
     finishFight, partyOf, living, restore,
     planRooms, planRevealed, rollBuild, foeLevel, tile, open, zoneOf, layerOf, layerIdxOf,
-    isBossFloor, bossProfile, darknessAt, lightRadiusAt, visibleTotal, upgradeAmount, goldReward,
+    isBossFloor, bossProfile, darknessAt, lightRadiusAt, visibleTotal, upgradeAmount, boostAmount, rollRelic, goldReward,
     revealedZoneIdx, revealedDepth, isFloorRevealed, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

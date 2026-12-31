@@ -288,11 +288,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.evaluate(() => { window.AVIntro = null; });
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-act').click();
-  await page.locator('#abyss-compare').waitFor();
   await page.locator('.abyss-stock-row.is-title').click();
-  assert.match(await page.locator('#abyss-compare').innerText(), /REPLACES/i);
+  assert.match(await page.locator('.shop-change').innerText(), /REPLACES/i);
   await page.locator('#abyss-buy-sel').click();
-  assert.match(await page.locator('#abyss-buy-sel').innerText(), /Sold out/i);
+  assert.match(await page.locator('.abyss-stock-row.is-title').innerText(), /SOLD/i);
 
   await page.evaluate(() => {
     // On seed 30 no crossing before floor 3 scouts ahead, fights or recruits, so floor 2 is still a mystery on arrival.
