@@ -2,17 +2,19 @@
 
 The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change.** All five worlds' ten are built (owner, 2026-12-31: "Yes build the other four, add Bailey Bianca and Rachel"). Every line they say, and each class, element and trait, is a draft.
 
-- Everybody here already stands in that world today, so no new names are invented. (Ele's ten are all names from the owner's Siegelings.)
+- Everybody here already stands in that world today, so no new names are invented. (The ten of Siegelings are all names from the owner's Siegelings.)
 - Class, element, trait and how you win them are proposals. Each takes one of their world's two traits.
 - **Owner, 2026-12-31: anybody can be lost except the Rangers.** So the owner's own characters may be on these lists, and Bailey, Bianca and Rachel are in Rifters' ten.
 - **Later, not now (owner):** a few enemies might be won over with the right class and dialogue choices. No relationship system for now.
 - **Swapped out because they are their world's bed or healer:** Ashka, Moth, Bao, Dr. Osei, Nan Hollow.
-- **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey, and Tweeg in Ele. They appear the next time you come into the area.
+- **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey, and Tweeg in Siegelings. They appear the next time you come into the area.
 - **Owner, 2026-12-31:** Rachel's rift creates threads; Bailey's rift is neon manipulation.
 - **From the scripts:** Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
 - **How it works in the game:** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
-## Ele (Bonded / Link Chain)
+## Siegelings (Bonded / Link Chain)
+
+The world was shown as Ele until the owner named it Siegelings (2027-01-01); Ele is the land's name in the story text. Recruit ids keep `el_`.
 
 Ele replaced Anchors on 2027-01-01 (owner: "Ele replaces anchors"). Its ten are from the owner's Siegelings ([`ELE_LORE.md`](ELE_LORE.md)); the old ten (`an_*`) are gone. A save that had one of them keeps that fighter as an ordinary roster member. Five have a partner Siegeling that stands beside them and fights with them.
 

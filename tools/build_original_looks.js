@@ -46,7 +46,7 @@ const WEIGHT = { FIGHTER: 'light light plain', SWORDSMAN: 'plain plain armour li
   TANK: 'armour armour armour plain', SUMMONER: 'robes plain plain', TACTICIAN: 'plain plain robes', MONSTROSITY: 'light light plain armour' };
 // world: the cut of its clothes. torso lists are per weight; the rest are shared.
 const WORLDS = {
-  Ele: { // the first world's old cast: tribes, crews and beasts
+  Siegelings: { // the first world's old cast: tribes, crews and beasts
     torso: { light: 'vest scarfvest warrior tee', plain: 'shirt leather vest gi warrior scarfvest', robes: 'robe haori gi scarfvest', armour: 'leather leather chainmail warrior' },
     legs: 'shorts shorts pantaloons pantaloons pants cuffed hakama', feet: 'shoes shoes boots', hands: 'none none none cuffs bracers gloves',
     headwear: 'none none none none headband headband bandana bandana wideband horns', cape: 'none none none none tattered cape',

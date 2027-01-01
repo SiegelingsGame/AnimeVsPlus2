@@ -70,7 +70,7 @@ for (const c of V.cards.filter(c => c.u === 'Siegelings')) { assert.equal(c.dn, 
 const naruto = E.findCard('Naruto Uzumaki');
 assert.equal(naruto.n, 'Naruto Uzumaki'); assert.equal(naruto.u, 'Naruto');
 assert.equal(E.findCard(naruto.dn), naruto, 'a card is found by its new name too');
-assert.equal(D.universeName('Naruto'), 'Gloamwood'); assert.equal(D.universeWorld('Naruto'), 'Ele');
+assert.equal(D.universeName('Naruto'), 'Gloamwood'); assert.equal(D.universeWorld('Naruto'), 'Siegelings');
 assert.equal(D.universeName('Unbound'), 'Unbound', 'Unbound keeps its name'); assert.equal(D.universeWorld('Unbound'), '');
 assert.equal(D.universeName('Siegelings'), 'Siegelings');
 // new fighters and foes

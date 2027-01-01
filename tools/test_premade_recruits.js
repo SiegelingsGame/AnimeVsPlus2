@@ -16,7 +16,7 @@ for (const key of worlds) {
   assert.equal(new Set(mine.map(id => E.recruitTrait(id))).size, 2, `${key}: two traits`);
   assert(mine.every(id => R[id].universe === w.name), `${key}: its people belong to ${w.name}`);
 }
-assert(ids.filter(id => R[id].world === 'anchors').every(id => id.startsWith('el_')), 'Ele is the el_ people');
+assert(ids.filter(id => R[id].world === 'anchors').every(id => id.startsWith('el_')), 'Siegelings (key anchors) is the el_ people');
 assert(ids.every(id => !R[id].ranger), 'no Rangers');
 for (const old of ['kaede', 'brakk', 'lumi', 'riko', 'vex', 'garrow', 'onimaru', 'seren', 'tessa']) assert(!ids.includes(old), `${old} is not offered`);
 console.log('ok    fifty premade heroes, ten in each of the five worlds, two traits a world');
@@ -39,7 +39,7 @@ for (const id of ids) {
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(h)), 'plain data');
 }
 const ele = ids.filter(id => R[id].world === 'anchors');
-assert.deepEqual(ele.filter(id => R[id].sprite.startsWith('sgp_')).length, 6, 'six of Ele wear the owner’s art'); assert(ele.filter(id => !R[id].sprite.startsWith('sgp_')).every(id => E.recruitLook(id)), 'the other four wear their own clothes');
+assert.deepEqual(ele.filter(id => R[id].sprite.startsWith('sgp_')).length, 6, 'six of Siegelings wear the owner’s art'); assert(ele.filter(id => !R[id].sprite.startsWith('sgp_')).every(id => E.recruitLook(id)), 'the other four wear their own clothes');
 const plain = ids.filter(id => !E.recruitLook(id) && !R[id].sprite.startsWith('sgp_'));
 assert.deepEqual(plain, ['mk_joce', 'mk_marcis', 'rf_zahra', 'rf_rowan', 'rf_bianca'], 'who still wears a stand-in sprite');
 assert.equal(E.heroFromRecruit('nobody'), null);

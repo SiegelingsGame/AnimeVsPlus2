@@ -11,7 +11,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-    const hook = `window.pmTest = { state: () => S, hero: () => { const c = char(S.heroId); return { name: c.name, key: spriteForChar(c), recruitId: c.recruitId, trait: c.testTrait, level: c.level }; },
+    const hook = `window.pmTest = { state: () => S, mig: st => migrate(st), hero: () => { const c = char(S.heroId); return { name: c.name, key: spriteForChar(c), recruitId: c.recruitId, trait: c.testTrait, level: c.level }; },
       go(id) { const s = AVWorld.getMap(id).spawn; Object.assign(S.ws.keys, { 'beat:arrive:0': 1, 'beat:unbound:origin': 1, 'beat:rift': 1, 'bastion:in': 1, 'bastion:met': 1, 'bastion:promised': 1, ['five:intro:' + id]: 1 }); S.settings.cutscenes = 'off'; S.world = { map: id, x: s.x, y: s.y, dir: 'up' }; save(); enterWorld(true); } }`;
     await page.route('**/js/game.js*', r => { const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8'), body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `${hook}; titleScreen();\n})();`); assert.notEqual(body, src); return r.fulfill({ contentType: 'text/javascript', body }); });
     const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${n}.png`) }); };
@@ -30,7 +30,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#premade-path .trio .pxi')].map(e => e.dataset.px)), ['sgp_tessa', 'sgp_bob', 'sgp_milo']);
     await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile');
     const tiles = await page.evaluate(() => [...document.querySelectorAll('.world-tile')].map(b => [b.dataset.presetUni, b.querySelector('.uni-name b').textContent, b.querySelector('.uni-name small').textContent, b.querySelector('.uni-count').textContent]));
-    assert.deepEqual(tiles, [['anchors', 'Ele', 'Bonded · Link Chain', '10'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10']]);
+    assert.deepEqual(tiles, [['anchors', 'Siegelings', 'Bonded · Link Chain', '10'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10']]);
     assert.equal(await page.locator('#universe-query').count(), 0, 'five worlds need no search');
     await page.waitForFunction(() => [...document.querySelectorAll('.world-tile [data-face] .pxi')].filter(e => /^(cu_|sgp_)/.test(e.dataset.px)).length >= 8).catch(() => {});
     await page.waitForTimeout(700); await shot('premade_worlds');
@@ -46,9 +46,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     assert.equal(await page.evaluate(() => document.querySelector('#ten-el_rowan .pxi').dataset.px), 'cu_five_anchors_smith rowan', 'the smith wears his own clothes');
     await page.waitForTimeout(2500); await shot('premade_ele');
     await page.locator('#premade-more').click(); await page.waitForSelector('.premade-page'); const sheet = await page.locator('.premade-page').innerText();
-    for (const word of ['squire bob', 'ele · lv 5', 'bonded', 'knight of nothing yet']) assert(sheet.toLowerCase().includes(word), `the full sheet says ${word}`);
+    for (const word of ['squire bob', 'siegelings · lv 5', 'bonded', 'knight of nothing yet']) assert(sheet.toLowerCase().includes(word), `the full sheet says ${word}`);
     await page.locator('#close-premade-detail').click();
-    console.log('ok    Ele shows its ten in their own looks; Squire Bob has his class, element, trait, blurb and moves');
+    console.log('ok    Siegelings shows its ten in their own looks; Squire Bob has his class, element, trait, blurb and moves');
 
     // ---- Super City: Bubba Hogweed, by his chip
     await page.locator('#back').click(); await page.waitForSelector('.world-tile'); await page.locator('[data-preset-uni="supercity"]').click(); await page.waitForSelector('.premade-recruit');
@@ -80,6 +80,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     assert(!there.includes('el_bob') && !there.includes('partner:el_bob'), 'neither Bob nor his partner still stands in Ele'); assert(bobHome.others.every(id => there.includes(id)), 'everybody else is');
     await shot('premade_bob_in_ele');
     console.log('ok    Squire Bob starts as the hero in the owner’s art; he and his partner are not standing in Ele');
+    // ---- an older save: the world's name was stored on each fighter as 'Ele' (and before that 'Anchors'); loading makes it 'Siegelings' and keeps the trait
+    assert.equal(await page.evaluate(() => pmTest.state().roster[0].universe), 'Siegelings');
+    const old = await page.evaluate(() => { const st = JSON.parse(JSON.stringify(pmTest.state())); st.roster[0].universe = 'Ele'; st.roster.push({ ...JSON.parse(JSON.stringify(st.roster[0])), id: 'old1', isHero: false, recruitId: 'an_gone', universe: 'Anchors' });
+      const out = pmTest.mig(st); return out.roster.map(c => [c.universe, c.recruitId || null, c.testTrait || null]); });
+    assert.deepEqual(old, [['Siegelings', 'el_bob', 'Bonded'], ['Siegelings', null, 'Bonded']]);
+    console.log('ok    a save that stored the world as Ele or Anchors loads as Siegelings');
     assert.deepEqual(errors, []); console.log('Premade recruits (browser) passed.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -804,8 +804,11 @@
     st.rifts = st.rifts || {};
     st.universeProgress = P.restore(st.universeProgress);
     st.quests = st.quests || {};
-    // Somebody who joined from a world that has since been rebuilt (Anchors became Ele) stays in the roster as an ordinary fighter: their recruit row is gone.
-    for (const c of st.roster) if (c.recruitId && !D.RECRUITS[c.recruitId]) { delete c.recruitId; if (c.universe === 'Anchors') c.universe = 'Ele'; }
+    // Somebody who joined from a world that has since been rebuilt (the first world's old `an_` people) stays in the roster as an ordinary fighter: their recruit row is gone.
+    for (const c of st.roster) if (c.recruitId && !D.RECRUITS[c.recruitId]) delete c.recruitId;
+    // The first world (key `anchors`) was shown as Anchors, then Ele; the owner named it Siegelings (2027-01-01). A fighter's `universe` holds that shown name. No save version change:
+    // nothing else in a save is keyed by it (universeProgress is keyed by the old universes, world progress by the key `anchors`).
+    for (const c of st.roster) if (c.universe === 'Ele' || c.universe === 'Anchors') c.universe = 'Siegelings';
     if (st.recruited) st.recruited = st.recruited.filter(id => D.RECRUITS[id]);
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';

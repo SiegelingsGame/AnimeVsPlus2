@@ -1,9 +1,11 @@
 # Ele: what is built
 
+> **Owner, 2027-01-01: the world is named "Siegelings"** ("Worlds should be Siegelings, Magik & Curses, Super City, Sinners, Rifters and …"). Everywhere the player sees the WORLD's name (the Select A World tile, the world tag in the HUD, the map title, the Bastion arch, recruits' world label, the roster's world for Wildlands / Tideglass / Gloamwood, the ending's note about the arch) it now reads **Siegelings**. **"Ele" remains only as the name of the land in the story text** ("Rise, SiegeKnight of Ele", "as far as the trail goes in Ele"), pending the owner's word. Below, read "Ele" as that world. The key is still `anchors`; a save that stored 'Ele' or 'Anchors' on a fighter is repaired on load (`migrate()` in `js/game.js`, no version change).
+
 **Owner, 2027-01-01:** "change anchors to Ele and make it based on siegelings with the squires knights and lords from that lore and game", then "Ele replaces anchors". The two Rangers Amnus and Raiz are now found and freed in Ele. The world keeps its two traits, Bonded and Link Chain.
 
 - **Canon** is the owner's Siegelings game, digested in [`SIEGELINGS_LORE.md`](SIEGELINGS_LORE.md). Anything below that is not in that digest is a **draft**, listed under [Drafts](#drafts-not-owner-canon).
-- **In code the world is still keyed `anchors`.** Map ids (`five:anchors`), scene ids (`anchors:mark`), saves and the six step keys (`mark, horn, bell, mask, twin, end`) are unchanged, so no save breaks. The player only ever sees **Ele**.
+- **In code the world is still keyed `anchors`.** Map ids (`five:anchors`), scene ids (`anchors:mark`), saves and the six step keys (`mark, horn, bell, mask, twin, end`) are unchanged, so no save breaks. The player sees **Siegelings** as the world's name (and "Ele" as the land's name in two story lines).
 - **Anchors is gone.** Junbari, Makdar, Blackwater, Hollow Oak, Mother Gorun, Warlord Karg, Grand Ozhar and the ten `an_*` recruits are no longer in the game. There never was an `ANCHORS_LORE.md`; the old world is described only in git history (last commit with it: `90bcb18`).
 
 ## Where things are
