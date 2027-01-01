@@ -1300,7 +1300,7 @@
   /** The words and faces of the Select A Premade card, for whichever list is on. */
   const premadeStartCard = () => premadeFromRecruits() ? D.START_CARDS.premade : { ...D.START_CARDS.premade, ...D.START_CARDS.premade.cards };
   const rosterCounts = () => {
-    if (premadeFromRecruits()) return { universes: D.PREMADES.worlds.length, fighters: D.premadeRecruits().length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
+    if (premadeFromRecruits()) return { universes: D.PREMADES.worlds.length, fighters: E.premadeHeroCount().toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
     const cards = premadeCards();
     return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
   };
@@ -2924,9 +2924,10 @@
     }
     function start(tutorial) {
       AU.sfx('start');
-      const recruit = st.mode === 'card' && premadeFromRecruits() ? st.recruit : null;
-      const name = st.name.trim() || (recruit ? D.RECRUITS[recruit].name : st.mode === 'card' ? cardName(st.card) : 'Hero');
-      const hero = recruit ? heroOf(recruit) : st.mode === 'card'
+      const creature = st.mode === 'card' && onCreature() || null;
+      const recruit = st.mode === 'card' && premadeFromRecruits() && !creature ? st.recruit : null;
+      const name = st.name.trim() || (creature ? cardName(creature) : recruit ? D.RECRUITS[recruit].name : st.mode === 'card' ? cardName(st.card) : 'Hero');
+      const hero = creature ? creatureHero(creature) : recruit ? heroOf(recruit) : st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, universe: st.universe, gear: { ...STARTER_GEAR } });
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
@@ -3061,8 +3062,15 @@
     // ---- Select A Premade from the people who can be recruited (AVData.PREMADES.source 'recruits') ----
     // Godot: two scenes filled from AVData.PREMADES, AVData.RECRUITS and the worlds' `dressed` looks; the hero is AVEngine.heroFromRecruit.
     const worldOf = premadeWorld, worldIds = D.premadeWorldIds;
+    const TEN = 10; // chips on a page of the hero screen: the 5 x 2 grid (.premade-ten)
     const heroes = {}; // built once each, so the moves on the screen are the moves you start with
     const heroOf = id => heroes[id] || (heroes[id] = E.heroFromRecruit(id, { level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } }));
+    // A tile's creature cards (AVEngine.premadeCreatures: the ones with an animated sheet), offered after its people. st.group says which group is on.
+    const creatureHeroes = {};
+    const creatureOf = id => E.premadeCreatures(st.world).find(c => c.id === id) || null;
+    const creatureHero = c => creatureHeroes[c.id] || (creatureHeroes[c.id] = E.heroFromCard(c, { gear: { ...STARTER_GEAR } }));
+    const creatureFace = c => spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c });
+    const onCreature = () => premadeFromRecruits() && st.group === 'creatures' && creatureOf(st.creature);
     const worldTraits = key => [...new Set(worldIds(key).map(id => E.recruitTrait(id)).filter(Boolean))];
     const equippedMove = (ch, slot) => ch.moves.find(m => m.id === ch.equipped[slot]);
     /** The sprite somebody wears in their world and in battle. Their own clothes are dressed on first use; until then (or if that fails) it is their stand-in, and the page is patched when the clothes are ready. */
@@ -3089,19 +3097,58 @@
     function renderWorlds(from) {
       const W = D.MENU_PANELS.premadeRecruits;
       const tile = (key, i) => {
-        const w = worldOf(key), ids = worldIds(key), traits = w.line ? [w.line] : worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
-        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${ids.length} heroes. ${w.line ? esc(w.line) : `Traits: ${esc(traits.join(' and '))}`}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
-          <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${ids.length}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
+        const w = worldOf(key), ids = worldIds(key), count = E.premadeHeroCount(key), traits = w.line ? [w.line] : worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
+        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${count} heroes. ${w.line ? esc(w.line) : `Traits: ${esc(traits.join(' and '))}`}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
+          <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${count}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
       };
-      const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
+      const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.group = 'people'; st.creature = null; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
       $app.innerHTML = `<main class="setup-shell premade-universe premade-worlds">
         ${arcHead('Back', esc(W.worlds), '<button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button>')}
-        <p class="world-lead">${esc(W.lead.replace('{worlds}', D.PREMADES.worlds.length).replace('{heroes}', D.premadeRecruits().length))}</p>
+        <p class="world-lead">${esc(W.lead.replace('{worlds}', D.PREMADES.worlds.length).replace('{heroes}', E.premadeHeroCount()))}</p>
         <div class="uni-wall"><div class="uni-grid world-grid">${D.PREMADES.worlds.filter(worldOf).map(tile).join('')}</div></div></main>`;
       on('[data-preset-uni]', 'click', b => choose(b.dataset.presetUni));
       on('#back', 'click', leave);
       const back = from && `[data-preset-uni="${CSS.escape(from)}"]`;
       arrive('[data-first]', back && document.querySelector(back) && back);
+    }
+    /** The two groups of a tile that also offers creatures (AVData.PREMADES.creatures): its people and its creatures, ten chips a page. Nothing for the other tiles. */
+    function groupBar() {
+      const cfg = D.PREMADES.creatures[st.world], list = E.premadeCreatures(st.world), W = D.MENU_PANELS.premadeRecruits; if (!cfg || !list.length) return '';
+      const on = st.group === 'creatures', pages = Math.ceil(list.length / TEN), pg = Math.min(st.tenPage || 0, pages - 1);
+      const tab = (key, label, n) => `<button type="button" class="ten-group${(key === 'creatures') === on ? ' on' : ''}" role="tab" aria-selected="${(key === 'creatures') === on}" data-ten-group="${key}">${esc(label)} <em>${n}</em></button>`;
+      return `<div class="ten-groups" role="tablist" aria-label="${esc(W.groups)}">${tab('people', cfg.people, worldIds(st.world).length)}${tab('creatures', cfg.heading, list.length)}${on && pages > 1
+        ? `<span class="ten-pager"><button type="button" class="ten-page" data-ten-page="-1" aria-label="${esc(W.prev)}"${pg ? '' : ' disabled'}>‹</button><b>${esc(W.page.replace('{n}', pg + 1).replace('{max}', pages))}</b><button type="button" class="ten-page" data-ten-page="1" aria-label="${esc(W.next)}"${pg < pages - 1 ? '' : ' disabled'}>›</button></span>` : ''}</div>`;
+    }
+    function bindGroups() {
+      on('[data-ten-group]', 'click', b => { const to = b.dataset.tenGroup; if (to === (st.group || 'people')) return; const list = E.premadeCreatures(st.world);
+        st.group = to; if (to === 'creatures') { if (!creatureOf(st.creature)) st.creature = list[0].id; st.tenPage = Math.floor(list.findIndex(c => c.id === st.creature) / TEN); }
+        AU.sfx('click'); keepingFocus(renderPremade); });
+      on('[data-ten-page]', 'click', b => { st.tenPage = Math.max(0, (st.tenPage || 0) + +b.dataset.tenPage); AU.sfx('click'); keepingFocus(renderPremade); });
+    }
+    /** One of a tile's creatures (a card with an animated sheet): the same screen as a person, filled from the card. The hero is AVEngine.heroFromCard. */
+    function renderCreature() {
+      const W = D.MENU_PANELS.premadeRecruits, T = D.MENU_PANELS.premade, cfg = D.PREMADES.creatures[st.world], list = E.premadeCreatures(st.world), c = creatureOf(st.creature), ch = creatureHero(c), w = worldOf(st.world);
+      const trait = traitOf(c.u), index = list.indexOf(c), sprite = creatureFace(c), pages = Math.ceil(list.length / TEN), pg = st.tenPage = Math.min(st.tenPage || 0, pages - 1);
+      const slots = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, equippedMove(ch, slot)]).filter(([, m]) => m);
+      const blurb = cfg.about.replace('{rarity}', W.rarity[c.rarity] || '').replace('{element}', ch.element[0] + ch.element.slice(1).toLowerCase());
+      $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio premade-recruit premade-creature" style="--studio-accent:${ELEMENTS[ch.element].color}">
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>${esc(W.hero)}</h1><p class="premade-crumb">${esc(w.name)} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
+        <section class="studio-preview" aria-label="Premade hero battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(slots[0][1].name)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>${index + 1} / ${list.length} · ${esc(cfg.heading)} · LV ${ch.level}</small><h2>${esc(ch.name)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div>
+          <div class="premade-tags">${clsTag(ch.cls)} ${elTag(ch.element)}${trait ? ` <span class="tag premade-trait-tag" title="${esc(trait.desc)}">✴️ ${esc(trait.name)}</span>` : ''}</div>
+          <p id="premade-blurb">${esc(blurb)}</p>
+          <div class="premade-moves">${slots.map(([slot, m]) => `<span title="${esc(m.name)}">${esc(T.slots[slot])} · ${esc(m.name)}</span>`).join('')}</div></section>
+        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}">${groupBar()}<div class="premade-ten">${list.slice(pg * TEN, pg * TEN + TEN).map(x => `<button type="button" class="ten-chip${x === c ? ' on' : ''}" id="ten-sg-${esc(x.id)}" data-creature="${esc(x.id)}" aria-pressed="${x === c}" aria-label="${esc(cardName(x))}, ${esc(className(x.c))}">${pxIcon(creatureFace(x), 36)}<small>${esc(cardName(x))}</small></button>`).join('')}${'<span class="ten-chip ten-gap" aria-hidden="true"></span>'.repeat(Math.max(0, TEN - (list.length - pg * TEN)))}</div></section>
+        <footer class="studio-footer studio-final">${lastStepButtons()}</footer>
+      </main>`;
+      mountPremadePreview(c, { name: ch.name, sprite, element: ch.element }); bindGroups();
+      on('[data-creature]', 'click', b => { if (b.dataset.creature === st.creature) return; st.creature = b.dataset.creature; AU.sfx('click'); keepingFocus(renderPremade); });
+      on('#premade-more', 'click', b => {
+        menuPanel(`${premadePage(c, sprite, E.charStats(ch), trait)}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal);
+      });
+      on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.world); });
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
     }
     /** One of a world's ten: the battle preview in their own look, who they are, and the other nine to tap. */
     function renderRecruit() {
@@ -3116,10 +3163,10 @@
           <div class="premade-tags">${clsTag(ch.cls)} ${elTag(ch.element)}${kind ? ` <span class="tag" title="${esc(kind.text)}">${esc(W.kind)}: ${esc(kind.name)}</span>` : ''}${T ? ` <span class="tag premade-trait-tag" title="${esc(T.desc)}">✴️ ${esc(T.name)}</span>` : ''}</div>
           <p id="premade-blurb">${esc(def.blurb)}</p>
           <div class="premade-moves">${slots.map(([slot, m]) => `<span title="${esc(m.name)}">${esc(D.MENU_PANELS.premade.slots[slot])} · ${esc(m.name)}</span>`).join('')}</div></section>
-        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}"><div class="premade-ten">${ids.map(x => `<button type="button" class="ten-chip${x === id ? ' on' : ''}" id="ten-${esc(x)}" data-recruit="${esc(x)}" aria-pressed="${x === id}" aria-label="${esc(D.RECRUITS[x].name)}, ${esc(className(D.RECRUITS[x].cls))}">${face(x, 36)}<small>${esc(D.RECRUITS[x].name)}</small></button>`).join('')}</div></section>
+        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}">${groupBar()}<div class="premade-ten">${ids.map(x => `<button type="button" class="ten-chip${x === id ? ' on' : ''}" id="ten-${esc(x)}" data-recruit="${esc(x)}" aria-pressed="${x === id}" aria-label="${esc(D.RECRUITS[x].name)}, ${esc(className(D.RECRUITS[x].cls))}">${face(x, 36)}<small>${esc(D.RECRUITS[x].name)}</small></button>`).join('')}</div></section>
         <footer class="studio-footer studio-final">${lastStepButtons()}</footer>
       </main>`;
-      mountRecruitPreview(id);
+      mountRecruitPreview(id); bindGroups();
       on('[data-recruit]', 'click', b => { if (b.dataset.recruit === st.recruit) return; st.recruit = b.dataset.recruit; AU.sfx('click'); keepingFocus(renderPremade); });
       on('#premade-more', 'click', b => {
         menuPanel(`${recruitPage(id, ch, recruitFace(id))}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
@@ -3130,7 +3177,7 @@
     }
     function renderPremade(from) {
       setView(null);
-      if (premadeFromRecruits()) return st.presetStage === 'universe' ? renderWorlds(from) : renderRecruit();
+      if (premadeFromRecruits()) return st.presetStage === 'universe' ? renderWorlds(from) : onCreature() ? renderCreature() : renderRecruit();
       if (st.presetStage === 'universe') return renderWall(from);
       const list = premadeRoster();
       if (!list.includes(st.card) && list.length) st.card = list[0];
@@ -7190,7 +7237,7 @@
     const G = D.GUIDE_START;
     const playable = premadeCards(); // the same fighters the start cards count
     const floor100 = n => n >= 100 ? (Math.floor(n / 100) * 100).toLocaleString('en-US') : String(n);
-    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length), heroes: String(D.premadeRecruits().length), worlds: String(D.PREMADES.worlds.length) };
+    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length), heroes: String(E.premadeHeroCount()), worlds: String(D.PREMADES.worlds.length) };
     const fill = t => t.replace(/\{(fighters|universes|summons|heroes|worlds)\}/g, (_, k) => counts[k]);
     const steps = G.steps.map(([icon, name], i) => `${i ? '<span class="start-arrow" aria-hidden="true">➜</span>' : ''}<span class="start-step"><i aria-hidden="true">${icon}</i>${esc(name)}</span>`).join('');
     const tiles = G.tiles.map((t, i) => (premadeFromRecruits() && G.recruitTiles[i]) || t).map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');

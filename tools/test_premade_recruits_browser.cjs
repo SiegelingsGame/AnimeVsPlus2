@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first. Select A Premade with the people who can be recruited: five worlds and a
 // sixth tile for the ten Phoenix Rangers (shown as Unbound until this device has seen the ending), a world's ten, and a new game as one of them. Picks Squire Bob (Ele) and Bubba Hogweed (Super City): the hero has their name and
-// look, and they do not also stand in their world. SHOTS=<dir> keeps pictures (premade_worlds, premade_ele, premade_supercity, premade_started_talk, premade_started, premade_bob_in_ele, premade_worlds6, premade_unbound, premade_worlds6_revealed).
+// look, and they do not also stand in their world. SHOTS=<dir> keeps pictures (premade_worlds, premade_ele, premade_supercity, premade_started_talk, premade_started, premade_bob_in_ele, premade_worlds6, premade_unbound, premade_worlds6_revealed, siegelings_pick, siegeling_map, siegeling_battle).
+// The Siegelings tile also offers its animated creatures as a second group: Frostag is picked, starts, walks, fights with its own attack frames, and opens Party and Gear.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
@@ -11,7 +12,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-    const hook = `window.pmTest = { state: () => S, mig: st => migrate(st), hero: () => { const c = char(S.heroId); return { name: c.name, key: spriteForChar(c), recruitId: c.recruitId, trait: c.testTrait, level: c.level }; }, join: id => rangerJoins(VIEW, id), won() { S.ws.keys['end:won'] = 1; save(); },
+    const hook = `window.pmTest = { state: () => S, mig: st => migrate(st), hero: () => { const c = char(S.heroId); return { name: c.name, key: spriteForChar(c), recruitId: c.recruitId, trait: c.testTrait, level: c.level }; }, join: id => rangerJoins(VIEW, id), fight() { S.settings.cutscenes = 'off'; const F = D.REGIONS[0].enemies; startBattle({ type: 'wild', biome: 'outskirts' }, { title: 'Test', level: 5, enemies: [F[1], F[2]].map(f => E.makeEnemy(f, 5, { hpMult: 3 })) }); window.pmBattle = BT; }, strike() { doAct('basic', BT.B.units.find(u => u.side === 'enemy' && !u.dead).uid); }, won() { S.ws.keys['end:won'] = 1; save(); },
       go(id) { const s = AVWorld.getMap(id).spawn; Object.assign(S.ws.keys, { 'beat:arrive:0': 1, 'beat:unbound:origin': 1, 'beat:rift': 1, 'bastion:in': 1, 'bastion:met': 1, 'bastion:promised': 1, ['five:intro:' + id]: 1 }); S.settings.cutscenes = 'off'; S.world = { map: id, x: s.x, y: s.y, dir: 'up' }; save(); enterWorld(true); } }`;
     await page.route('**/js/game.js*', r => { const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8'), body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `${hook}; titleScreen();\n})();`); assert.notEqual(body, src); return r.fulfill({ contentType: 'text/javascript', body }); });
     const shot = async n => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${n}.png`) }); };
@@ -25,20 +26,20 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
 
     // ---- the card and the five worlds
     await open();
-    const card = await page.locator('#premade-path').innerText(); assert.match(card, /6 worlds, 60 heroes\. Start at Lv 5\./);
+    const card = await page.locator('#premade-path').innerText(); assert.match(card, /6 worlds, 81 heroes\. Start at Lv 5\./);
     await page.waitForFunction(() => document.querySelectorAll('#premade-path .trio .pxi').length === 3);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#premade-path .trio .pxi')].map(e => e.dataset.px)), ['sgp_tessa', 'sgp_bob', 'sgp_milo']);
     await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile');
     const tiles = await page.evaluate(() => [...document.querySelectorAll('.world-tile')].map(b => [b.dataset.presetUni, b.querySelector('.uni-name b').textContent, b.querySelector('.uni-name small').textContent, b.querySelector('.uni-count').textContent]));
-    assert.deepEqual(tiles, [['anchors', 'Siegelings', 'Bonded · Link Chain', '10'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10'], ['unbound', 'Unbound', 'The Phoenix Rangers', '10']]);
-    assert.match(await page.locator('.world-lead').innerText(), /^6 worlds, 60 heroes\./);
+    assert.deepEqual(tiles, [['anchors', 'Siegelings', 'Bonded · Link Chain', '31'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10'], ['unbound', 'Unbound', 'The Phoenix Rangers', '10']]);
+    assert.match(await page.locator('.world-lead').innerText(), /^6 worlds, 81 heroes\./);
     assert.equal(await page.locator('#universe-query').count(), 0, 'five worlds need no search');
     await page.waitForFunction(() => [...document.querySelectorAll('.world-tile [data-face] .pxi')].filter(e => /^(cu_|sgp_)/.test(e.dataset.px)).length >= 8).catch(() => {});
     await page.waitForFunction(() => [...document.querySelectorAll('[data-preset-uni="unbound"] [data-face] .pxi')].every(e => /^cu_ranger_/.test(e.dataset.px)), null, { timeout: 40000 });
     await page.waitForTimeout(700); await shot('premade_worlds'); await shot('premade_worlds6');
     { const fit = await page.evaluate(() => { const r = [...document.querySelectorAll('.world-tile')].map(b => b.getBoundingClientRect()); return { cols: new Set(r.map(x => Math.round(x.left))).size, rows: new Set(r.map(x => Math.round(x.top))).size, wide: document.documentElement.scrollWidth - innerWidth, widths: new Set(r.map(x => Math.round(x.width))).size }; });
       assert.deepEqual(fit, { cols: 2, rows: 3, wide: 0, widths: 1 }, 'six tiles fill two columns evenly at 390'); }
-    console.log('ok    the card counts six worlds and sixty heroes; the first step shows the five worlds with their traits and Unbound with the Phoenix Rangers');
+    console.log('ok    the card counts six worlds and eighty-one heroes (Siegelings 31: its ten people and its animated creatures); the first step shows the five worlds with their traits and Unbound with the Phoenix Rangers');
 
     // ---- Ele's ten, Squire Bob first
     await page.locator('[data-preset-uni="anchors"]').click(); await page.waitForSelector('.premade-recruit');
@@ -111,6 +112,58 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await page.evaluate(() => pmTest.join('raiz')); await page.waitForTimeout(800); s = await page.evaluate(() => JSON.parse(JSON.stringify(pmTest.state())));
     assert.deepEqual(s.recruited, ['amnus', 'raiz'], 'another Ranger still joins'); assert.equal(s.roster.length, 2);
     console.log('ok    Unbound shows the ten Rangers; Amnus starts as the hero in his own look and does not join himself');
+
+    // ---- Siegelings also offers its creatures: the cards with an animated sheet, as a second group after the ten people
+    await open(); await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile'); await page.locator('[data-preset-uni="anchors"]').click(); await page.waitForSelector('.premade-recruit');
+    const offered = await page.evaluate(() => AVEngine.premadeCreatures('anchors').map(c => [c.id, c.n])), stills = await page.evaluate(() => AVSiegelings.stills);
+    assert(offered.length >= 17 && offered.every(([id]) => !stills.includes(id)), 'animated Siegelings only'); const pages = Math.ceil(offered.length / 10);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ten-group')].map(b => [b.dataset.tenGroup, b.textContent.trim(), b.classList.contains('on')])), [['people', 'People 10', true], ['creatures', `Siegelings ${offered.length}`, false]]);
+    assert.equal(await page.locator('.ten-chip[data-recruit]').count(), 10, 'the ten people first'); assert.equal(await page.locator('.ten-pager').count(), 0);
+    await page.locator('[data-ten-group="creatures"]').click(); await page.waitForSelector('.premade-creature');
+    const chipIds = () => page.evaluate(() => [...document.querySelectorAll('.ten-chip[data-creature]')].map(b => b.dataset.creature));
+    assert.deepEqual(await chipIds(), offered.slice(0, 10).map(x => x[0])); assert.equal(await page.locator('.premade-detail h2').textContent(), offered[0][1]); assert.equal((await page.locator('.ten-pager b').textContent()).trim(), `1 / ${pages}`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.ten-chip[data-creature] .pxi')].every(e => /^sg_/.test(e.dataset.px)));
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ten-chip[data-creature] .pxi')].map(e => e.dataset.px)), offered.slice(0, 10).map(x => 'sg_' + x[0]), 'each in its own sheet');
+    const seen = [...await chipIds()]; for (let i = 1; i < pages; i++) { await page.locator('[data-ten-page="1"]').click(); await page.waitForFunction(n => document.querySelector('.ten-pager b').textContent.trim().startsWith(n + ' /'), i + 1); seen.push(...await chipIds()); assert.equal(await page.locator('.premade-ten > *').count(), 10, 'the grid keeps its ten cells'); }
+    assert.deepEqual(seen, offered.map(x => x[0]), 'every animated Siegeling can be reached, and nothing else'); assert(await page.locator('[data-ten-page="1"]').isDisabled());
+    while (!(await page.locator('#ten-sg-frostag').count())) await page.locator('[data-ten-page="-1"]').click();
+    await page.locator('#ten-sg-frostag').click(); await page.waitForFunction(() => document.querySelector('.premade-detail h2')?.textContent === 'Frostag');
+    const frostag = await page.locator('.premade-detail').innerText();
+    for (const word of ['MAGE', 'ICE', 'Notch Link', 'Rare Ice Siegeling', 'Frostag Strike', 'Frostag Burst', 'Frostag Flashfreeze', 'Frozen Notch']) assert(frostag.includes(word), `Frostag's card says ${word}: ${frostag}`);
+    assert.match(frostag, new RegExp(`${offered.findIndex(x => x[0] === 'frostag') + 1} / ${offered.length} · Siegelings · LV 5`, 'i')); assert.equal(await page.locator('.ten-chip.on').getAttribute('data-creature'), 'frostag');
+    { const fit = await page.evaluate(() => { const out = [...document.querySelectorAll('.premade-recruit > *, .ten-groups > *, .ten-pager > *, .ten-chip, .studio-footer .btn')].filter(el => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5; }).map(el => el.className);
+        const d = document.querySelector('.premade-detail'); return { out, wide: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, clipped: d.scrollHeight - d.clientHeight }; });
+      assert.deepEqual(fit, { out: [], wide: 0, tall: 0, clipped: 0 }, 'the group row, the ten chips and both buttons fit at 390'); }
+    await page.waitForTimeout(2500); await shot('siegelings_pick');
+    await page.locator('#premade-more').click(); await page.waitForSelector('.premade-page'); { const sheet = (await page.locator('.premade-page').innerText()).toLowerCase(); for (const word of ['frostag', 'siegelings', 'notch link', 'frostag flashfreeze']) assert(sheet.includes(word), `the full sheet says ${word}`); }
+    await page.locator('#close-premade-detail').click();
+    await page.locator('[data-ten-group="people"]').click(); await page.waitForFunction(() => document.querySelector('.premade-detail h2')?.textContent === 'Squire Bob'); assert.equal(await page.locator('.ten-chip[data-recruit]').count(), 10);
+    await page.locator('[data-ten-group="creatures"]').click(); await page.waitForFunction(() => document.querySelector('.premade-detail h2')?.textContent === 'Frostag'); assert.equal(await page.locator('.ten-chip.on').getAttribute('data-creature'), 'frostag', 'the group remembers who was picked');
+    console.log(`ok    Siegelings shows a second group with its ${offered.length} animated creatures, ten a page; Frostag has its card's class, element, trait and moves`);
+    await page.locator('#go').click(); await page.waitForSelector('#world-host'); await page.waitForFunction(() => window.__AVX && !__AVX.arriving);
+    hero = await page.evaluate(() => pmTest.hero()); assert.deepEqual([hero.name, hero.key, hero.recruitId, hero.trait || null, hero.level], ['Frostag', 'sg_frostag', null, null, 5], 'the hero is that Siegeling, in its own sheet');
+    s = await page.evaluate(() => JSON.parse(JSON.stringify(pmTest.state()))); assert.deepEqual(s.recruited, [], 'a creature is nobody’s recruit'); assert.equal(s.roster.length, 1);
+    { const c = s.roster[0]; assert.deepEqual([c.isHero, c.universe, c.card, c.cls, c.element, c.classTier, c.look || null], [true, 'Siegelings', 'Frostag', 'MAGE', 'ICE', 2, null]); assert.deepEqual(c.gear, { title: 'Starter', arm: 'Stock', pet: 'Chick', talisman: null });
+      assert.deepEqual(['basic', 'special', 'ultimate', 'enhancer'].map(slot => c.moves.find(m => m.id === c.equipped[slot]).name), ['Frostag Strike', 'Frostag Burst', 'Frostag Flashfreeze', 'Frozen Notch']); }
+    // it walks on the first map in its own sprite
+    for (let i = 0; i < 40 && await page.evaluate(() => !!__AVX.dialog); i++) { await page.evaluate(() => __AVX.advanceDialog()); await page.waitForTimeout(250); }
+    await page.getByText('Skip', { exact: false }).first().click({ timeout: 2000 }).catch(() => {}); await page.waitForFunction(() => !__AVX.dialog && !__AVX.paused); await page.waitForTimeout(1500);
+    const from = await page.evaluate(() => [__AVX.p.x, __AVX.p.y]); assert(await page.evaluate(() => { const a = __AVX; return [[0, 5], [0, 4], [0, 3], [3, 0], [-3, 0], [0, -3]].some(([dx, dy]) => a.walkTo(a.p.x + dx, a.p.y + dy)); }), 'there is somewhere to walk');
+    await page.waitForFunction(at => __AVX.p.x !== at[0] || __AVX.p.y !== at[1], from); await page.waitForFunction(() => !__AVX.p.mv && !(__AVX.path && __AVX.path.length), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(600); await shot('siegeling_map');
+    assert.notDeepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y]), from, 'it walked'); assert.equal(await page.evaluate(() => pmTest.hero().key), 'sg_frostag');
+    // Party and Gear open
+    await page.locator('.xmenu').click(); await page.locator('[data-tab="party"]').click(); await page.locator('[data-open-char]').first().click(); await page.waitForSelector('#party-gear');
+    { const party = await page.locator('#app').innerText(); for (const word of ['Frostag', 'Siegelings', 'Frostag Strike', 'Frozen Notch']) assert(party.includes(word), `Party says ${word}`); }
+    await page.locator('#party-gear').click(); await page.waitForSelector('[data-sub="gear|arms"]'); assert.match(await page.locator('#app').innerText(), /UNIVERSE TRAIT\s+Siegelings/i); await page.locator('[data-sub="gear|arms"]').click(); await page.waitForTimeout(400);
+    // a battle: it is on the field in its sheet, and its Basic plays the sheet's attack frames
+    await page.evaluate(() => { window.sgFrames = { attack: new Set(), idle: new Set() }; const A = AVSpriteAnim, frame = A.frame; A.frame = function (key, state) { const out = frame.apply(this, arguments); if (key === 'sg_frostag' && sgFrames[state]) sgFrames[state].add(out); return out; }; pmTest.fight(); });
+    await page.waitForSelector('[data-act="basic"]:not([disabled])', { timeout: 90000 }); await page.waitForFunction(() => sgFrames.idle.size > 1, null, { timeout: 30000 });
+    assert.deepEqual(await page.evaluate(() => { const u = pmBattle.B.units.find(u => u.side === 'party'); return [u.name, u.universe, pmBattle.scene.units.get(u.uid).key]; }), ['Frostag', 'Siegelings', 'sg_frostag']);
+    assert(await page.evaluate(() => pmBattle.B.log.some(l => /Frostag.*Siegelings trait/.test(l.text.replace(/<[^>]+>/g, '')))), 'the Siegelings trait is on');
+    await page.evaluate(() => pmTest.strike()); await page.waitForFunction(() => sgFrames.attack.size > 0, null, { timeout: 30000 }); await shot('siegeling_battle');
+    await page.waitForFunction(() => sgFrames.attack.size > 2 && pmBattle.B.log.some(l => /Frostag Strike/.test(l.text)), null, { timeout: 30000 });
+    assert.deepEqual(errors, [], 'no page errors as a creature');
+    console.log('ok    Frostag starts as the hero, walks in its own sprite, opens Party and Gear, and strikes with its attack frames');
 
     // ---- the tile reads Unbound until this device has seen the ending. A finished save sets the record when the title opens; the record alone is enough after that.
     const crypto = require('node:crypto'), kept = fs.readFileSync(path.join(__dirname, 'test_bastion.js'), 'utf8').match(/'([0-9a-f]{64})'/)[1]; // the name is only ever compared by hash

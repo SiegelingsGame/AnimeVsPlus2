@@ -61,6 +61,35 @@ assert.deepEqual(plain, ['mk_joce', 'mk_marcis', 'rf_zahra', 'rf_rowan', 'rf_bia
 assert.equal(E.heroFromRecruit('nobody'), null);
 console.log('ok    each builds a hero at the premade level: three moves, enhancer, working trait, own sprite or clothes');
 
+// ---- the Siegelings tile also offers its creatures: every Siegeling card whose sheet is animated, and no still
+{ const S = AVSiegelingData, SG = AVSiegelings, cfg = D.PREMADES.creatures.anchors, list = E.premadeCreatures('anchors');
+  assert.deepEqual(Object.keys(D.PREMADES.creatures), ['anchors'], 'only the Siegelings tile offers creatures'); assert.equal(cfg.universe, 'Siegelings'); assert(cfg.heading && cfg.people && cfg.about.includes('{element}'));
+  const want = AVVS.cards.filter(c => c.u === 'Siegelings' && S.sprites[c.id] && S.sprites[c.id].states.walk.frames > 1 && S.sprites[c.id].states.attack.frames > 1);
+  assert.deepEqual(list.map(c => c.id), want.map(c => c.id), 'read from the sheets, in card order'); assert(list.length >= 17, 'the Siegelings with pose strips, at least');
+  assert.equal(new Set(list.map(c => c.id)).size, list.length); assert(list.every(c => c.u === 'Siegelings' && SG.animated(c.n) && SG.spriteId(c.n) === c.id));
+  for (const id of Object.keys(S.stills.at)) { assert(!list.some(c => c.id === id), `${id} is a still: not offered`); assert.equal(SG.animated(S.stills.at[id].name), false); }
+  assert.equal(SG.animated('Nobody'), false);
+  // derived, not listed: a sheet that loses its frames drops out, and comes back with them
+  const sp = S.sprites[list[0].id], keep = sp.states.walk.frames; sp.states.walk.frames = 1; assert(!E.premadeCreatures('anchors').some(c => c.id === list[0].id), 'one frame is no animation'); sp.states.walk.frames = keep;
+  assert.equal(E.premadeCreatures('anchors').length, list.length);
+  for (const key of worlds.filter(k => k !== 'anchors')) assert.deepEqual(E.premadeCreatures(key), [], `${key} offers people only`); assert.deepEqual(E.premadeCreatures('nowhere'), []);
+  assert.equal(E.premadeHeroCount('anchors'), 10 + list.length); assert.equal(E.premadeHeroCount('magik'), 10); assert.equal(E.premadeHeroCount(), 60 + list.length, 'what the card, the lead and the tiles count');
+  D.PREMADES.source = 'cards'; assert.deepEqual(E.premadeCreatures('anchors'), [], 'the old cast has its own picker'); D.PREMADES.source = 'recruits';
+  E.seed(11);
+  for (const c of list) {
+    const gear = { title: 'Starter', arm: 'Stock', pet: null, talisman: null }, h = E.heroFromCard(c, { gear });
+    assert.equal(h.name, c.n); assert.equal(h.cls, c.c); assert.equal(h.element, E.cardElement(c)); assert.equal(h.universe, 'Siegelings'); assert.equal(h.card, c.n);
+    assert.equal(h.isHero, true); assert.equal(h.recruitId, null); assert.equal(h.level, D.PREMADE_LEVEL); assert(!h.unboundStarter && !h.look && !h.testTrait, `${c.n}: a creature, no clothes and no playtest trait`); assert.deepEqual(h.gear, gear);
+    const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
+    assert.deepEqual(moves.map(m => [m.name, m.element]), c.m.slice(0, 3).map(m => [m[0], m[2]]), `${c.n}: the card's own three moves`);
+    const enh = h.moves.find(m => m.id === h.equipped.enhancer); assert.equal(enh.name, c.e[0]); assert.equal(enh.type, c.e[1]); assert(!h.pendingChoices?.length);
+    assert.deepEqual(h.cardMoves.basic, c.m[0]); assert.equal(h.spd, c.spd); assert.deepEqual(h.aff.w, c.w);
+    const u = E.makeUnit(h, 'party'); assert.equal(u.universe, 'Siegelings', `${c.n}: the Siegelings trait in battle`); assert(TR.TRAITS.Siegelings && u.maxHp > 0);
+    assert.doesNotThrow(() => JSON.parse(JSON.stringify(h)), 'plain data');
+  }
+  assert.equal(E.heroFromCard(null), null);
+  console.log(`ok    Siegelings also offers its ${list.length} animated creatures (${60 + list.length} heroes in all); each builds a hero from its card; the ${Object.keys(S.stills.at).length} stills are not offered`); }
+
 // A Squire's partner stands by them in Ele, and leaves with them: the world takes both away once the Squire is in `recruited`.
 { const w = F.worlds.find(x => x.key === 'anchors'), all = F.idsOf(w).flatMap(id => W.getMap(id).npcs);
   assert(all.some(n => n.folk === 'el_bob'), 'Squire Bob stands in Ele'); assert(all.some(n => n.partnerOf === 'el_bob'), 'with his partner');

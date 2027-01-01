@@ -17,5 +17,7 @@
   const byName = new Map(S.cards.map(c => [c.n, c.id]));
   /** The sprite id of a Siegeling card name, or null. */
   function spriteId(name) { return byName.get(name) || null; }
-  root.AVSiegelings = { universe: S.universe, spriteId, sprites: S.sprites, ids: S.cards.map(c => c.id), stills: S.stills ? Object.keys(S.stills.at) : [] };
+  /** True when a Siegeling card (by name) has an animated sheet: it can walk and attack in more than one frame. Stills (one picture, no card) never do. */
+  function animated(name) { const sp = S.sprites[spriteId(name)], st = sp && sp.states; return !!(st && !sp.still && st.walk && st.walk.frames > 1 && st.attack && st.attack.frames > 1); }
+  root.AVSiegelings = { universe: S.universe, spriteId, animated, sprites: S.sprites, ids: S.cards.map(c => c.id), stills: S.stills ? Object.keys(S.stills.at) : [] };
 })(typeof window !== 'undefined' ? window : globalThis);

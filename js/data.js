@@ -122,6 +122,10 @@
   // unboundName(revealed). `line` stands where the other tiles list two traits; `self` is said when a step frees the Ranger you are.
   const PREMADES = { source: 'recruits', worlds: ['anchors', 'magik', 'supercity', 'sinners', 'rifters', 'unbound'],
     colors: { anchors: ['#173a2a', '#2f9e62', '#ffe066'], magik: ['#2a0f4a', '#6a3fd6', '#ff4fa7'], supercity: ['#0f2a4a', '#2f7fd6', '#7be0ff'], sinners: ['#3a1410', '#b5482a', '#ffb347'], rifters: ['#10303a', '#1f9aa8', '#9dff6a'], unbound: ['#3a1030', '#d64a6a', '#ffd166'] },
+    // `creatures`: a tile that also offers creature cards as heroes, after its people: every card of `universe` whose sprite sheet is
+    // animated (AVEngine.premadeCreatures; nothing is listed by hand, so a creature that gains animations appears by itself).
+    // `heading` and `people` name the two groups on the hero screen; `about` is the creature's blurb ({rarity} {element}).
+    creatures: { anchors: { universe: 'Siegelings', heading: 'Siegelings', people: 'People', about: 'A {rarity} {element} Siegeling, one of the creatures the Knights and squires bond with. It fights as itself: its own three moves and the Notch Link trait.' } },
     unbound: { key: 'unbound', name: 'Unbound', named: [14, 18, 26, 230, 252, 250], line: 'The Phoenix Rangers', self: '{name} is free. That is you: nobody new joins here.' } };
   /** The sixth world's name as a player may read it: 'Unbound' until the story has told its own name (`revealed`), then that name. */
   const unboundName = revealed => revealed ? String.fromCharCode(...PREMADES.unbound.named.map((n, i) => n ^ (90 + i * 13))) : PREMADES.unbound.name;
@@ -915,7 +919,7 @@
     ],
     // While Select A Premade offers the recruits (PREMADES.source 'recruits'), these stand in for the tiles at the same place. {heroes} {worlds} are counted.
     recruitTiles: [{ icon: '🃏', name: '{heroes} premade heroes', desc: 'Pick one, or build your own.' }, { icon: '🌌', name: '{worlds} worlds', desc: 'Each world has its own people and traits.' }],
-    premadeRecruits: 'Pick a world, then one of its ten people. Their class, element, moves and trait are already set. They start at level 5.',
+    premadeRecruits: 'Pick a world, then one of its ten people (Siegelings also offers its creatures). Their class, element, moves and trait are already set. They start at level 5.',
     tryIt: 'Practice fight', // the Battle Tutorial, from here too
     cta: 'Let’s go!',
     more: 'Want the details?',
@@ -1658,7 +1662,7 @@
       slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
       aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
     // Select A Premade when it offers the people who can be recruited (PREMADES.source 'recruits').
-    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Pick a world, then a hero.', pick: 'Choose one of the ten of {world}', kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
+    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Pick a world, then a hero.', pick: 'Choose a hero of {world}', groups: 'Who to choose from', page: '{n} / {max}', prev: 'Previous ten', next: 'Next ten', rarity: { COMMON: 'Common', UNCOMMON: 'Uncommon', RARE: 'Rare', EPIC: 'Epic', LEGENDARY: 'Legendary' }, kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
     rule: { more: 'Details' },
     subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },

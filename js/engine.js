@@ -297,6 +297,24 @@
     return createCharacter({ name: o.name || cardName(card), cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
   }
 
+  /**
+   * The creature cards a "Select A Premade" tile offers after its people (AVData.PREMADES.creatures[key]): every card of that
+   * universe whose sprite sheet is animated (AVSiegelings.animated, read from the sheet data), in card order. Stills have no card.
+   */
+  function premadeCreatures(key) {
+    const cfg = D.PREMADES.creatures && D.PREMADES.creatures[key], v = VS(), A = root.AVSiegelings;
+    if (!cfg || !v || !A || D.PREMADES.source !== 'recruits' || !D.PREMADES.worlds.includes(key)) return [];
+    return v.cards.filter(c => c.u === cfg.universe && A.animated(c.n));
+  }
+  /** How many heroes "Select A Premade" offers on one tile (people and creatures), or on all of them without a key. */
+  function premadeHeroCount(key) {
+    return key ? D.premadeWorldIds(key).length + premadeCreatures(key).length : D.PREMADES.worlds.reduce((n, k) => n + premadeHeroCount(k), 0);
+  }
+  /** A card as the player's hero (a creature from Select A Premade): the card's own moves, stats and universe, at o.level (default PREMADE_LEVEL) with o.gear. */
+  function heroFromCard(card, o = {}) {
+    return card ? charFromCard(card, { name: o.name, isHero: true, level: o.level || D.PREMADE_LEVEL, gear: o.gear }) : null;
+  }
+
   function learnMove(ch, move, autoEquip) {
     ch.moves.push(move);
     if (autoEquip || !ch.equipped[move.slot]) ch.equipped[move.slot] = move.id;
@@ -2681,7 +2699,7 @@
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, heroFromRecruit, recruitLook, recruitTrait, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, heroFromRecruit, heroFromCard, premadeCreatures, premadeHeroCount, recruitLook, recruitTrait, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, engagementAgainst, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
