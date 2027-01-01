@@ -333,6 +333,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2027-01-01 · PR #228 (via /gamedeploy): the Bastion, five original worlds (Ele on the owner's Siegelings art, Super City kinds and players), ten traits, original roster names, save v26, `PREMADES.source` ('recruits' now). Main before it is kept as branch `legacy/main-2027-01-01`. Known: recruits who join store the trait key, not its name, so their trait does nothing; `js/battle_dressing.js` is unused.
 - 2027-01-01 · [PR #258](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/258) (via /gamedeploy): a Focus (not a Blitz) halves poison and rot; Rot goes off on Blitz and Block like Poison (`stackTick`, `STACK_ELEMENTS.focusKeep`).
 - 2027-01-01 · [PR #257](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/257) (via /gamedeploy): poison goes off on a Blitz (all) and a Block (half, at least 10); enemies attack through fatal poison (`poisonHarm`, `AI.poisonHoldSides`). The owner called the old stall cheating.
 - 2026-12-31 · [PR #256](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/256) (via /gamedeploy): story scenes have no film bars on any screen; the owner does not want them back (`.xw.is-scene` in `css/style.css`).

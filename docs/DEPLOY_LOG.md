@@ -5,6 +5,23 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2027-01-01 · PR #228 · Five original worlds, the Bastion, ten traits, and premades from the people you can recruit
+**Shipped:**
+- Past the Old Arch: the Bastion and five original worlds (Ele, Magik & Curses, Super City, Sinners, Rifters), each with a trail that frees two Rangers, ten people to recruit, and an ending.
+- Ele is built on the owner's Siegelings: Sanctuary City, four Lands, squires and Knights in the owner's art, 21 Siegelings; beating Akhar ends in a knighting.
+- Super City has the ten kinds of hero and villain, the owner's players (Bubba, Zinova, Croe) and side fights with villains.
+- Select A Premade now offers the fifty recruitable people, ten a world. The old cast is still fought, under original names.
+- Ten original traits replace the old universe traits on the new cast.
+
+**Compatibility:** save v26 (migration from v25: names, removed recruits). Cache tags bumped on every changed script. `PREMADES.source` switches the picker back to the old cast. Regenerated Siegeling cards have 2-5% less health. `simulate.js 1 20` runs to the end.
+**Checks:** rule tests pass except `test_universe_select.js` (fails on main too). Browser at 390: five worlds, Rangers joining, ending, Super City cast, premades, portal film, Bastion, roster, arcade style pass. `test_battle_dressing_browser` fails: the branch's ring dressing is unused after main's battle locations. `test_menu_navigation_browser` has the same 12 failures as main. Desktop width and the full browser suite were not rerun on the final code.
+**Reflect:**
+- Went well: agents in separate copies for the roster, looks, Ele art and the merge, joined by hand.
+- Harder: main moved 29 commits while the branch was merged; the machine restarted mid-test.
+- Risks: much borrowed content remains (old cast art, gear, mission text); recruits who join fight without their trait (key/name mismatch); scenes where the picked hero also speaks as an NPC; untuned fights in the new worlds.
+
+**Next time:** remove the unused battle dressing; fix the recruit trait key; creatures' original art; turn on original looks; dress the last five recruits; real effects for the owner's written moves.
+
 ## 2027-01-01 · PR #258 · Poison and Rot fade on Focus; Rot goes off on Blitz and Block
 **Shipped:**
 - Each Focus halves the poison and rot a fighter carries, until they are gone. A Blitz does not.
