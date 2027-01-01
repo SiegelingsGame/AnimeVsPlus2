@@ -171,10 +171,10 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'settings', '[data-setting="speed"]', { paper: true, ink: true, shadow: true });
     await expect(page, 'settings', '#done', { fill: YELLOW, ink: true, shadow: true });
     await page.click('#done'); await page.click('#premade-path');
-    // Select A Premade offers the people who can be recruited: five world tiles, then a world's ten
+    // Select A Premade offers the people who can be recruited: six tiles (five worlds and Unbound), then a world's ten
     await expect(page, 'worlds', '.world-tile', { ink: true, shadow: true });
     await expect(page, 'worlds', '.world-lead', { paper: true, ink: true, shadow: true });
-    if (await page.locator('.world-tile').count() !== 5) problems.push('worlds: not five world tiles');
+    if (await page.locator('.world-tile').count() !== 6) problems.push('worlds: not six world tiles');
     await page.click('.world-tile'); await page.waitForSelector('.premade-recruit .ten-chip');
     await expect(page, 'world heroes', '.premade-recruit .studio-detail', { paper: true, ink: true, shadow: true });
     await expect(page, 'world heroes', '.ten-chip:not(.on)', { paper: true, ink: true, shadow: true });

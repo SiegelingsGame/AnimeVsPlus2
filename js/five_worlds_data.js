@@ -7,10 +7,10 @@
   'use strict';
   const air = (sky, sun, hemiS, hemiG, sunI, hemiI, night, lampI = 0.8) => ({ sky, sun, hemiS, hemiG, sunI, hemiI, night, lampI });
 
-  // The first world. Its key stays `anchors` (saves, scene ids, the Bastion and the tests use it); what the player sees is Ele.
+  // The first world. Its key stays `anchors` (saves, scene ids, the Bastion and the tests use it); what the player sees is Siegelings (owner, 2027-01-01: "Worlds should be Siegelings, ..."). Ele is only the name of the land in the story text.
   // Owner, 2027-01-01: Ele replaces Anchors, and is built on the owner's Siegelings (docs/SIEGELINGS_LORE.md, docs/ELE_LORE.md).
   const anchors = {
-    key: 'anchors', name: 'Ele', size: [204, 180], seed: 4101, spawn: [101, 138], music: 'forest', caveMusic: 'cave', biome: 'meadow', backdrop: 'jungle',
+    key: 'anchors', name: 'Siegelings', size: [204, 180], seed: 4101, spawn: [101, 138], music: 'forest', caveMusic: 'cave', biome: 'meadow', backdrop: 'jungle',
     note: 'Green country, and a walled town with a fountain you can hear from the gate. Every creature here stands beside somebody it chose.',
     legend: ['👑 You', '🏰 Sanctuary', '⛺ Hamlet', '🕳 Temple'],
     air: { day: air('#9fd4ee', '#fff0c8', '#eef8ff', '#7a9a5c', 0.86, 0.8, 0.1), ember: air('#e0a070', '#ffd09a', '#ffe0c0', '#7a4a34', 0.82, 0.76, 0.2), frost: air('#b8d8f0', '#f0f8ff', '#e8f4ff', '#7a8aa0', 0.8, 0.84, 0.16), wind: air('#bcd8e4', '#ffe4b4', '#eef6ff', '#8a805c', 0.85, 0.74, 0.14), grove: air('#6fa888', '#e0f0b8', '#c0e8c8', '#3f5a3c', 0.68, 0.78, 0.28), bad: air('#8a7a90', '#e8c8a0', '#c8b8c0', '#5a4a50', 0.64, 0.74, 0.38) },

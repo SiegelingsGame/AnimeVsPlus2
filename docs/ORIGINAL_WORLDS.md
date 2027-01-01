@@ -10,13 +10,13 @@
 
 | World | Idea and look | Traits | Main boss | Names sound like |
 |---|---|---|---|---|
-| **Ele** | The owner's Siegelings world: SiegeSquires, SiegeKnights and SiegeLords, each with a Siegeling that chose them. Sanctuary City, the Wildlands and a Land for each element. Lore: [`ELE_LORE.md`](ELE_LORE.md). | Bonded, Link Chain | Raidlord Akhar (the old cast's chapter boss: The Umbral) | Squire Tessa, Warden Hobb; old cast: Kazgoro, Snagoth |
+| **Siegelings** (key `anchors`; its land is Ele) | The owner's Siegelings world: SiegeSquires, SiegeKnights and SiegeLords, each with a Siegeling that chose them. Sanctuary City, the Wildlands and a Land for each element. Lore: [`ELE_LORE.md`](ELE_LORE.md). | Bonded, Link Chain | Raidlord Akhar (the old cast's chapter boss: The Umbral) | Squire Tessa, Warden Hobb; old cast: Kazgoro, Snagoth |
 | **Magik & Curses** | Every spell has a price, and power builds until it changes you. | Crescendo, Phases | Vorath the Cursed | Lyra Witchveil, Corvus Starcraft |
 | **Super City** | Heroes, villains and street fighters who all want the top spot. | Rival, Last Stand | Megaton Brund | Titanium Rhino, Turbo Rebel |
 | **Sinners** | Celesto: break a Tenet and you are branded, with ten days to pay in Shafir. Lore: [`SINNERS_LORE.md`](SINNERS_LORE.md). | Final Hour, Counterguard | King Gaspar | Mercy Vane, Old Brand |
 | **Rifters** | Crews who live between worlds, running full or running empty. | Zero Point, Reservoir | Voidwright | Echo Warpline, Dax Fallborn |
 
-The Siegelings (17 fighters) live in Ele, which is now their own world.
+The Siegelings (17 fighters) live in the world of the same name (first shown as Ele), which is now their own world.
 
 **Unbound's world is nameless for now.** The story will name it at the very end. Until then, no screen, map, card or line of dialogue may name it. The owner has the name; ask them. The Phoenix Rangers live here and your sister was one of them: see [the story outline](UNBOUND_STORY.md).
 
@@ -40,9 +40,9 @@ The full list is [`original_roster.csv`](original_roster.csv), written by `node 
 
 | World | Chapter | Boss | Fighters | Reworked from |
 |---|---|---|---|---|
-| Ele | Wildlands | The Umbral | 167 | Pokemon |
-| Ele | Tideglass | Dame Cressida | 120 | One Piece |
-| Ele | Gloamwood | Siegelord Vareth | 102 | Naruto |
+| Siegelings | Wildlands | The Umbral | 167 | Pokemon |
+| Siegelings | Tideglass | Dame Cressida | 120 | One Piece |
+| Siegelings | Gloamwood | Siegelord Vareth | 102 | Naruto |
 | Magik & Curses | Veris | Vorath the Cursed | 60 | Jujutsu Kaisen |
 | Magik & Curses | Lucrocose | Mordane | 58 | Fairy Tail |
 | Magik & Curses | The Scar | Vexmaw | 51 | Black Clover |

@@ -677,6 +677,10 @@
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
   function saveProfile() { if (wiped) return; try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  // The sixth world is shown as "Unbound" until a save on this device has reached the beat that tells its own name (AVEnding.named).
+  // Kept with the device, not the save: Select A Premade opens before any save is loaded. Godot: one bool in the user profile file.
+  const unboundRevealed = () => PROFILE.unboundNamed === true;
+  function revealUnbound(st) { if (unboundRevealed() || !EN.named(st)) return; PROFILE.unboundNamed = true; saveProfile(); }
   // Hidden fighters (the original game's Dungeon, Scenario, Destiny, Raid and Tales characters) join this list when you
   // meet them in battle: D.cardKey values, kept in the profile so they stay selectable in every new adventure.
   PROFILE.found = Array.isArray(PROFILE.found) ? PROFILE.found.filter(k => typeof k === 'string') : [];
@@ -806,8 +810,11 @@
     st.rifts = st.rifts || {};
     st.universeProgress = P.restore(st.universeProgress);
     st.quests = st.quests || {};
-    // Somebody who joined from a world that has since been rebuilt (Anchors became Ele) stays in the roster as an ordinary fighter: their recruit row is gone.
-    for (const c of st.roster) if (c.recruitId && !D.RECRUITS[c.recruitId]) { delete c.recruitId; if (c.universe === 'Anchors') c.universe = 'Ele'; }
+    // Somebody who joined from a world that has since been rebuilt (the first world's old `an_` people) stays in the roster as an ordinary fighter: their recruit row is gone.
+    for (const c of st.roster) if (c.recruitId && !D.RECRUITS[c.recruitId]) delete c.recruitId;
+    // The first world (key `anchors`) was shown as Anchors, then Ele; the owner named it Siegelings (2027-01-01). A fighter's `universe` holds that shown name. No save version change:
+    // nothing else in a save is keyed by it (universeProgress is keyed by the old universes, world progress by the key `anchors`).
+    for (const c of st.roster) if (c.universe === 'Ele' || c.universe === 'Anchors') c.universe = 'Siegelings';
     if (st.recruited) st.recruited = st.recruited.filter(id => D.RECRUITS[id]);
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
@@ -954,6 +961,8 @@
       for (const pet of st.cardSummons || []) { const card = E.cardById(pet.fromCard, pet.u), i = card?.om ? card.om.indexOf(pet.an) : -1; if (i >= 0 && i < 3) pet.an = card.m[i][0]; }
       st.v = 26;
     }
+    // Recruits and Rangers who joined before this fix hold their trait's tuning key ('linkChain'), which the battle does not know. No save version change.
+    for (const c of st.roster) if (c.recruitId && c.testTrait && !TR.NEW_TRAITS[c.testTrait]) { const t = E.recruitTrait(c.recruitId); if (t) c.testTrait = t; else delete c.testTrait; }
     // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
     for (const c of st.roster) if (c.card && c.spd > D.BATTLE_RULES.track.maxSpeed) c.spd = E.findCard(c.card)?.spd ?? c.spd;
     const cp = st.battleCheckpoint;
@@ -1184,6 +1193,7 @@
     setView(null);
     AU.music('title');
     const existing = load();
+    revealUnbound(existing); // a save that finished before this record existed counts too
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
@@ -1285,6 +1295,8 @@
   const premadeCards = () => VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u));
   /** Select A Premade offers the people who can be recruited (AVData.PREMADES.source), not the old cast. Read each time: tests switch it. */
   const premadeFromRecruits = () => D.PREMADES.source === 'recruits';
+  /** A tile of Select A Premade as { key, name, ... }: one of the five worlds, or the sixth, whose name depends on what this device has seen. */
+  const premadeWorld = key => key === D.PREMADES.unbound.key ? { key, name: D.unboundName(unboundRevealed()), line: D.PREMADES.unbound.line } : FW.worlds.find(w => w.key === key);
   /** The words and faces of the Select A Premade card, for whichever list is on. */
   const premadeStartCard = () => premadeFromRecruits() ? D.START_CARDS.premade : { ...D.START_CARDS.premade, ...D.START_CARDS.premade.cards };
   const rosterCounts = () => {
@@ -3048,15 +3060,14 @@
     }
     // ---- Select A Premade from the people who can be recruited (AVData.PREMADES.source 'recruits') ----
     // Godot: two scenes filled from AVData.PREMADES, AVData.RECRUITS and the worlds' `dressed` looks; the hero is AVEngine.heroFromRecruit.
-    const worldOf = key => FW.worlds.find(w => w.key === key);
-    const worldIds = key => D.premadeRecruits().filter(id => D.RECRUITS[id].world === key);
+    const worldOf = premadeWorld, worldIds = D.premadeWorldIds;
     const heroes = {}; // built once each, so the moves on the screen are the moves you start with
     const heroOf = id => heroes[id] || (heroes[id] = E.heroFromRecruit(id, { level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } }));
     const worldTraits = key => [...new Set(worldIds(key).map(id => E.recruitTrait(id)).filter(Boolean))];
     const equippedMove = (ch, slot) => ch.moves.find(m => m.id === ch.equipped[slot]);
     /** The sprite somebody wears in their world and in battle. Their own clothes are dressed on first use; until then (or if that fails) it is their stand-in, and the page is patched when the clothes are ready. */
     function recruitFace(id) {
-      const def = D.RECRUITS[id], d = fiveClothes(worldOf(def.world), def.name);
+      const def = D.RECRUITS[id], d = def.ranger ? dressRanger(id) : fiveClothes(worldOf(def.world), def.name);
       if (d && !d.key && !(d.asked || (d.asked = new Set())).has(st)) {
         d.asked.add(st);
         d.done.then(() => {
@@ -3074,12 +3085,12 @@
         m: ['basic', 'special', 'ultimate'].map(slot => equippedMove(ch, slot)).filter(Boolean).map(m => [m.name, m.ap, m.element]), e: [enh?.name || 'Enhancer', enh?.type || 'ATK'] };
       mountPremadePreview(card, { name: ch.name, sprite: recruitFace(id), element: ch.element, traitLabel: 'TRAIT' });
     }
-    /** Select A World: the five worlds, each with its two traits. */
+    /** Select A World: the five worlds, each with its two traits, and the sixth with the Rangers (its `line` in place of traits). */
     function renderWorlds(from) {
       const W = D.MENU_PANELS.premadeRecruits;
       const tile = (key, i) => {
-        const w = worldOf(key), ids = worldIds(key), traits = worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
-        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${ids.length} heroes. Traits: ${esc(traits.join(' and '))}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
+        const w = worldOf(key), ids = worldIds(key), traits = w.line ? [w.line] : worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
+        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${ids.length} heroes. ${w.line ? esc(w.line) : `Traits: ${esc(traits.join(' and '))}`}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
           <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${ids.length}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
       };
       const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
@@ -6299,7 +6310,7 @@
   function endingPlay(exp, steps, here) {
     const scene = EN.scene;
     window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: BA.name, lore: '', told: true, steps, here, alive: () => VIEW === exp && !$modal.firstChild,
-      done: gifts => { if (!EN.finish(S)) return; const got = gifts.map(([item, count]) => grantItem(item, count)).filter(Boolean); AU.sfx('levelup'); save(); exp.updateHud(); toast(['<b>It has stopped.</b>', got.join(' · ')].filter(Boolean).join('<br>')); },
+      done: gifts => { if (!EN.finish(S)) return; revealUnbound(S); const got = gifts.map(([item, count]) => grantItem(item, count)).filter(Boolean); AU.sfx('levelup'); save(); exp.updateHud(); toast(['<b>It has stopped.</b>', got.join(' · ')].filter(Boolean).join('<br>')); },
       fight: (foes, after, edge) => { if (!EN.dark(S)) { const t = EN.tally(S, D.RECRUITS); if (t.all) toast(`${t.out} of ${t.all} people came out with you. ${t.all - t.out} were still inside.`); } EN.close(S); save(); preBattle({ type: 'ending', forced: true, title: EN.STAGES[EN.stage(S)].title, ri: 0, biome: 'rift', edge, foes, after }); } });
   }
   /** Rangers wear their own clothes in a scene, and one who already walks with the party can speak up in it. */
@@ -6318,7 +6329,8 @@
   const recruitKind = def => def?.world && def.kind ? FW.kind(FW.worlds.find(w => w.key === def.world), def.kind) : null;
   /** Somebody who was freed joins: straight in while there is room, else the player picks who rests. Nobody is ever turned away: the bench is always open. */
   function rangerJoins(exp, id) {
-    const got = grantRecruit(id); if (!got) return; const { ch } = got, name = ch.name; save(); exp.updateHud();
+    const got = grantRecruit(id); if (!got) { const me = char(S.heroId); if (me?.recruitId === id) exp.say('', [D.PREMADES.unbound.self.replace('{name}', me.name)]); return; } // the hero is this Ranger: the scene played as written, and nobody joins twice
+    const { ch } = got, name = ch.name; save(); exp.updateHud();
     const there = () => { exp.placeFollowers?.(); exp.spreadFollowers?.(); exp.updateHud(); save(); }; // fanned out, so the newcomer is seen beside you
     ensureCustomSprite(ch); there();
     const kind = recruitKind(D.RECRUITS[id]);
@@ -6931,7 +6943,7 @@
   }
   /** A premade hero who is one of the recruits, on their full sheet: who they are, stats, class, trait, kind and moves. */
   function recruitPage(id, ch, sprite) {
-    const T = D.MENU_PANELS.premade, W = D.MENU_PANELS.premadeRecruits, def = D.RECRUITS[id], world = FW.worlds.find(w => w.key === def.world), trait = traitOf(ch.testTrait), kind = recruitKind(def), stats = E.charStats(ch);
+    const T = D.MENU_PANELS.premade, W = D.MENU_PANELS.premadeRecruits, def = D.RECRUITS[id], world = premadeWorld(def.ranger ? D.PREMADES.unbound.key : def.world), trait = traitOf(ch.testTrait), kind = recruitKind(def), stats = E.charStats(ch);
     const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
     const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
     const moves = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, ch.moves.find(m => m.id === ch.equipped[slot])]).filter(([, m]) => m).map(([slot, m]) => {
@@ -8883,7 +8895,7 @@
     ch.classTier = D.tierForLevel(ch.level);
     const look = def.look || def.world && FW.worlds.find(w => w.key === def.world)?.dressed?.[def.name]; // somebody of the five worlds who wears their own clothes keeps them
     if (look) { ch.look = JSON.parse(JSON.stringify(look)); ch.spriteMode = 'custom'; }
-    if (def.trait) ch.testTrait = def.trait;
+    { const trait = E.recruitTrait(id); if (trait) ch.testTrait = trait; } // the trait's name, as the battle reads it; the row holds the tuning key
     if (def.sprite) ch.sprite = def.sprite; // somebody of the five worlds keeps the look they stood in
     S.roster.push(ch);
     S.recruited.push(id);

@@ -6321,6 +6321,8 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .premade-worlds .arc-head { position: static !important; }
 .world-lead { margin: 0 auto; padding: 6px 14px; width: fit-content; max-width: calc(100% - 24px); border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--arc-text); box-shadow: 0 4px 0 var(--ink); font: 800 13px/1.25 Inter, sans-serif; text-align: center; }
 .uni-grid.world-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; max-width: 900px; }
+/* six tiles: two columns on a phone, three on anything wider, so no tile is left alone on a row */
+@media (min-width: 560px) { .uni-grid.world-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; } }
 .world-tile { height: 176px; }
 .world-tile .uni-art { gap: 2px; }
 .world-tile .uni-name { min-height: 52px; }

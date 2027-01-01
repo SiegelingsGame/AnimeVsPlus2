@@ -1,3 +1,17 @@
+Latest request (2027-01-01, a sixth tile: Unbound, with the Phoenix Rangers)
+- **Implementation** — Owner: the sixth world is shown as "Unbound and once revealed it shows" its own name; "The Phoenix rangers are the recruits". Select A Premade has six tiles and sixty heroes. The sixth lists the ten Rangers (`ranger` rows of `RECRUITS`) with "The Phoenix Rangers" where the others show two traits. `D.premadeWorldIds(key)` gives a tile's ten; `D.unboundName(revealed)` gives 'Unbound' or the world's own name, which is stored as a number code and written in clear nowhere. Revealed is `AVEnding.named(save)` (the ending won), remembered on the device as `unboundNamed` in the profile record. A Ranger hero is in `S.recruited`, so their own step says one line in place of a join.
+- **Checks** — Node: `test_premade_recruits` (sixty, the name by hash), `test_bastion` (unchanged), `test_five_worlds`, `test_ending`, `test_original_ip`, `simulate.js 1 20`. Browser: see the commit.
+- **Open** — Beat 6 (the sister says the name) is not built, so the tile changes after the third fight of the ending without the story having said the name; move `AVEnding.named` when it is built. Scenes that free or seat the Ranger you are play as written, with a second one of you in them. Rangers without `moves` get generated moves, some with old names. Not pushed.
+- **Godot impact** — Data and two pure helpers; one device-level bool is web glue (`docs/GODOT_PORT.md`).
+
+Earlier (2027-01-01, the first world is shown as Siegelings)
+Latest request (2027-01-01, the first world is shown as Siegelings)
+- **Implementation** — Owner: "Worlds should be Siegelings, Magik & Curses, Super City, Sinners, Rifters and …". Only the rename is done here: the world keyed `anchors` is shown as **Siegelings** (was Ele) on the Select A World tile, the HUD world tag, the map title, the Bastion arch, recruits' world label, the roster's world column and the ending's note about the arch. Its ten recruits hold `universe: 'Siegelings'`; `migrate()` turns a fighter's stored 'Ele' or 'Anchors' into 'Siegelings' (no save version change). The sixth world is not added here.
+- **Checks** — Node: `test_five_worlds`, `test_ending`, `test_bastion`, `test_original_ip`, `test_original_roster`, `test_premade_recruits`, `test_siegelings`, `build_original_roster.js --check`, `simulate.js 1 20`. Browser: see the commit.
+- **Open** — "Ele" stays as the land's name in story text ("SiegeKnight of Ele", "the trail goes in Ele") until the owner says. `universe: 'Siegelings'` is also the Siegeling cards' universe, whose trait a recruit now falls back to if their playtest trait is switched off. Not pushed.
+- **Godot impact** — Data only (a display name and a label); same save shape.
+
+Earlier (2027-01-01, Select A Premade offers the people who can be recruited)
 Latest request (2027-01-01, icons for Basic, Special, Ultimate, Enhancer and Summon)
 - **Implementation** — four new emblems in the slot colours and a redrawn Summon paw (`ABILITIES` in `tools/emblem_source.js`), reached with `AVEmblems.mark`. Shown on slot tags in every move list, scan and battle move cards (where the slot line shows), the Ultimate charge, the guides, move filters, the gear tiles and arms. Title and Arm use their existing emblems beside Summon.
 - **Verification** — `test_emblems.js` and browser tests (see the PR). Checked by eye at 320x568, iPhone SE, iPhone 13 and 844x390. No physical phone test.

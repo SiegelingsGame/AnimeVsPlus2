@@ -5,6 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2027-01-01 · PR #260 · Six premade worlds, Siegelings by name, and traits that work for everyone who joins
+**Shipped:**
+- Select A Premade has six tiles and sixty heroes. The first world is shown as Siegelings; the sixth is Unbound, with the ten Phoenix Rangers.
+- The Unbound tile shows the world's true name once the ending has been won on that device.
+- Recruits and Rangers who join now fight with their trait; before, only a picked premade hero did.
+
+**Compatibility:** save v26, no new step: on load, fighters who hold a trait key get its name, and a stored world name of Ele or Anchors becomes Siegelings. Cache tags bumped. Parties are stronger now that sixty people use their traits; fights were not retuned.
+**Checks:** rule tests pass; premade, arcade style, Bastion, roster and (at 390) five worlds, Rangers joining and ending browser tests pass. The pre-check was clean except `test_freed_join_browser.cjs`, which passes by hand at both widths but runs past the pre-check's ten minutes on the build machine; the owner chose to merge with that.
+**Reflect:**
+- Went well: the picker took a sixth world with data changes only.
+- Risks: the true name shows after the last fight although the story beat that says it is not built; a recruit with their playtest trait switched off now falls back to the Siegeling creatures' trait, because the world shares their name; a picked Ranger meets a second copy of themselves on their own trail.
+
+**Next time:** build the beat where the name is said; decide whether the three story lines that say Ele change; fix the menu navigation test; give the nine Rangers their own moves.
 ## 2027-01-01 · PR #259 · Drawn icons for stats, protections, move slots and Summon
 **Shipped:**
 - ATK, DEF and SPD have drawn icons (sword, shield, winged boot) in a hexagon frame.
