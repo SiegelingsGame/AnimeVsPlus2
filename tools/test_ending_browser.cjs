@@ -6,7 +6,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  try { await Promise.all([[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH).map(async ([width, height]) => {
+  // One width after the other: two 3D pages at once miss the step time limits on a slow machine.
+  try { for (const [width, height] of [[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH)) await (async () => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errors.push(m.text()));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -67,5 +68,5 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await chair(); await page.waitForFunction(() => __AVX.dialog); assert.match(await lines(), /eleven chairs/); await page.evaluate(() => { __AVX.dialog = null; });
     assert.equal(await page.evaluate(() => { const x = __AVX, o = x.map.objs.find(o => o.part?.startsWith('rift')), p = x.p; x.path = []; p.mv = null; p.x = p.px = o.x; p.y = p.py = o.y + 1; x.interact({ x: o.x, y: o.y }); return x.dialog?.lines[0]; }), 'Plain stone. No light in it, and no draught through it.');
     assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'ten Rangers sit down, the doors go out, three fights, and it stops');
-  })); } finally { await browser.close(); }
+  })(); } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

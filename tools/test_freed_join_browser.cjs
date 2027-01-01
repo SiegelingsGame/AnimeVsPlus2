@@ -6,7 +6,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  try { await Promise.all([[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH).map(async ([width, height]) => {
+  // One width after the other: two 3D pages at once miss the step time limits on a slow machine.
+  try { for (const [width, height] of [[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH)) await (async () => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
     page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errors.push(m.text()));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -70,5 +71,5 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await win(wheel); assert.equal(await scene(last), 'idle'); assert(last.some(l => /^Shabach: Sabel!/.test(l)), 'Shabach strolls by'); assert.equal(await chip(), undefined, 'paid: no more counting'); assert.deepEqual(await names(), ['Nara', 'Lunarion', 'Gog']); assert.equal((await party())[2].trait, 'counterguard'); await page.waitForFunction(() => fwTest.party().every((c, i) => !i || c.key.startsWith('cu_'))); await page.waitForTimeout(900); await shot('celesto');
     await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX?.map.id === 'five:sinners');
     assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'Amnus then Raiz, Eralos then Telani, Mace then York, Sprocket then Cora, Lunarion then Gog, and somebody rests');
-  })); } finally { await browser.close(); }
+  })(); } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
