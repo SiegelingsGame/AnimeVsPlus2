@@ -12,7 +12,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Recruits and Rangers who join now fight with their trait; before, only a picked premade hero did.
 
 **Compatibility:** save v26, no new step: on load, fighters who hold a trait key get its name, and a stored world name of Ele or Anchors becomes Siegelings. Cache tags bumped. Parties are stronger now that sixty people use their traits; fights were not retuned.
-**Checks:** rule tests pass; premade, arcade style, Bastion, roster and (at 390) five worlds, Rangers joining and ending browser tests pass. See the PR for the pre-check.
+**Checks:** rule tests pass; premade, arcade style, Bastion, roster and (at 390) five worlds, Rangers joining and ending browser tests pass. The pre-check was clean except `test_freed_join_browser.cjs`, which passes by hand at both widths but runs past the pre-check's ten minutes on the build machine; the owner chose to merge with that.
 **Reflect:**
 - Went well: the picker took a sixth world with data changes only.
 - Risks: the true name shows after the last fight although the story beat that says it is not built; a recruit with their playtest trait switched off now falls back to the Siegeling creatures' trait, because the world shares their name; a picked Ranger meets a second copy of themselves on their own trail.
