@@ -293,8 +293,6 @@ After the tutorial a three-step walking lesson (walk, talk to a person, follow t
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:
 
-The ground round the fighters is dressed for where you are (`js/battle_dressing.js`): towns have houses, market stalls and lamps, castles have banners and braziers, and every biome has its own set pieces, ground cover and small animals. Anything that would stand between the camera and the fight fades out.
-
 ### Playtest traits
 Ten original traits can be tried beside the universe traits: Party → Gear → **Playtest trait**. They are free to swap, replace the fighter's universe trait in battle only, and leave the saved trait alone. Only your own fighters can wear them. Rules are `NEW_TRAITS` in `js/traits.js`; every number, and the `on` switch that hides them, is `NEW_TRAITS` in `js/data.js`. Check them with `node tools/test_new_traits.js`.
 - **Battle locations:** continuous pixel-textured ground extends beyond the camera. Forest fights take place in clearings ringed by trees, rivers flow beside coastal and marsh fights, towns and walled castles rise on the horizon, and caves have enclosing rock formations. The 2D fallback uses matching location backdrops.
@@ -899,7 +897,6 @@ js/battle_city.js the street crossing where fights on city maps take place, by d
 js/battle_locations.js  the ordinary 3D battle maps as composed places: layouts, pieces, painted ground (cosmetic)
 js/battle_sky.js        the hour of each battle map: painted sky, sun and shadows, haze, weather (cosmetic)
 js/battle_motion.js  the three battle cameras: Classic (still, sides left and right), Vs (circling) and Action (fighters run, take cover and close in; cosmetic). ?stillbattle forces Vs
-js/battle_dressing.js  scenery round the 3D battle: worn ground, ground cover, set pieces and animals per biome
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
 js/vendor/        three.min.js r149 (MIT, see three.LICENSE)

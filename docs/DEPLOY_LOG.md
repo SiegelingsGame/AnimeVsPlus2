@@ -14,13 +14,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Ten original traits replace the old universe traits on the new cast.
 
 **Compatibility:** save v26 (migration from v25: names, removed recruits). Cache tags bumped on every changed script. `PREMADES.source` switches the picker back to the old cast. Regenerated Siegeling cards have 2-5% less health. `simulate.js 1 20` runs to the end.
-**Checks:** rule tests pass except `test_universe_select.js` (fails on main too). Browser at 390: five worlds, Rangers joining, ending, Super City cast, premades, portal film, Bastion, roster, arcade style pass. `test_battle_dressing_browser` fails: the branch's ring dressing is unused after main's battle locations. `test_menu_navigation_browser` has the same 12 failures as main. Desktop width and the full browser suite were not rerun on the final code.
+**Checks:** rule tests pass except `test_universe_select.js` (fails on main too). Browser at 390: five worlds, Rangers joining, ending, Super City cast, premades, portal film, Bastion, roster, arcade style pass. The branch's unused ring dressing for battles and its test were removed with the owner's word: main's battle locations replace it. `test_menu_navigation_browser` has the same 12 failures as main; the owner chose to merge with them. Desktop width and the full browser suite were not rerun on the final code.
 **Reflect:**
 - Went well: agents in separate copies for the roster, looks, Ele art and the merge, joined by hand.
 - Harder: main moved 29 commits while the branch was merged; the machine restarted mid-test.
 - Risks: much borrowed content remains (old cast art, gear, mission text); recruits who join fight without their trait (key/name mismatch); scenes where the picked hero also speaks as an NPC; untuned fights in the new worlds.
 
-**Next time:** remove the unused battle dressing; fix the recruit trait key; creatures' original art; turn on original looks; dress the last five recruits; real effects for the owner's written moves.
+**Next time:** fix the menu navigation test; fix the recruit trait key; creatures' original art; turn on original looks; dress the last five recruits; real effects for the owner's written moves.
 
 ## 2027-01-01 · PR #258 · Poison and Rot fade on Focus; Rot goes off on Blitz and Block
 **Shipped:**
