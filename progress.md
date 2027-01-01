@@ -1,3 +1,11 @@
+Latest request (2027-01-01, Rangers' classes): "Lunarion should be a summoner with Coil Blast a dark black as a basic, he summons his Balgura ... each of the rangers should be a different class ... sprocket ... the monstrosity".
+Implementation:
+- `RECRUITS` (js/data.js): Lunarion SUMMONER / DARK with basic Coil Blast (DARK) and his own summon, the Balgura; Sprocket MONSTROSITY / RECKLESS. So no two share a class: Mace FIGHTER, York MAGE, Gog TACTICIAN (drafts, not the owner's).
+- js/engine.js: a Summoner with a summon of their own calls it instead of the class familiar. A `moves` row may name only some slots.
+Verification:
+- `test_premade_recruits.js` (new checks: ten classes, Coil Blast, Balgura), five_worlds, ending, bastion, original_ip, new_traits, original_roster, `simulate.js 1 20` pass.
+Notes for next change: Rangers who already joined in a save keep their old class; only new joins and premades use the new one.
+
 Latest request (2027-01-01, a sixth tile: Unbound, with the Phoenix Rangers)
 - **Implementation** — Owner: the sixth world is shown as "Unbound and once revealed it shows" its own name; "The Phoenix rangers are the recruits". Select A Premade has six tiles and sixty heroes. The sixth lists the ten Rangers (`ranger` rows of `RECRUITS`) with "The Phoenix Rangers" where the others show two traits. `D.premadeWorldIds(key)` gives a tile's ten; `D.unboundName(revealed)` gives 'Unbound' or the world's own name, which is stored as a number code and written in clear nowhere. Revealed is `AVEnding.named(save)` (the ending won), remembered on the device as `unboundNamed` in the profile record. A Ranger hero is in `S.recruited`, so their own step says one line in place of a join.
 - **Checks** — Node: `test_premade_recruits` (sixty, the name by hash), `test_bastion` (unchanged), `test_five_worlds`, `test_ending`, `test_original_ip`, `simulate.js 1 20`. Browser: see the commit.

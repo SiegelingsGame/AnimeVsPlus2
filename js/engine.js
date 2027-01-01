@@ -717,7 +717,8 @@
     applyClassBuffs(u);
     applyGear(u, opts.gear || src.gear, src, opts.abyssArms);
     if (side === 'party' && !u.summon && !opts.noInnateSummon) { // a Summoner's familiar, or a recruit's own summon (RECRUITS[id].summon)
-      const pet = starterSummon(u.cls === 'SUMMONER' ? u : src);
+      const ownPet = src.recruitId && D.RECRUITS[src.recruitId] && D.RECRUITS[src.recruitId].summon; // a Summoner with a summon of their own (Lunarion's Balgura) calls it, not the class familiar
+      const pet = starterSummon(u.cls === 'SUMMONER' && !ownPet ? u : src);
       if (pet) {
         u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: true, innate: true };
         refreshSummon(u);

@@ -41,7 +41,8 @@ for (const id of ids) {
   assert.deepEqual(h.gear, gear); assert(!h.pendingChoices?.length, `${id}: nothing is left to choose`);
   const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
   assert(moves.every(m => m && m.name && D.ELEMENTS[m.element] && m.ap > 0), `${id}: three moves`); assert(h.moves.find(m => m.id === h.equipped.enhancer), `${id}: an enhancer`);
-  if (def.moves) assert.deepEqual(moves.map(m => m.name), [def.moves.basic[0], def.moves.special[0], def.moves.ultimate[0]], `${id}: their own three moves`);
+  // A row may name only some of its moves (Lunarion has only his basic so far); the rest are generated.
+  if (def.moves) ['basic', 'special', 'ultimate'].forEach((slot, i) => { if (def.moves[slot]) assert.equal(moves[i].name, def.moves[slot][0], `${id}: their own ${slot}`); });
   const trait = TR.NEW_TRAITS[h.testTrait]; assert(trait, `${id}: a trait that exists`);
   assert.equal(h.testTrait.replace(/\s+/g, '').toLowerCase(), def.trait.toLowerCase(), `${id}: the right trait`);
   const u = E.makeUnit(h, 'party'); assert.equal(u.universe, h.testTrait, `${id}: the trait works in battle`); assert(u.maxHp > 0);
@@ -65,4 +66,12 @@ console.log('ok    each builds a hero at the premade level: three moves, enhance
 // The switch: the old cast is untouched and one value away.
 assert(AVVS.cards.length > 1000); assert(D.START_CARDS.premade.cards.line.includes('universes') && D.START_CARDS.premade.cards.trio.length === 3);
 assert(D.START_CARDS.premade.line.includes('worlds') && D.START_CARDS.premade.trio.every(a => a.key.startsWith('sgp_')));
+// The ten Rangers hold ten different classes; Lunarion is a dark Summoner whose basic is Coil Blast and whose summon is his own.
+{ const rangers = Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger);
+  assert.equal(new Set(rangers.map(id => D.RECRUITS[id].cls)).size, 10, 'each Ranger has a class nobody else has');
+  assert.equal(D.RECRUITS.sprocket.cls, 'MONSTROSITY');
+  const lun = E.heroFromRecruit('lunarion', {}); assert.equal(lun.cls, 'SUMMONER'); assert.equal(lun.element, 'DARK');
+  const basic = lun.moves.find(m => m.slot === 'basic'); assert.equal(basic.name, 'Coil Blast'); assert.equal(basic.element, 'DARK');
+  const me = E.makeUnit(lun, 'party', { gear: lun.gear }); assert.equal(me.summon && me.summon.name, 'Balgura', 'he calls the Balgura, not the class familiar'); }
+
 console.log('Premade recruits passed.');
