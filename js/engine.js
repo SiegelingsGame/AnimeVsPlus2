@@ -2433,9 +2433,10 @@
     }
     const bossAllIn = me.bloodlust || me.enraged || me.revive && u.isBoss;
 
-    // 4. Poison / rot would kill you if you attack: protect or buff instead.
+    // 4. Poison would kill you if you attack: the player's side (A.poisonHoldSides) protects or buffs instead.
+    //    Enemies attack anyway and go down to it: poison never wears off, so holding back would stall the battle for ever.
     const selfHarm = u.poison || 0; // rot only lowers max HP, so it can't kill
-    const attackSafe = selfHarm < u.hp;
+    const attackSafe = selfHarm < u.hp || !A.poisonHoldSides.includes(u.side);
     // 5. Finish a foe with the cheapest attack that kills.
     if (attackSafe) for (const sl of attacks) {
       const kill = foes.find(f => hit(f, sl) >= f.hp);

@@ -678,6 +678,8 @@
     weakTarget: 40,          // target bonus when one of your attacks hits a weakness
     blockedTarget: 40,       // target penalty when the foe is known to block all your attacks (B.intel)
     bloodlustHeal: 0.35,     // Bloodlust heals the boss for this share of its damage, so blocking it is worth more
+    poisonHoldSides: ['party'], // sides whose AI holds back an attack that its own poison would make fatal. Poison never
+                             // wears off, so an enemy that held back stalled for ever (and a Poison-only party could not finish it)
   };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 

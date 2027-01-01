@@ -452,7 +452,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 **Block:**
 - When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
 - A barrier already stops the next hit, so it doesn't block on top of one.
-- After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow and avoids attacking when poison or rot would knock it out.
+- After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow. Your party on auto-battle won't attack when its own poison would knock it out; enemies attack anyway and fall to it.
 - The AI compares predicted damage with and without Block. It can guard when the damage reduction would prevent an imminent knockout.
 - **Tacticians** spend the last of their stamina on Block to earn a Strategy Point when Focus follows. They do not trade away an available finisher.
 
@@ -465,7 +465,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
 
 **Safety and targeting:**
-- No attacking when poison or rot would kill you.
+- Your party on auto-battle does not attack when its own poison would knock it out. **Enemies attack anyway** and the poison finishes them (`AI.poisonHoldSides`): poison never wears off, so an enemy that held back used to Block and Blitz for ever.
 - **Enemies stay aggressive:** they only block when they are low on both HP and stamina (under 40% HP and under 40 ST, `AI.enemyPassiveHp` / `enemyPassiveStamina`); boss mechanics and a Tactician's Strategy Points keep their own blocks. Auto-battle for your party is unchanged.
 - Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
 

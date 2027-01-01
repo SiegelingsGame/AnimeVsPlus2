@@ -133,6 +133,35 @@ check('Swordsman resolves at once (Crit Strikes)', { cls: 'SWORDSMAN' }, {}, (B,
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999;
 }, { action: 'resolve' });
 check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { action: 'block', why: 'poisoned' });
+// Enemies don't get to dodge their poison: it never wears off, so holding back would stall the battle for ever.
+{
+  const poisoned = (stamina, focused) => {
+    E.seed(1);
+    const mk = (side, name) => E.makeUnit(E.createCharacter({ name, level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: 'ATK' }), side);
+    const hero = mk('party', 'Hero'), foe = mk('enemy', 'Foe');
+    const B = E.newBattle([hero], [foe]);
+    B.round = 3; B.turn = 6; B.queue = [];
+    for (const x of [hero, foe]) { x.barrier = 0; x.parry = 0; x.shield = 0; x.sneak = 0; }
+    hero.hp = 99999; hero.stamina = 20; foe.stamina = stamina; foe.focusCount = focused; foe.hp = 32; foe.poison = 94;
+    return { B, foe, c: E.aiChoose(B, foe) };
+  };
+  let r = poisoned(60, 0);
+  let ok = ['basic', 'special', 'ultimate'].includes(r.c.action);
+  if (ok) { E.act(r.B, r.foe, r.c.action, r.c.target); ok = r.foe.dead; }
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} a poisoned enemy attacks anyway and its poison knocks it out: ${r.c.action}`);
+  // Across several of its own turns it must attack at least once (no endless Block / Blitz loop).
+  r = poisoned(10, 1);
+  let attacked = false;
+  for (let i = 0; i < 4 && !attacked && !r.foe.dead; i++) {
+    const c = E.aiChoose(r.B, r.foe);
+    attacked = ['basic', 'special', 'ultimate'].includes(c.action);
+    E.act(r.B, r.foe, c.action, c.target);
+    if (r.foe.stamina < D.FOCUS_THRESHOLD) r.foe.stamina = D.FOCUS_RECOVERY; // stand-in for the Focus between turns
+  }
+  if (!attacked) fails++;
+  console.log(`${attacked ? 'ok  ' : 'FAIL'} a poisoned enemy low on stamina does not loop Block and Blitz`);
+}
 // Blocks (immune / absorb / repel) are learned in battle (B.intel), then avoided.
 const immuneSetup = learned => (B, u, t) => {
   const t2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
