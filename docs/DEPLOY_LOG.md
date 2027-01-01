@@ -5,6 +5,19 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2027-01-01 · PR #257 · Poisoned fighters can no longer dodge their poison
+**Shipped:**
+- A poisoned enemy no longer Blocks and Blitzes for ever to avoid its poison: it attacks and the poison finishes it.
+- A Blitz now sets off the whole poison stack, like an attack.
+- A Block sets off half the stack, and never less than 10.
+- Poison's card, status tooltip and battle log say so. Rot is unchanged (attacks only).
+**Compatibility:** save v25 unchanged. Tag `poison1` (data.js, engine.js, status.js). New data: `AI.poisonHoldSides`, `STACK_ELEMENTS.POISON.blockShare` / `blockMin`. Balance: poison is stronger for both sides; `simulate.js 1 20` still runs with wins at 95–100% on the last stages.
+**Checks:** `test_ai.js` (new cases for the Blitz tick, the Block's half and floor, the enemy attacking and falling, no stall), `test_rule_text.js` and the other Node tests pass. `test_universe_select.js` fails on main too. No browser play-through of a poison fight.
+**Reflect:**
+- The owner spotted the stall from one screenshot; the cause was a deliberate AI rule plus poison that never wears off.
+- Risks: poison may now be too strong, since a poisoned fighter loses HP on nearly every turn; bosses under 30% HP die to it.
+**Next time:** ask whether Rot should trigger on Blitz and Block too, and whether poison should wear off.
+
 ## 2026-12-31 · PR #256 · No bars above and below story scenes
 **Shipped:**
 - Story scenes fill the screen on every device; the purple bars at the top and bottom are gone.
