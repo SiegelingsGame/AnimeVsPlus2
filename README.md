@@ -460,7 +460,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 - **Affinities:** hitting a weakness does ×1.6 damage and a resistance takes ×0.45. Some bosses absorb an element instead.
 - **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
-- **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Poison and Rot (no direct damage: each hit stacks poison or rot — 60% / 45% of the hit, capped at 30% / 25% of max HP, in `STACK_ELEMENTS` — that hits the target every time they attack — poison as damage, rot as a cut to **max HP only** (current HP drops only if it is above the new max, so rot alone can't knock anyone out); both go through Shields and Parry), Draconic, and more.
+- **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Poison and Rot (no direct damage: each hit stacks poison or rot — 60% / 45% of the hit, capped at 30% / 25% of max HP, in `STACK_ELEMENTS` — that hits the target every time they attack — poison as damage, and both also go off on a Blitz (in full) and on a Block (half the stack, never less than 10); each Focus, but not a Blitz, halves both stacks — rot as a cut to **max HP only** (current HP drops only if it is above the new max, so rot alone can't knock anyone out); both go through Shields and Parry), Draconic, and more.
 - **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (starts at level 1 with an innate elemental familiar that deals their element's damage type, acts before Resolve, hits 50% harder and gets two charges per Focus; unequipping a pet in Gear returns to the familiar) and **Tactician** (Block into Focus to earn Strategy Points: 1 grants tier-scaled protections; 2 disables enemy Talismans; 3 crafts the affinity-bypassing Tactician Talisman; 4 grants a Critical Strike and breaks enemy protections; 5 disables enemy Summons and makes foes weak to your damage).
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
@@ -487,7 +487,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 **Block:**
 - When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
 - A barrier already stops the next hit, so it doesn't block on top of one.
-- After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow and avoids attacking when poison or rot would knock it out.
+- After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow. Your party on auto-battle won't attack when its own poison would knock it out; enemies attack anyway and fall to it.
 - The AI compares predicted damage with and without Block. It can guard when the damage reduction would prevent an imminent knockout.
 - **Tacticians** spend the last of their stamina on Block to earn a Strategy Point when Focus follows. They do not trade away an available finisher.
 
@@ -500,7 +500,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
 
 **Safety and targeting:**
-- No attacking when poison or rot would kill you.
+- Your party on auto-battle blocks instead of attacking when its own poison would knock it out, as long as the Block's half tick is survivable. **Enemies attack anyway** and the poison finishes them (`AI.poisonHoldSides`): poison never wears off, so an enemy that held back used to Block and Blitz for ever.
 - **Enemies stay aggressive:** they only block when they are low on both HP and stamina (under 40% HP and under 40 ST, `AI.enemyPassiveHp` / `enemyPassiveStamina`); boss mechanics and a Tactician's Strategy Points keep their own blocks. Auto-battle for your party is unchanged.
 - Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
 
