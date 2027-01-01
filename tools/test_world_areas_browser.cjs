@@ -109,7 +109,7 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         // ---- a save from before the areas
         await page.evaluate(old => areaTest.load(old), OLD); await settled(OLD.world.map); await shot('old-save');
         assert.deepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y]), [OLD.world.x, OLD.world.y], 'it stands where it stood');
-        assert.equal(await page.evaluate(() => areaTest.state().v), 25, 'it is brought up to the save version newState() has'); assert.ok(await page.evaluate(() => areaTest.state().ws.gone['journey:anime:train:enmu']), 'and keeps its clears'); assert.ok(await thing("o.fight === 'akaza'"), 'with what was left to do');
+        assert.equal(await page.evaluate(() => areaTest.state().v), 26, 'it is brought up to the save version newState() has'); assert.ok(await page.evaluate(() => areaTest.state().ws.gone['journey:anime:train:enmu']), 'and keeps its clears'); assert.ok(await thing("o.fight === 'akaza'"), 'with what was left to do');
       }
 
       if (part === 'dawn') {
