@@ -60,7 +60,7 @@
     const { K, m } = S; for (let b = y - 5; b <= y + 2; b++) for (let a = x - 4; a <= x + 4; a++) { const far = Math.hypot((a - x) / 4.4, (b - y + 2) / 3.4); if (b <= y && !(a === x && b === y) && far < 1.05) { S.set(a, b, K.CLIFF); S.used[S.i(a, b)] = 1; } else if (b >= y && Math.abs(a - x) < 3) { S.set(a, b, a === x ? K.ROAD : K.GROUND); S.used[S.i(a, b)] = 1; } }
     m.objs = m.objs.filter(o => S.get(o.x, o.y) !== K.CLIFF || o.onCliff); S.prop(x, y, sprite, { block: false, name: cave.name, cave: cave.key }); door(S, w, cave, x, y);
   }
-  function door(S, w, cave, x, y) { cave.door = { x, y }; S.m.warps[S.T.key(x, y)] = { to: idOf(w, 'cave', cave.key), ...caveEntry(cave) }; S.m.mapSites.push({ x, y, name: cave.name, icon: 'lm_cave', kind: 'cave' }); }
+  function door(S, w, cave, x, y) { cave.door = { x, y }; S.m.warps[S.T.key(x, y)] = { to: idOf(w, 'cave', cave.key), ...caveEntry(cave) }; S.m.mapSites.push({ x, y, name: cave.name, icon: cave.icon || 'lm_cave', kind: 'cave' }); }
   const caveEntry = c => ({ x: c.size[0] >> 1, y: c.size[1] - 5, dir: 'up' });
 
   // ------------------------------------------------------------------ dressing shared by every world
@@ -186,12 +186,12 @@
     if (best != null) { const at = [best % S.w, (best / S.w) | 0]; S.prop(...at, 'fw_lever', { act: 'five', part: lv, name: L.lever.name }); m.five.at[lv] = at; }
   }
   function people(m, w, where, at, S) {
-    for (const [on, dx, dy, name, key, lines, does] of w.people) {
+    for (const [on, dx, dy, name, key, lines, does, more] of w.people) { // `more` is laid over the NPC: { size, wander, late: the step they come after }
       const p = at(on, dx, dy); if (!p) continue; let [x, y] = p; const with_ = Object.values(w.level.folk || {}).find(f => f.partner === name); // a Siegeling that stands beside one of the folk, and goes when they go
       const taken = (a, b) => !S.open(a, b) || S.m.objs.some(o => o.block && o.x === a && o.y === b) || S.m.warps[S.T.key(a, b)] || S.m.npcs.some(n => n.x === a && n.y === b), owner = S && with_ && m.npcs.find(n => n.folk === with_.id);
       if (owner) [x, y] = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [2, 0], [-2, 0]].map(([a, b]) => [owner.x + a, owner.y + b]).find(t => !taken(...t)) || [x, y]; // beside its person, wherever they ended up
       else if (S) for (let r = 0; r < 7 && (!S.open(x, y) || S.m.objs.some(o => o.block && o.x === x && o.y === y) || S.m.warps[S.T.key(x, y)] || S.m.npcs.some(n => n.x === x && n.y === y)); r++) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, 2], [2, 0], [-2, 0], [0, 3]][r]; [x, y] = [p[0] + a, p[1] + b]; }
-      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) , ...(with_ && { partnerOf: with_.id, ...(with_.late && { late: with_.after }) }) });
+      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does || with_ ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) , ...(with_ && { partnerOf: with_.id, ...(with_.late && { late: with_.after }) }), ...more });
     }
   }
 
@@ -225,7 +225,7 @@
     see(q('crossgate')[0] + 1, q('crossgate')[1] - 2, 'el_sign', 'cross', 'The painted arrows'); see(q('mirrorlake')[0] - 2, q('mirrorlake')[1] + 4, 'el_sign', 'lake', 'Lake sign'); see(q('tinker')[0] - 1, q('tinker')[1] - 2, 'el_wagon', 'wagon', 'A tinker’s wagon'); S.prop(q('tinker')[0] + 3, q('tinker')[1] - 3, 'el_wagon');
     ring('emberfall', 9, 10, ['mg_brazier', 'el_banner_fire', 'mg_brazier', 'an_crate']); ring('frostveil', 9, 10, ['el_lantern', 'el_banner_ice', 'mg_crystal']); ring('zephyr', 9, 10, ['el_vane', 'el_banner_wind']); ring('rootwild', 9, 10, ['an_fern', 'el_banner_earth', 'an_flower', 'an_root']);
     ring('skyspire', 6, 10, ['mg_column', 'el_vane']); S.prop(q('skyspire')[0], q('skyspire')[1] + 1, 'el_altar_wind'); ring('raidcamp', 7, 9, ['el_cage', 'an_crate', 'an_torch']); see(q('raidcamp')[0] + 3, q('raidcamp')[1] + 2, 'el_banner_raid', 'banner', 'The raid banner'); S.prop(q('raidcamp')[0] - 3, q('raidcamp')[1] - 1, 'an_firepit');
-    scatter(S, 0.05, (x, y, r) => ({ meadow: r < 0.5 ? 'an_flower' : r < 0.8 ? 'an_fern' : null, ember: r < 0.3 ? 'mg_brazier' : r < 0.5 ? 'an_crate' : null, frost: r < 0.45 ? 'mg_crystal' : r < 0.6 ? 'el_lantern' : null, highlands: r < 0.3 ? 'el_vane' : r < 0.6 ? 'an_fern' : null, grove: r < 0.4 ? 'an_fern' : r < 0.65 ? 'an_glowcap' : r < 0.85 ? 'an_root' : 'an_flower', steppe: r < 0.25 ? 'el_cage' : r < 0.4 ? 'an_crate' : null })[m.lookAt(x, y)]);
+    scatter(S, 0.05, (x, y, r) => ({ meadow: r < 0.6 ? 'an_flower' : null, ember: r < 0.3 ? 'mg_brazier' : r < 0.5 ? 'an_crate' : null, frost: r < 0.45 ? 'mg_crystal' : r < 0.6 ? 'el_lantern' : null, highlands: r < 0.3 ? 'el_vane' : r < 0.6 ? 'an_fern' : null, grove: r < 0.4 ? 'an_fern' : r < 0.65 ? 'an_glowcap' : r < 0.85 ? 'an_root' : 'an_flower', steppe: r < 0.25 ? 'el_cage' : r < 0.4 ? 'an_crate' : null })[m.lookAt(x, y)]);
     woods(S, look => ({ meadow: ['map_outskirts_a', 'map_outskirts_e'], ember: ['fw_flame', 'map_outskirts_a'], frost: ['map_outskirts_e', 'map_outskirts_e'], highlands: ['map_outskirts_a', 'map_outskirts_e'], grove: ['fw_giant', 'map_outskirts_e'], steppe: ['fw_dead', 'o_boulder'] })[look]);
     return done(S, w, [[70, 112], [128, 100], [184, 110], [84, 44], [150, 66], [60, 60], [120, 158]]);
   }

@@ -16,6 +16,22 @@ for (const c of cards) {
   assert.strictEqual(AVSiegelings.spriteId(c.n), c.id);
 }
 assert(!cards.some(c => c.m.some(m => m[2] === 'METAL')), 'Metal translates to Sword');
+// The art pipeline (tools/build_siegelings.py): five states for every fighter, Legendaries built from a walk strip alone, and the one-picture creatures kept apart as stills.
+const fs = require('fs'), root = path.join(__dirname, '..');
+for (const [id, sp] of Object.entries(S.sprites)) {
+  assert(fs.existsSync(path.join(root, sp.sheet)), `${id} sheet is in the repo`);
+  for (const st of ['idle', 'walk', 'attack', 'hurt', 'pose']) assert(sp.states[st] && sp.states[st].frames > 0, `${id} can ${st}`);
+  assert(S.cards.some(c => c.id === id), `${id} has a card`);
+}
+assert(S.sprites.squirebud.states.idle.frames === 4 && S.sprites.squirebud.states.walk.frames === 4, 'Squire Bud has a whole sheet, not one speck per strip');
+const legends = Object.entries(S.sprites).filter(([, sp]) => sp.legendary);
+assert.deepStrictEqual(legends.map(l => l[0]).sort(), ['aerovane', 'glaciemperor', 'gymstone', 'pylord'], 'the four Legendaries with a walk sheet fight');
+for (const [id, sp] of legends) { assert.deepStrictEqual(sp.real, ['walk'], `${id} says which states are the owner's frames`); assert(sp.bulk > 1, `${id} stands bigger than a common Siegeling`); assert.strictEqual(S.cards.find(c => c.id === id).t, 5, `${id} is a top-tier card`); }
+assert(fs.existsSync(path.join(root, S.stills.sheet)), 'the stills sheet is in the repo');
+for (const [id, st] of Object.entries(S.stills.at)) { assert(!S.sprites[id] && !S.cards.some(c => c.id === id), `${id} is a still, so it is not a fighter`); assert(st.name && st.col >= 0 && st.row >= 0, `${id} has a name and a cell`); }
+assert.strictEqual(AVSiegelings.stills.length, Object.keys(S.stills.at).length, 'the stills list matches the sheet');
+for (const id of ['blinky', 'lumina', 'echo', 'kilokong', 'lichking']) { assert(S.leftOut[id], `${id} is listed as left out`); assert(!S.sprites[id] && !S.stills.at[id] && !cards.some(c => c.id === id), `${id} is not in the game`); }
+for (const id of Object.keys(S.leftOut)) assert(!S.sprites[id] && !S.stills.at[id], `${id} is left out everywhere`);
 assert(AVTraits.TRAITS.Siegelings, 'trait registered');
 
 function fight(seed) {

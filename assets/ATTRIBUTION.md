@@ -96,6 +96,10 @@ The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are o
 
 The map layouts, terrain atlas, train, neon signs, capsule ship, and Hueco Mundo landmarks are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.
 
+## Siegelings art (`assets/siegelings/`, `assets/siegelings/people/`)
+
+The owner's own art from their Siegelings TCG project, used here with nothing to license. `tools/build_siegelings.py` and `tools/build_siegeling_people.py` shrink and repaint it into the game's pixel style. The people sheets come from `squire-bob`, `pyla`, `glacia`, `ser-airek`, `tweeg`, `tessa`, `kellan`, `milo`, `nia`, `medic-maddi`, `raider` and `challengers/*`. Attack, hurt and pose frames marked `made` in `js/siegeling_people_data.js`, and every Legendary state except walk, were derived from the owner's frames by the build tool, not drawn by the owner.
+
 ## Owner's statements (2026-12-31)
 
 - **ANIME VS / ANIME VS+** is the owner's own IP, including the name.
