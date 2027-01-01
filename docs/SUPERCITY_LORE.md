@@ -39,3 +39,47 @@ This file is a working digest. **The owner's notes win over this file.** Don't i
 
 - Super City is a **modern capitalist society with super powers**. **A lot of people wear normal clothes.** There are **more super villains than heroes**.
 - In the game the ten recruits now wear ordinary modern clothes (tees, hoodies, work shirts, a police uniform). The villains-outnumber-heroes point is not yet shown in the world's people or fights.
+
+## The owner's players and villains (owner, 2027-01-01)
+
+Given by the owner as text. Recorded here; **none of it is in the game yet.** Wording is condensed, names and move names are exact.
+
+- **The Cataclysm:** alien invaders descended and tore the land apart. Afterwards: "everyone is super, but not everyone is a hero", and the city has a hero shortage.
+- **General Gaslighter** (villain): wears a military general's uniform and a large bowl helmet.
+
+### The ten kinds of hero
+| Kind | What it is |
+|---|---|
+| Nova | Raw energy and elemental power that reshapes the battlefield |
+| Titan | A massive melee fighter: brute strength and resilience |
+| Velocity | Blinding speed |
+| Shapeshifter | Transforms their body to meet any threat |
+| Infernalist | Draws power from infernal realms: chaos and corruption |
+| Mindbreaker | A tactician who manipulates minds |
+| Specter | Strikes from the shadows and vanishes |
+| Iron Fist | Disciplined martial arts, precision and power |
+| Tinker | An inventor with technology and gadgets |
+| Celestial | Divine light and celestial power |
+
+### Coriander "Bubba" Hogweed, "Fender" (a player's character; Infernalist)
+- Raised in the bayou at **Hogweed's Cajun Haven**, the family restaurant. An assistant bio researcher in the swamplands on the city's outskirts before the Cataclysm, studying the swamp to find the perfect recipe.
+- In the Cataclysm he fell into the swamp; "something ancient and fiery" bound to his soul. He came out wreathed in **swampfire**. He has to keep something of the swamp on him to use his abilities.
+- Home was gone: burned recipe books, an old skillet, and his mama's favourite book. His father's words: "If you're still around, then the kitchen's soul is still burnin' up hot."
+- He feeds people, friend or foe: "A strong, hardy meal keeps the embers of the soul burnin' bright." Weapon: a flaming skillet.
+- Last line: "Friends call me Bubba, but you can call me Fender or whatever you prefer. It don't really matter, because everything returns back to da swamp."
+- **Moves:** Run, Bubba, Run! (dash leaving ignited swamp gas) · Shrimp Shack Grand Slam (skillet slam, shockwave) · Lieutenant Dan's Rampage (power-up, molten roots) · Gator King's Maw (a fiery gator jaw trap) · Jenny Toxic's Tonic (toxic smoke, slows and weakens) · Life's Like a Box of Chocolates (a random effect: roots, fireball, healing embers or burning mist) · Ultimate: **Gator King: Swamp Song**.
+- **Rivals:** **Jenny Toxic** (Genevieve "Jenny" Roux, CEO of **ToxiCorp**; wanted the swamp, fell into her own toxins, came back fused with them; toxic fire, does not age, still commands ToxiCorp mercenaries and synthetic swamp creatures; "Oh honey, this ain't personal. I just need your swamp, and you're in my way.") and **The Rougarou** (a greedy hunter the swamp cursed into a gator-like werebeast; faster than Bubba, can steal his fire, regenerates; believes the swamp "chose wrong"). Jenny uses the Rougarou as a weapon; he tolerates her.
+
+### Zinova Yazara (a player's character)
+- 20. A **Talo'ra**, "the Peaceful, Emotional, and Empathetic Species", from the planet **Drarop**, conquered by **Lord Qyrr'khan** of the planet **Zulma**. Her parents' resistance bought the young Talo'ra time to escape, each in a separate ship; they gave her a letter to read when safe.
+- An asteroid brought her down on Earth; **Area 53** held her. She learned the world from a guard's television (dramas, cartoons, food, K-pop, and heroes), reading emotions where she had no words. She learned English by putting a finger in an unconscious guard's mouth.
+- She came to Super City to help with its lack of heroes. She accepts necessary violence, "nothing overboard". Cities she helped on the way gave her something like diplomatic immunity.
+- **Moves:** Friendly Embrace · High Five · Standing Ovation · Scissors Paper Rock · Just Kickin' It · Rage Mode "Now I'm Angry" · Ultimate: Heartfelt Blow.
+
+### Croe (a player's character)
+- From the lower districts. He swaps places with anything he touches, or makes other things swap places; so he can never be trapped. Two rules: strength matters, and no one tells him what to do. Fights up close with a **crowbar**. Ignores the hero shortage.
+- **Nemesis: John Order**, "the Unbreakable Hero": raised in a strict military family; immovable and indestructible when he plants his feet (Unshakable Presence, Indestructible Body, Gravity Anchor). No grudge, "just doing his job", and will not break his own moral code. Chaos against order.
+
+### For the builder
+- **Another work's names.** Bubba's story and several of his moves quote the book and film *Forrest Gump* (Run, Bubba, Run!; Shrimp Shack; Lieutenant Dan; Jenny; Life's Like a Box of Chocolates; the book itself by title). For an original-IP game these need the owner's decision before they go in.
+- Which players' consent is needed to use their characters is the owner's to confirm (see the open rights question in `docs/ORIGINAL_WORLDS.md`).
