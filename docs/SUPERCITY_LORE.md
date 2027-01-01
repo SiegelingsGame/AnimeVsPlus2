@@ -34,3 +34,8 @@ This file is a working digest. **The owner's notes win over this file.** Don't i
 - Is "Vigil" a good name for York's hero face?
 - Is Gaslighter's lair in the Fringe (DM guide) or the Lower Districts (intro)? The game uses the Lower Districts.
 - The five Super City roster chapters now read Haven, The Pinnacle, The Fringe, Nexus and Lower Districts. Keep their old boss names (Copycat Prime, Auric, Megaton Brund, Maestro Vant, Bastion Crull)?
+
+## The society (owner, 2027-01-01)
+
+- Super City is a **modern capitalist society with super powers**. **A lot of people wear normal clothes.** There are **more super villains than heroes**.
+- In the game the ten recruits now wear ordinary modern clothes (tees, hoodies, work shirts, a police uniform). The villains-outnumber-heroes point is not yet shown in the world's people or fights.

@@ -87,3 +87,9 @@ Quiet Rows, bars "older than the Order", a bone picker who says the great beast 
 - May Shabach ever be fought? His look (owner: Middle Eastern royalty, vibrant robes, head covered) uses a hood, the nearest piece the sprite builder has; a proper headcloth needs new art.
 - Is 220 steps a day the right pace, and is judgment the right price for running out?
 - Whether the seven chapter bosses keep their names. (Lunarion's and Gog's looks now follow the owner's sheets.)
+
+## The society (owner, 2027-01-01)
+
+- Sinners is a **Middle Eastern, highly religious society of abundance in the desert**. **Shabach provides everything to the faithful.**
+- **Those in the outskirts of the desert, farther from Shabach's grace, don't receive as much and live more rugged, western lives.**
+- In the game the ten recruits are dressed by that line: Old Brand, Toby, Number 4471 and Bone Picker, who stand near Shabach, wear robes and head cloths; Mercy Vane, Saul, Tallow, Sexton Vale, Wick and Howe, out at Last Lamp, the Scour, the Ribs, Longshade and Chainfield, wear hats, vests and leather. Which place counts as near or far is the builder's reading of the map.

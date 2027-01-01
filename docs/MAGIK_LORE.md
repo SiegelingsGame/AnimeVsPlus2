@@ -62,3 +62,5 @@ One of the Academy's seven Houses. Motto on the owner's art: "Different paths. S
 - Two more pictures the owner sent (a welcome-home party, and someone with blond and purple hair and glasses) have no names on them, so nothing is taken from them.
 - In the game the seven stand in Londra and can come out with you (`docs/ENDING_RECRUITS.md`). The three are only spoken of.
 - **Spellings and full names** (from the owner's campaign roster, 2026-12-31; names only, nothing else on the sheets is used in the game): **Alphreid Valeborne** (the Valeborn line of the history faced Chimera), **Azreal Uriel** and **Ezrael Uriel** (the game had "Ezreal" first, which clashed with another company's character; "Ezrael" does not), **Casmos Bloodhorn**, **Lucas Davi Vyr’kalthar** (an archer), **Myra Noir** (pictured with Sol beside her), **Bodeya**. The leader is **Johnathon**, as the roster spells it (the owner sent the roster again when asked, 2026-12-31; the owner has also typed "Johnathan" and the group art says "Jonathan").
+
+- Sol is "he" (owner, 2027-01-01).

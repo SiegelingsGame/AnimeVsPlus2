@@ -98,3 +98,8 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 - Some need real names: Number 4471, Bone Picker, Pipes.
 - Rifters (2026-12-31): the owner's heroes took the places of Lilo, Hero Fan, Lorenzo, Senior and Mr. Hayes, who still stand in Gale City but no longer come with you. Which five gave way was the builder's choice. Astra Vorren, Dana Rollins, Candace Clark and Luke Parsons are at the Hero Association to talk to only. All their lines are drafts.
 - Bailey joining after the hero beats Dr. Gir sits awkwardly beside Episode 7, where she beats him herself. In the game she wakes her rift at the Dock Gate with Zahra's amplifier, which follows Episode 6 (the amplifier is made to force-awaken her dormant rift); the place and moment are the game's.
+
+## Settled (owner, 2027-01-01)
+
+- **A lost person is gone for good in that save.**
+- Real names for Number 4471, Bone Picker and Pipes: the owner does not know yet; they keep these names.
