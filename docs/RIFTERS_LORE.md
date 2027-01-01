@@ -52,7 +52,7 @@ The trail is set around Episodes 2 to 7, while Dr. Gir is moving out.
 
 ## The owner's art (sent 2026-12-31)
 
-Sheets for people and places. Recorded here so the next builder has them; **In the game now:** two places were added to Gale City, the **Hero Association** (a square and a lobby, on a road from Sue Avenue) and the **Exam Grounds** (by the Dock Gate). Quick Step, Ivey Oak, Astra Vorren, Dana Rollins, Luke Parsons and Candace Clark stand at the first, Toyo and Soyo at the second, and Bonnet Man at the Dock Gate once the vials are dealt with. Quick Step, Toyo, Soyo, Ivey Oak and Bonnet Man can come with you (`docs/ENDING_RECRUITS.md`). Everything they say is a draft by the builder. The van and the training robots are not built; the robots are only spoken of.
+Sheets for people and places. Recorded here so the next builder has them; **In the game now:** two places were added to Gale City, the **Hero Association** (a square and a lobby, on a road from Sue Avenue) and the **Exam Grounds** (by the Dock Gate). Quick Step, Ivey Oak, Astra Vorren, Dana Rollins, Luke Parsons and Candace Clark stand at the first, Toyo and Soyo at the second, and Bonnet Man at the Dock Gate once the vials are dealt with. Quick Step, Toyo, Soyo, Ivey Oak and Bonnet Man can come with you (`docs/ENDING_RECRUITS.md`). Amir Rollins (Hayes General Store), Megan Parker and Juju (Exam Grounds) and Full Metal (Hero Hill) stand in Gale City to talk to only (owner: yes, 2027-01-01). Everything they say is a draft by the builder. The van and the training robots are not built; the robots are only spoken of.
 
 | Who | From the sheet |
 |---|---|
