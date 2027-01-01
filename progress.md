@@ -1,3 +1,9 @@
+Latest request (2027-01-01, poison and rot fade on Focus, rot goes off on Blitz and Block)
+- **Implementation** — `stackHarm` and `stackTick` in `js/engine.js` handle Poison and Rot together: full on an attack or Blitz, `blockShare` (at least `blockMin`) on a Block. `focus()` leaves `focusKeep` of each stack, rounded down; the Blitz path returns before that. Numbers in `STACK_ELEMENTS` (`js/data.js`).
+- **Verification** — new cases in `tools/test_ai.js`; `test_rule_text.js`; `simulate.js 1 20`. No browser play-through.
+- **Godot impact** — rules in the pure engine, numbers in data; nothing web-only.
+- **Notes for next change** — a test triggers a real Focus with stamina 0 and `E.nextTurn(B)`; `E.act(B, u, 'focus')` only works at the Unbound threshold.
+
 Latest request (2027-01-01, poisoned fighters can no longer dodge their poison)
 - **Implementation** — `poisonHarm` and `poisonTick` in `js/engine.js`: poison goes off in full on an attack or Blitz and at `STACK_ELEMENTS.POISON.blockShare` (half, at least `blockMin` 10) on a Block. In `aiChoose`, enemies attack through a fatal stack; only sides in `AI.poisonHoldSides` (the party) block instead, and no AI Blocks or Blitzes into a fatal tick. Card text, status tooltip and log updated.
 - **Verification** — new cases in `tools/test_ai.js`; `test_rule_text.js`; `simulate.js 1 20`. No browser play-through.
