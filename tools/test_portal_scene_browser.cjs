@@ -56,6 +56,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
         if (n === '3') { assert.equal(s.crowd, s.people, 'everybody has gathered'); assert.match(s.cap, /Guard Holt/); }
         if (n === '5') assert(Math.abs(await page.evaluate(() => kept.ex.p.px) - 18) < 1.5, 'the hero steps back from the rift, and stays in the crowd');
         if (n === '5') assert(s.rift > 0.9 && !s.portal, 'the rift is open before the portal');
+        if (n === '5' || n === '8') assert.deepEqual(await page.evaluate(() => { const ex = kept.ex; return [ex.party.length, ex.party.filter(f => f.px !== ex.p.px || f.py !== ex.p.py).length, ex.npcs.filter(n => n.name === 'Boggrin').length]; }), [2, 0, 1], 'Boggrin is in the picture once: the one who walks behind the hero is not drawn apart from them');
         if (n === '8') { assert.equal(s.portal, 1, 'the portal stands'); assert(Math.abs(s.hero[0] - 18) < 1.5 && Math.abs(s.hero[1] - 28) < 1.5, `the hero stays by the arch: ${s.hero}`); assert.match(s.cap, /Boggrin/); }
       }
       await over(); s = await state(); assert.deepEqual([s.map, s.p], [before.map, before.p], 'back where they stood'); assert(s.banner.includes('The way to the Bastion is open'), s.banner); assert(s.there && s.solid, 'the portal is in the arch'); assert.equal(await page.evaluate(() => sceneTest.party().length), 2, 'Boggrin is still beside them');

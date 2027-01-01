@@ -131,7 +131,7 @@
       }
     };
     const face = (n, x, y) => { const dx = spot.x - x, dy = spot.y - y; n.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; };
-    const people = t => {
+    const people = (t, ex) => {
       if (!moved && t >= scene.aside.at) { moved = true; for (const w of walkers) if (scene.aside[w.who]) { const [x, y] = scene.aside[w.who]; w.path = []; Object.assign(w, { x, y }); Object.assign(w.n, { x, y, px: x, py: y, mv: null }); } } // out of the way of the tear, while the picture cuts
       for (const w of walkers) {
         const { n } = w; if (n.mv) continue;
@@ -143,9 +143,11 @@
         }
         face(n, w.path.length ? n.x : w.x, w.path.length ? n.y : w.y);
       }
+      // whoever walks behind the hero stays on the hero's own spot, where nobody is drawn: the crowd has its own Boggrin, and nobody is left standing in the tear
+      if (hero) for (const f of ex.party) Object.assign(f, { x: hero.x, y: hero.y, px: hero.px, py: hero.py, fx: hero.px, fy: hero.py });
     };
     const tick = (t, ex) => {
-      f = P.riftAt(t); people(t);
+      f = P.riftAt(t); people(t, ex);
       if (!open && f.portal > 0) { open = true; film.flash(); const mesh = ex.syncObj(o.uid); if (mesh) rift?.portal(mesh); else ex.sparkle(spot.x, spot.y, scene.color); }
       return { shake: f.quake * 0.11 + f.rift * (1 - f.portal) * 0.035 + (f.burst > 0 && f.burst < 1 ? 0.16 * (1 - f.burst) : 0),
         now: { ...f, hero: hero && [hero.px, hero.py], crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length } };
