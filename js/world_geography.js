@@ -792,7 +792,7 @@
     if (m.mapModel) return m.mapModel;
     const water = [...BAYS, ...LAKES, ...RIVERS].filter(b => b.name).map(b => ({ name: b.name, x: b.at[0], y: b.at[1], kind: b.w ? 'river' : 'water' }));
     return m.mapModel = {
-      labels: [...LANDS.map(l => ({ name: l.name, x: l.at[0], y: l.at[1], kind: l.big ? 'land' : 'district', looks: l.looks })), ...water],
+      labels: /^five:/.test(m.id || '') ? [] : [...LANDS.map(l => ({ name: l.name, x: l.at[0], y: l.at[1], kind: l.big ? 'land' : 'district', looks: l.looks })), ...water], // those names are the first map's own: a world behind an arch has only its places
       rivers: m.geo.courses.map(c => ({ id: c.id, line: smoothLine(c.path, m.w) })),
       highRoads: m.geo.highRoads.map(r => ({ towns: r.towns, line: smoothLine(r.path, m.w, 4) })),
       landmarks: m.landmarks,

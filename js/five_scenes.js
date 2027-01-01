@@ -6,7 +6,7 @@
  * `joins`: who is free once the step is done, and joins the party (a key of RECRUITS in js/data.js). Everybody who is freed joins,
  * and never two in one step: each gets a moment, and a stretch of the trail beside you. 'aside' is a line from somebody already in the
  * party; it is left out while they sit on the bench, so nothing the player needs may stand only there.
- * Anchors is the first world written out.
+ * Ele (key `anchors`) is the first world written out.
  * Godot: a Resource per scene, like the others. */
 (function (root) {
   'use strict';
@@ -16,99 +16,121 @@
   const gift = (item, count = 1) => ['gift', item, count], aside = (who, line) => ['aside', who, line], fight = (foes, after = []) => ['fight', foes, after];
 
   const scenes = {
-    // ================================================================ Anchors: the trail of Amnus and Raiz
-    'anchors:mark': { cast: { tolo: ['npc_boy', 'Tolo'], venn: ['npc_oldman', 'Old Venn'] }, steps: [
-      note('A red feather, pinned under a stone. The cord on your wrist goes tight.'),
-      enter('tolo'), say('tolo', 'Don’t touch it! The big one said nobody touches it till somebody comes with red on them.'),
-      say('tolo', '…Oh. You’ve got red on you.'),
-      ask('tolo', 'Are you with them? The two who came through?',
-        ['I’m looking for them.', [say('tolo', 'Everybody is. The loud one owes my mum for a net.')]],
-        ['Who were they?', [say('tolo', 'One’s wide as a door and talks to the drums. The other one never made a sound. I checked. I threw a nut.')]]),
-      enter('venn'), say('venn', 'They went up to Horn Ridge, to ask Mother Gorun for the road. Nobody asks Mother Gorun for anything.'),
-      jolt('thud'), note('Far off north-west, something very large rolls over in its sleep. The drums in Junbari answer by themselves.'),
-      say('venn', 'Hear that? She let them through. The bars on her den are down. Don’t go alone. …You’re going alone. Take this, then.'),
-      gift('potion', 2), leave('tolo', 'venn'),
+    // ================================================================ Ele: the trail of Amnus and Raiz (the world's key and scene ids are still `anchors`)
+    // Ele is the owner's Siegelings world (docs/SIEGELINGS_LORE.md). Ranks, the Charter, the four Knights and their voices, the squires and Raidlord Akhar are the
+    // owner's. How the two Rangers came to be held here (Akhar's raid on the Old South Road) is the game's own draft: docs/ELE_LORE.md.
+    // Four steps are the four Sigils: horn Fire, bell Wind, mask Ice, twin Earth. The creatures in the fights are the Siegelings (sg_<id>, js/siegeling_sprites.js).
+    'anchors:mark': { cast: { bob: ['npc_boy', 'Squire Bob'], pip: ['npc_child', 'Pip Fernwhistle'] }, steps: [
+      note('A red feather, pinned under a stone by the fountain. The cord on your wrist goes tight.'),
+      enter('bob'), say('bob', 'Careful. That one is not mine to sweep up. The big one put it there. He said it waits for somebody with red on them.'),
+      say('bob', '…You have red on you.'),
+      ask('bob', 'Are you with them? The two who came in by the south gate?',
+        ['I’m looking for them.', [say('bob', 'So is half the city. The loud one mended our gate and sang while he did it.')]],
+        ['Who were they?', [say('bob', 'One is as wide as a door and carries a hammer. The other never made a sound. My Cacty walked straight into him.')]]),
+      enter('pip'), say('pip', 'Message from the Old South Road! Raiders hit the carts again. Raidlord Akhar’s toll. They took every Siegeling that didn’t run.'),
+      say('pip', 'The big one stood in the road and wouldn’t move. So they took him too, cage and all. North, to the Frozen Gullet.'),
+      say('bob', 'And the quiet one went after Akhar alone. Nobody saw him go. That is how we know he went.'),
+      jolt('thud'), note('East, a foundry bell rings once, out of turn.'),
+      say('bob', 'That is Emberfall. The Knights shut their gates when the raid began. Lady Pyla has just opened hers. She wants a look at you.'),
+      say('bob', 'Four Knights, four Sigils. Carry all four and the four realms stand with you against Akhar. That is the Charter.'),
+      say('bob', 'Take these. I would come, but somebody has to clean the Arena steps.'),
+      gift('potion', 2), leave('bob', 'pip'),
     ] },
-    'anchors:horn': { rise: 1, boss: true, cast: { gorun: ['en_Thornback Boar', 'Mother Gorun'], cub1: ['en_Wyrmling', 'Den Cub'], cub2: ['en_Wyrmling', 'Den Cub'] }, steps: [
-      note('A horn, carved with a ship on the rocks, set down in the middle of a nest the size of a house.'),
-      note('The nest is warm.'), jolt('thud'), spring('gorun'), enter('cub1', 'cub2'),
-      act('Stand still!', [note('You don’t move. She breathes you in, cord and all, and for a moment she looks for somebody behind you.'), note('There isn’t anybody. She doesn’t like that.'), edge], [note('You step back. It’s the wrong thing. Everything in the den is looking at you now.')]),
-      fight([['gorun', 'MONSTROSITY', 'EARTH'], ['cub1', 'FIGHTER', 'NATURE'], ['cub2', 'FIGHTER', 'NATURE']], [
-        note('She sits down, hard, and the whole den jumps. The cubs climb onto her and pretend they won.'),
-        note('She pushes the horn to you with her nose. Two people stood here before you and she let them walk. One of them stood very still.'),
-        note('You blow it once. A long way south-west, a ship’s bell answers. The palisade at Karg’s Hold is open.'), gift('herb', 1),
+    'anchors:horn': { rise: 1, boss: true, cast: { pyla: ['npc_captain', 'Lady Pyla'], sol: ['sg_solgator', 'Solgator'], dra: ['sg_dracoil', 'Dracoil'] }, steps: [
+      note('The Fire Sigil burns on the altar. Somebody in copper armour is leaning on the altar, eating an apple.'),
+      enter('pyla'), say('pyla', 'Emberfall answers to fire. You walk like someone who wants a fight.'),
+      ask('pyla', 'Your big friend stood in front of a cage cart for six Siegelings he had never met. So why are you here?',
+        ['For him.', [say('pyla', 'Good. Fire does not like cowards.'), edge]],
+        ['For the Sigil.', [say('pyla', 'Honest, at least. Fire does not like cowards. It likes liars less.')]]),
+      say('pyla', 'A Sigil is not handed over. Solgator chose me twelve years ago, and he still makes me earn it every morning. So earn it.'),
+      jolt('thud'), spring('sol'), enter('dra'),
+      fight([['pyla', 'SWORDSMAN', 'FIRE'], ['sol', 'MAGE', 'FIRE'], ['dra', 'MAGE', 'FIRE']], [
+        say('pyla', 'Ha! Enough. Solgator, down. Down! He likes you. He only bites people he likes.'),
+        note('She takes the Sigil off the altar with her bare hand and throws it to you. It is warm, not hot.'),
+        say('pyla', 'That’s one. Sir Airek holds the next, up on the ridge. He will want your name, your business, and your boots wiped.'),
+        note('West, on the high ridge, the gate of the Skyspire swings open.'), gift('herb', 1),
       ]),
     ] },
-    'anchors:bell': { rise: 2, boss: true, cast: { karg: ['en_Bandit King Gorran', 'Warlord Karg'], hand: ['en_Hill Bandit', 'Deckhand'], shot: ['en_Bandit Archer', 'Harpooner'] }, steps: [
-      note('A red feather under a stone, on the deck of a ship that will never float again.'),
-      jolt('zip'), spring('hand'), enter('shot', 'karg'),
-      say('karg', 'Third one this month. First two took my chart. What are you here to take?'),
-      ask('karg', 'Well?',
-        ['Only where they went.', [say('karg', 'Ha! “Only.” That’s the dearest thing aboard.')]],
-        ['The chart was yours?', [say('karg', 'I stole it fair. The quiet one stole it fairer. I’m still sore.'), edge]]),
-      say('karg', 'Tell you what. Beat my crew and I’ll remember it for free.'),
-      fight([['karg', 'SWORDSMAN', 'WATER'], ['hand', 'FIGHTER', 'PHYSICAL'], ['shot', 'RANGER', 'RANGED']], [
-        say('karg', 'Enough! Enough. You hit like the big one. Sit down, you’re dripping on my ship.'),
-        say('karg', 'They went out over Chain Keys, to the cave that sings. The big one kept asking after a girl. Couldn’t tell me her name. Couldn’t tell me her face. Got angry about it.'),
-        say('karg', 'The quiet one just kept looking at the door, like someone was late.'),
-        note('Out on the keys, a grate over a sea cave has been lifted.'), gift('potion', 2),
+    'anchors:bell': { rise: 2, boss: true, cast: { airek: ['npc_guard', 'Sir Airek'], hur: ['sg_hurricrane', 'Hurricrane'], gag: ['sg_gagglestand', 'Gagglestand'] }, steps: [
+      note('A storm bell on a frame, at the top of a stair with no roof. The wind here has a direction and an opinion.'),
+      enter('airek'), say('airek', 'The winds of Zephyr Reach keep watch. State your business, traveller.'),
+      ask('airek', 'Well?',
+        ['I carry the Fire Sigil.', [say('airek', 'So the wind said. It also said you wiped your boots. Thank you.'), edge]],
+        ['I’m looking for two friends.', [say('airek', 'The quiet one passed under this bell nine days ago. My vanes did not turn. I have had them checked.')]]),
+      say('airek', 'By the Charter, a Sigil is won. Hurricrane will test you. I will keep the score.'),
+      jolt('zip'), spring('hur'), enter('gag'),
+      fight([['airek', 'TACTICIAN', 'WIND'], ['hur', 'RANGER', 'WIND'], ['gag', 'RANGER', 'WIND']], [
+        say('airek', 'Noted. You fight fairly and you win politely. Both are rare.'),
+        note('He unhooks the Wind Sigil from the bell rope and hands it over with both hands.'),
+        say('airek', 'That is two. Glacia has kept the raiders shut in the Frozen Gullet for nine days. She would not go in alone: the cages hang over the water.'),
+        note('He rings the storm bell once. Far to the north, a wall of ice across a cave mouth comes down.'), gift('potion', 2),
       ]),
     ] },
-    'anchors:mask': { rise: 3, joins: 'amnus', cast: { a: ['en_Shade Stalker', 'Drowned Singer'], b: ['en_Shade Stalker', 'Drowned Singer'], c: ['en_Chrono Wraith', 'Choir Master'], amnus: ['npc_captain', 'Amnus'] }, steps: [
-      note('A mask of dark wood on the wreck, soaked through. It’s one of a pair.'),
-      note('The cave is singing. Somebody very large is sitting in the shallows with a hammer across his knees, singing along. His eyes are open. He doesn’t see you.'),
-      jolt('light'), enter('a', 'b', 'c'),
-      act('Don’t sing back!', [note('You bite your tongue. The song trips over the gap where your voice should be.'), edge], [note('One note gets out of you before you can stop it. They turn, all together, pleased.')]),
-      fight([['c', 'MAGE', 'WATER'], ['a', 'ASSASSIN', 'DARK'], ['b', 'ASSASSIN', 'DARK']], [
-        note('The song stops in the middle of a word. One voice carries on alone for a bit, badly, and then notices.'),
-        enter('amnus'), say('amnus', '…and a barrel for the — oh. Hello! How long was I…? My hair’s wet. Why’s my hair wet?'),
-        say('amnus', 'That was my city’s birthday song. Nobody’s left who knows that song. So when they sang it, I sat down.'),
+    'anchors:mask': { rise: 3, joins: 'amnus', cast: { cap: ['en_Bandit King Gorran', 'Raid Captain'], a: ['en_Hill Bandit', 'Raider'], b: ['en_Bandit Archer', 'Raider'], amnus: ['npc_captain', 'Amnus'], glacia: ['npc_oldwoman', 'Glacia'], fawny: ['sg_fawny', 'Fawny'] }, steps: [
+      note('Cages on a frame over black water, chained one to the next. In the biggest sits somebody very large, with a hammer across his knees, singing.'),
+      note('Small shapes in the other cages are pressed against the bars on his side. Nobody has taken the hammer. Nobody could lift it.'),
+      jolt('zip'), spring('a'), enter('b', 'cap'),
+      say('cap', 'Toll cave. Raidlord’s orders. The big one is the toll, and so is everything with a tail.'),
+      act('Mind the ice!', [note('You step where the ice is white. It holds. Theirs is clear, and it creaks.'), edge], [note('Your boot goes through to the ankle. They laugh, and come on.')]),
+      fight([['cap', 'SWORDSMAN', 'DARK'], ['a', 'FIGHTER', 'PHYSICAL'], ['b', 'RANGER', 'RANGED']], [
+        note('The raiders go out past Glacia at a run. She lets them. She has already counted them.'),
+        note('The song stops in the middle of a word.'),
+        enter('amnus'), say('amnus', '…and a barrel for the — oh. Hello! How long was I…? My hair’s frozen. Why’s my hair frozen?'),
+        say('amnus', 'That was my city’s birthday song. Nobody’s left who knows that song. The little ones like it, so I kept going.'),
+        say('amnus', 'I could have broken my cage the first day. But they’re chained together, see. Mine goes, theirs go in the water. So I sat down.'),
         ask('amnus', 'You’ve got a red cord on. Where’d you get a red cord?',
           ['It was my sister’s.', [say('amnus', 'Your sister’s. Huh. Huh! Somebody used to laugh at my drumming. Just now, when you said that, I could hear it.')]],
           ['Do you know it?', [say('amnus', 'No. Yes? Somebody used to laugh at my drumming. I don’t know why I’m telling you that. It’s the cord.')]]),
-        say('amnus', 'Raiz went for the other mask, to buy me back with it. On his own. He’ll say he was being sensible.'),
+        enter('glacia'), say('glacia', 'Patience is a weapon. He has more of it than I do.'),
+        note('She sets the Ice Sigil in your hand. She is watching the cages, as they open one by one.'),
+        enter('fawny'), note('A Fawny steps out last. It looks at every person in the cave, one at a time. It is in no hurry.'),
+        say('glacia', 'It is choosing. Do not help.'),
+        say('amnus', 'Raiz went after the one who took them. Akhar. On his own. He’ll say he was being sensible.'),
         say('amnus', 'Right. I’m Amnus, that’s my hammer, and I’m coming with you.'),
-        note('The mask turns in your grip, the way a needle does. East, under the trees. Whatever kept Root Hollow shut is letting go.'), gift('herb', 1),
+        note('That is three Sigils. South-east, the door of the Rootheart Temple rolls back. Somebody inside is laughing.'), gift('herb', 1),
       ]),
     ] },
-    'anchors:twin': { rise: 4, cast: { idol: ['en_Moss Sprite', 'Root Warden'], s1: ['en_Moss Sprite', 'Mask Sprite'], s2: ['en_Moss Sprite', 'Mask Sprite'], amnus: ['npc_captain', 'Amnus'] }, steps: [
-      note('The other mask, on a stump in front of the idol. Dry, this one, and warm.'),
-      aside('amnus', 'He was here. See that? No footprints at all. That’s how you know.'),
-      note('The idol has a face with nothing on it, and two hooks.'),
-      ask(null, 'There are two hooks, and you’re holding two masks.',
-        ['Hang both.', [note('They fit. The idol looks north with both of them, at one place.'), jolt('thud'), note('Then the roots notice what you did.'), edge]],
-        ['Keep them.', [note('You put them in your coat. The roots notice that too.'), jolt('thud')]]),
-      spring('idol'), enter('s1', 's2'),
-      fight([['idol', 'TANK', 'NATURE'], ['s1', 'MAGE', 'POISON'], ['s2', 'HEALER', 'LIFE']], [
-        note('The roots go slack. The little ones run off with their faces on sideways.'),
-        aside('amnus', 'So he got the mask, and didn’t come back with it. He always comes back. He’s annoying about it.'),
-        note('Both masks look north now, whichever way you hold them: at Ozhar’s Seat.'),
-        note('The ring of masks there has turned to let you through.'), gift('potion', 2),
+    'anchors:twin': { rise: 4, cast: { tweeg: ['npc_farmer', 'Tweeg'], gen: ['sg_generoot', 'Generoot'], flo: ['sg_floraknight', 'Flora Knight'], amnus: ['npc_captain', 'Amnus'] }, steps: [
+      note('The Earth Sigil sits in a knot of roots. Somebody in goggles is sitting on the knot, sharing a snack with it.'),
+      enter('tweeg'), say('tweeg', 'Rootwild grows on those who dig in! Also on those who stand still too long. Check your boots.'),
+      aside('amnus', 'I like him. He’s loud. Is he loud? I’ve been in a cave.'),
+      ask('tweeg', 'Three Sigils already. Do you want the fourth the easy way or the funny way?',
+        ['The easy way.', [say('tweeg', 'There isn’t one. That was the joke. Dig in!')]],
+        ['The funny way.', [say('tweeg', 'Good answer. Generoot loves a good sport. He’ll go gentle. Gentler.'), edge]]),
+      jolt('thud'), spring('gen'), enter('flo'),
+      fight([['gen', 'TANK', 'EARTH'], ['tweeg', 'MAGE', 'EARTH'], ['flo', 'TANK', 'NATURE']], [
+        say('tweeg', 'Ha! Dug in and dug out. Here. Four of four.'),
+        note('He pulls the Sigil out of the roots like a carrot, and dusts it off on his Moss Mantle.'),
+        aside('amnus', 'Four. So everybody rides out together. Raiz will hate it. He likes to do things quietly.'),
+        say('tweeg', 'Akhar’s toll camp is in the Badlands, south-west. Four Sigils, four realms. His gate can’t stand against that. It’s in the Charter. Somewhere near the back.'),
+        note('Four bells ring, one from each Land. South-west, the palisade of the Toll Camp shakes and comes open.'), gift('potion', 2),
       ]),
     ] },
-    'anchors:end': { rise: 5, boss: true, joins: 'raiz', cast: { ozhar: ['en_Psi Agent', 'Grand Ozhar'], m1: ['en_Seraph Sentinel', 'Mask Guard'], m2: ['en_Seraph Sentinel', 'Mask Guard'], amnus: ['npc_captain', 'Amnus'], raiz: ['npc_scholar', 'Raiz'] }, steps: [
-      note('A stone chair in a ring of masks. Somebody is sitting in it who was not there a breath ago.'),
-      enter('ozhar'), say('ozhar', 'One came to my seat before you, very quietly, and asked where a girl went. I asked him her name. He could not say it. I am keeping him until he can.'),
+    'anchors:end': { rise: 5, boss: true, joins: 'raiz', cast: { akhar: ['npc_captain', 'Raidlord Akhar'], d1: ['sg_dracoil', 'Chained Dracoil'], d2: ['sg_cactyjackedty', 'Chained CactyJackedty'], amnus: ['npc_captain', 'Amnus'], raiz: ['npc_scholar', 'Raiz'] }, steps: [
+      note('A black banner over a table. A man sits at the table with a ledger, writing. He does not look up.'),
+      enter('akhar'), say('akhar', 'Every road has a toll. One came to my camp before you, very quietly, to take back what I had collected. I collected him.'),
       aside('amnus', 'RAIZ! You in there? Knock if you’re being sensible!'),
-      say('ozhar', 'And you, with her thread on the wrist, and the same hole where the name should be. Sit. There is room.'),
-      ask('ozhar', 'Or tell me her name, and you may both walk.',
-        ['I don’t know it.', [say('ozhar', 'Honest. That is rarer than you would think. It does not open the door.')]],
-        ['Let him go.', [say('ozhar', 'Everything here is tied to something. I only checked the knots.')]]),
-      jolt('thud'), enter('m1', 'm2'),
-      fight([['ozhar', 'TACTICIAN', 'PSYCHIC'], ['m1', 'TANK', 'LIGHT'], ['m2', 'TANK', 'LIGHT']], [
-        say('ozhar', 'So. The thread holds without the name. I did not know it could.'),
-        note('The door behind the seat comes open like a held breath. Someone is standing just inside, who had already picked the lock.'),
+      say('akhar', 'Four Sigils. So the realms have agreed on something at last. That is expensive, for them. Sit. I will work out what you owe.'),
+      ask('akhar', 'Or tell me what the quiet one is worth to you, and I will name a price.',
+        ['He isn’t for sale.', [say('akhar', 'Everything on a road is for sale. That is what a road is.')]],
+        ['Let them all go.', [say('akhar', 'The Charter says no Siegeling is made to serve. I did not sign the Charter.'), edge]]),
+      jolt('thud'), enter('d1', 'd2'), note('Two Siegelings come out from behind the tent, on chains. They do not want to be here.'),
+      fight([['akhar', 'TACTICIAN', 'DARK'], ['d1', 'MAGE', 'FIRE'], ['d2', 'TANK', 'EARTH']], [
+        note('The chains come off. Neither of them goes back to him.'),
+        say('akhar', 'So. The toll is refused. I will write that down.'),
+        note('He shuts the ledger, leaves the banner where it stands, and walks off into the Badlands. He does not look beaten. He looks like a man doing sums.'),
+        note('The biggest cage has been unlocked the whole time. Someone is standing just inside, who had already picked the lock.'),
         enter('raiz'), say('raiz', 'I could have left an hour ago.'),
         note('He looks at your wrist, and stops.'),
         say('raiz', 'I had her name when I came in. I’m careful with names. I’d written it down.'),
         note('He opens his hand. There’s a red feather in it, and a strip of paper with nothing on it.'),
-        say('raiz', 'So I stayed to look for it. That isn’t what adventurers do. They don’t get stuck behind a door.'),
+        say('raiz', 'He writes down everything he takes. So I stayed to read his ledger, in case a name was in it. It isn’t. That isn’t what adventurers do. They don’t get stuck in a cage they’ve already opened.'),
         ask('raiz', 'You can say it. I was a poor choice for this.',
           ['You’re a real adventurer.', [note('He doesn’t say anything for a while.'), say('raiz', '“You’re one of us.” Somebody told me that once. In just that voice. It was her. That’s all I have, but it was her.')]],
           ['You’re one of us.', [note('He goes completely still.'), say('raiz', 'Somebody told me that once. Those words. It was her. That’s all I have, but it was her.')]]),
-        aside('amnus', 'He’s crying. He’ll say it’s the leaves.'),
+        aside('amnus', 'He’s crying. He’ll say it’s the dust.'),
         say('raiz', 'The others went on in pairs, through the other rifts. One of them may still have the name. I’d like to come and ask.'),
-        note('The cord pulls once, gently, then rests. This is as far as the trail goes in Anchors for now.'), gift('herb', 2),
+        note('The cord pulls once, gently, then rests. This is as far as the trail goes in Ele for now.'), gift('herb', 2),
       ]),
     ] },
 

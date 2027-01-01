@@ -47,7 +47,7 @@
 
   /* The five worlds, in the order their arches stand. `rangers`: who went through. The arches can be stepped through once the hero has promised to go; the lands behind them are js/five_worlds.js. */
   const worlds = [
-    { key: 'anchors', name: 'Anchors', rangers: ['Amnus', 'Raiz'], x: 6, y: 11, light: '#ffb35c', look: 'Drums, a long way down. The light swings like a boat on a short rope.' },
+    { key: 'anchors', name: 'Ele', rangers: ['Amnus', 'Raiz'], x: 6, y: 11, light: '#ffb35c', look: 'A fountain, and a bell a long way off. Something small is looking back at you through the light. It seems to be making up its mind.' }, // the key is the world's first name; the player sees Ele
     { key: 'magik', name: 'Magik & Curses', rangers: ['Cora', 'Sprocket'], x: 11, y: 8, light: '#c77dff', look: 'Something in there is reading aloud. It stops when you lean in.' },
     { key: 'supercity', name: 'Super City', rangers: ['Mace', 'York'], x: 17, y: 6, light: '#5fd4ff', look: 'Traffic, a siren, and a crowd shouting somebody’s name.' },
     { key: 'sinners', name: 'Sinners', rangers: ['Lunarion', 'Gog'], x: 23, y: 8, light: '#ff5a5a', look: 'Sand, and a light that never moves. Something in there is counting days.' },

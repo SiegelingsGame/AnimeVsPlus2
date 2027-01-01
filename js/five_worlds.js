@@ -187,9 +187,11 @@
   }
   function people(m, w, where, at, S) {
     for (const [on, dx, dy, name, key, lines, does] of w.people) {
-      const p = at(on, dx, dy); if (!p) continue; let [x, y] = p;
-      if (S) for (let r = 0; r < 7 && (!S.open(x, y) || S.m.objs.some(o => o.block && o.x === x && o.y === y) || S.m.warps[S.T.key(x, y)] || S.m.npcs.some(n => n.x === x && n.y === y)); r++) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, 2], [2, 0], [-2, 0], [0, 3]][r]; [x, y] = [p[0] + a, p[1] + b]; }
-      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) });
+      const p = at(on, dx, dy); if (!p) continue; let [x, y] = p; const with_ = Object.values(w.level.folk || {}).find(f => f.partner === name); // a Siegeling that stands beside one of the folk, and goes when they go
+      const taken = (a, b) => !S.open(a, b) || S.m.objs.some(o => o.block && o.x === a && o.y === b) || S.m.warps[S.T.key(a, b)] || S.m.npcs.some(n => n.x === a && n.y === b), owner = S && with_ && m.npcs.find(n => n.folk === with_.id);
+      if (owner) [x, y] = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [2, 0], [-2, 0]].map(([a, b]) => [owner.x + a, owner.y + b]).find(t => !taken(...t)) || [x, y]; // beside its person, wherever they ended up
+      else if (S) for (let r = 0; r < 7 && (!S.open(x, y) || S.m.objs.some(o => o.block && o.x === x && o.y === y) || S.m.warps[S.T.key(x, y)] || S.m.npcs.some(n => n.x === x && n.y === y)); r++) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, 2], [2, 0], [-2, 0], [0, 3]][r]; [x, y] = [p[0] + a, p[1] + b]; }
+      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) , ...(with_ && { partnerOf: with_.id, ...(with_.late && { late: with_.after }) }) });
     }
   }
 
@@ -201,33 +203,31 @@
   const paths = (S, w) => { for (const [on, dx, dy, bw, bd] of w.houses || []) { const [x, y] = place(w, on).at; road(S, [x + dx + (bw >> 1), y + dy + bd], [x, y], { wide: 0.7, bend: 1, seed: dx + 99 }); } };
   const around = (S, x, y, r, n, f, turn = 0) => { for (let k = 0; k < n; k++) { const a = turn + k / n * Math.PI * 2, X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.86); if (S.open(X, Y) && S.free(X, Y) && !S.lane[S.i(X, Y)]) f(X, Y, k); } };
 
-  function buildAnchors(T, w) {
-    const S = start(T, w), { K, m, GEO } = S, big = GEO.noise(w.seed, 34), mid = GEO.noise(w.seed + 1, 13), fine = GEO.noise(w.seed + 2, 5), [W, H] = w.size;
-    const river = [[142, 0], [139, 26], [127, 54], [118, 70], [84, 78], [66, 96], [30, 104], [0, 108]];
-    const near = (x, y) => { let d = 99; for (let n = 1; n < river.length; n++) { const [ax, ay] = river[n - 1], [bx, by] = river[n], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); d = Math.min(d, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)); } return d; };
+  /* Ele (the world keyed `anchors`): Sanctuary City in the middle, the Wildlands round it, and a Land out along each road. Each Land has its own ground. */
+  function buildEle(T, w) {
+    const S = start(T, w), { K, m, GEO } = S, mid = GEO.noise(w.seed, 15), fine = GEO.noise(w.seed + 1, 5), [cx, cy] = w.middle, [W, H] = w.size, q = k => spot(w, k);
+    const angle = w.lands.map(([, x, y]) => Math.atan2(y - cy, x - cx)), turn = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); };
     S.each((x, y) => {
-      const coast = 25 + mid(x, y) * 14 + Math.max(0, y - 96) * 0.36, south = 150 + mid(x + 90, y) * 14 + Math.max(0, x - 104) * 0.32, f = big(x, y) * 0.6 + fine(x, y) * 0.4, shade = x > 138 + (mid(x, y + 40) - 0.5) * 18 && y > 34, high = y < 62 + (mid(x + 20, y) - 0.5) * 16 && !shade;
-      const land = Math.min(x - coast, south - y), wet = near(x, y) + (fine(x, y) - 0.5) * 2 < 2.7;
-      S.look(x, y, land < 7 ? 'beach' : shade ? 'shade' : high ? 'highlands' : 'jungle');
-      S.set(x, y, land < 0 ? K.WATER : wet ? K.WATER : y < 6 + mid(x, 3) * 9 || x > W - 6 - mid(4, y) * 6 ? K.CLIFF : land < 6 ? K.GROUND : f > (high ? 0.62 : 0.71) ? K.CLIFF : f < (shade ? 0.47 : high ? 0.34 : 0.43) ? K.FOREST : fine(x + 60, y) > 0.62 ? K.TALL : K.GROUND);
+      const r = Math.hypot(x - cx, y - cy) + (mid(x, y) - 0.5) * 9, a = Math.atan2(y - cy, x - cx) + (mid(x + 70, y) - 0.5) * 0.24, order = angle.map((b, i) => [turn(a, b), i]).sort((p, q) => p[0] - q[0]), land = w.lands[order[0][1]];
+      const wild = r < w.wilds, look = wild ? 'meadow' : land[0], f = mid(x + 30, y + 30) * 0.5 + fine(x, y) * 0.5, stream = !wild && r < 70 && w.lands[order[1][1]][0] !== land[0] && (order[1][0] - order[0][0]) * r / 2 < 1.9;
+      S.look(x, y, look); const rim = x < 5 + mid(3, y) * 7 || y < 5 + mid(x, 3) * 7 || x > W - 6 - mid(4, y) * 6 || y > H - 6 - mid(x, 4) * 6;
+      S.set(x, y, rim ? K.CLIFF : stream ? K.WATER : r < 20 ? K.GROUND : f > (look === 'highlands' ? 0.64 : 0.7) ? K.CLIFF : f < (wild ? 0.34 : land[3]) ? K.FOREST : fine(x + 60, y) > 0.64 ? K.TALL : K.GROUND);
     });
-    for (const [x, y, rx, ry] of [[20, 152, 13, 11], [44, 160, 8, 6], [60, 152, 7, 6], [72, 158, 9, 8], [84, 166, 7, 6], [94, 156, 12, 10], [58, 168, 6, 5]]) S.disk(x, y, rx, ry, (a, b) => { const e = Math.hypot((a - x) / rx, (b - y) / ry) + (fine(a, b) - 0.5) * 0.5; if (e < 0.92 && S.get(a, b) === K.WATER) { S.set(a, b, K.GROUND); S.look(a, b, e > 0.62 ? 'beach' : 'jungle'); if (e < 0.5 && fine(a, b) > 0.56) S.set(a, b, K.FOREST); } });
-    S.disk(150, 140, 6, 4, (x, y) => S.set(x, y, K.WATER));
-    S.disk(44, 122, 13, 10, (x, y) => { if (S.get(x, y) === K.WATER) { S.set(x, y, K.PLAZA); m.pave[S.i(x, y)] = PAVE.planks; } }); // the harbor stands on its own planks
-    for (const p of w.places) clearing(S, ...p.at, p.r, K.GROUND, k => k !== K.PLAZA && !(p.key === 'drumfalls' && k === K.WATER) && !(p.key === 'stillpond' && k === K.WATER));
-    clearing(S, ...w.spawn, 6); clearing(S, w.spawn[0], w.spawn[1] + 3, 5);
-    houses(S, w); roads(S, w, { wide: 1.5 }); paths(S, w); for (const c of w.caves) mouth(S, w, c, ...c.at, c.key === 'drowned' ? 'cv_mouth_sand' : c.key === 'roots' ? 'cv_mouth_dark' : 'cv_mouth'); for (const c of w.caves) road(S, [c.at[0], c.at[1] + 2], spot(w, c.from), { seed: c.seed, wide: 1.1 });
-    for (const [x, len] of [[36, 13], [44, 16], [52, 13]]) for (let n = 0; n < len; n++) for (const a of [0, 1]) if (S.get(x + a, 128 + n) === K.WATER) { S.set(x + a, 128 + n, K.PLAZA); m.pave[S.i(x + a, 128 + n)] = PAVE.planks; } // jetties
+    S.disk(...q('mirrorlake'), 7, 5, (x, y) => { if (Math.hypot(x - q('mirrorlake')[0], (y - q('mirrorlake')[1] + 3) * 1.3) < 6) S.set(x, y, K.WATER); });
+    for (const p of w.places) clearing(S, ...p.at, p.r, K.GROUND, k => !(p.key === 'mirrorlake' && k === K.WATER)); clearing(S, ...w.spawn, 6); clearing(S, w.spawn[0], w.spawn[1] + 3, 5);
+    S.disk(cx, cy, 7.5, 6.2, (x, y) => { S.set(x, y, K.PLAZA); const d = Math.hypot((x - cx) / 7.5, (y - cy) / 6.2); m.pave[S.i(x, y)] = d > 0.86 ? PAVE.sunstone : PAVE.slab; }); // the fountain square
+    for (const key of ['emberfall', 'frostveil', 'zephyr', 'rootwild']) S.disk(...q(key), 4.6, 3.6, (x, y) => { S.set(x, y, K.PLAZA); m.pave[S.i(x, y)] = PAVE.slab; });
+    houses(S, w); roads(S, w, { wide: 1.5, bend: 5 }); paths(S, w); for (const c of w.caves) mouth(S, w, c, ...c.at, c.key === 'drowned' ? 'cv_mouth_sand' : c.key === 'roots' ? 'cv_mouth_dark' : 'cv_mouth'); for (const c of w.caves) road(S, [c.at[0], c.at[1] + 2], spot(w, c.from), { seed: c.seed, wide: 1.1 });
     tidy(S);
-    const [jx, jy] = spot(w, 'junbari'); S.prop(jx, jy, 'an_greatdrum', { act: 'five', part: 'look:drum', name: 'The Big Drum' }); around(S, jx, jy, 7, 10, (x, y, k) => S.prop(x, y, k % 2 ? 'an_torch' : 'an_drum')); around(S, jx, jy, 11, 8, (x, y, k) => S.prop(x, y, k % 3 ? 'an_totem' : 'an_rack'), 0.2);
-    const [hx, hy] = spot(w, 'hornridge'); around(S, hx, hy, 8, 9, (x, y, k) => S.prop(x, y, k % 3 === 0 ? 'an_skull' : 'an_ribs')); const [mx, my] = spot(w, 'makdar'); around(S, mx, my, 9, 10, (x, y, k) => S.prop(x, y, k % 2 ? 'an_tusk' : 'an_torch')); S.prop(mx - 1, my, 'an_firepit');
-    const [ox, oy] = spot(w, 'ozharseat'); S.prop(ox, oy - 2, 'an_throne', { act: 'five', part: 'look:seat', name: 'Stone chair' }); around(S, ox, oy, 7, 12, (x, y) => S.prop(x, y, 'an_maskpost')); const [bx, by] = spot(w, 'blackwater'); around(S, bx, by, 9, 9, (x, y, k) => S.prop(x, y, ['an_net', 'an_crate', 'an_torch'][k % 3]));
-    const [kx, ky] = spot(w, 'kargshold'); S.prop(kx - 1, ky - 5, 'an_warship', { act: 'five', part: 'look:warship', name: 'The wrecked warship' }); around(S, kx, ky, 6, 7, (x, y, k) => S.prop(x, y, k % 2 ? 'an_anchor' : 'an_crate')); S.prop(...spot(w, 'hollowoak').map((v, n) => v - n), 'an_well');
-    for (const [x, y] of [[33, 134], [47, 133], [55, 131], [70, 147], [87, 172], [28, 163], [35, 141]]) if (S.get(x, y) === K.WATER) S.prop(x, y, 'an_canoe');
-    const fallen = [139, 25]; for (let n = -2; n <= 2; n++) if (S.get(fallen[0] + n, fallen[1]) === K.WATER) { S.prop(fallen[0] + n, fallen[1] - 6, 'an_fall'); }
-    scatter(S, 0.05, (x, y, r) => ({ beach: r < 0.4 ? 'an_shell' : r < 0.7 ? 'an_crate' : 'an_net', jungle: r < 0.5 ? 'an_fern' : r < 0.72 ? 'an_flower' : r < 0.8 ? 'an_totem' : 'an_fern', shade: r < 0.55 ? 'an_glowcap' : r < 0.72 ? 'an_maskpost' : 'an_root', highlands: r < 0.2 ? 'an_ribs' : r < 0.3 ? 'an_skull' : 'an_fern' })[m.lookAt(x, y)]);
-    woods(S, look => ({ beach: ['fw_palm', 'fw_palm'], jungle: ['fw_palm', 'map_outskirts_a'], shade: ['fw_giant', 'map_outskirts_e'], highlands: ['map_outskirts_a', 'map_outskirts_e'] })[look]);
-    return done(S, w, [[62, 160], [122, 86], [188, 92], [28, 60], [150, 70], [80, 28]]);
+    const see = (x, y, key, part, name) => { const [a, b] = nearFree(S, x, y, new Set()); return S.prop(a, b, key, { act: 'five', part: `look:${part}`, name }); }, ring = (key, r, n, list, t = 0) => around(S, ...q(key), r, n, (x, y, k) => S.prop(x, y, list[k % list.length]), t);
+    S.prop(cx, cy, 'el_fountain', { act: 'five', part: 'look:fountain', name: 'The fountain' }); see(cx - 4, cy - 2, 'mg_monolith', 'charter', 'The Charter stone'); see(cx + 5, cy + 8, 'el_sign', 'lands', 'A board of twelve Lands');
+    ring('sanctuary', 11, 12, ['el_banner', 'an_torch', 'an_pot'], 0.3); see(w.spawn[0] + 3, w.spawn[1] - 5, 'el_sign', 'south', 'Road sign'); see(w.spawn[0] - 4, w.spawn[1] - 9, 'el_cage', 'trap', 'A sprung cage trap'); see(w.spawn[0] + 5, w.spawn[1] - 16, 'el_cage', 'trap', 'A sprung cage trap');
+    see(q('crossgate')[0] + 1, q('crossgate')[1] - 2, 'el_sign', 'cross', 'The painted arrows'); see(q('mirrorlake')[0] - 2, q('mirrorlake')[1] + 4, 'el_sign', 'lake', 'Lake sign'); see(q('tinker')[0] - 1, q('tinker')[1] - 2, 'el_wagon', 'wagon', 'A tinker’s wagon'); S.prop(q('tinker')[0] + 3, q('tinker')[1] - 3, 'el_wagon');
+    ring('emberfall', 9, 10, ['mg_brazier', 'el_banner_fire', 'mg_brazier', 'an_crate']); ring('frostveil', 9, 10, ['el_lantern', 'el_banner_ice', 'mg_crystal']); ring('zephyr', 9, 10, ['el_vane', 'el_banner_wind']); ring('rootwild', 9, 10, ['an_fern', 'el_banner_earth', 'an_flower', 'an_root']);
+    ring('skyspire', 6, 10, ['mg_column', 'el_vane']); S.prop(q('skyspire')[0], q('skyspire')[1] + 1, 'el_altar_wind'); ring('raidcamp', 7, 9, ['el_cage', 'an_crate', 'an_torch']); see(q('raidcamp')[0] + 3, q('raidcamp')[1] + 2, 'el_banner_raid', 'banner', 'The raid banner'); S.prop(q('raidcamp')[0] - 3, q('raidcamp')[1] - 1, 'an_firepit');
+    scatter(S, 0.05, (x, y, r) => ({ meadow: r < 0.5 ? 'an_flower' : r < 0.8 ? 'an_fern' : null, ember: r < 0.3 ? 'mg_brazier' : r < 0.5 ? 'an_crate' : null, frost: r < 0.45 ? 'mg_crystal' : r < 0.6 ? 'el_lantern' : null, highlands: r < 0.3 ? 'el_vane' : r < 0.6 ? 'an_fern' : null, grove: r < 0.4 ? 'an_fern' : r < 0.65 ? 'an_glowcap' : r < 0.85 ? 'an_root' : 'an_flower', steppe: r < 0.25 ? 'el_cage' : r < 0.4 ? 'an_crate' : null })[m.lookAt(x, y)]);
+    woods(S, look => ({ meadow: ['map_outskirts_a', 'map_outskirts_e'], ember: ['fw_flame', 'map_outskirts_a'], frost: ['map_outskirts_e', 'map_outskirts_e'], highlands: ['map_outskirts_a', 'map_outskirts_e'], grove: ['fw_giant', 'map_outskirts_e'], steppe: ['fw_dead', 'o_boulder'] })[look]);
+    return done(S, w, [[70, 112], [128, 100], [184, 110], [84, 44], [150, 66], [60, 60], [120, 158]]);
   }
 
   function buildMagik(T, w) {
@@ -357,7 +357,7 @@
     chests.forEach(([x, y], n) => { for (let r = 0; r < 9; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && S.open(x + a, y + b) && S.free(x + a, y + b) && !S.lane[S.i(x + a, y + b)] && N4.filter(([i, j]) => S.open(x + a + i, y + b + j)).length > 2) { chest(S, w, x + a, y + b, n); return; } });
     heights(S); finish(S, w); return S.m;
   }
-  const BUILD = { anchors: buildAnchors, magik: buildMagik, supercity: buildSuperCity, sinners: buildSinners, rifters: buildRifters };
+  const BUILD = { anchors: buildEle, magik: buildMagik, supercity: buildSuperCity, sinners: buildSinners, rifters: buildRifters };
 
   // ------------------------------------------------------------------ caves
   function buildCave(T, w, cave) {
@@ -493,7 +493,6 @@
   /** The floors this lift goes to. One that needs a step of the trail isn't listed until then. */
   const lift = (id, key, state) => { const w = parse(id).world; return (w.lifts[key] || []).filter(([, , needs]) => !needs || did(state, w, needs)).map(([room, label]) => ({ label, to: { to: idOf(w, 'in', room), ...landing(w, room), ...(find(drawing(w, room), 'L') && { x: find(drawing(w, room), 'L').x - 1, y: find(drawing(w, room), 'L').y }) } })); };
   const LOOKS = {
-    drum: ['It’s taller than you. The skin is warm.', 'You put a hand on it, and somewhere out in the trees, another drum answers.'], seat: ['A stone chair, facing away from the path. The seat is worn in the shape of somebody very patient.'], warship: ['She hit the rocks at full sail. On purpose, by the look of it.', 'There’s a light in the captain’s window.'],
     chronolock: ['The Aeternum Chronolock. White stone, four gold faces, and hands made of something that glows.', 'It keeps the whole city on one time. Up there, behind the faces, is where Londra is decided.'], spire: ['The Chronos Spire. The stair goes round the outside, and the top is in the cloud.', 'First-years are sent out from here for two weeks. They don’t all come back the same.'], eye: ['A stone eye as big as a cart. It’s shut.', 'It was here before the trees went black.'], fox: ['A fox with more tails than you can count from here. Somebody has left prayer beads on its paws.', 'Mihu, the Great Fox Spirit. The stone is cracked where a curse went in.'],
     hero: ['GENERATION ONE. “They held the line in 2130.”', 'There are a great many names. They all end on the same day.'], ring: ['Four ropes, one spotlight. The walls are scarred from fights that got out of the ring.'], stage: ['The lights are on and nobody’s playing. A holo-ad fills the gap: Paragon, smiling, forty feet tall.'], board: ['THE SOVEREIGN ACCORD. Paragon. Warbrand. Psyphon. Seraphim.', 'Under it, a ticker: 11,204 calls for a hero today. 4 answered.'],
     clock: ['The Day Wheel. One hand and ten marks. The sun never sets here, so this is what they have for days.', 'Every brand in Celesto keeps time by it.'], spire: ['Gloria. It goes up until you can’t see it, and the top is shaped like a hammer.', 'The light up there is very bright. It isn’t warm.'], tenets: ['“All Tenets are equal, and the breaking of one is the breaking of all.”', '“The penalty for sin is death, for death restores balance where law has failed.”', '“You are given ten days to atone, no more, no less.”', 'The numbers run down the side of the stone: 16, 17, 19, 20, 22.'],
@@ -501,7 +500,7 @@
     pastadog: ['VAN LILO’S, in pink and orange. A cartoon pasta dog twirls spaghetti like a lasso.', 'Half the letters flicker. Nobody has ever fixed it, and nobody wants it fixed.'], truck: ['A moving truck with the back open. Steel crates, stacked and strapped.', 'Each one says RIFT EXTRACTION UNIT.'], defenders: ['THE DEFENDERS. A hero for every colour.', 'Somebody has scratched one word into the base: “where?”'], ranking: ['THE HERO RANKING. Two hundred names, and the top five are in gold.', 'A name has just dropped out of the five. The crowd under the screen is arguing about whose fault it was.'],
   };
   /** What a thing says when it is looked at. */
-  const look = (id, part) => { const [, a, key] = part.split(':'); if (a !== 'cave') return LOOKS[a]; const c = parse(id).world.caves.find(q => q.key === key); return [c.note]; };
+  const look = (id, part) => { const [, a, key] = part.split(':'), w = parse(id).world; if (a !== 'cave') return w.looks?.[a] || LOOKS[a]; const c = w.caves.find(q => q.key === key); return [c.note]; }; // a world's own `looks` (data) come first
 
   root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;

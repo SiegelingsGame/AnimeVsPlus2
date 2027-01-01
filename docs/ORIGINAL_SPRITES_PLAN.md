@@ -46,9 +46,9 @@ Other files asked about:
 | Kind | Cards | Where |
 |---|---|---|
 | Person | 1,460 | all 27 chapters |
-| Creature | 195 | Anchors / Beastlands 167, Rifters / The New Site 28 |
+| Creature | 195 | Ele / Wildlands 167, Rifters / The New Site 28 |
 
-165 of the people have the class Monstrosity (The Scour 29, Longshade 18, Fangspire 15, The Fringe 13, Pardon 11, Veris 11, The Ribs 9, Blackwater 7, Gale High 7, Thirtyfield 6, and 39 across fourteen other chapters). The generator makes them monster folk: four in five get a non-human head from their world's list (orc, boar, lizard, skull, zombie, android and so on), big builds and often an odd skin. Decide later whether some of them should be true beasts instead; if so, mark them `creature` in the roster tool and they join the list below.
+165 of the people have the class Monstrosity (The Scour 29, Longshade 18, Fangspire 15, The Fringe 13, Pardon 11, Veris 11, The Ribs 9, Tideglass 7, Gale High 7, Thirtyfield 6, and 39 across fourteen other chapters). The generator makes them monster folk: four in five get a non-human head from their world's list (orc, boar, lizard, skull, zombie, android and so on), big builds and often an odd skin. Decide later whether some of them should be true beasts instead; if so, mark them `creature` in the roster tool and they join the list below.
 
 ## What was built
 
@@ -70,7 +70,7 @@ Nothing about the old character is read except its name and universe, and those 
 | Move elements | Clothes, eye and sometimes hair colour (`ELEMENTS`). A Gun, Sword or Ranged move changes the weapon list; some elements suggest a weapon (Water a trident, Death a scythe) |
 | Tier and role | Capes for tier 8 and up and bosses, none for most of tiers 1 to 3; bosses stand taller; metal goes from iron to gold |
 | World | The cut of the clothes, the non-human heads and skins, the plain colours (`WORLDS`) |
-| Chapter | Its own additions, used half the time (`CHAPTERS`): seafarers in Blackwater, knights in Thirtyfield and The Scour, suits in Pardon, school clothes in Gale High |
+| Chapter | Its own additions, used half the time (`CHAPTERS`): seafarers in Tideglass, knights in Thirtyfield and The Scour, suits in Pardon, school clothes in Gale High |
 | New name | The body, in the three worlds whose names are people's names |
 
 Each part has its own seeded draw, so editing one table moves only that part of each fighter. All 1,460 looks differ, and differ at a glance (body, head, hair, hat, top, cape, legs, weapon and four colours). A fighter whose draw is taken is drawn again.
@@ -114,7 +114,7 @@ Creatures have no getter and keep their sprite.
 
 | World / chapter | Cards | Drawn today with |
 |---|---|---|
-| Anchors / Beastlands | 167 | 154 PMD sprites (`pk_*`, non-commercial), 13 class sprites |
+| Ele / Wildlands | 167 | 154 PMD sprites (`pk_*`, non-commercial), 13 class sprites |
 | Rifters / The New Site | 28 | 27 fan and game sprites (`cd_*`), 1 class sprite |
 
 The kit cannot make these. What the repo already has, in the order to use it:

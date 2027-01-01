@@ -1,6 +1,6 @@
 /* What stands in the five worlds, as part lists like js/area_props.js: units are tiles, y is up, the foot stands at 0, 0, 0.
  * [span, parts]: span is how many tiles wide the prop's 2D picture is. js/world3d.js draws every copy of a prop as one mesh.
- * Keys: an_ Anchors, mg_ Magik & Curses, sc_ Super City, sn_ Sinners, rf_ Rifters, fw_ all of them. All of it is our own design.
+ * Keys: an_ the first world's older set (built as Anchors; Ele still uses the plain ones), el_ Ele, mg_ Magik & Curses, sc_ Super City, sn_ Sinners, rf_ Rifters, fw_ all of them. All of it is our own design.
  * Godot: one scene per prop in a MultiMesh; parts marked glow = an emissive material. */
 (function (root) {
   'use strict';
@@ -216,5 +216,25 @@
     an_bench: [1.2, [cyl(0.15, 0.15, 1.1, PALE, 0, 0.36, 0, { rz: PI / 2 }, 8), box(1.1, 0.04, 0.24, WOOD, 0, 0.5, 0), ...[-0.4, 0.4].map(x => cyl(0.12, 0.14, 0.24, DARK, x, 0.12, 0, {}, 7))]],
     an_pot: [0.9, [cyl(0.2, 0.14, 0.14, '#b5633a', 0, 0.07, 0, {}, 9), cyl(0.28, 0.2, 0.3, '#c9733f', 0, 0.29, 0, {}, 9), cyl(0.18, 0.28, 0.16, '#b5633a', 0, 0.52, 0, {}, 9), cyl(0.2, 0.2, 0.03, PAPER, 0, 0.46, 0, {}, 9)]],
   };
-  root.AVAreaProps.add({ ...COMMON, ...ANCHORS, ...MAGIK, ...CITY, ...SINNERS, ...RIFTERS, ...LEVEL, ...WIDE });
+  // Ele (the world whose key is still `anchors`): a town fountain, cages, banners in each Land's colour, weathervanes, lanterns, bells, altars
+  const BRICK = '#a8a2b0', banner = (c, d) => [cyl(0.05, 0.07, 2.4, WOOD, 0, 1.2, 0), ball(0.09, GOLD, 0, 2.44, 0), box(0.8, 0.05, 0.05, WOOD, 0.34, 2.2, 0), box(0.7, 1.0, 0.03, c, 0.36, 1.68, 0), box(0.7, 0.14, 0.035, d, 0.36, 1.26, 0), box(0.24, 0.24, 0.04, d, 0.36, 1.78, 0, { rz: PI / 4 })];
+  const altar = (c, d) => [cyl(1.0, 1.1, 0.22, STONE2, 0, 0.11, 0, { stone: 1 }, 10), cyl(0.74, 0.8, 0.2, STONE, 0, 0.32, 0, {}, 10), cyl(0.2, 0.26, 0.7, BRICK, 0, 0.77, 0, {}, 8), cyl(0.36, 0.22, 0.1, BRICK, 0, 1.17, 0, {}, 8), box(0.3, 0.3, 0.3, c, 0, 1.52, 0, { ry: PI / 4, rx: 0.6, ...G(1.3) }), ring(0.38, 0.025, d, 0, 1.52, 0, { rx: PI / 2.3, ...g }), ...range(4, i => [ball(0.07, d, Math.cos(i * PI / 2) * 0.86, 0.3, Math.sin(i * PI / 2) * 0.86, g)])];
+  const cage = (x, y, z, s = 1) => [box(0.8 * s, 0.07, 0.8 * s, IRON, x, y, z), box(0.84 * s, 0.07, 0.84 * s, IRON, x, y + 0.86 * s, z), ...range(8, i => { const a = i / 8 * PI * 2; return [cyl(0.022, 0.022, 0.82 * s, STEEL, x + Math.cos(a) * 0.36 * s, y + 0.43 * s, z + Math.sin(a) * 0.36 * s, {}, 5)]; }), ring(0.09 * s, 0.022, STEEL, x, y + 0.98 * s, z)];
+  const eleArch = side => { const at = (u, y, v = 0) => side ? [v, y, u] : [u, y, v], span = (w, h, d) => side ? [d, h, w] : [w, h, d];
+    return [...[-1, 1].flatMap(s => [box(...span(0.5, 2.3, 0.5), BRICK, ...at(s * 1.5, 1.15)), box(...span(0.62, 0.16, 0.62), STONE2, ...at(s * 1.5, 0.08)), box(...span(0.62, 0.14, 0.62), STONE2, ...at(s * 1.5, 2.34)), cone(0.3, 0.4, 4, '#c8502c', ...at(s * 1.5, 2.6), { ry: PI / 4 })]),
+      box(...span(3.5, 0.3, 0.44), BRICK, ...at(0, 2.5)), box(...span(0.66, 0.8, 0.04), '#3f6fb8', ...at(0, 1.98, 0.02)), box(...span(0.3, 0.3, 0.05), GOLD, ...at(0, 2.02, 0.03), side ? { rx: PI / 4 } : { rz: PI / 4 })]; };
+  const ELE = {
+    el_fountain: [2.6, [cyl(1.2, 1.28, 0.4, BRICK, 0, 0.2, 0, { stone: 1 }, 14), cyl(1.04, 1.04, 0.04, '#6fc4e0', 0, 0.41, 0, G(0.3), 14), cyl(0.18, 0.24, 1.0, STONE, 0, 0.9, 0, {}, 8), cyl(0.5, 0.2, 0.16, BRICK, 0, 1.42, 0, {}, 10), cyl(0.42, 0.42, 0.03, '#8fd8f0', 0, 1.5, 0, G(0.4), 10), ball(0.12, '#c8f0ff', 0, 1.68, 0, g), ...range(4, i => [ball(0.06, '#c8f0ff', Math.cos(i * PI / 2) * 0.5, 1.1, Math.sin(i * PI / 2) * 0.5, g)])]],
+    el_cage: [1.1, cage(0, 0.04, 0)], el_cages: [2.6, [...cage(-0.8, 0.04, 0.1), ...cage(0.8, 0.04, 0.1), ...cage(0, 0.5, -0.2, 1.2), box(2.4, 0.1, 0.1, DARK, 0, 2.0, -0.2), ...[-1.1, 1.1].map(x => cyl(0.07, 0.09, 2.0, WOOD, x, 1.0, -0.2)), cyl(0.02, 0.02, 0.4, STEEL, 0, 1.8, -0.2)]],
+    el_banner: [1.2, banner('#3f6fb8', GOLD)], el_banner_fire: [1.2, banner('#d9453a', '#ffb04a')], el_banner_earth: [1.2, banner('#4f8a44', '#d8c07a')], el_banner_ice: [1.2, banner('#8fd0e8', '#f4fbff')], el_banner_wind: [1.2, banner('#e8e4d0', '#58b8a0')], el_banner_raid: [1.2, banner('#2b2140', '#8a2430')],
+    el_vane: [0.9, [cyl(0.04, 0.06, 2.2, WOOD, 0, 1.1, 0), box(0.9, 0.04, 0.04, STEEL, 0, 2.2, 0), cone(0.1, 0.24, 4, GOLD, 0.5, 2.2, 0, { rz: -PI / 2 }), box(0.22, 0.22, 0.03, GOLD, -0.4, 2.2, 0), ball(0.07, GOLD, 0, 2.34, 0)]],
+    el_lantern: [0.8, [cyl(0.05, 0.07, 1.5, '#5a6a84', 0, 0.75, 0), box(0.5, 0.05, 0.05, '#5a6a84', 0.2, 1.5, 0), box(0.24, 0.3, 0.24, '#bfe8ff', 0.4, 1.26, 0, G(1.1)), cone(0.2, 0.14, 4, '#5a6a84', 0.4, 1.48, 0, { ry: PI / 4 })]],
+    el_bell: [1.6, [...[-0.6, 0.6].map(x => box(0.14, 2.0, 0.14, WOOD, x, 1.0, 0)), box(1.5, 0.14, 0.18, DARK, 0, 2.0, 0), cyl(0.16, 0.38, 0.5, '#c9973a', 0, 1.56, 0, {}, 10), cyl(0.4, 0.4, 0.06, GOLD, 0, 1.3, 0, {}, 10), ball(0.08, IRON, 0, 1.22, 0), cyl(0.015, 0.015, 0.7, ROPE, 0.1, 0.9, 0)]],
+    el_altar_fire: [2.2, altar('#ff8a3c', '#ffd27a')], el_altar_ice: [2.2, altar('#9fe4ff', '#f4fbff')], el_altar_earth: [2.2, altar('#8fd05a', '#e8d48a')], el_altar_wind: [2.2, altar('#d8fff0', '#7fd8c0')],
+    el_tent: [2.2, [cone(1.1, 1.5, 6, '#4a3a50', 0, 0.75, 0), cone(1.14, 0.5, 6, '#8a2430', 0, 1.3, 0), cyl(0.03, 0.03, 1.9, WOOD, 0, 0.95, 0), box(0.3, 0.22, 0.02, '#8a2430', 0.16, 1.8, 0)]],
+    el_wagon: [2.2, [box(1.8, 0.7, 1.0, '#c8502c', 0, 0.8, 0), box(1.9, 0.08, 1.1, WOOD, 0, 0.42, 0), cyl(0.56, 0.56, 1.8, '#f0e6cc', 0, 1.2, 0, { rz: PI / 2 }, 10), ...[-0.6, 0.6].flatMap(x => [-0.56, 0.56].map(z => cyl(0.3, 0.3, 0.08, DARK, x, 0.3, z, { rx: PI / 2 }, 10))), box(0.5, 0.36, 0.02, PAPER, 0, 0.86, 0.52), ...[-0.5, 0, 0.5].map((x, i) => ball(0.08, ['#e8b23a', STEEL, '#3f8f8a'][i], x, 1.0, 0.56))]],
+    el_sign: [0.9, [cyl(0.05, 0.07, 1.5, WOOD, 0, 0.75, 0), box(0.8, 0.22, 0.05, PALE, 0.18, 1.34, 0), box(0.8, 0.22, 0.05, PALE, -0.18, 1.06, 0), cone(0.12, 0.16, 4, PALE, 0.64, 1.34, 0, { rz: -PI / 2 }), cone(0.12, 0.16, 4, PALE, -0.64, 1.06, 0, { rz: PI / 2 })]],
+    el_arch: [3.4, eleArch(false)], el_arch_side: [3.4, eleArch(true)],
+  };
+  root.AVAreaProps.add({ ...COMMON, ...ANCHORS, ...MAGIK, ...CITY, ...SINNERS, ...RIFTERS, ...LEVEL, ...WIDE, ...ELE });
 })(typeof window !== 'undefined' ? window : globalThis);

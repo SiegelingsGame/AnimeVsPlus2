@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first. Everybody who is freed joins the party, one at a time: Amnus from the Drowned Choir, then Raiz
-// from Ozhar's Seat, with the party full, so the player picks who rests. SHOTS=<dir> keeps pictures. WIDTH=390|1280 runs one size.
+// from the Toll Camp, with the party full, so the player picks who rests. SHOTS=<dir> keeps pictures. WIDTH=390|1280 runs one size.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;

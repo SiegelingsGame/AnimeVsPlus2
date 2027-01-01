@@ -11,7 +11,7 @@
 | `tools/build_original_roster.js` | Writes `docs/original_roster.csv` and now also `js/original_roster_data.js`. `--check` fails if either is stale |
 | `js/original_roster_data.js` | Generated, plain data. `worlds`: old universe → `[world, chapter]`. `cards`: `"old name\|old universe"` → `[name, basic, special, ultimate, enhancer, trait]` |
 | `AVEngine.applyOriginalRoster` (`js/engine.js`) | Lays the data over `AVVS.cards` once, the first time the cards are read |
-| `D.universeName`, `D.universeWorld` (`js/data.js`) | An old universe key reads as its chapter ("Naruto" → "Shadowfoot") and its world ("Anchors") |
+| `D.universeName`, `D.universeWorld` (`js/data.js`) | An old universe key reads as its chapter ("Naruto" → "Gloamwood") and its world ("Ele") |
 | `AVEngine.cardName(card or id, universe)` | The name a player reads |
 | `AVEngine.adoptOriginalNames(fighter)` | Moves one saved fighter or battle unit to the new names |
 

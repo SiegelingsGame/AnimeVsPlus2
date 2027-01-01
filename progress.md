@@ -1,4 +1,10 @@
-Latest request (2026-12-31, the owner's Rifters heroes and places)
+Latest request (2027-01-01, Ele replaces Anchors)
+- **Implementation** — The first world is now **Ele**, built on the owner's Siegelings (`docs/SIEGELINGS_LORE.md`, `docs/ELE_LORE.md`). Sanctuary City with the Arena, the fountain and three shops; the Wildlands with Crossgate Stop, Cinder Rest, Frostpine, Windrow, Tinker Wagons and Mirror Lake; the Lands Emberfall, Frostveil, Zephyr Reach and Rootwild. Six scenes with five fights: Lady Pyla, Sir Airek, Akhar's raiders in the Frozen Gullet (Amnus joins), Tweeg, and Raidlord Akhar at the Toll Camp (Raiz joins). Ten new recruits `el_*`; five have a partner Siegeling beside them in the world and in battle. Everything of Anchors a player could see is gone. The code key stays `anchors`.
+- **Checks** — Node: `test_five_worlds` (new Ele block), `test_ending`, `test_bastion`, `test_original_ip`, `test_lpc_kit`, `test_siegelings`, `test_original_roster`, `simulate.js 1 20`. Browser: five-worlds, freed-join, ending, arcade style.
+- **Open** — Everything not in the Siegelings digest is a draft, listed in `docs/ELE_LORE.md` with ten questions for the owner. Fights are not tuned. Five Siegelings are not placed. The old cast's three chapters were renamed (names only). Not pushed.
+- **Godot impact** — Data, scenes and a pure seeded map builder; about 20 new prop models to export.
+
+Earlier (2026-12-31, the owner's Rifters heroes and places)
 - **Implementation** — Gale City gains the Hero Association (square and lobby) and the Exam Grounds. Quick Step, Toyo, Soyo, Ivey Oak and Bonnet Man can be recruited, in place of Lilo, Hero Fan, Lorenzo, Senior and Mr. Hayes, who stay as townsfolk. Astra Vorren, Dana Rollins, Candace Clark and Luke Parsons can be talked to. Bailey wears her sheet's look and wakes her neon rift with Zahra's amplifier at the Dock Gate.
 - **Checks** — `test_five_worlds`, `test_ending`, `simulate.js 1 20`, ending and five-worlds browser tests at 390.
 - **Open** — every new line is a draft; the van and training robots are not built; not pushed.

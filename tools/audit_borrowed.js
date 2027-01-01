@@ -80,7 +80,7 @@ const EVERYDAY_2 = w(`phantoms corona curses swarm charm overload reaping afteri
 for (const x of EVERYDAY_2) EVERYDAY.add(x);
 // The owner's own names and terms that happen to share a word or a whole name with a borrowed card or move.
 // Collisions worth a decision are listed in docs/ORIGINAL_IP_AUDIT.md.
-const OWN_TERMS = new Set(['aurelion', 'pell', 'rill', 'final hour', 'last stand', 'link chain', 'zero point', 'bonded', 'crescendo', 'phases', 'rival', 'counterguard', 'reservoir']);
+const OWN_TERMS = new Set(['nia', 'aurelion', 'pell', 'rill', 'final hour', 'last stand', 'link chain', 'zero point', 'bonded', 'crescendo', 'phases', 'rival', 'counterguard', 'reservoir']);
 
 // ---- words
 const fold = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');

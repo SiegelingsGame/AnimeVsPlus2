@@ -48,7 +48,7 @@
       ask('', 'They are all looking at the cord on your wrist.',
         ['“It took my sister.”', [say('cora', 'Then you have seen it closer than any of us.')]],
         ['Say nothing.', [say('gog', 'You do not need to. It is pulling now. I can feel it in the floor.')]]),
-      jolt('thud'), note('The arch to Anchors gutters like a candle and goes to plain stone.'),
+      jolt('thud'), note('The arch to Ele gutters like a candle and goes to plain stone.'),
       note('Then Magik & Curses. Then Super City. Then Sinners. Then Rifters. Five doors, and it takes less time than saying them.'),
       note('Whoever walked out with you is in this room. Everybody else was in there.'),
       say('lunarion', 'It has run out of worlds to pull. This one was never written down. It will have to come and fetch it.'),

@@ -162,6 +162,7 @@ The audit lets these through (`OWN_TERMS` in the tool). Each is worth a look:
 | Aurelion, the last Unbound boss | An old card whose name starts with the same word | Unsure whether the boss was named after it |
 | Final Hour, a Sinners trait | An old move name | `js/traits.js` |
 | Mr. Pell, Rifters | A one-word old card name | `js/five_scenes.js` |
+| Squire Nia, Ele (the owner's Siegelings squire) | A one-word old card name | `js/five_worlds_data.js`, `js/data.js` |
 | Rill, Willowmere | A word in an old card's name | `js/willowmere_quests.js` |
 | The recruit `mk_ezrael` | One letter away from an old card name; not caught by the audit | `js/data.js` |
 

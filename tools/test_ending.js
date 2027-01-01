@@ -32,6 +32,6 @@ assert.equal(Object.values(D.RECRUITS).filter(r => r.world).length, folk, 'every
     const found = new Set(); for (const id of FW.idsOf(w)) { const m = W.getMap(id), walk = W.reachable({ ...m, objs: m.objs.filter(o => !/^gate:/.test(o.part || '')) });
       for (const n of m.npcs) if (n.folk) { found.add(n.folk); assert([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => walk.has(W.key ? W.key(n.x + a, n.y + b) : `${n.x + a},${n.y + b}`)), `${n.name} can be walked up to`); assert.equal(!!n.late, !!w.level.folk[n.name].late); } }
     assert.deepEqual([...found].sort(), want.sort(), w.name + ': all ten stand somewhere'); } }
-{ const t = { recruited: ['an_tolo', 'amnus'], ws: { keys: {} } }; assert.deepEqual(EN.tally(t, D.RECRUITS), { all: folk, out: 1 }, 'Rangers are not counted: they cannot be lost'); }
+{ const t = { recruited: ['el_hobb', 'amnus'], ws: { keys: {} } }; assert.deepEqual(EN.tally(t, D.RECRUITS), { all: folk, out: 1 }, 'Rangers are not counted: they cannot be lost'); }
 const text = JSON.stringify(EN); assert(!/\bxia\b/i.test(text), 'nobody speaks of her'); assert(!/math\.random|document|localStorage/i.test(require('node:fs').readFileSync(path.join(ROOT, 'js/ending.js'), 'utf8')), 'pure');
 console.log('ok    the ending: ten Rangers, dark doors, three fights');

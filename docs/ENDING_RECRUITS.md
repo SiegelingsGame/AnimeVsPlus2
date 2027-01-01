@@ -2,30 +2,32 @@
 
 The owner asked for about ten people in each world who can join you and who are lost with their world if they haven't (2026-12-31: "Draft 10"). **This is a draft for the owner to change.** All five worlds' ten are built (owner, 2026-12-31: "Yes build the other four, add Bailey Bianca and Rachel"). Every line they say, and each class, element and trait, is a draft.
 
-- Everybody here already stands in that world today, so no new names are invented.
+- Everybody here already stands in that world today, so no new names are invented. (Ele's ten are all names from the owner's Siegelings.)
 - Class, element, trait and how you win them are proposals. Each takes one of their world's two traits.
 - **Owner, 2026-12-31: anybody can be lost except the Rangers.** So the owner's own characters may be on these lists, and Bailey, Bianca and Rachel are in Rifters' ten.
 - **Later, not now (owner):** a few enemies might be won over with the right class and dialogue choices. No relationship system for now.
 - **Swapped out because they are their world's bed or healer:** Ashka, Moth, Bao, Dr. Osei, Nan Hollow.
-- **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey. They appear the next time you come into the area.
+- **Only met on the trail, so they stand in town only once their step is done:** Gerald Marcis, Mira Vox, Zahra, Rowan, Bianca, Rachel, Bailey, and Tweeg in Ele. They appear the next time you come into the area.
 - **Owner, 2026-12-31:** Rachel's rift creates threads; Bailey's rift is neon manipulation.
 - **From the scripts:** Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
 - **How it works in the game:** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
-## Anchors (Bonded / Link Chain)
+## Ele (Bonded / Link Chain)
 
-| Who | Where | Class | Element | Trait | How they come with you |
-|---|---|---|---|---|---|
-| Tolo | Junbari | Ranger | Wind | Bonded | The boy who guarded the red feather. Comes if you bring his mum her net back. |
-| Old Venn | Junbari | Tactician | Earth | Link Chain | Knows every road. Comes once Mother Gorun lets you pass. |
-| Sabe | Junbari | Fighter | Water | Link Chain | "No crew? Then you’re crew to whoever feeds you." Feed him. |
-| Oma Dree | Drum hall | Summoner | Nature | Bonded | The drum keeper. Comes when the drums answer by themselves. |
-| Ossa | Net house | Healer | Life | Link Chain | A net maker. Comes once the harbor is quiet. (Ashka stays: she is the world's bed.) |
-| Rukh | Makdar | Tank | Earth | Bonded | Walks beside beasts. Comes after the den on Horn Ridge. |
-| Harga | Riders’ lodge | Swordsman | Wind | Bonded | Captain of the riders. Comes if you beat her fairly. |
-| Finn Rook | Blackwater | Assassin | Dark | Link Chain | Sells planks from wrecks. Comes once Warlord Karg is off the harbor. |
-| Ilse | Chart house | Mage | Water | Link Chain | Mapped the drifting Chain Keys. Comes if you bring her the missing chart. |
-| Wren | The Quiet | Mage | Psychic | Bonded | The old woman who hears Grand Ozhar. Comes after the trail ends. |
+Ele replaced Anchors on 2027-01-01 (owner: "Ele replaces anchors"). Its ten are from the owner's Siegelings ([`ELE_LORE.md`](ELE_LORE.md)); the old ten (`an_*`) are gone. A save that had one of them keeps that fighter as an ordinary roster member. Five have a partner Siegeling that stands beside them and fights with them.
+
+| Who | Where | Class | Element | Trait | Partner | How they come with you |
+|---|---|---|---|---|---|---|
+| Warden Hobb | Crossgate Stop | Tactician | Earth | Bonded | | Keeper of the crossroads. Asks once the red feather is found. |
+| Smith Rowan | Ember & Anvil, Sanctuary City | Fighter | Fire | Link Chain | | Amnus borrowed his second-best hammer. Asks once the feather is found. |
+| Squire Tessa | Cinder Rest | Swordsman | Fire | Link Chain | Sundile | Lady Pyla's squire. Asks once you have the Fire Sigil. |
+| Scout Iona | Scout Lodge, Sanctuary City | Ranger | Wind | Bonded | | Asks once you have the Fire Sigil. |
+| Squire Nia | Windrow | Tactician | Wind | Link Chain | Breezee | Sir Airek's squire. Asks once you have the Wind Sigil. |
+| Squire Milo | Frostpine | Assassin | Ice | Link Chain | Fawny | Glacia's squire. Asks once Amnus is out of the Frozen Gullet. |
+| Tilda Tinker | Tinker Wagons | Healer | Life | Link Chain | | Asks once the north roads have no toll. |
+| Tweeg | Rootwild | Mage | Earth | Bonded | Flora Knight | The Knight of Rootwild. Stands in town only once you have his Sigil, then asks. |
+| Squire Kellan | Tinker Wagons | Tank | Earth | Bonded | Squire Bud | Tweeg's squire. Asks once Akhar is off the roads. |
+| Squire Bob | Sanctuary City | Tank | Physical | Bonded | Cacty | Asks after the trail ends. |
 
 ## Magik & Curses (Crescendo / Phases)
 

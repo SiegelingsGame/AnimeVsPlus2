@@ -18,7 +18,7 @@ const KEEP = {};
 const w = s => s.trim().split(/\s+/);
 // old universe: [chapter, its boss]. The first chapter of each world is where it opens and holds the world's own boss.
 const CHAPTERS = {
-  Pokemon: ['Beastlands', 'Mother Gorun'], 'One Piece': ['Blackwater', 'Warlord Karg'], Naruto: ['Shadowfoot', 'Grand Ozhar'],
+  Pokemon: ['Wildlands', 'The Umbral'], 'One Piece': ['Tideglass', 'Dame Cressida'], Naruto: ['Gloamwood', 'Siegelord Vareth'], // Ele: Lands and Siege-mode bosses from docs/SIEGELINGS_LORE.md (which goes where is a draft; 'The Umbral' is its Umbral Titan, shortened to pass the name check below)
   'Jujutsu Kaisen': ['Veris', 'Vorath the Cursed'], 'Fairy Tail': ['Lucrocose', 'Mordane'], 'Black Clover': ['The Scar', 'Vexmaw'], '7ds': ['Thirtyfield', 'Sir Halewyn'],
   Fate: ['Crown Coliseum', 'Ozrith'], 'That Time I Got Reincarnated as a Slime': ['Fangspire', 'King Glorp'], 'Full Metal Alchemist': ['Blackscale', 'The Dealer'],
   'One Punch Man': ['The Fringe', 'Megaton Brund'], 'My Hero Academia': ['Haven', 'Copycat Prime'], 'Dragon Ball Z': ['The Pinnacle', 'Auric'], Persona: ['Nexus', 'Maestro Vant'], 'YuYu Hakusho': ['Lower Districts', 'Bastion Crull'],
@@ -31,7 +31,7 @@ const CHAPTERS = {
 const chapterOf = u => (typeof CHAPTERS[u] === 'string' ? CHAPTERS[CHAPTERS[u]] : CHAPTERS[u])[0];
 // world: its two traits, and the classes that suit each. Everyone else is dealt whichever the world has fewer of.
 const TRAITS = {
-  Anchors: { Bonded: ['SUMMONER', 'HEALER', 'RANGER', 'TACTICIAN'], 'Link Chain': ['MAGE', 'MONSTROSITY'] },
+  Ele: { Bonded: ['SUMMONER', 'HEALER', 'RANGER', 'TACTICIAN'], 'Link Chain': ['MAGE', 'MONSTROSITY'] },
   'Magik & Curses': { Crescendo: ['MAGE', 'SUMMONER', 'HEALER'], Phases: ['FIGHTER', 'ASSASSIN', 'SWORDSMAN', 'MONSTROSITY'] },
   'Super City': { Rival: ['MAGE', 'RANGER', 'TACTICIAN', 'HEALER'], 'Last Stand': ['TANK', 'MONSTROSITY', 'SWORDSMAN'] },
   Sinners: { 'Final Hour': ['HEALER', 'TACTICIAN', 'MAGE', 'SUMMONER', 'RANGER'], Counterguard: ['TANK', 'FIGHTER', 'SWORDSMAN'] },
@@ -40,7 +40,7 @@ const TRAITS = {
 
 // a: first parts, b: second parts, c: optional endings joined to b. beast: the same for creatures. join: what sits between a and b.
 const WORLDS = {
-  Anchors: { // one invented word
+  Ele: { // one invented word
     from: ['Pokemon', 'One Piece', 'Naruto'], beasts: ['Pokemon'], join: '',
     a: w('Jor Kor Zan Mak Dro Bru Gar Tor Vak Jun Ruk Zul Nak Kaz Mor Tar Dak Gor Hak Lun Oru Yan Rok Sha Kel Bal Var Mun Tek Raz'),
     b: w('gra zu dar goro kai tun moa rek vash bari dun zan ko nari grim tala rok shan bo mera'),
@@ -102,7 +102,7 @@ const ENH = ['Steady Hidden Second Sworn Patient Borrowed Quiet Stubborn Open La
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const norm = s => s.normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').toLowerCase().trim();
-const V = AVVS, OWN = new Set(['Siegelings']); // already ours: kept as they are, in Anchors
+const V = AVVS, OWN = new Set(['Siegelings']); // already ours: kept as they are, in Ele
 const source = V.cards.filter(c => !OWN.has(c.u) && c.n !== 'Training Dummy');
 // A new name may not reuse a borrowed name, or any one word of a borrowed character's name.
 const oldNames = new Set(source.map(c => norm(c.n))), oldWords = new Set(source.flatMap(c => norm(c.n).split(/\s+/)).filter(x => x.length > 2 && !w('the and king lord grand prime cursed marble').includes(x)));

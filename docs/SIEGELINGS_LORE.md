@@ -1,6 +1,6 @@
 # Siegelings lore digest (for the world the owner calls Ele)
 
-Owner, 2027-01-01: the world until now called Anchors is to become **Ele**, based on Siegelings, with the squires, knights and lords of that lore and game. This file is a digest of the owner's own SiegelingTCG repository, read on that date; file paths are paths in that repository. Nothing here is built into the game yet. **Owner, 2027-01-01: Ele replaces Anchors entirely (Amnus and Raiz are now found in Ele), and the world keeps its two traits, Bonded and Link Chain.** The name "Ele" itself does not appear in that repository.
+Owner, 2027-01-01: the world until now called Anchors is to become **Ele**, based on Siegelings, with the squires, knights and lords of that lore and game. This file is a digest of the owner's own SiegelingTCG repository, read on that date; file paths are paths in that repository. **Built since:** Ele is in the game; what was built from this digest, and every draft added to it, is in [`ELE_LORE.md`](ELE_LORE.md). When this digest was written, nothing here was built into the game yet. **Owner, 2027-01-01: Ele replaces Anchors entirely (Amnus and Raiz are now found in Ele), and the world keeps its two traits, Bonded and Link Chain.** The name "Ele" itself does not appear in that repository.
 
 # Siegelings TCG: lore digest
 

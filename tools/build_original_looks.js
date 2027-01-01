@@ -46,7 +46,7 @@ const WEIGHT = { FIGHTER: 'light light plain', SWORDSMAN: 'plain plain armour li
   TANK: 'armour armour armour plain', SUMMONER: 'robes plain plain', TACTICIAN: 'plain plain robes', MONSTROSITY: 'light light plain armour' };
 // world: the cut of its clothes. torso lists are per weight; the rest are shared.
 const WORLDS = {
-  Anchors: { // tribes, crews and beasts: jungle, coast and drums
+  Ele: { // the first world's old cast: tribes, crews and beasts
     torso: { light: 'vest scarfvest warrior tee', plain: 'shirt leather vest gi warrior scarfvest', robes: 'robe haori gi scarfvest', armour: 'leather leather chainmail warrior' },
     legs: 'shorts shorts pantaloons pantaloons pants cuffed hakama', feet: 'shoes shoes boots', hands: 'none none none cuffs bracers gloves',
     headwear: 'none none none none headband headband bandana bandana wideband horns', cape: 'none none none none tattered cape',
@@ -84,8 +84,8 @@ const WORLDS = {
 };
 // chapter: what its people add to the world's wardrobe (drawn half the time)
 const CHAPTERS = {
-  Blackwater: { torso: 'coat vest shirt buttoned', legs: 'pantaloons pantaloons cuffed', headwear: 'bandana bandana pirate admiral none', cape: 'none none cape' }, // seafarers
-  Shadowfoot: { torso: 'gi haori leather vest', legs: 'hakama pants leggings', headwear: 'ninjaband ninjamask hood wideband none', cape: 'none none tattered' }, // runners and scouts
+  Tideglass: { torso: 'coat vest shirt buttoned', legs: 'pantaloons pantaloons cuffed', headwear: 'bandana bandana pirate admiral none', cape: 'none none cape' }, // seafarers
+  Gloamwood: { torso: 'gi haori leather vest', legs: 'hakama pants leggings', headwear: 'ninjaband ninjamask hood wideband none', cape: 'none none tattered' }, // runners and scouts
   Thirtyfield: { torso: 'plate chainmail leather', legs: 'plate pants', feet: 'plate boots', headwear: 'barbuta kettle chain winged plumed none none' }, // sworn knights
   'Crown Coliseum': { torso: 'warrior warrior plate leather', legs: 'shorts plate pantaloons', headwear: 'legion crusader plumed spiked none none', cape: 'cape trimmed none' }, // arena champions
   Blackscale: { torso: 'buttoned coat waistcoat', legs: 'pants cuffed', headwear: 'none none goggles musketeer', hands: 'gloves gloves cuffs' }, // dealers and makers

@@ -45,6 +45,7 @@ for (const p of w.places) F.step(s, id, ...p.at); assert(!F.goals(s, here).some(
 // ---- nobody else's names. The rosters of the old universes are the list of names to stay away from.
 const taken = new Set(); (function walk(o) { if (typeof o === 'string') taken.add(o.toLowerCase()); else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { Object.values(o).forEach(walk); } })([AVVS.cards.map(c => c.n), AVVS.universes, AVVS.titles.map(t => t.n), AVVS.pets.map(p => p.n)]);
 taken.delete('jean'); // the owner's own House Instructor (docs/MAGIK_LORE.md): an ordinary first name that an old borrowed card also has
+for (const c of AVVS.cards) if (c.u === 'Siegelings') taken.delete(c.n.toLowerCase()); // the owner's own creatures: they live in Ele, and are named there
 assert(taken.size > 100); for (const w of F.worlds) for (const n of [...w.people.map(p => p[3]), ...w.places.map(p => p.name), ...w.caves.map(c => c.name)]) assert(!taken.has(String(n).toLowerCase()), `${w.name}: “${n}” is a name from the old rosters`);
 for (const p of F.worlds.flatMap(w => w.people)) assert.notEqual(p[3].toLowerCase(), 'xia', 'she is never anywhere else');
 
@@ -91,7 +92,20 @@ for (const [key, scene] of Object.entries(FS.scenes)) {
   } })(scene.steps);
   for (const [, name] of Object.values(scene.cast)) { assert(!taken.has(name.toLowerCase()), `${name} is nobody else's name`); assert.notEqual(name.toLowerCase(), 'xia'); }
 }
-assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in Anchors is a scene');
+assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in Ele is a scene');
+// ---- Ele (the world keyed `anchors`): it is shown by that name, every named person wears their own clothes, every partner Siegeling has a picture and stands by its person
+{ const w = F.worlds[0], K = AVLpcKit, sw = (part, id) => K.swatches[part === 'hair' ? 'hair' : (K.materials[part] || {})[id]], named = n => /^(Squire |Lady |Sir |Raidlord |Scout |Smith |Warden )/.test(n) || ['Tweeg', 'Glacia', 'Mira'].includes(n) || / (Tinker|Gale|Cinderrest|Frostpine|Fernwhistle)$/.test(n);
+  assert.equal(w.key, 'anchors'); assert.equal(w.name, 'Ele'); assert(!/Anchors|Junbari|Makdar|Blackwater|Hollow Oak|Ozhar|Karg|Gorun|\bSer\b/.test(JSON.stringify([w, Object.entries(FS.scenes).filter(([k]) => k.startsWith('anchors:'))])), 'nothing of the old world is left in it, and a Knight is Sir');
+  const cast = [...w.people.map(p => p[3]), ...Object.entries(FS.scenes).filter(([k]) => k.startsWith('anchors:')).flatMap(([, sc]) => Object.values(sc.cast).map(c => c[1]))];
+  for (const n of new Set(cast.filter(named))) assert(w.dressed[n], `${n} wears their own clothes`);
+  for (const [n, look] of Object.entries(w.dressed)) { assert(cast.includes(n), `${n} is somebody of Ele`);
+    for (const [part, v] of Object.entries(look)) if (part === 'colors') { for (const [slot, c] of Object.entries(v)) assert(slot === 'skin' ? K.swatches.body[c] : slot === 'eye' ? K.swatches.eye[c] : sw(slot, look[slot])?.[c], `${n}: ${slot} can be ${c}`); }
+      else assert((K.options[part] || K[{ body: 'bodies', build: 'builds', height: 'heights' }[part]]).some(o => o.id === v), `${n}: ${part} ${v}`); }
+  const sprites = new Set(Object.keys(AVSiegelingData.sprites).map(id => 'sg_' + id)), out = W.getMap(F.idOf(w));
+  for (const f of Object.values(w.level.folk)) if (f.partner) { const pet = out.npcs.find(n => n.name === f.partner), who = out.npcs.find(n => n.folk === f.id); assert(pet && who && sprites.has(pet.key) && pet.partnerOf === f.id && !pet.folk && Math.hypot(pet.x - who.x, pet.y - who.y) < 3, `${f.partner} stands by its person`); assert.equal(!!pet.late, !!f.late); assert.equal(AVData.RECRUITS[f.id].summon?.n, AVSiegelingData.cards.find(c => 'sg_' + c.id === pet.key).n, 'and fights beside them'); }
+  for (const [k, sc] of Object.entries(FS.scenes)) if (k.startsWith('anchors:')) for (const [key] of Object.values(sc.cast)) if (key.startsWith('sg_')) assert(sprites.has(key), `${k}: ${key} is a Siegeling`);
+  assert(Object.values(FS.scenes).filter((sc, i) => Object.keys(FS.scenes)[i].startsWith('anchors:')).flatMap(sc => Object.values(sc.cast)).filter(c => c[0].startsWith('sg_')).length >= 8, 'Siegelings are in the scenes and fights');
+  assert.deepEqual(Object.values(w.level.folk).map(f => AVData.RECRUITS[f.id].trait).sort(), [...Array(5).fill('bonded'), ...Array(5).fill('linkChain')], 'the world keeps Bonded and Link Chain, five each'); }
 // the brand's ten days in Sinners: they start with the branding, a day is so many tiles or a night's rest, judgment comes after the last and buys a day, and the trail's end stops it
 { const w = F.worlds.find(q => q.key === 'sinners'), C = w.level.clock, st = { ws: { keys: {} } }, id = F.idOf(w), did = k => { st.ws.keys[`five:sinners:did:${k}`] = 1; };
   assert(FS.of('sinners', 'judgment') && [C.from, C.until].every(k => w.level.steps.some(q => q.k === k)));

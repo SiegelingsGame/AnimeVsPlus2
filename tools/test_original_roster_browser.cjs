@@ -39,7 +39,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     for (const m of [...studio.shown.m, studio.shown.e]) assert.ok(studio.text.includes(m), `the picker shows ${m}`);
     for (const m of studio.shown.om) assert.ok(!studio.text.includes(m), `the picker no longer shows ${m}`);
     assert.deepEqual(studio.oldNames, [], 'no borrowed fighter name in the picker');
-    assert.ok(studio.text.includes('Shadowfoot') && !studio.text.includes('Naruto'), 'the picker names the chapter');
+    assert.ok(studio.text.includes('Gloamwood') && !studio.text.includes('Naruto'), 'the picker names the chapter');
     await shot('roster-picker');
     console.log(`ok    the premade picker shows ${studio.shown.dn} with ${studio.shown.m.join(', ')}`);
 

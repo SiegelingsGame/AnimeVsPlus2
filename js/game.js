@@ -791,6 +791,9 @@
     st.rifts = st.rifts || {};
     st.universeProgress = P.restore(st.universeProgress);
     st.quests = st.quests || {};
+    // Somebody who joined from a world that has since been rebuilt (Anchors became Ele) stays in the roster as an ordinary fighter: their recruit row is gone.
+    for (const c of st.roster) if (c.recruitId && !D.RECRUITS[c.recruitId]) { delete c.recruitId; if (c.universe === 'Anchors') c.universe = 'Ele'; }
+    if (st.recruited) st.recruited = st.recruited.filter(id => D.RECRUITS[id]);
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
       if (!c.gear) c.gear = { ...STARTER_GEAR };
@@ -6172,7 +6175,7 @@
   }
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
-    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => n.folk && (S.recruited.includes(n.folk) || n.late && !FW.did(S, at.world, n.late)))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
+    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => (n.folk || n.partnerOf) && (S.recruited.includes(n.folk || n.partnerOf) || n.late && !FW.did(S, at.world, n.late)))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
     if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.
     const late = !UI.fiveWon && at.world.level.steps.filter(q => FW.did(S, at.world, q.k)).map(q => FS.of(at.world.key, q.k)?.joins).find(id => id && !S.recruited.includes(id));
@@ -7540,6 +7543,7 @@
     if (!s) return null;
     const names = [s.name, s.name.replace(new RegExp(L.strip, 'i'), '')];
     for (const pre of L.prefixes) for (const n of names) if (R.has(pre + n)) return pre + n;
+    const sg = window.AVSiegelings?.spriteId(s.name); if (sg && R.has('sg_' + sg)) return 'sg_' + sg; // a squire's partner Siegeling: its sheet is keyed by id, not by name
     const kw = L.keywords.find(([re]) => new RegExp(re, 'i').test(s.name));
     const key = (kw && kw[1]) || L.byType[s.type] || L.fallback;
     return R.has(key) ? key : L.fallback;
