@@ -18,7 +18,7 @@
     if (u.stunned) add('stunned', '💫', 'Staggered', 'Loses the next turn.', 'debuff');
     if (u.rest > 0) add('rest', '💤', `Rest ${u.rest}`, 'Cannot focus until Rest reaches zero; takes stored sleep damage.', 'debuff', u.rest);
     if (u.burn > 0) add('burn', '🔥', `Burn ${fmt(u.burn)}`, 'Takes burn damage at the start of each turn; burn weakens after each tick.', 'debuff', u.burn);
-    if (u.poison > 0) add('poison', '🧪', `Poison ${fmt(u.poison)}`, 'Takes poison damage after attacking.', 'debuff', u.poison);
+    if (u.poison > 0) add('poison', '🧪', `Poison ${fmt(u.poison)}`, 'Takes poison damage after attacking or Blitzing, and half after Blocking.', 'debuff', u.poison);
     if (u.rot > 0) add('rot', '🩻', `Rot ${fmt(u.rot)}`, 'Each time they attack, max HP drops by this much (current HP only if it is above the new max).', 'debuff', u.rot);
     if (u.lightStored > 0) add('light', '🌕', `Light ${fmt(u.lightStored)}`, 'Stored light detonates on the next Focus.', 'debuff', u.lightStored);
     if (u.blockDisabled) add('gravity', '🪐', 'No Block', 'Gravity prevents blocking.', 'debuff');

@@ -1517,8 +1517,10 @@
     else if (action === 'blitz') {
       // Speed blitz: spend all stamina and Focus at once (bigger ATK/DEF gains, no heal). It ends this turn, but unlike
       // a normal Focus it doesn't cost the next one: you come back with Focus stamina and act.
+      // Poison ticks on a Blitz too, so it can't be used to sit out a poison stack. Knocked out by it: no Focus.
       blitz(B, u);
-      focus(B, u);
+      poisonTick(B, u, 'blitzing');
+      if (!u.dead) focus(B, u);
       checkEnd(B);
       return { ok: true, keepTurn: false };
     }
@@ -1604,6 +1606,7 @@
       if (u.blockFocus) log(B, `♟️ ${u.name} will craft a Strategy Point when they enter Focus.`, 'eff');
     }
     hook(B, 'block', u);
+    poisonTick(B, u, 'blocking', 'block');
   }
 
   function strategyProtection(tier) {
@@ -1754,6 +1757,21 @@
     return power;
   }
 
+  /** What `u`'s poison deals when they act: the whole stack on an attack or Blitz; on a Block a share of it with a floor
+   *  (D.STACK_ELEMENTS.POISON blockShare / blockMin). 0 when not poisoned. */
+  function poisonHarm(u, action) {
+    if (!(u.poison > 0)) return 0;
+    const P = D.STACK_ELEMENTS.POISON;
+    return action === 'block' ? Math.max(P.blockMin, Math.round(u.poison * P.blockShare)) : Math.round(u.poison);
+  }
+  /** Poison hurts its carrier each time they attack, Blitz or Block (`doing` names which, for the log). */
+  function poisonTick(B, u, doing, action) {
+    if (!(u.poison > 0) || u.dead) return;
+    const p = poisonHarm(u, action);
+    dealRaw(B, null, u, p, '🧪 poison');
+    log(B, `🧪 ${u.name} takes ${fmt(p)} poison damage while ${doing}.`, 'dot');
+  }
+
   function attack(B, u, slot, t, cost) {
     const m = u.moves[slot];
     slot = m.slot || slot;
@@ -1779,11 +1797,7 @@
     }
     // Once per chosen attack, outside Double Strike, gun repeats and nested strikes.
     if (u.resolved) hook(B, 'afterAttack', u, t);
-    if (u.poison > 0 && !u.dead) {
-      const p = Math.round(u.poison);
-      dealRaw(B, null, u, p, '🧪 poison');
-      log(B, `🧪 ${u.name} takes ${fmt(p)} poison damage while attacking.`, 'dot');
-    }
+    poisonTick(B, u, 'attacking');
     if (u.rot > 0 && !u.dead) {
       // Rot only eats max HP: it lowers max HP by the stack (never below 1); current HP falls only if it is above the
       // new maximum. Rot alone can't knock a fighter out.
@@ -1989,7 +2003,7 @@
     t[S.key] = after;
     if (added > 0) {
       ev(B, t, added, S.key);
-      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack.`
+      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack or Blitz, and half when they Block.`
         : `🩻 ${t.name}'s rot builds to ${fmt(Math.round(after))} — they take it every time they attack.`, 'eff');
     }
     return added;
@@ -2368,7 +2382,9 @@
   function aiChoose(B, u) {
     const A = D.AI;
     const acts = actionList(B, u);
-    const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
+    // Poison goes off on an attack or Blitz (all of it) and on a Block (part of it): never Blitz or Block into a fatal tick.
+    const selfHarm = poisonHarm(u), fatal = a => (a === 'blitz' || a === 'block') && poisonHarm(u, a) >= u.hp;
+    const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled && !fatal(a); };
     const foes = foesOf(B, u);
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
     const hpPct = u.hp / u.maxHp;
@@ -2433,9 +2449,10 @@
     }
     const bossAllIn = me.bloodlust || me.enraged || me.revive && u.isBoss;
 
-    // 4. Poison / rot would kill you if you attack: protect or buff instead.
-    const selfHarm = u.poison || 0; // rot only lowers max HP, so it can't kill
-    const attackSafe = selfHarm < u.hp;
+    // 4. Poison would kill you if you attack: the player's side (A.poisonHoldSides) blocks or buffs instead, while a
+    //    Block's smaller tick is survivable. Enemies attack anyway and go down to it: poison never wears off, so holding
+    //    back would stall the battle for ever. (Rot only lowers max HP, so it can't kill.)
+    const attackSafe = selfHarm < u.hp || !A.poisonHoldSides.includes(u.side) || !can('block');
     // 5. Finish a foe with the cheapest attack that kills.
     if (attackSafe) for (const sl of attacks) {
       const kill = foes.find(f => hit(f, sl) >= f.hp);
@@ -2524,7 +2541,7 @@
 
     // 9. Enhancer: only when its rule says this is the right moment.
     if (plans.length) return choose(plans[0].action, plans[0].plan, plans[0].why);
-    if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
+    if (!attackSafe) return choose('block', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
     const saving = ultArmed(u) && u.stamina >= A.ultStamina;

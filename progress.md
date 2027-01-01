@@ -1,3 +1,9 @@
+Latest request (2027-01-01, poisoned fighters can no longer dodge their poison)
+- **Implementation** — `poisonHarm` and `poisonTick` in `js/engine.js`: poison goes off in full on an attack or Blitz and at `STACK_ELEMENTS.POISON.blockShare` (half, at least `blockMin` 10) on a Block. In `aiChoose`, enemies attack through a fatal stack; only sides in `AI.poisonHoldSides` (the party) block instead, and no AI Blocks or Blitzes into a fatal tick. Card text, status tooltip and log updated.
+- **Verification** — new cases in `tools/test_ai.js`; `test_rule_text.js`; `simulate.js 1 20`. No browser play-through.
+- **Godot impact** — rules in the pure engine, numbers in data; nothing web-only.
+- **Notes for next change** — poison never wears off, so any action that avoids it is a way to stall. Rot still triggers on attacks only. An element's `short` line must stay within 60 characters with no numbers (`test_rule_text.js`).
+
 Latest request (2026-12-31, no bars above and below story scenes)
 - **Implementation** — the purple film bars of `.xw.is-scene` are gone on every screen, and the dialog sits lower, clear of the phone's bottom edge (`css/style.css`).
 - **Verification** — `test_site_scenes_browser.cjs` plays all scenes and checks there are no bars. Checked by eye at 440x894, 844x390 and 1280x720. No physical phone test.
