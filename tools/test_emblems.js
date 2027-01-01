@@ -44,14 +44,14 @@ assert.match(EM.element('FIRE'), /aria-hidden="true"/); assert.doesNotMatch(EM.e
   assert.ok(EM.swap('[+🗡️3 | -🛡️4]').includes(color('atk')) && EM.swap('[+🗡️3 | -🛡️4]').includes(color('def')));
   assert.ok(!EM.swap('🗡️ Feint!').includes(color('atk')));
 }
-// The six battle marks (ATK, DEF, SPD, Parry, Shield, Barrier) plus Block and Focus: all there, all different art.
+// The battle marks: stats, protections, move slots, Summon, Title and Arm: all there, all different art.
 {
-  const keys = ['atk', 'def', 'spd', 'parry', 'shield', 'barrier', 'block', 'focus'], art = k => EM.mark(k).replace(/emb\d+/g, '');
+  const keys = ['atk', 'def', 'spd', 'parry', 'shield', 'barrier', 'block', 'focus', 'basic', 'special', 'ultimate', 'enhancer', 'summon', 'title', 'arm'], art = k => EM.mark(k).replace(/emb\d+/g, '');
   assert.equal(new Set(keys.map(art)).size, keys.length);
   for (const k of keys) assert.ok(EM.mark(k, 20).includes('width="20"'));
   assert.equal(EM.mark('tech'), ''); assert.equal(EM.mark(undefined), ''); assert.equal(EM.stat('NOPE'), '');
-  const n = EM.marks('⚔️ 🛡️ 💨 🔄 🌐 💠').match(/<svg/g).length;
-  assert.equal(n, 6);
+  const n = EM.marks('⚔️ 🛡️ 💨 🔄 🌐 💠 🧬').match(/<svg/g).length;
+  assert.equal(n, 7);
   assert.notEqual(EM.marks('🛡️ Block').replace(/emb\d+/g, ''), EM.marks('🛡️ DEF').replace('DEF', 'Block').replace(/emb\d+/g, ''));
 }
 // Engagement: one emblem per band in the data, all different, and the engine says which one a foe gets.

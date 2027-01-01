@@ -84,17 +84,19 @@
       return c.subclass ? AVEmblems.subclass(c.cls, c.subclass, size, label) : AVEmblems.cls(c.cls, size, label);
     },
   };
-  /** The emblem for a stat or protection by its short key: atk, def, spd, focus, shield, barrier, parry, block.
+  /** The emblem for a stat or protection by its short key: atk, def, spd, focus, shield, barrier, parry, block,
+   *  a move slot (basic, special, ultimate, enhancer), summon, title or arm.
    *  Empty for any other key, so callers can fall back to an emoji. */
-  const MARKS = { atk: 'stat', def: 'stat', spd: 'stat', focus: 'ability', shield: 'ability', barrier: 'ability', parry: 'ability', block: 'ability' };
+  const MARKS = { atk: 'stat', def: 'stat', spd: 'stat', focus: 'ability', shield: 'ability', barrier: 'ability', parry: 'ability', block: 'ability',
+    basic: 'ability', special: 'ability', ultimate: 'ability', enhancer: 'ability', summon: 'ability', title: 'ability', arm: 'ability' };
   AVEmblems.mark = (key, size, label) => MARKS[key] ? AVEmblems[MARKS[key]](key, size, label) : '';
   /** Draw those emblems in short stat text written with emoji (guide pills, perks). HTML in, HTML out.
    *  Only for text about stats: in other text these emoji mean battles, Wind or the Sword element. */
-  const STAT_TEXT = { '⚔️': 'atk', '🛡️': 'def', '💨': 'spd', '🌐': 'shield', '💠': 'barrier', '🔄': 'parry' };
-  AVEmblems.marks = html => String(html).replace(/🛡️(?= Block)/g, () => AVEmblems.mark('block')).replace(/⚔️|🛡️|💨|🌐|💠|🔄/g, m => AVEmblems.mark(STAT_TEXT[m]));
+  const STAT_TEXT = { '⚔️': 'atk', '🛡️': 'def', '💨': 'spd', '🌐': 'shield', '💠': 'barrier', '🔄': 'parry', '🧬': 'summon' };
+  AVEmblems.marks = html => String(html).replace(/🛡️(?= Block)/g, () => AVEmblems.mark('block')).replace(/⚔️|🛡️|💨|🌐|💠|🔄|🧬/g, m => AVEmblems.mark(STAT_TEXT[m]));
   // The engine writes battle log lines with emoji. swap() draws the matching emblem in their place.
   // Godot: the log's RichTextLabel does the same swap with [img] tags, from this table.
-  const LOG_ABILITIES = { '🌀': 'focus', '💢': 'blitz', '⚡': 'resolve', '🧬': 'summon', '🔄': 'parry', '💠': 'barrier', '🌐': 'shield', '🥷': 'sneak', '👹': 'double', '♟️': 'strategy', '🎖️': 'title', '🦾': 'arm', '✴️': 'trait' };
+  const LOG_ABILITIES = { '🌀': 'focus', '💢': 'blitz', '⚡': 'resolve', '🧬': 'summon', '🌟': 'ultimate', '🔄': 'parry', '💠': 'barrier', '🌐': 'shield', '🥷': 'sneak', '👹': 'double', '♟️': 'strategy', '🎖️': 'title', '🦾': 'arm', '✴️': 'trait' };
   const LOG_SKIP = ['⚔️'];   // the Sword emoji is also the log's general "battle" mark
   let swaps = null;
   function swapTable() {
