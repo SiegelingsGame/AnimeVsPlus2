@@ -545,7 +545,9 @@
     const m = r.move;
     return { id, r, m, slot: m ? m.slot : 'passive', el: m ? m.element || m.type : r.e || r.k, ap: m ? m.ap || 0 : r.v || 0, lv: m ? m.armLevel : 0 };
   };
-  const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || ARM_EMOJI[el] || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
+  /** An arm's icon: the emblem for a protection, an emoji for the rest. HTML. */
+  const armIcon = k => EM.mark({ SHIELD: 'shield', BARRIER: 'barrier', PARRY: 'parry' }[k]) || ARM_EMOJI[k] || '';
+  const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || armIcon(el) || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
   const armViewState = () => (UI.armView ||= { sort: 'new', els: [], slots: [] });
   // Gear › Arms shows one kind at a time: Moves (Move Arms) or Protections (Shield, Barrier, Parry, Siphon, Ultimax, Mana).
   const armKind = () => (UI.armKind === 'protections' ? 'protections' : 'moves');
@@ -639,7 +641,7 @@
     if (isNew) list.push(rec.n);
     return { kind, rec, isNew };
   }
-  const gearLabel = g => `${{ titles: '🎖️ Title', arms: ARM_EMOJI[g.rec.k] + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
+  const gearLabel = g => `${{ titles: '🎖️ Title', arms: armIcon(g.rec.k) + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
 
   // Any [data-open-guide] button opens the Vs Guide on that tab (Character Studio and premade headers).
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-open-guide]'); if (b) { openGuide('vs', b.dataset.openGuide || 'start'); modalOpener = b; } });
@@ -3243,7 +3245,7 @@
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">🧬 <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? armIcon(a.k) : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">🧬 <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -3353,7 +3355,7 @@
       <div class="gr-head"><h2>📈 Growth</h2><div class="gr-who"><b>${esc(c.name)}</b> · Lv ${c.level}</div><span class="gr-free${free ? ' has' : ''}" title="One point per level (${c.level - 1} earned)"><b>${free}</b> pts</span></div>
       <div class="gr-msg${msg ? '' : ' empty'}">${msg || 'Each point makes its track grow faster than a normal level-up.'}</div>
       <div class="gr-tracks">${G.order.map(k => { const T = G.tracks[k], room = E.growthRoom(c, k); return `<div class="gr-track" title="${esc(T.desc)}">
-        <span class="gr-ico">${T.icon}</span>
+        <span class="gr-ico">${EM.mark(k) || T.icon}</span>
         <div class="gr-info"><b>${T.name} <span class="gr-pts">${g.pts[k]}${T.maxPoints ? `/${T.maxPoints}` : ''}</span></b><span class="gr-eff">${effect[k]}</span></div>
         <div class="gr-add"><button class="btn small" data-grow="${k}|1" ${free && room ? '' : 'disabled'}>+1</button><button class="btn small" data-grow="${k}|5" ${free > 1 && room > 1 ? '' : 'disabled'}>+5</button></div>
       </div>`; }).join('')}</div>
@@ -3365,7 +3367,7 @@
       requestAnimationFrame(() => { const over = m.scrollHeight / m.clientHeight; if (over > 1.01) m.firstElementChild.style.zoom = (1 / over).toFixed(3); });
       const redo = text => { save(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); growthModal(c, text); };
       on('#gr-done', 'click', () => { closeModal(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); }, m);
-      on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
+      on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${EM.mark(k) || G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
       on('[data-plan]', 'click', b => { g.plan = b.dataset.plan; const got = E.autoGrowth(c); redo(`Plan: <b>${G.plans[g.plan].name}</b>${got ? ` · spent ${got} point${got > 1 ? 's' : ''}` : ''}`); }, m);
       on('#gr-respec', 'click', () => {
         if (S.ws.gems < cost) return redo(`Respec costs ${cost} gems. You have ${fmt(S.ws.gems)}.`);
@@ -3702,7 +3704,7 @@
           <div class="gw-stats"><span>ATK<b>${st.atk}</b></span><span>DEF<b>${st.def}</b></span><span>SPD<b>${st.spd}</b></span></div></div>
         <div class="gear-tiles">
           ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
-          ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
+          ${tile('arms', arm ? armIcon(arm.k) : '🦾', 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
           ${tile('pets', '🧬', 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
           ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
@@ -3777,7 +3779,7 @@
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
-            const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
+            const heading = `<div class="arm-name"><b>${en ? en.emoji : armIcon(r.k) || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
               ${en ? `<span class="enh-tag arm-effect" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
@@ -3794,7 +3796,7 @@
                 <button class="btn small ghost arm-dismantle" data-dismantle-arm="${esc(n)}" title="Dismantle for ${essence} Essence" aria-label="Dismantle ${esc(r.n)} for ${essence} Essence">🔨</button>
               </span></div>`;
           }
-          return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b>
+          return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? armIcon(r.k) + ' ' : ''}${esc(r.n)}</b>
             ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
             ${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
             <span class="mv-actions">${equip}
@@ -4309,10 +4311,10 @@
         <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span>${pick ? `<span class="pc-state ${active ? 'on' : ''}">${active ? 'Active' : 'Bench'}</span>` : ''}</div>
         <div class="pc-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
         <div class="pc-hp"><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><span>${fmt(hp)} / ${fmt(st.maxHp)}</span></div>
-        <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
+        <div class="pc-stats"><span class="atk"><i>${EM.mark('atk')}</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>${EM.mark('def')}</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>${EM.mark('spd')}</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
       </div>
       <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
-      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">🧬 ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? armIcon(arm.k) : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">🧬 ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
       ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
     </article>`;
   }
@@ -5993,7 +5995,7 @@
       <p class="muted">Arms from ${esc(portalName(r.universe))}. Equip them in Gear → Arms.</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
       <div class="movelist">${goods.map((g, i) => g.move
         ? moveLine(g.move, null, ' <span class="spacer"></span>' + buyBtn(i, g.price, g.move, S.gold < g.price))
-        : `<div class="mv">${ARM_EMOJI[g.a.k] || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
+        : `<div class="mv">${armIcon(g.a.k) || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
           <span class="spacer"></span>${owned(g) ? '<span class="tag">Owned</span>' : buyBtn(i, g.price, null, S.gold < g.price)}</div>`).join('')}</div>
       <div class="row"><span class="spacer"></span><button class="btn" id="regional-leave">Leave</button></div>`, panel => {
       on('#regional-leave', 'click', () => { closeModal(); exp.updateHud(); }, panel);
@@ -6600,7 +6602,7 @@
   // ---------------- Guides ----------------
   // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,
   // ENHANCERS, traits). Godot: one Control scene per tab, filled from the same tables.
-  const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
+  const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${EM.marks(t)}</span>`;
   // GUIDE_FOLD: list tabs (Vs Guide, Codex) render cards as tap-to-expand rows; diagrams (Battle, Engage) stay open.
   let GUIDE_FOLD = false;
   const gCard = (icon, name, when, pills, desc = '') => {
@@ -6615,7 +6617,7 @@
   function battleGuideBody() {
     const chip = ([i, n, c]) => `<span><em>${i}</em>${n}<b>${c}</b></span>`;
     const attacks = [['👊', 'Basic', COST.basic], ['✨', 'Special', COST.special], ['💥', 'Ultimate', COST.ultimate]];
-    const support = [['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block]];
+    const support = [['🔮', 'Enhancer', COST.enhancer], [EM.mark('block'), 'Block', COST.block]];
     const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${[1, 6, 15, 20].includes(n) ? n : ''}</i>`; }).join('');
     return `<div class="bguide">
       ${gSec('👋 In short', gKeep(`<ul class="bg-short">${D.GUIDE_BATTLE_SHORT.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`))}
@@ -6627,7 +6629,7 @@
         ${gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
         ${gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
         ${gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
-        ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
+        ${gCard(EM.mark('block', 34), tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', gKeep(`
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
@@ -6653,14 +6655,14 @@
     const dot = (r, lbl) => `<circle class="eg-dot" cx="${X(r)}" cy="${Y(mul(r))}" r="4.5"/><text class="eg-dotlbl" x="${X(r) + 6}" y="${Y(mul(r)) - 7}">${lbl} ${f2(mul(r))}</text>`;
     const svg = `<svg class="eg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Engagement curve: damage multiplier rises with your ATK divided by their DEF">
       ${bands.map(zone).join('')}${xt}${yt}<polyline class="eg-line" points="${pts}"/>${dot(0.5, '½')}${dot(1, 'even')}${dot(2, '2×')}
-      <text class="eg-axis" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">your ⚔️ ATK ÷ their 🛡️ DEF</text></svg>`;
+      <text class="eg-axis" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">your ATK ÷ their DEF</text></svg>`;
     const rows = [...bands].reverse().map((b, ri) => {
       const i = bands.indexOf(b), lo = b.from, hi = bands[i + 1] ? bands[i + 1].from : null;
       const sample = hi === null ? Math.max(lo * 1.15, lo + 0.3) : (lo + hi) / 2 || hi / 2, atkW = Math.round(100 * sample / (sample + 1));
       const cond = hi === null ? `ATK ≥ ${lo}× DEF` : lo === 0 ? `ATK < ${hi === 0.5 ? '½' : hi}× DEF` : `${lo === 0.5 ? '½' : lo}–${hi}× DEF`;
       const range = hi === null ? `${f2(mul(lo))} → ${f2(mul(xMax))} max` : `${f2(mul(lo))} → ${f2(mul(hi))}`;
       return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${EM.engagement(b.key) || b.emoji} ${b.name}</span><small>${cond}</small></div>
-        <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div><div class="eg-mult">${range}</div></div>`;
+        <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">${EM.mark('atk')}</i><i class="eg-def">${EM.mark('def')}</i></div><div class="eg-mult">${range}</div></div>`;
     }).join('');
     const ex = (a, d) => f2(E.engagementMult(a, d));
     return `<div class="bguide">
@@ -6670,9 +6672,9 @@
       ${gSec('📈 The engagement curve', gKeep(`${svg}<p class="bg-foot" style="margin-top:4px">Every point of ATK or DEF moves you along the line. It flattens past ${xMax}×.</p>`))}
       ${gSec('⚖️ Bands on the curve', rows)}
       ${gSec('🎯 Every point counts', `
-        <div class="eg-ex"><span>⚔️ 200 vs 🛡️ 200</span><b>${ex(200, 200)}</b></div>
+        <div class="eg-ex"><span>${EM.marks('⚔️ 200 vs 🛡️ 200')}</span><b>${ex(200, 200)}</b></div>
         <div class="eg-ex"><span>🌀 Focus +40 ATK → 240 vs 200</span><b class="up">${ex(240, 200)}</b></div>
-        <div class="eg-ex"><span>🛡️ Foe Blocks → 200 vs 400</span><b class="down">${ex(200, 400)}</b></div>
+        <div class="eg-ex"><span>${EM.mark('block')} Foe Blocks → 200 vs 400</span><b class="down">${ex(200, 400)}</b></div>
         <div class="bg-pills">${gPill('Raise ⚔️: Focus · Blitz · Resolve · ATK enhancers', 'up')}${gPill('Cut their 🛡️: debuff enhancers', 'up')}${gPill('Your 🛡️ shrinks their engagement', 'info')}</div>
         <p class="bg-foot">Attack buttons show your engagement against the targeted foe.</p>`)}
     </div>`;
@@ -7629,9 +7631,11 @@
   // Godot: each plate is a PanelContainer scene; the deck a GridContainer of Buttons; the dock an HBoxContainer.
   const shortNum = n => { n = Math.max(0, Math.round(n)); return n >= 1e5 ? `${Math.round(n / 1e3)}k` : n >= 1e4 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}k` : fmt(n); };
   const clsName = c => c ? c[0] + c.slice(1).toLowerCase() : '';
+  /** Statuses with an emblem of their own (js/status.js id to emblem key); the rest show their emoji. */
+  const STATUS_MARK = { shield: 'shield', barrier: 'barrier', parry: 'parry', blocking: 'block', focus: 'focus' };
   /** Status icons for a plate: the shared status list plus the per-fighter counters it does not carry. */
   function plateEffects(u) {
-    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
+    const list = window.AVStatus.list(u).map(s => ({ icon: EM.mark(STATUS_MARK[s.id]) || s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
     if (u.ult != null && u.moves.ultimate) list.unshift({ icon: '🌟', n: E.ultReady(u) ? 'MAX' : `${Math.floor(u.ult)}%`, tone: E.ultReady(u) ? 'buff' : '', label: E.ultReady(u) ? 'Ultimate charged' : `Ultimate ${Math.floor(u.ult)}% charged` });
     if (u.sneak > 0) list.unshift({ icon: '🥷', n: u.sneak > 1 ? u.sneak : '', tone: 'buff', label: `Sneak Attack ${u.sneak}` });
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
@@ -7639,8 +7643,8 @@
   }
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
-    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
-    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
+    const rows = [['atk', 'ATK', shortNum(u.atk)], ['def', 'DEF', shortNum(u.def)], ['spd', 'SPD', fmt(u.spd)], ['focus', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
+    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${EM.mark(k)}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
   /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
@@ -7929,7 +7933,7 @@
   // ---- Fighter bubbles: tapping a fighter floats its scan around it in the arena (name, HP, stats, effects, trait,
   // moves), with Full scan opening the big panel. Needs the 3D arena's screenAnchor; the 2D fallback keeps the panel.
   // Godot: a Control layer whose position follows Camera3D.unproject_position every frame.
-  const ORBIT_STATS = [['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['st', '⚡', 'ST']];
+  const ORBIT_STATS = [['atk', EM.mark('atk'), 'ATK'], ['def', EM.mark('def'), 'DEF'], ['spd', EM.mark('spd'), 'SPD'], ['st', '⚡', 'ST']];
   function orbitHtml(u, statuses, trait) {
     const cls = CLASSES[u.cls], el = ELEMENTS[u.element], hpPct = Math.max(0, Math.min(100, u.hp / u.maxHp * 100));
     const bubble = (key, icon, value, label, tone = '') => `<button type="button" class="ao-b ${tone}" data-scan-key="${esc(key)}" aria-label="${esc(label)}"><i>${icon}</i>${value !== '' ? `<b>${esc(value)}</b>` : ''}<small>${esc(label)}</small></button>`;
@@ -7939,7 +7943,7 @@
     if (BT.orbitMoves) { left = moves.filter((_, i) => i % 2 === 0).join(''); right = moves.filter((_, i) => i % 2).join(''); }
     else {
       left = ORBIT_STATS.map(([key, icon, label]) => bubble(key, icon, fmt({ atk: u.atk, def: u.def, spd: u.spd, st: u.stamina }[key]), label, key)).join('');
-      right = shown.map(s => bubble(`status:${s.id}`, s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
+      right = shown.map(s => bubble(`status:${s.id}`, EM.mark(STATUS_MARK[s.id]) || s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
         + (statuses.length > shown.length ? `<button type="button" class="ao-b more" data-orbit="full" aria-label="All active effects"><b>+${statuses.length - shown.length}</b><small>MORE</small></button>` : '')
         + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
     }
@@ -8040,7 +8044,7 @@
       <div class="inspect-meter${u.hp / u.maxHp < 0.3 ? ' low' : ''}"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
-      <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
+      <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${EM.mark(STATUS_MARK[s.id]) || s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
       <div class="inspect-moves"><div>${E.actionList(BT.B, u).filter(a => D.SLOT_ORDER.includes(a.action)).map(a => scanMoveCard(BT.B, u, a)).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
@@ -8410,7 +8414,7 @@
     const t = window.AVCombatTutorial, p = BT.practice, step = t.current(p), card = t.card(p, !BT.waiting, BT.B.units[0]);
     if (card && host.dataset.lesson !== card.key) {
       host.dataset.lesson = card.key;
-      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${esc(card.text)}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
+      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${EM.marks(esc(card.text))}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
     }
     for (const b of document.querySelectorAll('.ahud [data-act]')) {
       b.classList.toggle('tutorial-next', BT.waiting && !p.pause && b.dataset.act === step?.action);
@@ -9004,12 +9008,12 @@
       // The two AP rows are power curves, not one move's AP, so they read as a percentage.
       const cell = ([k, icon, label]) => {
         const up = now[k] - row.before[k], pct = k === 'tech' || k === 'enh';
-        return `<div class="${up > 0 ? 'up' : ''}"><small>${icon} ${label}</small><b>${pct ? `+${Math.round((now[k] / row.before[k] - 1) * 100)}%` : up ? `${fmt(row.before[k])}<i>→</i>${fmt(now[k])}` : fmt(now[k])}</b></div>`;
+        return `<div class="${up > 0 ? 'up' : ''}"><small>${EM.mark(k) || icon} ${label}</small><b>${pct ? `+${Math.round((now[k] / row.before[k] - 1) * 100)}%` : up ? `${fmt(row.before[k])}<i>→</i>${fmt(now[k])}` : fmt(now[k])}</b></div>`;
       };
       return `<article class="result-grow" data-grow-char="${c.id}" style="${elc(c.element)}"><header>${pxIcon(spriteForChar(c), 40)}<div><b>${esc(c.name)}</b><small>${row.levels ? `Lv ${row.beforeLevel} → ${c.level}` : `Lv ${c.level}`}</small></div>
         ${report.canGrow ? `<span class="gr-free${free ? ' has' : ''}"><b>${free}</b> pts</span>` : ''}</header>
         <div class="result-grow-stats">${GROW_STATS.map(cell).join('')}</div>
-        ${report.canGrow && (free || spentHere.get(c.id)?.length) ? `<div class="result-grow-add">${G.order.map(k => `<button type="button" class="btn small" data-result-grow="${k}" ${free && E.growthRoom(c, k) ? '' : 'disabled'} aria-label="Add a point to ${esc(G.tracks[k].name)}" title="${esc(G.tracks[k].desc)}"><i>${G.tracks[k].icon}</i><span>${esc(G.tracks[k].name)}</span><b>${E.growthOf(c).pts[k]}</b></button>`).join('')}</div>
+        ${report.canGrow && (free || spentHere.get(c.id)?.length) ? `<div class="result-grow-add">${G.order.map(k => `<button type="button" class="btn small" data-result-grow="${k}" ${free && E.growthRoom(c, k) ? '' : 'disabled'} aria-label="Add a point to ${esc(G.tracks[k].name)}" title="${esc(G.tracks[k].desc)}"><i>${EM.mark(k) || G.tracks[k].icon}</i><span>${esc(G.tracks[k].name)}</span><b>${E.growthOf(c).pts[k]}</b></button>`).join('')}</div>
         <button type="button" class="btn ghost small" id="result-grow-undo" ${spentHere.get(c.id)?.length ? '' : 'disabled'}>↺ Undo</button>` : ''}</article>`;
     };
     const fightTable = rows => {

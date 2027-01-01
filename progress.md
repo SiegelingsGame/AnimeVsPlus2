@@ -1,3 +1,9 @@
+Latest request (2027-01-01, icons for attack, defense, speed, parry, shield and barrier)
+- **Implementation** — new `STATS` art (atk, def, spd) with its own hexagon frame and redrawn Parry, Shield and Barrier in `tools/emblem_source.js`. `AVEmblems.stat`, `.mark` and `.marks` in `js/emblems.js`. They replace emoji on battle plates, fighter bubbles, scan effects, party cards, growth, level results, arms, the battle guide, the practice hint, Abyss boons and stat changes in the log.
+- **Verification** — `test_emblems.js` (new cases), `simulate.js 1 20`, and the arcade style, small phone battle, fighter bubbles, combat tutorial, party menu, turn order, level result and growth prompt browser tests. Checked by eye on iPhone SE and 13 sizes and 844x390. No physical phone test.
+- **Godot impact** — shapes are plain data in `js/emblem_data.js` (`stats`, `frames.stat`); the emoji swap stays in the renderer.
+- **Notes for next change** — a party card with four effects plus the Ultimate charge clips its first chip on small phones; it did so with emoji too.
+
 Latest request (2027-01-01, poison and rot fade on Focus, rot goes off on Blitz and Block)
 - **Implementation** — `stackHarm` and `stackTick` in `js/engine.js` handle Poison and Rot together: full on an attack or Blitz, `blockShare` (at least `blockMin`) on a Block. `focus()` leaves `focusKeep` of each stack, rounded down; the Blitz path returns before that. Numbers in `STACK_ELEMENTS` (`js/data.js`).
 - **Verification** — new cases in `tools/test_ai.js`; `test_rule_text.js`; `simulate.js 1 20`. No browser play-through.

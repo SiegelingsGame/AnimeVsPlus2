@@ -57,11 +57,13 @@
   const E = DATA.elements, N = DATA.enhancers, A = DATA.abilities, C = DATA.classes;
   const subKey = (cls, sub) => !sub ? null : C[cls].subclasses[sub.element || sub] ? (sub.element || sub) : Object.keys(C[cls].subclasses).find(k => C[cls].subclasses[k].name === (sub.name || sub)) || null;
   const AVEmblems = {
-    has: (kind, key) => !!({ element: E, enhancer: N, ability: A, cls: C }[kind] || {})[key],
+    has: (kind, key) => !!({ element: E, enhancer: N, ability: A, cls: C, stat: DATA.stats }[kind] || {})[key],
     element: (key, size, label) => E[key] ? badge({ frame: DATA.frames.element, field: E[key].color, shapes: E[key].shapes, scale: .94 }, size, label) : '',
     enhancer: (key, size, label) => N[key] ? badge({ frame: DATA.frames.enhancer, field: DATA.enhancerGroups[N[key].group], shapes: N[key].shapes, scale: 1.1 }, size, label) : '',
     /** How your ATK stands against a foe's DEF: key from AVData.ENGAGEMENT.bands (OUTMATCHED … OVERPOWER). */
     engagement: (key, size, label) => DATA.engagement[key] ? badge({ frame: DATA.frames.engagement, field: DATA.engagement[key].color, shapes: DATA.engagement[key].shapes, scale: .95 }, size, label) : '',
+    /** A fighter stat: atk, def or spd (the unit's field name). */
+    stat: (key, size, label) => DATA.stats[key] ? badge({ frame: DATA.frames.stat, field: DATA.stats[key].color, shapes: DATA.stats[key].shapes, scale: 1.02 }, size, label) : '',
     ability: (key, size, label) => A[key] ? badge({ frame: DATA.frames.ability, field: A[key].color, shapes: A[key].shapes, scale: .9 }, size, label) : '',
     cls: (key, size, label) => C[key] ? badge({ frame: C[key].frame, field: C[key].color, shapes: C[key].shapes, scale: 1.04 }, size, label) : '',
     /** sub: the subclass element, or the subclass name, or { element, name }. */
@@ -82,6 +84,14 @@
       return c.subclass ? AVEmblems.subclass(c.cls, c.subclass, size, label) : AVEmblems.cls(c.cls, size, label);
     },
   };
+  /** The emblem for a stat or protection by its short key: atk, def, spd, focus, shield, barrier, parry, block.
+   *  Empty for any other key, so callers can fall back to an emoji. */
+  const MARKS = { atk: 'stat', def: 'stat', spd: 'stat', focus: 'ability', shield: 'ability', barrier: 'ability', parry: 'ability', block: 'ability' };
+  AVEmblems.mark = (key, size, label) => MARKS[key] ? AVEmblems[MARKS[key]](key, size, label) : '';
+  /** Draw those emblems in short stat text written with emoji (guide pills, perks). HTML in, HTML out.
+   *  Only for text about stats: in other text these emoji mean battles, Wind or the Sword element. */
+  const STAT_TEXT = { '⚔️': 'atk', '🛡️': 'def', '💨': 'spd', '🌐': 'shield', '💠': 'barrier', '🔄': 'parry' };
+  AVEmblems.marks = html => String(html).replace(/🛡️(?= Block)/g, () => AVEmblems.mark('block')).replace(/⚔️|🛡️|💨|🌐|💠|🔄/g, m => AVEmblems.mark(STAT_TEXT[m]));
   // The engine writes battle log lines with emoji. swap() draws the matching emblem in their place.
   // Godot: the log's RichTextLabel does the same swap with [img] tags, from this table.
   const LOG_ABILITIES = { '🌀': 'focus', '💢': 'blitz', '⚡': 'resolve', '🧬': 'summon', '🔄': 'parry', '💠': 'barrier', '🌐': 'shield', '🥷': 'sneak', '👹': 'double', '♟️': 'strategy', '🎖️': 'title', '🦾': 'arm', '✴️': 'trait' };
@@ -101,7 +111,8 @@
    *  `kind` is the log line's class: a Block line's shield is the Block emblem, not Defense Up. */
   AVEmblems.swap = (html, kind) => {
     swaps ||= swapTable();
-    return String(html).replace(swaps.re, m => (kind === 'block' && m === '🛡️' ? AVEmblems.ability('block') : swaps.table[m]()) || m);
+    // "+🗡️12" and "-🛡️3" are stat changes, not the Attack Up / Defense Up enhancers
+    return String(html).replace(/([+-])(🗡️|🛡️)/g, (_, sign, m) => sign + AVEmblems.stat(m === '🗡️' ? 'atk' : 'def')).replace(swaps.re, m => (kind === 'block' && m === '🛡️' ? AVEmblems.ability('block') : swaps.table[m]()) || m);
   };
   /** An emblem as an image source, for canvas drawing (the battle arena's name plates). kind: 'engagement', 'element', … */
   AVEmblems.url = (kind, key, size = 64) => { const svg = AVEmblems[kind](key, size); return svg ? 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) : ''; };

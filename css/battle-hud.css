@@ -67,6 +67,7 @@
 .ahud .bp-stats span, .ahud .ah-statline span { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0 3px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); white-space: nowrap; overflow: hidden; }
 .ahud .bp-stats span { font-size: 10px; line-height: 14px; }
 .ahud .bp-stats i, .ahud .ah-statline i { font-style: normal; font-size: .9em; }
+.ahud :is(.bp-stats, .ah-statline, .bp-fx) .emb { display: block; height: 13px; }
 .ahud .bp-stats small { display: none; }
 .ahud .bp-stats b, .ahud .ah-statline b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .ahud .bp-stats .atk, .ahud .ah-statline .atk { background: #ffe0d6; }
@@ -361,6 +362,7 @@
 .ahud .ao-col.l { grid-area: l; } .ahud .ao-col.r { grid-area: r; }
 .ahud .ao-b { display: grid; place-items: center; align-content: center; width: 48px; height: 48px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 3px 0 var(--ink); text-align: center; overflow: hidden; }
 .ahud .ao-b i { font-style: normal; font-size: 14px; line-height: 1; }
+.ahud .ao-b i .emb { display: block; height: 17px; }
 .ahud .ao-b b { font-size: 12.5px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .ahud .ao-b small { max-width: 40px; overflow: hidden; text-overflow: clip; white-space: nowrap; color: var(--arc-muted); font-size: 7.5px; font-weight: 900; letter-spacing: .04em; line-height: 1; text-transform: uppercase; }
 .ahud .ao-b:active, .ahud .ao-btn:active, .ahud .ao-move:active { translate: 0 2px; box-shadow: 0 1px 0 var(--ink); }
