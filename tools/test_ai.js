@@ -154,6 +154,23 @@ check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.pois
   console.log(`${ok ? 'ok  ' : 'FAIL'} a Block sets off half the poison, at least 10, and none without poison`);
 }
 check('attacks when even a Block would set off fatal poison', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { why: 'special' });
+// A Focus halves poison and rot (rounded down, so they reach 0); a Blitz keeps both stacks whole.
+{
+  const focused = n => { const r = duel({}, {}, (B, u, t) => { u.stamina = 0; u.hp = 400; u.poison = n; u.rot = n; t.hp = 99999; }); r.B.queue = [r.u.uid]; E.nextTurn(r.B); return r.u; }; // out of stamina: the turn becomes a Focus
+  const a = focused(90), b = focused(1);
+  const z = duel({}, {}, (B, u, t) => { u.focusCount = 1; u.stamina = 15; u.hp = 400; u.maxHp = 1000; u.poison = 90; u.rot = 90; t.hp = 99999; });
+  E.act(z.B, z.u, 'blitz');
+  const ok = a.focusCount === 1 && a.poison === 45 && a.rot === 45 && b.poison === 0 && b.rot === 0 && z.u.poison === 90 && z.u.rot === 90 && z.u.maxHp === 910;
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} a Focus halves poison and rot, a Blitz sets both off and keeps them: ${a.poison}/${a.rot}, ${b.poison}/${b.rot}, ${z.u.poison}/${z.u.rot}, max HP ${z.u.maxHp}`);
+}
+// A Block sets off half the rot as lost max HP, at least blockMin.
+{
+  const blocked = rot => { const r = duel({}, {}, (B, u, t) => { u.hp = 400; u.maxHp = 1000; u.rot = rot; t.hp = 99999; }); E.act(r.B, r.u, 'block'); return r.u; };
+  const ok = blocked(90).maxHp === 955 && blocked(6).maxHp === 990 && blocked(0).maxHp === 1000;
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} a Block sets off half the rot, at least 10`);
+}
 // Enemies don't get to dodge their poison: it never wears off, so holding back would stall the battle for ever.
 {
   const poisoned = (stamina, focused) => {
