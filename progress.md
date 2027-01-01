@@ -1,3 +1,15 @@
+Latest request (2027-01-01, icons for Basic, Special, Ultimate, Enhancer and Summon)
+- **Implementation** — four new emblems in the slot colours and a redrawn Summon paw (`ABILITIES` in `tools/emblem_source.js`), reached with `AVEmblems.mark`. Shown on slot tags in every move list, scan and battle move cards (where the slot line shows), the Ultimate charge, the guides, move filters, the gear tiles and arms. Title and Arm use their existing emblems beside Summon.
+- **Verification** — `test_emblems.js` and browser tests (see the PR). Checked by eye at 320x568, iPhone SE, iPhone 13 and 844x390. No physical phone test.
+- **Godot impact** — plain data in `js/emblem_data.js`; nothing new that is web-only.
+- **Notes for next change** — phone battle buttons hide the slot line, so the slot icon does not show there. The Moves sub-tabs hide their icon below 600px because the names need the room.
+
+Latest request (2027-01-01, icons for attack, defense, speed, parry, shield and barrier)
+- **Implementation** — new `STATS` art (atk, def, spd) with its own hexagon frame and redrawn Parry, Shield and Barrier in `tools/emblem_source.js`. `AVEmblems.stat`, `.mark` and `.marks` in `js/emblems.js`. They replace emoji on battle plates, fighter bubbles, scan effects, party cards, growth, level results, arms, the battle guide, the practice hint, Abyss boons and stat changes in the log.
+- **Verification** — `test_emblems.js` (new cases), `simulate.js 1 20`, and the arcade style, small phone battle, fighter bubbles, combat tutorial, party menu, turn order, level result and growth prompt browser tests. Checked by eye on iPhone SE and 13 sizes and 844x390. No physical phone test.
+- **Godot impact** — shapes are plain data in `js/emblem_data.js` (`stats`, `frames.stat`); the emoji swap stays in the renderer.
+- **Notes for next change** — a party card with four effects plus the Ultimate charge clips its first chip on small phones; it did so with emoji too.
+
 Latest request (2027-01-01, Select A Premade offers the people who can be recruited)
 - **Implementation** — `AVData.PREMADES` (`source: 'recruits' | 'cards'`) decides who Select A Premade lists. Now: five world tiles with their two traits, then a world's ten in their own looks (Siegeling people sprites or their `dressed` clothes), with class, element, trait, kind, blurb, moves and the 3D preview. `AVEngine.heroFromRecruit` builds the hero at level 5; the id goes into `S.recruited` so they and their partner do not stand in their world. The start card, title chips, How to Play tiles and the guide count five worlds and fifty heroes. The old cast and its picker are untouched behind `'cards'`.
 - **Checks** — New `tools/test_premade_recruits.js` and `tools/test_premade_recruits_browser.cjs` (Squire Bob, Bubba Hogweed). The tests about the old universe wall switch to `'cards'`; `test_premade_start_browser` and `test_arcade_style_browser` cover the new list.

@@ -4965,7 +4965,7 @@
           <div class="abyss-stall-copy">
             <strong>${esc(b.name)}</strong>
             <small>${esc(b.desc)}</small>
-            <div class="abyss-award-pills">${perks.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+            <div class="abyss-award-pills">${perks.map(p => `<span>${window.AVEmblems ? window.AVEmblems.marks(esc(p)) : esc(p)}</span>`).join('')}</div>
           </div>
           ${b.gear && party.length > 1 ? partyPickerRow(party, who.id) : ''}
         </section>

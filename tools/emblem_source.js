@@ -144,7 +144,7 @@ const CLASSES={
 const COIN={ELEMENT:ci(0,0,43),ENHANCER:'M-26 -42H26Q42 -42 42 -26V26Q42 42 26 42H-26Q-42 42 -42 26V-26Q-42 -42 -26 -42Z',ABILITY:'M-31 -41H45L31 41H-45Z'};
 const ENG={boost:['#2f9e6e','ATK DEF STAM HLT CREATION GROWTH'],steal:['#c2378d','LIFE DRAIN FLOG WITHER'],trade:['#d9722b','RAGE BRACE BZRK CRYSTAL STANCE'],hex:['#6a3fd6','CONFUSE FEAR SOULCHAIN GAMBLE'],strike:['#d43545','WAVE BLAST DESTRUCTION']};
 const ENC=k=>Object.values(ENG).find(g=>g[1].split(' ').includes(k))[0];
-const ABC={Resolve:'#e8408f',Focus:'#2f7fd6',Block:'#4a5a8c',Blitz:'#ff7a3d',Shield:'#3d7bd9',Barrier:'#16a3a8',Parry:'#d9304a',Critical:'#b3182f','Sneak Attack':'#4b4270','Double Strike':'#8a3a9c',Summon:'#138a8f',Strategy:'#b97c10',Title:'#8f3cc4',Talisman:'#c23b2a',Arm:'#5a6b85',Trait:'#6a3fd6'};
+const ABC={Basic:'#3d9bff',Special:'#ff9f1c',Ultimate:'#ff3d7f',Enhancer:'#7bd148',Resolve:'#e8408f',Focus:'#2f7fd6',Block:'#4a5a8c',Blitz:'#ff7a3d',Shield:'#3d7bd9',Barrier:'#16a3a8',Parry:'#d9304a',Critical:'#b3182f','Sneak Attack':'#4b4270','Double Strike':'#8a3a9c',Summon:'#138a8f',Strategy:'#b97c10',Title:'#8f3cc4',Talisman:'#c23b2a',Arm:'#5a6b85',Trait:'#6a3fd6'};
 // ---- Clean-up pass: redrawn marks. Pieces separated by L get their own ink edge. ----
 {
 const S=(k,a)=>{ELEMENTS[k][1]=a}, sub=(c,e,a)=>{CLASSES[c][2][e][1]=a};
@@ -182,13 +182,25 @@ Object.assign(ENHANCERS,{
 Object.assign(ABILITIES,{
  Block:at(0,-1,1.12,[f('w',rr(-13,-2,26,27,8)+rr(-13,-24,6.4,28,3.2)+rr(-6.4,-28,6.4,32,3.2)+rr(.2,-26.5,6.4,30,3.2)+rr(6.8,-21,6.2,26,3.1)+'M-12 9L-22 -1Q-26 -6 -22 -9Q-18 -11 -15 -7L-9 1Z'),f('s','M7 -2H13V17Q13 25 5 25H-2Q8 20 7 -2Z'),l('k',1.8,'M-6.5 -14V0M0 -16V0M6.7 -14V0'),f('a','M-6 8H6V12H-6Z')]),
  Blitz:[f('c','M-30 -14H-17L-20 -8H-30ZM-30 -3H-21L-24 3H-30ZM-30 8H-23L-26 14H-30Z'),f('w','M-12 -25H4L28 0L4 25H-12L10 0Z'),f('s','M10 0H28L4 25H-12Z')],
- Shield:[f('w','M-18 -24Q0 -31 18 -24V24Q0 31 -18 24Z'),f('s','M8 -27Q13 -26 18 -24V24Q13 26 8 27Z'),l('a',3,'M0 -24V-10M0 10V24M-14 0H-10M10 0H14'),f('g',ci(0,0,8)),f('k',ci(0,0,2.5))],
- Parry:[...at(-6,-2,.85,sw,-45),l('g',4.5,'M2 -28Q4 -6 24 -8'),f('g','M20 -19L33 -8L20 3Z'),f('c',st(4,7,2.6,0,6,-8))],
+ // Shield (soaks damage) is a round buckler, so it never reads as DEF's pointed shield. Barrier (voids a hit) is a force-field honeycomb.
+ // Parry (returns a hit) is a blade with the blow turning back round it. All three must read at 14px on a status chip.
+ Shield:[f('w',ci(0,0,29)),f('s','M0 -29A29 29 0 0 1 0 29A36 36 0 0 0 0 -29Z'),l('a',5,ci(0,0,19)),f('g',st(5,13,6))],
+ Barrier:[...at(0,0,1.14,[[0,-15],[-14.5,10],[14.5,10]].flatMap(([x,y],i)=>[f(i===2?'s':'w',st(3,15.5,15.5,0,x,y)),f(i?'c':'g',st(3,7,7,0,x,y))]))],
+ Parry:[...at(-11,0,1.14,sw,0),L,l('g',7,'M24 -22L2 -3L15 9'),f('g','M25 -1L28 22L5 19Z')],
  'Double Strike':[f('w','M-25 21Q-12 -12 20 -28Q6 -4 -25 21Z'),f('s','M-16 28Q2 0 29 -14Q15 11 -16 28Z'),spark(-22,-20,7),spark(23,21,6)],
  Strategy:[f('w',rr(-18,-26,5,54,2)),f('g',ci(-15.5,-28,4)),f('g',rr(-26,24,21,6,2)),f('w','M-10 -24H24L15 -11L24 2H-10Z'),f('s','M-10 -5H19L24 2H-10Z'),f('a',st(5,7.5,3.2,0,3,-12))],
  Talisman:[f('w','M-12 -28H12V19L6 27L0 19L-6 27L-12 19Z'),f('s','M6 -28H12V19L6 27Z'),f('a',rr(-12,-22,24,5)),l('a',3,'M-5 -10H5M0 -10V10M-6 0H6'),f('a','M-5 9H5L0 15Z')],
  Arm:[f('w','M-20 -27H-6Q-2 -27 -2 -22V-16L-6 -14L-5 -3Q4 -19 16 -15Q28 -10 28 6V20Q28 26 22 26H-10Q-22 26 -22 14L-21 -12L-24 -16V-23Q-24 -27 -20 -27Z'),f('s','M28 6V20Q28 26 22 26H-10Q-18 26 -21 20Q8 24 20 12Q26 4 22 -11Q28 -4 28 6Z'),f('g','M-21.6 -9L-5.6 -11L-5.2 -5L-21.3 -3Z'),l('k',2,'M-5 -3Q0 8 12 6M-18 -21H-8')],
  Trait:[l('g',3,'M-9 -24H9M-9 0H9M-9 24H9'),l('w',5,'M-12 -29C-12 -13 12 -13 12 0C12 13 -12 13 -12 29'),L,l('w',5,'M12 -29C12 -13 -12 -13 -12 0C-12 13 12 13 12 29')],
+});
+// The four move slots and the Summon, in D.SLOT_COLOR colours. Basic is one slash, Special a comet, Ultimate an explosion,
+// Enhancer a wand. They sit on slot tags at about 13px, so each is one big shape.
+Object.assign(ABILITIES,{
+ Basic:[f('w','M-27 25Q-24 -20 27 -28Q10 4 -27 25Z'),f('s','M27 -28Q10 4 -27 25Q-2 -2 27 -28Z'),spark(17,17,11)],
+ Special:[l('g',6,'M-27 7L-10 -3M-25 25L-3 3M-7 27L3 10'),L,f('w',st(5,23,10.5,18,9,-9)),f('c',st(5,9,4.5,18,9,-9))],
+ Ultimate:[f('g',st(9,33,20)),f('w',st(9,21,12.5,20)),f('c',st(4,11,4.5))],
+ Enhancer:[...at(-7,8,1,[f('w',rr(-4.5,-17,9,38,3)),f('s',rr(0,-17,4.5,38,2)),f('c',rr(-4.5,10,9,11,3))],45),L,f('g',st(4,20,7.5,0,11,-10)),f('w',st(4,8,3,0,-17,-19)+st(4,8,3,0,20,20))],
+ Summon:[f('w','M0 -3Q9 -3 13 7Q22 16 17 23Q11 29 0 24Q-11 29 -17 23Q-22 16 -13 7Q-9 -3 0 -3Z'),f('s','M3 -3Q10 -2 13 7Q22 16 17 23Q11 29 3 25Q14 14 3 -3Z'),f('g',ci(-23,-3,6.5)+ci(-9,-18,7.5)+ci(9,-18,7.5)+ci(23,-3,6.5))],
 });
 ABILITIES.Critical=[l('w',4.5,ci(0,0,19)),l('w',4.5,'M0 -30V-14M0 30V14M-30 0H-14M30 0H14'),f('c',st(4,11,4)),f('g',ci(0,0,3))];
 // Classes
@@ -224,4 +236,12 @@ const ENGAGEMENT={
  OVERPOWER:['#12a0b0',[...at(0,10,.82,[f('w',UPC)]),...at(0,-9,.82,[f('g',UPC)])]],
 };
 COIN.ENGAGEMENT='M-38 -42H38V20L0 46L-38 20Z';
-module.exports={ENGAGEMENT,ELEMENTS,ENHANCERS,ABILITIES,CLASSES,FRAMES:FR,COIN,GROUPS:ENG,ABILITY_COLORS:ABC,CROWN:M.crown,INK:'#2a0f4a'};
+
+// Fighter stats: one bold mark each on a wide hexagon, read mostly at 12-16px on stat chips.
+const STATS={
+ atk:['ATK','#f0512f',at(1,-1,1.16,[f('w','M0 -33L8 -23V9H-8V-23Z'),f('s','M0 -33L8 -23V9H0Z'),f('g',rr(-17,8,34,8,3)),f('c',rr(-4,16,8,13,3))],45)],
+ def:['DEF','#2f7fe0',[f('w','M0 -31L26 -22V-2Q24 20 0 32Q-24 20 -26 -2V-22Z'),f('s','M0 -31L26 -22V-2Q24 20 0 32Z'),f('g','M0 -17L14 -12V-1Q13 12 0 20Q-13 12 -14 -1V-12Z')]],
+ spd:['SPD','#1fa866',at(0,2,.86,[f('w','M-6 -25H12V-2Q15 6 26 9Q32 11 32 20H-10V-6Z'),f('s','M-10 13H32V20H-10Z'),f('g','M-8 -24L-34 -19Q-30 -12 -25 -11L-31 -8Q-27 -1 -22 -1L-26 3Q-20 9 -8 5Z'),f('c',rr(-12,19,46,8,3))])],
+};
+COIN.STAT='M-25 -42H25L46 0L25 42H-25L-46 0Z';
+module.exports={STATS,ENGAGEMENT,ELEMENTS,ENHANCERS,ABILITIES,CLASSES,FRAMES:FR,COIN,GROUPS:ENG,ABILITY_COLORS:ABC,CROWN:M.crown,INK:'#2a0f4a'};
