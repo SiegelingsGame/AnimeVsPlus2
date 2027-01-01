@@ -5,6 +5,277 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2026-12-31 · PR #256 · No bars above and below story scenes
+**Shipped:**
+- Story scenes fill the screen on every device; the purple bars at the top and bottom are gone.
+- The conversation box sits a little lower, just above the phone's bottom edge.
+**Compatibility:** save v25 unchanged. Tag `nobars1` (style.css). CSS only.
+**Checks:** `test_site_scenes_browser.cjs` plays all 169 scenes and now checks for bars; arcade style passes. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- PR #231 removed the bars only on sideways phones; dropping them everywhere is simpler and matches what the owner wants.
+- Risk: the lower conversation box on phones with a home bar was checked only in simulated screens.
+**Next time:** ask whether the opening films should lose their dark bars too.
+
+## 2026-12-31 · PR #254 · Moves as cards on the full scan, a tidier Pacts screen, and two honest deploy checks
+**Shipped:**
+- Full Scan opens on the fighter's four moves, drawn like the battle cards: power right now, cost and a line about what each does. Tap one for the full rule.
+- All four fit without scrolling on phones; the stats are on the Build page there.
+- Abyssal Pacts, sideways and on desktop: Back / Bind sits right under the Pact's details, and the circle of Pacts is bigger.
+**Compatibility:** save v25 unchanged, no rules or data touched. Tags `scanmoves1` (battle-hud.css, game.js) and `pactdock1` (abyss-events.css).
+**Checks:** `test_world_areas.js` now measures a near miss again (400 walks or 800 battles) and passes; limits and fights are unchanged. `verify_live.sh` reads tags with hyphens and compares merged js/css files. Fighter bubbles, arcade style, small phone battle, turn timeline, turn order, combat tutorial, Abyss roots and `test_fab_docks_browser.cjs` (which failed before the Pacts fix) pass. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- Sharing the deck's look made the cards quick; fitting four on a 320 px phone took the stats row away.
+- Risks: long descriptions are cut to two lines on phones, and a fight only slightly past a balance limit can now pass.
+**Next time:** fix `test_universe_select.js`, so every Node check is green.
+
+## 2026-12-31 · PR #255 · Abyss shop previews, Abyss-only layer rewards, boosts that scale
+**Shipped:**
+- Tapping an Abyss shop item opens a preview in the tray above the dock, with stats and moves before and after, and Buy. Recruits show their whole fighter page.
+- Shop rows keep their height and sold items move to the end. The layer award panel is no longer mostly empty.
+- Clearing a layer offers a title, a move and a summon found nowhere else (48 in all), each with a random quality: Relic, Radiant, Mythic or Abyssal.
+- HP, ATK and DEF boosts across the Abyss grow with the party's level.
+**Compatibility:** adventure save v25 and Abyss run v6 unchanged, no migration. Saved runs keep stock and rewards already rolled. Tags `abyssrelics1`. Tuning in `ABYSS`: `upgrade`, `award.boost`, `shrine`, `partyBoost` are now shares; `relics` is new. Simulated even-level boss wins on floor 94 went from 68% to 82%, most others up 3 to 10 points; eight levels under, 13% to 45%.
+**Checks:** `test_abyss.js`, the new `test_abyss_shop_preview_browser.cjs` (four sizes), layer change, crossings, Abyss and arcade style browser tests pass. `test_universe_select.js`, `test_world_areas.js`, `test_world_geography.js` and (on Windows line endings) `test_emblems.js` fail on main too. No physical phone test.
+**Reflect:**
+- Previews run the real purchase on a copy, so they can't disagree with Buy.
+- Risks: runs may be easier deep down, and some relic and boost pairs were not tried. The simulation used the AI for both sides.
+**Next time:** open loot, summon and find rewards in the same tray; raise late bosses if deep floors feel easy.
+
+## 2026-12-31 · PR #253 · Enemy name plates, engagement emblems, emblems in the log, subclass page links
+**Shipped:**
+- An enemy's name in battle is bright red, with an engagement emblem beside it (two down chevrons to two up) showing how the fighter whose turn it is stands against it.
+- Emblems replace emoji in the battle log and status ribbon, toasts, result notes, Codex rows and the Abyss hero pills.
+- The Subclass and Speciality badges on a Party page, and the subclass chips in each Codex class row, open the subclass page.
+- A Draconic hit with Wind fused in feeds the party Wind bonus on a crit or saved miss and adds that bonus to its damage.
+**Compatibility:** save v25 unchanged, no migration. Tags `engage1`–`engage3`, `emblems3`. `js/emblem_data.js` rebuilt with an `engagement` table. Seeded `simulate.js 1 20` runs clean; no tuning tables changed.
+**Checks:** `tools/test_emblems.js` (swap, engagement emblems, `engagementAgainst`) and `tools/test_draconic.js` (Wind fusion) pass with the other Node tests; arcade style, turn order, party menu and combat tutorial browser tests pass. `test_universe_select.js` and `test_world_areas.js` fail on main too. Abyss pills and toasts were not opened in a browser; the scan pill was checked by script only.
+**Reflect:**
+- The log swap is one table in the renderer, so the engine's text did not change. A blanket emoji replace would have broken escaped text; each spot was checked for HTML.
+- Risks: the name-plate emblem is about 15 px on a phone, so colour is hard to read; a Wind-fused Draconic adds to an already growing Wind bonus.
+**Next time:** a bigger emblem option; emblems in tooltips and select options need a non-HTML form; the log could carry keys in place of emoji.
+## 2026-12-31 · PR #252 · More battle, smaller buttons on upright phones
+**Shipped:**
+- Upright phones lose the stats bar under the buttons; the raised fighter card shows the same numbers, with status chips on its top edge.
+- On short screens (720 px or less) moves take two lines, Resolve and the summon one, and Blitz / Block are lower. The button area went from 285 to 219 px, and from 303 to 277 px at 393x800.
+**Compatibility:** save v25 unchanged. Tag `smallphone2` (battle-hud.css). CSS only; sideways phones, tablets and desktop are unchanged.
+**Checks:** the new `test_small_phone_battle_browser.cjs` (four sizes, one and three fighters), tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style pass. `test_fab_docks_browser.cjs`, `test_universe_select.js` and `test_world_areas.js` fail as already listed for main. No physical phone test.
+**Reflect:**
+- Reusing the sideways layout's two-line moves and desktop's edge chips made it quick and consistent.
+- Risks: at 320 px, long move names are shortened, and one-on-one fights with enemy cards on are still tight.
+**Next time:** hide enemy cards by default at 320 px, or make them shorter there.
+
+## 2026-12-31 · PR #249 · Emblems, subclass pages, path titles and plain rule text
+**Shipped:**
+- Drawn emblems replace emoji for classes, subclasses, specialities, elements, enhancers and abilities on the main battle and menu screens.
+- Tapping a subclass in the class details opens a page for it; the premade **Full details** is a full fighter sheet.
+- Every subclass and speciality earns a title (120), shown on the level 3 and 5 choices.
+- Class, trait, enhancer and element text is rewritten in plain words; move cards show a short line with the numbers behind **Details**.
+- Rule changes: Reckless costs recoil or a turn (not both), party Wind grows faster and is no longer shared with enemies, Draconic penetrates, crits and misses by its two fused elements.
+**Compatibility:** save v25 unchanged, no migration; path titles go to the shared gear list and are granted on load for routes already taken. New files `js/emblem_data.js`, `js/emblems.js`, `js/path_titles.js`. New data `D.WIND`, `D.RECKLESS`, element `short`, enhancer `rule`. Battle state: `B.wind` is `{ party, enemy }`. Balance moved: The Splitpusher 1.9 to 1.7 HP; `simulate.js 1 20` still wins the last stages 95-100%.
+**Checks:** emblem, path title, rule text and Draconic tests are new and pass with the other Node tests; arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests pass. `test_universe_select.js` and `test_fab_docks_browser.cjs` fail on main too; `test_world_areas.js` is the known noisy road-walk check.
+**Reflect:**
+- Keeping emblems, titles and text in data tables made each request a small step; the balance checks caught Wind at 35% and the Reckless boss before they shipped.
+- Risks: the Splitpusher solo check sits near its floor; path title powers (+12% / +15%) and Draconic against protected foes are untested in real play; text was checked by eye on the premade sheet and level-up choice only.
+**Next time:** emoji remain in the battle log, toasts, Codex rows and Abyss screens; the subclass page could open from Party and the Codex; a Wind fusion does not feed the party Wind bonus.
+
+## 2026-12-31 · PR #250 · Fast foes can't take every turn, and first-fight tips are opt-in
+**Shipped:**
+- With the Speed race setting, a fighter gets at most three turns to any one opponent's one, and SPD above 100 adds no more. Mitsuri Kanroji's SPD is 77, not 770.
+- First-fight tips show only after Play Tutorial, as a line or two that stays clear of the fighters (over the enemy card's stat chips when enemy cards are on).
+- New heroes are pointed at Basic. Premades are led to their Ultimate: use moves, Focus or Blitz to charge it, then use it.
+**Compatibility:** save v25, no version bump: optional `S.tutorial`, and saved SPD copies over 100 are reset from the card on load. Tags `run2` (data, engine, game), `firstfight2`, `spd1`. Seeded `simulate.js 1 20 7` is identical before and after with Rounds, and with Speed race.
+**Checks:** battle rules, tutorial (Node and browser) and arcade style pass. `test_universe_select.js` fails on main too. `test_battle_views_browser.cjs` ran on the outskirts maps only. **Merged with one new failure, approved by the owner:** `test_world_areas.js` (mothhollow/wick 2.8 and saltstair/sump 2.6 tries, limit 2.2). It averages 20 seeded walks, and Mitsuri's new SPD shifts the dice. Over about 1,700 walks each, SPD 770 and 77 give the same means (2.1 to 2.2), so the difficulty did not change. No physical phone test.
+**Reflect:**
+- The cap is one data number (`maxTurnRatio`), so it is easy to tune. A test had to be reordered because it swapped fights mid-attack.
+- Risks: several fast foes can still each take three turns before a slow hero acts. 77 is our reading of the typo.
+**Next time:** give the walk check in `test_world_areas.js` far more walks; two fights sit on its limit, so take the numbers to the owner before moving it. On small phones, drop the bottom stats strip and tighten the buttons to give the battle more room (owner request). The Ultimate meter is off by default, so most new premades see "Ultimate ready!" on turn one. Making it the default needs bosses retuned first. A few cards have SPD below 1 (Itsuka, Ectoplasm) and look like typos too.
+
+## 2026-12-31 · PR #251 · The first ambush is a fight or a run
+**Shipped:**
+- Road Ambush has no Cancel: fight, or Run with the chance on the button (average Speed against theirs, 10-95%).
+- Getting caught starts the fight. In it, ☰ → Run replaces the free Retreat, costs the turn and gets 10 points easier per try.
+- Once won, a rematch can be cancelled as before. Other fights are unchanged.
+- The place chip ("Willowmere · Enter") no longer stays behind the open full map.
+**Compatibility:** save v25 unchanged; `data.js`, `engine.js`, `explore.js` and `game.js` tags bumped; new `RUN` numbers and `ambush: true` on one stage in `js/data.js`. No change to battle balance.
+**Checks:** the new `test_run_away.js`, quest places, Willowmere, world HUD, tutorial, arcade style, place chip and world map passed. `test_universe_select.js` fails here and on main.
+**Reflect:**
+- Went well: the rule is pure engine code, so the port gets it for free. Harder: the free Retreat was a second way out, and the place chip test's old failure on main turned out to be a real bug.
+- Watch: new players at 50% may be caught often; Run needs Auto off; no physical phone test.
+**Next time:** other story battles could take `ambush: true`.
+
+## 2026-12-31 · PR #248 · Weaker phones get battle map shadows
+**Shipped:**
+- Phones and other devices with 4 cores or 4 GB and below now see scenery cast shadows on battle maps, a little plainer than on desktop.
+- Only the weakest devices (2 cores or 2 GB and below) keep blob shadows alone.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake2`. Battle rules, balance and data untouched.
+**Checks:** battle sky (three device tiers), battle locations, battle motion and Auto camera pass; all 83 maps pass in three cameras. `test_universe_select.js` fails on main too. No physical phone test.
+**Reflect:**
+- Cheap to do once shadows were drawn once per battle; the sky test's lightning threshold was timing-dependent and had to be loosened.
+- Risks: frame rate on weak phones, which now do more work per pixel. If battles stutter, raise the cut-off in `SHADOWS` (`js/battle3d.js`).
+**Next time:** a Settings switch for shadows would let players decide.
+
+## 2026-12-31 · PR #247 · Roads go round what was built on them
+**Shipped:**
+- Roads curve around story battle places, cave entrances and villages instead of running underneath. 22 of the 30 story places had a road under them.
+- Loose ore and cacti moved to the roadside; trees in the way of a bend are cut.
+**Compatibility:** save v25 unchanged, no migration. Tag `bends1` (world.js). Battle rings, doors, villages and anything saves know by its tile did not move.
+**Checks:** `test_quest_places.js` now fails if a road runs under a place or stops reaching its ring. World geography, caves, roads, quests and areas tests pass, with the caves, roads and world streaming browser tests. `test_universe_select.js` fails on main too. README needs no change. No physical phone test.
+**Reflect:**
+- Bending the road was safer than moving places, because saves and battle rings depend on where those stand.
+- Risk: a bend changes which tiles are road, so wild fights near these places shift slightly (5.4 expected over the four town walks before the land is reshaped, 5.0 now).
+**Next time:** the iron vein by Large Tunnel still sits on the road's edge; moving it needs a save-safe id.
+
+## 2026-12-31 · PR #246 · Battle map shadows are drawn once
+**Shipped:**
+- Battles on stronger devices do less work each frame; the maps look the same.
+- Windmill sails, floating isles and scenery that fades from the camera keep a still shadow.
+**Compatibility:** save v25 unchanged, no migration. Tag `bake1`. Battle rules, balance and data untouched.
+**Checks:** battle sky, battle locations and battle motion pass; preflight node tests as on main (`test_universe_select.js` fails there too). The all-maps camera sweep and the Auto camera test were not re-run. No physical phone test.
+**Reflect:**
+- A two-line change cut a windmill-map frame from 163 to 119 draw calls and about 223k to 128k triangles; a comment inside a one-line test block broke the test until it was moved.
+- Risks: anything added or moved after the map is built casts no shadow until the map is redrawn.
+**Next time:** the owner may want shadows on weaker phones now that they are cheap; needs a real-phone frame rate check first.
+## 2026-12-31 · PR #245 · The portal film plays in the town you are standing in
+**Shipped:**
+- Reach level 6 in Willowmere and the Universe Rift film plays in the open town, then you carry on from the same spot.
+- The hero stays in the crowd; they used to slide off the map when the rift opened.
+- If the graphics drop out mid-film, or the next screen fails, the black cover still lifts.
+**Compatibility:** save v25 unchanged, no migration. Tags `riftlive1` and `riftlive2` (game.js, merged with #244). No rules or tuning touched.
+**Checks:** `test_portal_scene_browser.cjs` now checks that the town comes back unchanged, the save keeps its position and lost graphics recover. Prologue, reunion, sister, unbound, Willowmere, arcade style and battle views browser tests pass. No physical phone test.
+**Reflect:**
+- Reusing the open town cut the graphics objects made around the film from 1,030 to 176. Cropping Willowmere for players elsewhere saved only about 5%, because the shots look up the whole street.
+- Risk: the player's report of a crash after this film was never reproduced, so it may not be solved. Watch for it most when level 6 comes outside town.
+**Next time:** closer shots for the film outside town, so much less of Willowmere has to be built.
+
+## 2026-12-31 · PR #244 · Battle maps are places, with skies, shadows and roadside lamps
+**Shipped:**
+- Every biome fights at a place of its own (windmill crossroads, forest shrine, shipwreck beach, caldera forge...), with a town square and a castle per biome.
+- Each place has its own hour: painted sky with drifting clouds, sun or moon, haze, and weather such as rain and lightning, aurora, mist and fireflies.
+- Scenery casts real shadows on stronger devices; lampposts, benches, signposts and crates line the roads of open-field maps.
+- Turning Auto on switches to the Action camera and turning it off gives the player's camera back.
+**Compatibility:** save v25 unchanged, no migration; one new optional setting (`autoView`). New files `js/battle_locations.js`, `js/battle_sky.js`. Tags `skies1`, `skies2`, `roadside1`. Battle rules and balance untouched; merged with the turn timeline from #242.
+**Checks:** auto camera, battle locations, battle sky, battle motion, arcade style and stat pops pass; all 83 maps pass in Classic, Vs and Action. `test_roster_browser.cjs` and `test_universe_select.js` fail on main too. No physical phone test.
+**Reflect:**
+- Building the sky, weather and roadside from data tables kept each round small; the low sun needed a floor on its light angle or shadows vanished.
+- Risks: frame rate on phones (shadows are off at 4 cores or 4 GB and below, by estimate); darker maps (storm, abyss, volcanic) on dim screens.
+**Next time:** #228 still holds older battle scenery that overlaps this; story areas and cities do not have the new skies yet.
+
+## 2026-12-31 · PR #242 · A turn timeline in every battle
+**Shipped:**
+- Battles show who acts now and every coming turn, on upright phones too, where the old strip was hidden.
+- In a Speed race, a bar under each face shows how close that fighter is to acting.
+- Badges mark turns that will be lost, foes with the same name are numbered, and tapping a face scans or targets that fighter.
+**Compatibility:** save v25 unchanged, no migration. Tag `timeline1`. New data `TURN_TIMELINE` and `TURN_SKIPS`. Battle rules untouched: `simulate.js 1 20 7` matches main under both turn rules.
+**Checks:** `test_battle_rules.js` and the new `test_turn_timeline_browser.cjs` pass, with the turn order, fighter bubbles, combat tutorial, arcade style and battle browser checks. `test_fab_docks_browser.cjs` had a stale step, now fixed: its battle scan checks pass, and it still fails on the off-centre Pacts panel on wide screens, with the same numbers on main. `test_mobile_stability_browser.cjs` (line 207) failed before this change too. No physical phone test.
+**Reflect:**
+- The engine already forecast turns, so this was mostly drawing; the hard part was room on short phones.
+- Risks: the row takes 38-45 px of arena height on upright phones, and scan bubbles are a little smaller on an iPhone SE.
+**Next time:** preview how a move that changes Speed would shift the order; number same-named foes in the arena too.
+
+## 2026-12-31 · PR #243 · The Abyss map moves on after a layer's last floor
+**Shipped:**
+- Claiming the award after floor 12, 24 … 94 brings in the next layer's map under its name.
+- The three crossings lead down into its first floor; they used to climb back over the cleared layer.
+- The label of a cleared boss is readable, and the layer switcher no longer covers a second layer name on upright phones.
+- On a sideways phone the two lowest Abyssal Pacts can be tapped without zooming; the Back bar covered them.
+**Compatibility:** save v25 and the Abyss run save unchanged, no migration. Tags `abysslayer1` (map) and `abysslayer2` (styles). Rules and tuning untouched.
+**Checks:** new `test_abyss_layer_change_browser.cjs`. The Abyss, descent and roots browser tests, which failed on main, pass again: a scouting crossing had spoiled one, one waited for the wrong button after a reload, and one had found the covered Pacts. No physical phone test.
+**Reflect:**
+- Following up the three old failures turned up a real bug.
+- Risks: floors in layers 2-8 stand a little closer together, most on a small phone's full map.
+**Next time:** on a small phone's full map the last boss's label touches the bottom edge.
+
+## 2026-12-30 · PR #241 · The Abyss map lines up on desktop
+**Shipped:**
+- On desktop and widescreen, Abyss floors sit on the painted path; they used to float away from it.
+- Zooming in on a wide window scrolls sideways, and the map turns correctly when the window is resized.
+- Crossing diamonds follow the curve of the path, and floors are larger on the desktop full map.
+**Compatibility:** save v25 and the Abyss run save unchanged, no migration. Tag `abysswide1`. Battle rules and tuning untouched.
+**Checks:** the new `test_abyss_wide_map_browser.cjs` passes, with the arms, cabinet, retreat, move art and arcade style browser checks. `test_abyss_browser.cjs` (line 314), `test_abyss_descent_browser.cjs` (line 34) and `test_abyss_roots_browser.cjs` (line 51) fail at the same lines on main. No physical phone test.
+**Reflect:**
+- One shape test now drives everything; before, the painting and the floors each had their own.
+- Risks: the zoomed desktop map runs sideways now, which players used to the old downward view will notice.
+**Next time:** the layer name scrolls out of view on a zoomed wide map.
+
+## 2026-12-30 · PR #240 · Real shops and ruins along the roads
+**Shipped:**
+- Road shops and homes are built like the towns' own, in the style of each land, with the shop's name on a board.
+- Ruins are roofless houses, fallen halls and an archive you can enter; they were whole houses with the lights on.
+- Every open door on the road offers Enter and says what the place is.
+- The maps draw each building as it stands, in towns and villages too; ruins are in the key.
+**Compatibility:** save v25 unchanged, no migration; no tile, door or room moved. New file `js/road_props.js`, new data `ROAD_HOUSES` and `WORLD_HUD.doors`. Tag `roads1`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 17 browser suites pass; `test_world_areas_browser.cjs` needs about five minutes. No physical phone test.
+**Reflect:**
+- Reusing the towns' house styles made this quick, and draw calls in the busiest area rose by only 0-3%.
+- Risks: small building pictures on the Local map on small phones.
+**Next time:** exits, ladders, save points and the other universes' maps still use icons.
+
+## 2026-12-30 · PR #239 · Cave entrances that look like their caves
+**Shipped:**
+- Caves have nine new entrances (tunnel, dens, grottoes, ice, lava, vault, crypt, barrow); ordinary mines keep their timber mouth.
+- The name hangs over the way in, and stepping up offers Enter with the cave's level, or says it is locked.
+- Region and Local draw caves as themselves, and Local names them.
+**Compatibility:** save v25 unchanged, no migration; no cave moved or renamed. The rock beside the six older cave doors is solid now. Tag `caves2`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 15 browser suites pass, caves and world air among them. No physical phone test.
+**Reflect:**
+- Enter walked up to the door and stopped; only the browser test that really goes in caught it.
+- Risks: reading the name boards on small phones.
+**Next time:** shops and ruins are still icons on the maps.
+
+## 2026-12-30 · PR #238 · Starfall Sanctum, the five villages, and a map that opens on Local
+**Shipped:**
+- Starfall Sanctum is a white marble town on an island above the clouds, with two star pools, the Orrery and a domed observatory.
+- Copperwell, Pinewatch, Switchback, Lantern End and Skyrest are real places, inside and from the road, with a name over the gate instead of an icon. Their quest givers and residents hold conversations.
+- The full map always opens on Local, close in on you, and Local names the towns and villages.
+**Compatibility:** save v25 unchanged, no migration. Three village entrances moved (Pinewatch, Switchback, Lantern End); saves inside a village keep their map id. Tags `villages1` and the Starfall tags. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). 21 browser suites pass, `test_villages_browser.cjs` among them; the World map check passes with a 150 ms reopen limit instead of 50 (slow machine). No physical phone test.
+**Reflect:**
+- A comment on the same line had swallowed the code that draws the ground beyond every town. No test saw it; pictures of all the towns did.
+- Old saves in the villages and by the moved gates were checked tile by tile: `safeSpot` puts every one on open ground.
+- Risks: map reopen speed on old phones.
+**Next time:** cave doors are the last named places drawn as icons; people in the villages could react to each other's quests.
+
+## 2026-12-30 · PR #236 · People hint at the hidden rooms
+
+**Shipped:**
+- 45 people in towns, houses and villages can be asked “Heard any rumors?”. Between them they know all 34 hidden rooms.
+- A hint names the place, the way there from where the speaker stands and what to look at, never the prize.
+- After finding one, “I found that place” gets a reply from whoever mentioned it.
+**Compatibility:** save v25 unchanged, no migration; `rumor:<npc>:<secret>` keys go in `ws.keys`. New data: `WORLD_HUD.talk.rumor`, `js/rumors.js`. Tags `rumors1`, `rumors2`. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser tests for rumors, hidden rooms, Willowmere, towns, HUD, site scenes, quest places and arcade style pass. No physical phone test.
+**Reflect:**
+- Making room for the new question by showing one topic fewer hid one of Guard Holt’s replies. The Willowmere test caught it.
+- Risks: a scripted talk now has up to eight replies, so more scrolling on a phone.
+**Next time:** a page of rumors heard, and hints from shopkeepers.
+
+## 2026-12-30 · PR #237 · Gloamhaven rebuilt round its bell
+**Shipped:**
+- Gloamhaven has a crooked lane from the gate to the bell, two gardens of stones with lamps, a crypt, the Ribbon Tree and a mushroom garden, with wide streets and a clear path to every door.
+- Stone houses have steep roofs and pointed doors and windows that glow; dark hills, bare woods and mist lie round the town, in an evening light.
+- Eight people hold conversations that follow Morrigan, the bell quest and the Rift.
+- The town stands on the world road and is drawn on the map instead of an icon.
+**Compatibility:** save v25 unchanged, no migration. The town is 32×28; the bell quest's tile (16,6) is unchanged, and a save parked inside a new wall moves to the nearest open tile. Battle rules untouched. Tags `gloam1`.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Twelve browser suites pass. The World map check passes at three sizes with a 150 ms reopen limit; this machine misses the usual 50 ms. No physical phone test.
+**Reflect:**
+- Went well: layout, talks and map drawing followed the four towns before it; a fifth drawn town fits on small World maps without shrinking further.
+- Harder than expected: the first lamplight was pink and too bright, and the woods too dense to read as a graveyard.
+- Risks: frame rate on older phones with the bare trees and mist, and whether the evening light is bright enough outdoors on a phone.
+**Next time:** Starfall Sanctum, then villages and cave doors.
+
+## 2026-12-30 · PR #235 · Neon Harbor rebuilt as a harbor city
+**Shipped:**
+- Neon Harbor has wide streets, a night market by the last of the old canal, a long quay under the blue crane, a lit skyline, and Imani's container home on a pontoon.
+- Eight people hold conversations that change after Director Null and once the portal opens.
+- The city stands on the world road and is drawn on the map instead of an icon.
+- A flat roof in front of the camera fades, so the Guild no longer hides the quay on a phone.
+**Compatibility:** save v25 unchanged, no migration. The town grew to 32×28; the freight quest's marks kept their tiles, and a save parked inside a new wall moves to the nearest open tile. Merged with PR #234 (caves, hidden rooms); Sook's hidden workshop still opens. Battle rules untouched.
+**Checks:** every `tools/test_*.js` passes except `test_universe_select.js` (fails on main too). Browser suites for towns, Willowmere, scenes, HUD, map and quest places pass. `test_world_map_browser.cjs` misses its 50 ms reopen limit on the test machine, with or without this work, and passes otherwise. No physical phone test.
+**Reflect:**
+- Went well: the fourth town reused the houses, talks and map code; only its look was new.
+- Harder than expected: a fourth drawn town crowded land names off the World map on small phones.
+- Risks: frame rate on older phones with the skyline and glow, and room on the World map for the next two towns.
+**Next time:** Gloamhaven, Starfall Sanctum, villages and cave doors.
+
 ## 2026-12-30 · PR #234 · Caves and ore in the open world, hidden rooms, and a safe Abyss retreat
 
 **Shipped:**

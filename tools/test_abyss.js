@@ -138,7 +138,7 @@ while (X.pending(l1Run)) { assert(X.rollCrossing(l1Run)); assert(X.acknowledgeCr
 assert.equal(X.tryExit(l1Run).event, 'next');
 assert.equal(l1Run.depth, 12, 'advances onto Floor 13 (Layer 2) after the crossing');
 assert.equal(X.layerOf(l1Run.depth).num, 2);
-assert.ok(E.charStats(h1).atk >= atkPre12 + A.layers[0].award.atk, 'Layer Completion Awards permanently buff party ATK');
+assert.ok(E.charStats(h1).atk >= atkPre12 + Math.round(202 * A.layers[0].award.boost), 'Layer Completion Awards permanently buff party ATK');
 assert.ok(l1Run.gold > goldPre12 + A.layers[0].award.gold, 'Layer Completion Awards pay gold bounty');
 
 // Floor 94 completion -> feels like the end -> Final Layer reveal -> 6-floor Boss Gauntlet (95, 96, 97 Boon, 98, 99 Boon, 100)
@@ -197,11 +197,63 @@ X.begin(lost);
 X.finishFight(lost, false, [{ id: lost.fighters[0].id, hp: 0, level: 5, xp: 0 }]);
 assert.equal(lost.phase, 'over');
 
+// Boosts grow with the party's level and are always worth more than one level of that stat.
+{
+  const r = X.begin(X.newRun(3));
+  let last = 0;
+  for (const level of [5, 20, 50, 84]) {
+    r.fighters[0].level = level;
+    const hp = X.upgradeAmount(r, 'hp'), atk = X.upgradeAmount(r, 'atk');
+    assert.ok(hp > last && hp > 160 && atk > 13, `level ${level}: +${hp} HP, +${atk} ATK`);
+    r.fighters[0].bonus = { hp: 9999 };
+    assert.equal(X.upgradeAmount(r, 'hp'), hp, 'earlier boosts do not feed later ones');
+    last = hp;
+  }
+}
+// Abyss relics: every record resolves, qualities get stronger, and no catalog item shares a name.
+{
+  const R = A.relics, known = new Set([...AVVS.titles, ...AVVS.arms, ...AVVS.pets].map(x => x.n));
+  const find = { title: E.findTitle, arm: E.findArm, pet: E.findPet };
+  for (const kind of ['title', 'arm', 'pet']) {
+    for (let layer = 0; layer < 8; layer++) assert.ok(R[kind].some(r => r.layer === layer), `${kind} for layer ${layer + 1}`);
+    for (const r of R[kind]) {
+      const recs = R.qualities.map(q => (assert.ok(!known.has(q.prefix + r.n), r.n), find[kind](q.prefix + r.n)));
+      assert.ok(recs.every(x => x && x.u === R.universe), r.n);
+      if (kind === 'title') for (const [ab, , el] of recs[0].a) { assert.ok(AVTraits.TITLE_FX[ab] || AVTraits.TITLE_RULES[ab], ab); if (el) assert.ok(D.ELEMENTS[el], el); }
+      else { assert.ok(D.ELEMENTS[r.e || r.ty], r.n); assert.ok(recs.every((x, i) => !i || (x.v || x.p) > (recs[i - 1].v || recs[i - 1].p)), `${r.n} grows with quality`); }
+    }
+  }
+  const hero = X.begin(X.newRun(3)).fighters[0];
+  const best = Math.max(...AVVS.arms.filter(a => a.k === 'ULTIMATE' && D.ELEMENTS[a.e]).map(a => E.abyssArmMove(hero, a).ap));
+  assert.ok(E.abyssArmMove(hero, E.findArm('Black Tide Requiem')).ap > best, 'the plainest relic move beats any ordinary Arm');
+  // The same win always rolls the same rewards; deeper layers roll better qualities; earlier layers never show later relics.
+  const clear = (seed, depth) => { const r = X.begin(X.newRun(seed)); r.depth = depth; r.room = {}; r.layer1Revealed = true; return X.finishFight(r, true, []); };
+  assert.deepEqual(clear(9, 23).offers, clear(9, 23).offers);
+  const good = depth => { let n = 0; for (let s = 1; s <= 200; s++) n += clear(s, depth).offers.filter(o => /^(Mythic|Abyssal) /.test(o.name || '')).length; return n; };
+  assert.ok(good(93) > good(11), 'deeper layers are luckier');
+  for (let s = 1; s <= 60; s++) for (const o of clear(s, 11).offers) if (o.name) assert.equal(find[o.kind](o.name).layer, 0);
+  // A claimed relic survives save and reload, and fights.
+  const run = clear(9, 47), arm = run.offers.find(o => o.kind === 'arm');
+  X.claimLayerReward(run, run.heroId, arm);
+  const back = X.restore(JSON.parse(JSON.stringify(run)));
+  const slot = E.findArm(arm.name).k.toLowerCase();
+  assert.equal(E.makeUnit(back.fighters[0], 'ally', { abyssArms: true }).moves[slot].name, arm.name);
+}
 const shopRun = X.newRun(3);
 X.begin(shopRun);
 shopRun.rooms[0] = 'shop';
 shopRun.gold = 200;
 const stock = X.openShop(shopRun);
+// A preview is the real purchase on a copy: same result, and the run is untouched.
+for (const item of stock.filter(i => i.kind !== 'recruit')) {
+  const before = JSON.stringify(shopRun), bought = JSON.parse(before);
+  bought.gold = Math.max(bought.gold, item.price);
+  const seen = X.previewBuy(shopRun, item.id, shopRun.heroId);
+  assert.equal(JSON.stringify(shopRun), before);
+  assert.equal(X.buy(bought, item.id, shopRun.heroId).ok, seen.ok);
+  assert.equal(JSON.stringify(seen.run.fighters[0].gear), JSON.stringify(bought.fighters[0].gear));
+  assert.deepEqual(E.charStats(seen.run.fighters[0]), E.charStats(bought.fighters[0]));
+}
 const gear = stock.find(i => i.kind === 'arm');
 assert.equal(X.buy(shopRun, gear.id, shopRun.heroId).ok, true);
 assert.equal(shopRun.fighters[0].gear.arm, gear.name);
@@ -241,8 +293,8 @@ assert.ok(rec.party.includes(ally3.id));
 const up = X.newRun(11);
 X.begin(up);
 const atk = E.charStats(up.fighters[0]).atk;
-X.applyOffer(up, up.heroId, { kind: 'upgrade', stat: 'atk', amount: A.upgrade.atk });
-assert.equal(E.charStats(up.fighters[0]).atk, atk + A.upgrade.atk);
+X.applyOffer(up, up.heroId, { kind: 'upgrade', stat: 'atk', amount: 24 });
+assert.equal(E.charStats(up.fighters[0]).atk, atk + 24);
 
 assert.equal(X.restore(null), null);
 assert.equal(X.restore(a).seed, a.seed);

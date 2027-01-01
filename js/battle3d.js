@@ -30,6 +30,15 @@
       return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || small;
     } catch (e) { return false; }
   })();
+  // Real cast shadows in battle locations: the size of the shadow map. They are drawn once per battle, so all but the weakest devices
+  // (2 cores or 2 GB and below) get them; phones and devices with 4 cores or 4 GB and below get the smaller map with plain filtering.
+  const SHADOWS = (() => {
+    try {
+      const cores = navigator.hardwareConcurrency || 8, memory = navigator.deviceMemory || 8;
+      if (cores <= 2 || memory <= 2) return 0;
+      return cores <= 4 || memory <= 4 || (Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches) ? 1024 : 2048;
+    } catch (e) { return 0; }
+  })();
   // Equipped arms tint the weapon's glow and trail by kind.
   const ARM_GLOW = { BASIC: '#cfd7e2', SPECIAL: '#ffd34a', ULTIMATE: '#ff8a3a', SHIELD: '#7fe0ff', BARRIER: '#5affd0', PARRY: '#ffe08a', SIPHON: '#ff3a55', ULTIMAX: '#e0a0ff', MANA: '#6a8aff' };
   // Buffs (and burning) set the weapon alight: [test, particle element, colour].
@@ -224,6 +233,7 @@
       this._restored = () => {
         this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
         this.resize();
+        if (this.sky) this.renderer.shadowMap.needsUpdate = true; // the baked shadows went with the old context
         this.pause(false, 'context');
       };
       canvas.addEventListener('webglcontextlost', this._lost);
@@ -271,25 +281,30 @@
     build() {
       const S = this.scene, P = this.P, rnd = rng(hash(this.biome + (this.o.site || 'wild')));
       const place = this.place, dark = DARK.includes(this.biome) || !!P.dark;
-      const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
-      S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
-      // sky dome with a vertical gradient (top → horizon → below)
-      const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
-      const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
-      const cols = []; const pos = skyG.attributes.position;
-      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
-      skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-      S.add(new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
-      // sun / moon glow
-      const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, dark ? 'rgba(235,225,255,1)' : 'rgba(255,252,230,1)'); r.addColorStop(0.18, dark ? 'rgba(200,180,255,.8)' : 'rgba(255,240,190,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-      glow.minFilter = THREE.LinearFilter; glow.magFilter = THREE.LinearFilter;
-      const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, fog: false, depthWrite: false, transparent: true }));
-      sun.position.set(-80, 55, -110); sun.scale.set(60, 60, 1); S.add(sun);
-      if (dark && !P.inside) { // stars
-        const g = new THREE.BufferGeometry(), p = [];
-        for (let i = 0; i < 500; i++) { const a = rnd() * Math.PI * 2, e = 0.05 + rnd() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180); }
-        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-        S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
+      // a battle location brings its own hour: painted sky, sun, shadows and weather (js/battle_sky.js). Previews and story areas keep the plain dome.
+      const mood = !this.o.preview && !place && !this.o.city && root.AVBattleSky && root.AVBattleLocations ? root.AVBattleSky.mood(this.biome) : null;
+      const horizon = mood ? mood.haze : P.sky[1];
+      if (!mood) {
+        const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
+        S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
+        // sky dome with a vertical gradient (top → horizon → below)
+        const skyG = new THREE.SphereGeometry(200, this.o.preview ? 16 : 32, this.o.preview ? 8 : 16);
+        const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
+        const cols = []; const pos = skyG.attributes.position;
+        for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 200; const c = y > 0 ? hor.clone().lerp(top, Math.pow(y, 0.6)) : hor.clone().lerp(low, Math.min(1, -y * 3)); cols.push(c.r, c.g, c.b); }
+        skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+        S.add(new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+        // sun / moon glow
+        const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, dark ? 'rgba(235,225,255,1)' : 'rgba(255,252,230,1)'); r.addColorStop(0.18, dark ? 'rgba(200,180,255,.8)' : 'rgba(255,240,190,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+        glow.minFilter = THREE.LinearFilter; glow.magFilter = THREE.LinearFilter;
+        const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, fog: false, depthWrite: false, transparent: true }));
+        sun.position.set(-80, 55, -110); sun.scale.set(60, 60, 1); S.add(sun);
+        if (dark && !P.inside) { // stars
+          const g = new THREE.BufferGeometry(), p = [];
+          for (let i = 0; i < 500; i++) { const a = rnd() * Math.PI * 2, e = 0.05 + rnd() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180); }
+          g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+          S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, fog: false })));
+        }
       }
       // mountain rings (far ones fade into the fog: atmospheric depth; skipped in lightweight modal previews to save 3x 1024x128 canvases)
       const ridgeTex = (seed, jag) => canvasTex(1024, 128, (g, w, h) => {
@@ -297,20 +312,30 @@
         let y = h * 0.5; for (let x = 0; x <= w; x += 8) { y = clamp(y + (r() - 0.5) * jag, h * 0.08, h * 0.9); g.lineTo(x, y); if (r() < 0.25) g.lineTo(x + 4, y - r() * jag * 0.8); }
         g.lineTo(w, h); g.closePath(); g.fill();
       }, [3, 1]);
-      (P.inside || this.o.preview ? [] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(P.sky[1]), 1 - shadeK) }));
+      (P.inside || this.o.preview || (mood && mood.inside) ? [] : mood ? [[100, 34, 0.3, 50], [135, 50, 0.16, 70]] : [[70, 26, 0.55, 40], [100, 38, 0.4, 56], [135, 52, 0.28, 70]]).forEach(([rad, hgt, shadeK, jag], i) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, hgt, 64, 1, true), new THREE.MeshBasicMaterial({ map: ridgeTex(hash(this.biome) + i, jag), transparent: true, alphaTest: 0.5, side: THREE.BackSide, color: col(P.side[0]).lerp(col(horizon), 1 - shadeK) }));
         m.position.y = hgt / 2 - 10 - i * 2; m.rotation.y = rnd() * 6; S.add(m);
       });
       // sea of mist under the floating stadium
-      const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshBasicMaterial({ color: col(P.sky[1]).multiplyScalar(dark ? 0.45 : 0.92), transparent: true, opacity: 0.92 }));
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(220, 48), new THREE.MeshBasicMaterial({ color: mood ? col(horizon) : col(P.sky[1]).multiplyScalar(dark ? 0.45 : 0.92), transparent: true, opacity: 0.92 }));
       sea.rotation.x = -Math.PI / 2; sea.position.y = -14; S.add(sea);
       // lights
-      if (place) { // the light of the area's own hour, a little brighter than on the map so every fighter reads
-        const h = place.light; S.add(new THREE.HemisphereLight(col(h.hemiS), col(h.hemiG), h.hemiI + (dark ? 0.3 : 0.06)));
-        const sunP = new THREE.DirectionalLight(col(h.sun), h.sunI + (dark ? 0.1 : -0.12)); sunP.position.set(-8, 14, -6); S.add(sunP);
-      } else S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
-      if (!place) { const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL); }
+      if (!mood) {
+        if (place) { // the light of the area's own hour, a little brighter than on the map so every fighter reads
+          const h = place.light; S.add(new THREE.HemisphereLight(col(h.hemiS), col(h.hemiG), h.hemiI + (dark ? 0.3 : 0.06)));
+          const sunP = new THREE.DirectionalLight(col(h.sun), h.sunI + (dark ? 0.1 : -0.12)); sunP.position.set(-8, 14, -6); S.add(sunP);
+        } else S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
+        if (!place) { const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL); }
+      }
       this.buildLandscape(S, P, rnd);
+      if (mood && this.location) { // Godot: DirectionalLight3D shadows (off on low-end phones)
+        const shadows = SHADOWS; this.renderer.shadowMap.enabled = !!shadows; this.renderer.shadowMap.type = shadows > 1024 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+        this.sky = root.AVBattleSky.build(THREE, S, { biome: this.biome, inside: this.location.inside, rnd, lowEnd: LOW_END, reduced: REDUCED, glows: this.location.glows, shadows });
+        this.landscape.hour = this.sky.hour;
+        // The sun and the scenery never move, so the shadows are drawn once, here, while every piece is still solid, and reused every frame.
+        // (Sails, floating isles and faded pieces keep the shadow they had.) Godot: DirectionalLight3D with baked shadows / LightmapGI.
+        if (shadows) { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.renderer.render(S, this.camera); }
+      }
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || (P.motes ? [P.motes[0], { ember: -1, spark: -0.4, dust: 0.2, snow: 1.2 }[P.motes[1]] ?? 0.9] : ['#ffffff', 1]);
       const pg = new THREE.BufferGeometry(), pp = [];
@@ -344,6 +369,10 @@
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshLambertMaterial({ map: ground, side: THREE.DoubleSide }));
       floor.rotation.x = -Math.PI / 2; floor.position.y = -0.035; floor.receiveShadow = true; S.add(floor);
       if (this.place) { this.placeLook = root.AVBattlePlaces.build(THREE, S, this.place, rnd, { spriteTex }); this.landscape = { site, biome: this.biome, place: this.place.id, hour: this.place.hour }; return; }
+      if (!this.o.preview && root.AVBattleLocations) { // a composed place (js/battle_locations.js); the small menu previews stay bare
+        this.location = root.AVBattleLocations.build(THREE, S, { biome: this.biome, site, P, rnd, spriteTex, lowEnd: LOW_END, shadows: !!SHADOWS && !!root.AVBattleSky });
+        this.waterTex = this.location.waterTex; this.landscape = { site, biome: this.biome, name: this.location.name }; return;
+      }
       if (site === 'town' || site === 'castle') {
         const road = new THREE.Mesh(new THREE.PlaneGeometry(site === 'castle' ? 7 : 5, 150), new THREE.MeshLambertMaterial({ color: P.path[0], transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
         road.rotation.x = -Math.PI / 2; road.position.y = -0.018; S.add(road);
@@ -1665,7 +1694,7 @@
       });
       for (const f of this.fx) this.updateFx(f, now);
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
-      this.placeLook?.(cam); this.dressing?.look(cam, p.look, now, dt); this.renderer.render(this.scene, cam);
+      this.placeLook?.(cam); this.location?.look(cam, p.look, now, dt); this.dressing?.look(cam, p.look, now, dt); this.sky?.tick(now, dt, cam); this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
       this.o.onFrame?.(true);
     }
@@ -1980,6 +2009,16 @@
       m.visible = true;
     }
     // names, bars, status icons and damage numbers drawn crisp at screen resolution
+    /** The engagement emblem to draw beside a foe's name: a cached image per band, or null while it loads.
+     *  // Godot: a TextureRect beside the name Label, picked from the same band key. */
+    engagementMark(u) {
+      const info = root.AVEngine.engagementAgainst(this.B, u), EM = root.AVEmblems;
+      if (!info || !EM) return null;
+      const cache = this.engagementImgs || (this.engagementImgs = {});
+      let img = cache[info.key];
+      if (!img) { img = cache[info.key] = new Image(); img.src = EM.url('engagement', info.key, 64); }
+      return img.complete && img.naturalWidth ? img : null;
+    }
     drawOverlay(now) {
       const g = this.og, d = this.dpr, W = this.ov.width, H = this.ov.height;
       g.clearRect(0, 0, W, H);
@@ -2001,8 +2040,12 @@
         if (u.uid === this.quietUid) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
         g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
-        g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);
-        g.fillStyle = u.side === 'party' ? '#ffffff' : '#ffc6d6'; g.fillText(u.name, sx, sy - 9 * d);
+        // A foe's name is bright red, with the party's engagement against it (emblem) on its left.
+        const foe = u.side !== 'party', nameW = foe ? g.measureText(u.name).width : 0, mark = foe ? this.engagementMark(u) : null, ms = 15 * d;
+        const nx = mark ? sx + (ms + 2 * d) / 2 : sx;
+        g.lineWidth = 3 * d; g.strokeStyle = foe ? 'rgba(20,0,6,.92)' : 'rgba(0,0,0,.8)'; g.strokeText(u.name, nx, sy - 9 * d);
+        g.fillStyle = foe ? '#ff3344' : '#ffffff'; g.fillText(u.name, nx, sy - 9 * d);
+        if (mark) g.drawImage(mark, nx - nameW / 2 - ms - 2 * d, sy - 9 * d - ms * 0.84, ms, ms * 120 / 112);
         g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(sx - bw / 2 - d, sy - 6 * d, bw + 2 * d, bh + 4 * d);
         const hp = clamp(vitals.hp / vitals.maxHp, 0, 1);
         g.fillStyle = hp < 0.3 ? '#ff4d4d' : '#38d47a'; g.fillRect(sx - bw / 2, sy - 5 * d, bw * hp, bh);

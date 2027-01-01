@@ -171,8 +171,91 @@
       lodge(5, 15, 10, 5, '#a8402f', '#2d5a49'); lodge(27, 14, 10, 5, '#d8a24a', '#b8402f');
       for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px('#7a5233', x + 1, 17, 1, 11); px('#b8402f', x + 1, 20, 1, 1); } px(INK, 15, 14, 14, 4); px('#f6fbff', 16, 14, 12, 1); px('#7a5233', 16, 16, 12, 1); px('#ffb04a', 21, 18, 2, 3); px('#ffe9a8', 21, 19, 1, 1);
     },
+    3: px => { // Neon Harbor: lit blocks with signs, the blue crane over the quay, a boat in the bay, and the gate's lights
+      px('#5d6488', 1, 20, 29, 9); px('#4a5074', 5, 27, 27, 3); px('#2a62a8', 27, 14, 14, 14); px('#8d6a53', 26, 19, 4, 8); for (const [x, y, c] of [[31, 17, '#ff5fa8'], [36, 20, '#5feaff'], [32, 26, '#ffc35a'], [38, 25, '#ff5fa8']]) px(c, x, y, 3, 1);
+      const block = (x, y, wide, wall, face, line, door) => { px(INK, x, y, wide, wall + 1); px(face, x + 1, y + 1, wide - 2, wall - 1); px(line, x + 1, y + 1, wide - 2, 1); for (let b = y + 3; b < y + wall - 3; b += 3) for (let a = x + 2; a < x + wide - 2; a += 3) px((a + b) % 4 ? '#ffd98a' : '#7fe6ff', a, b, 1, 2); px(door, x + (wide >> 1) - 1, y + wall - 3, 2, 3); };
+      block(2, 6, 9, 15, '#6b5a86', '#ff5fa8', '#c8405f'); block(11, 1, 9, 19, '#33648a', '#5feaff', '#5a3f9f'); block(19, 7, 8, 13, '#5a4f86', '#b48aff', '#5a3f9f');
+      px(INK, 8, 4, 4, 9); px('#ff5fa8', 9, 5, 2, 7); px('#fff', 9, 6, 2, 1); px('#fff', 9, 9, 2, 1); px(INK, 15, -1, 1, 2);
+      for (const x of [28, 35]) { px(INK, x, 5, 4, 17); px('#4f86dc', x + 1, 6, 2, 15); } px(INK, 25, 3, 17, 4); px('#6fa6f5', 26, 4, 15, 2); px(INK, 31, 1, 3, 3); px('#ff5566', 32, 1, 1, 1); px(INK, 38, 7, 1, 4); px(INK, 36, 11, 6, 5); px('#c8573a', 37, 12, 4, 3);
+      block(3, 17, 9, 9, '#9a6250', '#ffc35a', '#2f7f92'); px(INK, 31, 22, 10, 5); px('#eef2fa', 35, 21, 4, 3); px('#2f9aa6', 32, 24, 8, 2);
+      for (const x of [17, 24]) { px(INK, x, 16, 3, 13); px(x < 20 ? '#ff5fa8' : '#5feaff', x + 1, 17, 1, 11); } px(INK, 15, 14, 14, 4); px('#ff5fa8', 16, 15, 12, 2); px('#ffe0f0', 18, 15, 8, 1); for (const x of [20, 22]) px('#ffc35a', x, 18, 1, 1);
+    },
+    4: px => { // Gloamhaven: the bell tower over steep violet and moss roofs, stones with their lights, a bare tree and the lychgate
+      px('#77808a', 1, 20, 40, 9); px('#5f6874', 5, 27, 33, 3); px('#c4bbca', 20, 21, 4, 9);
+      const steep = (x, y, wide, roof, wall, top, top2, face, door) => { const mid = x + (wide >> 1); for (let i = 0; i < roof; i++) { const a = Math.round((i + 1) * (wide / 2) / roof); px(INK, mid - a - 1, y + i, a * 2 + 2, 1); if (i) px(i % 2 ? top : top2, mid - a, y + i, a * 2, 1); } px(INK, mid - 0.5, y - 3, 1, 3);
+        px(INK, x, y + roof, wide, wall + 1); px(face, x + 1, y + roof, wide - 2, wall); px(door, mid - 1, y + roof + wall - 3, 2, 3); for (const a of [x + 2, x + wide - 3]) px('#ffc46a', a, y + roof + 1, 1, 2); };
+      px(INK, 17, 6, 9, 16); px('#a29dba', 18, 7, 7, 14); px('#827c9c', 18, 11, 7, 1); px('#827c9c', 18, 15, 7, 1); px(INK, 19, 7, 5, 4); px('#e0a94e', 20, 8, 3, 3); for (let i = 0; i < 6; i++) { px(INK, 21 - i * 0.8 - 1, i, i * 1.6 + 3, 1); px('#7a4f9c', 21 - i * 0.8, i, i * 1.6 + 1, 1); } px('#ffc46a', 21, 13, 1, 2);
+      steep(4, 5, 11, 7, 6, '#7b5fb0', '#6a509c', '#a79fbe', '#8f3f5a'); steep(27, 5, 11, 7, 6, '#a5546c', '#91465d', '#b0a9b4', '#2f5a52');
+      px(INK, 1, 11, 2, 11); px('#6d5b70', 1, 12, 1, 9); px(INK, 0, 9, 1, 3); px(INK, 3, 8, 1, 4);
+      steep(5, 15, 10, 5, 5, '#5c9478', '#4e8269', '#9ba8a2', '#5c3b7c');
+      for (const [x, y] of [[28, 20], [32, 19], [36, 20], [30, 24], [34, 24]]) { px(INK, x - 1, y, 4, 4); px('#bdb8d0', x, y + 1, 2, 3); px('#ffc46a', x + 3, y + 3, 1, 1); }
+      for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#a29dba', x + 1, 18, 1, 10); px('#ffc46a', x + 1, 21, 1, 1); } for (let i = 0; i < 4; i++) { px(INK, 21 - i * 2 - 1, 13 + i, i * 4 + 4, 1); if (i) px('#7a4f9c', 21 - i * 2, 13 + i, i * 4 + 2, 1); } px(INK, 14, 17, 16, 1);
+    },
+    5: px => { // Starfall Sanctum: white houses and blue roofs on an island in the clouds, the observatory's dome with its star, and the gold arch
+      for (const [x, y, w] of [[0, 25, 42], [2, 23, 38], [4, 28, 34], [0, 21, 8], [35, 21, 7]]) px('#c4c6ee', x, y, w, 3); for (const [x, y, w] of [[1, 24, 9], [31, 24, 10], [8, 29, 9], [26, 29, 8]]) px('#eef0ff', x, y, w, 2);
+      px('#8d88b8', 3, 21, 36, 4); px('#4f64b0', 20, 21, 4, 9); for (const [x, y] of [[21, 24], [22, 27]]) px('#ffe08a', x, y, 1, 1);
+      const temple = (x, y, wide, wall, roof, roof2, door) => { const mid = x + (wide >> 1); for (let i = 0; i < 4; i++) { const a = Math.round((i + 1.5) * (wide / 2 + 1) / 5); px(INK, mid - a - 1, y + i, a * 2 + 2, 1); if (i) px(i % 2 ? roof : roof2, mid - a, y + i, a * 2, 1); }
+        px(INK, x, y + 4, wide, wall + 1); px('#efedfa', x + 1, y + 4, wide - 2, wall); px('#e0b24a', x + 1, y + 4, wide - 2, 1); px(door, mid - 1, y + wall + 1, 2, 3); for (const a of [x + 2, x + wide - 3]) px('#ffcf6a', a, y + 6, 1, 2); };
+      px(INK, 13, 11, 17, 10); px('#efedfa', 14, 12, 15, 8); px('#e0b24a', 14, 11, 15, 1); for (const x of [16, 19, 24, 27]) px('#ffcf6a', x, 14, 1, 3);
+      for (const [i, a] of [2, 4, 5, 6, 6].entries()) { px(INK, 21 - a - 1, 5 + i, a * 2 + 2, 1); px(i === 1 ? '#7f9cf0' : '#4260c2', 21 - a, 5 + i, a * 2, 1); } px(INK, 17, 4, 8, 1); px('#e0b24a', 15, 10, 12, 1); px('#252b58', 22, 5, 2, 4); px('#e0b24a', 24, 4, 2, 2); px(INK, 20, 0, 2, 4); px('#ffe08a', 20, 1, 2, 1); px('#ffe08a', 19, 1, 4, 1);
+      temple(2, 7, 11, 7, '#8168cc', '#7058b8', '#33557f'); temple(30, 7, 11, 7, '#4f6fd6', '#4260c2', '#2f6a6a'); temple(4, 15, 10, 6, '#4699ac', '#3c8799', '#7a4a5f'); temple(29, 15, 10, 6, '#4f6fd6', '#4260c2', '#7a4a8f');
+      for (const x of [17, 24]) { px(INK, x, 17, 3, 12); px('#efedfa', x + 1, 18, 1, 10); } px(INK, 16, 15, 12, 3); px('#e0b24a', 17, 16, 10, 1); px(INK, 20, 12, 4, 4); px('#ffe08a', 21, 13, 2, 2);
+    },
+    // ---- the villages: two houses and what each is known for. 42 x 31 like the towns, drawn lower and smaller
+    copperwell: (px, house, clay) => {
+      px('#e9c27e', 4, 21, 34, 8); px('#d6a860', 8, 27, 26, 3); px('#f4dba6', 20, 23, 4, 7);
+      clay(5, 11, 12, 10, '#eed8b2', '#5fae98', '#8a4a2a'); clay(26, 12, 12, 9, '#dca76c', '#b8632f', '#2f7f78', 4);
+      px(INK, 16, 12, 1, 13); px(INK, 27, 12, 1, 13); px(INK, 15, 10, 14, 3); px('#8a5c34', 16, 11, 12, 1); px(INK, 21, 13, 2, 5); px('#d8bd86', 21, 13, 1, 5); px(INK, 17, 18, 10, 9); px('#d27d45', 18, 20, 8, 6); px('#eda06a', 18, 19, 8, 1); px('#5aa9d6', 19, 19, 6, 1); for (const x of [19, 22, 25]) px('#b8632f', x, 21, 1, 5);
+    },
+    pinewatch: px => {
+      px('#eaf4fc', 2, 21, 38, 8); px('#cfe0f0', 6, 27, 30, 3);
+      for (const [x, y] of [[0, 10], [35, 11]]) { px(INK, x + 2, y + 9, 3, 3); for (const [i, w] of [[0, 1], [1, 3], [2, 5], [3, 3], [4, 5], [5, 7], [6, 5], [7, 7], [8, 7]]) { px(INK, x + 3 - (w >> 1) - 1, y + i, w + 2, 1); px([1, 3, 6].includes(i) || !i ? '#f6fbff' : '#3f7a5e', x + 3 - (w >> 1), y + i, w, 1); } }
+      for (const [x, y, face, door] of [[6, 7, '#a8643c', '#33628f'], [24, 8, '#c4924f', '#b8402f']]) { for (let i = 0; i < 6; i++) { px(INK, x + 6 - i - 2, y + i, i * 2 + 4, 1); if (i) px('#f6fbff', x + 6 - i - 1, y + i, i * 2 + 2, 1); } px(INK, x, y + 6, 12, 8); px(face, x + 1, y + 6, 10, 7); for (let i = 1; i < 7; i += 2) px('rgba(0,0,0,.2)', x + 1, y + 6 + i, 10, 1); px(door, x + 5, y + 9, 2, 4); px('#ffdf96', x + 2, y + 8, 1, 2); px('#ffdf96', x + 9, y + 8, 1, 2); }
+      px(INK, 17, 24, 8, 3); px('#8d9cab', 18, 25, 6, 1); px(INK, 18, 18, 6, 6); px(INK, 19, 15, 4, 3); px('#ff8a3a', 19, 18, 4, 6); px('#ffb347', 20, 16, 2, 4); px('#fff0b8', 20, 20, 2, 3);
+    },
+    switchback: (px, house) => {
+      px('#8fbf5a', 3, 20, 36, 9); px('#7aad4a', 7, 27, 28, 3); for (const [x, y, w, h] of [[20, 26, 4, 4], [10, 24, 14, 3], [10, 21, 4, 4], [12, 20, 20, 2]]) px('#e3cf9f', x, y, w, h);
+      house(4, 8, 13, 6, 6, '#c9693f', '#f0e0c0', '#33628f'); house(25, 8, 13, 6, 6, '#4f7f8f', '#e8d2ae', '#a5452f');
+      px(INK, 17, 17, 9, 8); px('#a59c90', 18, 21, 7, 3); px('#c4bbac', 19, 19, 5, 2); px('#bdb4a6', 20, 18, 3, 1); px('#8a4fd0', 18, 20, 7, 1); px(INK, 28, 18, 1, 8); px('#8a4fd0', 29, 19, 4, 2);
+    },
+    'lantern-end': (px, house) => {
+      px('#7fae55', 3, 20, 36, 9); px('#6b9b48', 7, 27, 28, 3); px('#dcc7a0', 19, 18, 5, 12);
+      house(4, 8, 12, 6, 6, '#c4a050', '#efdcb8', '#2f7f86'); house(26, 8, 12, 6, 6, '#a5613f', '#ead0b4', '#3f7a4d');
+      for (const [x, y, h] of [[16, 15, 12], [25, 11, 12], [28, 20, 7]]) { px(INK, x, y, 2, h); px(INK, x - 2, y - 1, 6, 6); px('#ffc46a', x - 1, y, 4, 4); px('#fff0b8', x, y + 1, 2, 2); }
+    },
+    skyrest: px => {
+      px('#9db58c', 3, 20, 36, 9); px('#8aa27a', 7, 27, 28, 3); px('#b7c2cc', 19, 22, 5, 8); for (const [x, y, w] of [[1, 25, 9], [33, 26, 8], [5, 28, 10]]) { px('#c8d9e6', x, y, w, 3); px('#f2f8fd', x + 1, y, w - 2, 2); }
+      for (const [x, y, roof, door] of [[4, 9, '#3f6f80', '#a8402f'], [25, 8, '#35616f', '#c69a36']]) { px(INK, x + 2, y, 10, 1); px(INK, x, y + 1, 14, 2); px(INK, x - 1, y + 3, 16, 2); px(roof, x + 2, y + 1, 10, 2); px(roof, x, y + 3, 14, 1); px('rgba(255,255,255,.35)', x + 3, y + 1, 8, 1); px(INK, x + 1, y + 5, 12, 8); px('#e4dfd2', x + 2, y + 5, 10, 7); for (const a of [x + 2, x + 11]) px('#a8402f', a, y + 5, 1, 7); px(door, x + 6, y + 8, 2, 4); px('#ffdf96', x + 4, y + 7, 1, 2); px('#ffdf96', x + 9, y + 7, 1, 2); }
+      px(INK, 14, 11, 15, 3); px('#a8402f', 15, 12, 13, 1); for (const x of [15, 26]) { px(INK, x, 13, 3, 14); px('#a8402f', x + 1, 14, 1, 12); } for (const [i, h] of [5, 7, 9].entries()) { px(INK, 18 + i * 3 - 0.5, 14, 2.5, h + 1); px('#e0b24a', 18 + i * 3, 14, 2, h); }
+    },
   };
-  /** A town drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
+  /** A town (by its number) or village (by its id) drawn for the map as what it is, not as a symbol: { url, w, h }, or null while a town has no picture yet. */
+  // Cave entrances by look, keyed as AVCaveProps.mouthFor names them: a hill in the colour of its rock, a dark way in, and what tells it apart.
+  const cavern = (px, [rock, shade, lit], cap, door = '#140d18') => {
+    const rows = [[13, 16], [10, 22], [8, 26], [6, 30], [5, 32], [4, 34], [3, 36], [3, 36], [2, 38], [2, 38], [1, 40], [1, 40]];
+    rows.forEach(([x, w], i) => { const y = 4 + i * 2; px(INK, x - 1, y - 1, w + 2, 3); }); rows.forEach(([x, w], i) => { const y = 4 + i * 2; px(rock, x, y, w, 2); px(shade, x + w * 0.72, y, w * 0.28, 2); px(lit, x + 1, y, 3, 1); if (cap && i < 3) px(cap, x, y, w, 2); });
+    px(INK, 1, 28, 40, 1); px(INK, 14, 12, 14, 17); px(door, 15, 13, 12, 15); px(INK, 14, 12, 2, 2); px(INK, 26, 12, 2, 2);
+  };
+  const mine = (rock, cap, ore) => px => {
+    cavern(px, rock, cap); px('#7a5233', 14, 13, 2, 15); px('#7a5233', 26, 13, 2, 15); px('#a8794a', 13, 11, 16, 3); px('#ffd56a', 23, 15, 2, 3); px('#565c6b', 18, 24, 1, 5); px('#565c6b', 23, 24, 1, 5);
+    for (const [i, [x, y]] of [[7, 17], [9, 23], [32, 16], [35, 22]].entries()) px(ore[i % 2], x, y, 3, 3);
+  };
+  Object.assign(PLACES, {
+    cv_mouth: mine(['#8d8478', '#6f675d', '#b3aa9c'], '#6f9c4b', ['#e8772e', '#5fd8ff']), cv_mouth_sand: mine(['#cf9b62', '#ab7a47', '#ecc592'], null, ['#ffd23d', '#e8772e']),
+    cv_mouth_snow: mine(['#7f8da3', '#64728a', '#a9b7cb'], '#f2f8ff', ['#5fd8ff', '#ffffff']), cv_mouth_dark: mine(['#5a5068', '#443b52', '#7d718e'], null, ['#c77dff', '#ffd23d']),
+    cv_tunnel: px => { cavern(px, ['#8d8478', '#6f675d', '#b3aa9c'], '#6f9c4b'); for (let i = 0; i < 5; i++) for (const x of [11, 27]) px(i % 2 ? '#d5cec0' : '#b0a898', x, 14 + i * 3, 4, 3); px('#d5cec0', 13, 11, 16, 3); px('#b0a898', 18, 10, 6, 4); px('#ffd56a', 8, 17, 2, 3); px('#ffd56a', 32, 17, 2, 3); px('#cbb891', 16, 26, 10, 3); },
+    cv_den: px => { cavern(px, ['#7a5f45', '#5d4732', '#9c7d5c'], '#6f9c4b', '#1d120c'); for (const [x, y, w, h] of [[12, 13, 3, 16], [27, 13, 3, 16], [13, 11, 16, 2], [18, 13, 1, 5], [24, 13, 1, 4]]) px('#553a24', x, y, w, h); px('#ffe27a', 18, 20, 2, 2); px('#ffe27a', 22, 20, 2, 2); px(INK, 28, 0, 7, 6); px('#7b5a3a', 29, 1, 5, 5); px('#d0a871', 29, 1, 5, 1); },
+    cv_crypt: px => {
+      px(INK, 3, 10, 36, 19); px('#6b6480', 4, 11, 34, 17); px('#534c66', 28, 11, 10, 17); for (let i = 0; i < 7; i++) { px(INK, 3 + i * 2.4, 9 - i, 36 - i * 4.8, 2); px('#8a83a2', 5 + i * 2.4, 9 - i, 32 - i * 4.8, 1); }
+      for (const x of [6, 11, 28, 33]) { px(INK, x - 1, 12, 5, 16); px('#b3acc6', x, 13, 3, 14); } px(INK, 16, 13, 10, 16); px('#33204a', 17, 14, 8, 14); px('#e9e2d2', 19, 5, 4, 4); px(INK, 19, 6, 1, 1); px(INK, 22, 6, 1, 1); for (const x of [15, 26]) px('#c77dff', x, 19, 2, 4); px('#77708c', 13, 28, 16, 2); },
+    cv_barrow: px => { cavern(px, ['#7c8862', '#5f6a4c', '#a0ad80'], '#8a9a62', '#1f2a33'); px('#a3a1ae', 12, 13, 4, 15); px('#a3a1ae', 26, 13, 4, 15); px('#8b8996', 11, 10, 20, 4); for (const [x, y, h] of [[4, 15, 14], [34, 14, 15]]) { px(INK, x - 1, y - 1, 6, h + 1); px('#918f9c', x, y, 4, h - 1); px('#8fd8ff', x + 1, y + 3, 2, 5); } },
+    cv_volcano: px => { cavern(px, ['#4b4350', '#322b36', '#6d6374'], null, '#ff9a3a'); px('#ffe08a', 18, 20, 6, 8); px(INK, 15, 1, 12, 4); px('#ff7a2a', 16, 2, 10, 3); for (const [x, y, h] of [[17, 4, 7], [24, 4, 6], [8, 14, 14], [33, 15, 13]]) px('#ff7a2a', x, y, 2, h); px('#ffb03a', 8, 18, 1, 8); px('#ffb03a', 33, 18, 1, 8); },
+    cv_vault: px => {
+      px(INK, 8, 8, 26, 21); px('#d9aa6c', 9, 9, 24, 19); for (const x of [2, 28]) { px(INK, x, 4, 12, 25); px('#e3b87a', x + 1, 5, 10, 23); px('#c98f4e', x + 8, 5, 3, 23); px('#c98f4e', x, 3, 12, 2); px('#2f7f98', x + 1, 10, 10, 2); px('#b8432f', x + 1, 13, 10, 1); }
+      px(INK, 16, 13, 10, 16); px('#2a190c', 17, 14, 8, 14); px(INK, 17, 2, 8, 8); px('#ffd23d', 18, 3, 6, 6); px('#fff0a0', 19, 4, 2, 2); px('#c98f4e', 14, 28, 14, 2); },
+    cv_ice: px => { cavern(px, ['#a5c4dc', '#7a9dbd', '#d8ecf8'], '#f4faff', '#2f6f9c'); for (const [x, y, w] of [[4, 13, 3], [9, 9, 4], [29, 8, 4], [35, 14, 3]]) { px(INK, x - 1, y - 1, w + 2, 30 - y); px('#c4f0ff', x, y, w, 28 - y); px('#ffffff', x, y, 1, 28 - y); } for (let i = 0; i < 4; i++) px('#ffffff', 16 + i * 3, 13, 1, 3 + i % 2 * 2); },
+    cv_grotto: px => { cavern(px, ['#d8c39c', '#b89f76', '#f0e2c2'], null, '#2f9fae'); px('#8fe6ee', 16, 24, 10, 4); px('#5aa9d6', 10, 28, 22, 2); for (const [x, c] of [[6, '#e8756a'], [34, '#f0a04a']]) { px(c, x, 19, 2, 9); px(c, x - 2, 20, 2, 4); px(c, x + 2, 18, 2, 4); } px('#f6b8c0', 18, 8, 6, 3); px('#fff4fb', 20, 9, 2, 1); px('#4f9b7a', 8, 10, 6, 2); px('#4f9b7a', 28, 11, 7, 2); },
+  });
   function townPicture(ri) {
     if (!PLACES[ri]) return null;
     if (!pictures.has(ri)) {
@@ -190,6 +273,36 @@
       PLACES[ri](px, house, clay); pictures.set(ri, { url: c.toDataURL(), w, h });
     }
     return pictures.get(ri);
+  }
+
+  /** A shop, inn, house or ruin as it stands on the ground, 24 x 19, in its own walls and roof. { type, name, theme } or { ruin, stone }. Godot: baked to an AtlasTexture per key. */
+  const SIGNS = { potion: ['#e8447a', '#ffd9e6'], tool: ['#8f98a8', '#7a4d2c'], heart: ['#e8343f', '#ffb0b0'], bed: ['#4f86c6', '#fff6e0'], blade: ['#d8e0ea', '#8a5a2b'], star: ['#8a63d8', '#ffe27a'], crest: ['#e0a93c', '#33507f'] };
+  const SIGN_OF = { inn: 'bed', item: 'potion', arcana: 'star', dojo: 'blade', guild: 'crest', club: 'star', shop: 'potion', 'General Store': 'potion', Outfitter: 'tool', Clinic: 'heart' };
+  function buildingPicture(b) {
+    const id = b.ruin ? `ruin:${b.ruin}:${b.stone}` : `house:${b.theme}:${SIGN_OF[b.name] || SIGN_OF[b.type] || ''}:${b.type === 'tower'}`;
+    if (!pictures.has(id)) {
+      const c = document.createElement('canvas'), w = 24, h = 19; c.width = w; c.height = h; const g = c.getContext('2d'), px = (color, x, y, a, b) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
+      if (b.ruin) {
+        const [face, shade, lit, green, glow] = root.AVRoadProps.STONE[b.stone], post = (x, y, wide) => { px(INK, x - 1, y - 1, wide + 2, 19 - y); px(face, x, y, wide, 17 - y); px(lit, x, y, wide, 1); px(shade, x + wide - 1, y + 1, 1, 16 - y); };
+        if (b.ruin === 'house') { for (const [x, y, wide] of [[1, 6, 4], [5, 10, 4], [9, 13, 4], [13, 11, 3], [19, 7, 4]]) post(x, y, wide); post(16, 2, 4); px('#5b412c', 4, 14, 9, 1); px(green, 1, 8, 2, 3); }
+        else if (b.ruin === 'hall') { for (const [x, y] of [[1, 4], [6, 9], [15, 7], [20, 2]]) post(x, y, 3); px(INK, 9, 13, 7, 5); px(lit, 10, 14, 5, 2); px(face, 10, 16, 5, 1); px(INK, 18, 1, 6, 2); px(lit, 19, 1, 4, 1); px(INK, 0, 3, 5, 2); px(lit, 1, 3, 3, 1); px(green, 20, 6, 2, 3); }
+        else { post(3, 8, 18); px(INK, 9, 9, 6, 9); px('#120d18', 10, 10, 4, 7); px(glow, 11, 12, 2, 5); post(1, 5, 3); post(5, 5, 3); post(16, 8, 3); post(20, 11, 3); px(INK, 0, 2, 11, 4); px(lit, 1, 3, 9, 1); px(face, 1, 4, 9, 1); px(INK, 2, 0, 6, 3); px(face, 3, 1, 4, 2); px(green, 1, 9, 2, 3); }
+      } else {
+        const t = W.THEMES[b.theme] || W.THEMES.timber, k = t.cottage || {}, flat = k.adobe || k.neon || b.type === 'tower' || ['neon', 'concrete', 'sandstone'].includes(b.theme), snow = !!k.log || b.theme === 'log', glow = k.neon ? k.neon.light : '#ffe39a', sign = SIGN_OF[b.name] || SIGN_OF[b.type];
+        const top = b.type === 'tower' ? 2 : k.neon ? 4 : 8, tile = k.adobe ? k.adobe.tiles : k.neon ? k.neon.light : null;
+        px(INK, 2, top - 1, 20, 19 - top); px(t.wall[0], 3, top, 18, 17 - top); px(t.wall[1], 17, top, 4, 17 - top);
+        if (flat) { px(INK, 1, top - 2, 22, 3); px(k.neon ? t.wall[0] : t.wall[0], 2, top - 1, 20, 1); if (k.adobe?.roof === 'dome') { px(INK, 7, top - 6, 10, 5); px(INK, 9, top - 7, 6, 1); px(tile, 8, top - 5, 8, 4); px('#ffffff66', 9, top - 5, 2, 2); } else if (tile) px(tile, 3, top, 18, 1); if (k.neon) { px(INK, 15, top - 4, 5, 3); px('#7a86a8', 16, top - 3, 3, 2); } }
+        else { const steep = k.gothic ? 1.1 : 1; for (let y = 0; y < 8; y++) { const inset = Math.max(0, Math.round((k.gothic ? 6 : 4) - y * steep)); px(INK, inset, y, 24 - inset * 2, 2); } for (let y = 1; y < 8; y++) { const inset = Math.max(0, Math.round((k.gothic ? 6 : 4) - y * steep)); px(snow && y < 6 ? (y % 3 ? '#f5fbff' : '#d5e4f2') : t.roof[y % 3 === 2 ? 1 : 0], inset + 1, y, 22 - inset * 2, 1); } if (k.smoke) { px(INK, 16, 0, 4, 3); px('#958a7c', 17, 0, 2, 2); } if (k.marble) px('#e0b85a', 4, 1, 16, 1); }
+        if (b.type === 'tower') for (let y = 4; y < 12; y += 3) for (let x = 5; x < 18; x += 4) px(glow, x, y, 2, 1);
+        px(INK, 9, 11, 6, 7); px(t.door, 10, 12, 4, 5); px(glow, 4, 12, 3, 3); if (!sign) px(glow, 17, 12, 3, 3);
+        if (k.awning) for (let x = 3; x < 21; x += 2) px(k.awning[(x - 3) / 2 % 2], x, 9, 2, 2);
+        if (sign) { const [a, d] = SIGNS[sign]; px(INK, 15, 9, 9, 9); px('#fff6e0', 16, 10, 7, 7);
+          if (sign === 'potion') { px(d, 19, 11, 1, 2); px(a, 18, 13, 3, 3); } else if (sign === 'heart') { px(a, 17, 11, 2, 3); px(a, 20, 11, 2, 3); px(a, 18, 12, 3, 3); px(a, 19, 15, 1, 1); } else if (sign === 'tool') { px(a, 17, 11, 5, 2); px(d, 19, 13, 1, 3); }
+          else if (sign === 'bed') { px(a, 17, 13, 5, 2); px(INK, 17, 11, 1, 5); px(INK, 21, 14, 1, 2); } else if (sign === 'blade') { px('#5f6b7c', 19, 11, 1, 4); px(d, 18, 14, 3, 1); } else { px(a, 18, 12, 3, 3); px(a, 19, 11, 1, 5); px(d, 19, 13, 1, 1); } }
+      }
+      px(INK, 1, 17, 22, 1); pictures.set(id, { url: c.toDataURL(), w, h });
+    }
+    return pictures.get(id);
   }
 
   // ---------------------------------------------------------------- names
@@ -289,5 +402,5 @@
       if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { townPicture, sheet, base, fog, names, part, beside, nudge, pinNames, layout };
+  root.AVWorldMap = { townPicture, buildingPicture, sheet, base, fog, names, part, beside, nudge, pinNames, layout };
 })(window);

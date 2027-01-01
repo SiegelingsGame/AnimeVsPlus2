@@ -1,6 +1,6 @@
 /* ANIME VS+ — the Universe Rift cinematic (presentation only).
- * Plays over whatever is on screen: Willowmere is built as its own small world (like the town on the title), the townsfolk
- * walk up to the light, the ground shakes, a rift in space tears open and leaves the portal behind.
+ * Somebody standing in Willowmere sees it in the very town they are in; anywhere else, a Willowmere with only what the shots
+ * show is built for it. The townsfolk walk up to the light, the ground shakes, a rift in space tears open and leaves the portal behind.
  * What happens when is data: PORTAL_SCENE and riftAt(t) in js/universe_progression.js. This file only draws it;
  * js/film.js plays it.
  * Godot: a scene of its own with an AnimationPlayer, a Camera3D per shot, GPUParticles3D and an OmniLight3D. */
@@ -11,7 +11,7 @@
   /** Everything that glows, breaks or flies, in the 3D town `v3`, around the spot `at` (tile centre on the ground). */
   class Rift {
     constructor(v3, at, color) {
-      const T = T3(), S = v3.scene; this.v3 = v3; this.at = at;
+      const T = T3(), S = this.scene = v3.scene; this.v3 = v3; this.at = at; this.aside = new Set();
       const G = this.group = new T.Group(); G.position.copy(at); S.add(G);
       this.glow = glowTex();
       const halo = (c, y) => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.glow, color: c, ...ADD() })); s.position.y = y; G.add(s); return s; };
@@ -101,20 +101,29 @@
       if (this.gate) this.gate.visible = !open;
       // nothing may stand between a low camera and the rift: stalls and signs in the foreground step out of the shot
       const cam = v3.camera.position, people = new Set([...v3.actors.values()].map(a => a.mesh));
-      for (const c of v3.cutouts) if (!people.has(c) && c !== this.gate) { const k = (c.position.z - this.at.z) / Math.max(0.1, cam.z - this.at.z), x = lerp(this.at.x, cam.x, k); c.visible = !(k > 0.2 && k < 1.1 && Math.abs(c.position.x - x) < 2.2); }
+      for (const c of v3.cutouts) if (!people.has(c) && c !== this.gate) { const k = (c.position.z - this.at.z) / Math.max(0.1, cam.z - this.at.z), x = lerp(this.at.x, cam.x, k); c.visible = !(k > 0.2 && k < 1.1 && Math.abs(c.position.x - x) < 2.2); if (!c.visible) this.aside.add(c); }
     }
-    dispose() { this.v3.scene?.remove(this.group); this.v3.disposeObjects(this.group); this.space.dispose(); this.glow.dispose(); }
+    /** The town may live on after the film, so it gets its daylight, its stalls and its lamp back. */
+    dispose() {
+      const { v3, scene: S, day: D, lamp } = this; if (v3.scene !== S) return; // the browser took the graphics away in between: that town is gone, and all of this with it
+      S.remove(this.group); v3.disposeObjects(this.group); this.space.dispose(); this.glow.dispose();
+      S.background.copy(D.sky); S.fog.color.copy(D.fog); v3.sun.intensity = D.sun; v3.hemi.intensity = D.hemi; v3.post.uniforms.night.value = D.night;
+      for (const c of this.aside) c.visible = true; if (this.gate) this.gate.visible = true;
+      if (lamp) { lamp.intensity = 0; lamp.distance = 0.01; v3.spareLamps.push(lamp); }
+    }
   }
 
-  /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), guests (people who aren't in the town's own list), graphics, speed }. `done` runs once, whatever happens. */
+  /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), guests (people who aren't in the town's own list), graphics, speed, view (the Explorer already in the town, or none) }. `done` runs once, whatever happens. */
   function play(o, done) {
     const P = root.AVUniverseProgression, { scene, spot } = o, walkers = [];
     let rift = null, open = false, f = null, hero = null, moved = false;
     const stage = ex => {
       ex.npcs = ex.npcs.filter(n => !n.animal); // a sheep once walked into the shot
+      // a borrowed town (`o.view`) was built without the film's guests: they stand in for as long as it plays (js/film.js puts the town's own list back)
+      if (o.view) for (const g of o.guests || []) if (!ex.npcs.some(n => n.id === g.id)) ex.npcs.push({ ...g, px: g.x, py: g.y, mv: null, dir: 'down', next: Infinity });
       for (const [who, x, y, wait] of scene.crowd) {
         const mine = who === 'hero', n = mine ? o.party?.length && ex.p : ex.npcs.find(n => n.name === who || n.id === who); if (!n) continue;
-        if (mine) { hero = n; Object.assign(n, { x, y, px: x, py: y }); walkers.push({ who, n, path: [], x, y, wait }); continue; }
+        if (mine) { hero = n; Object.assign(n, { x, y, px: x, py: y }); for (const f of ex.party) Object.assign(f, { x, y, px: x, py: y, fx: x, fy: y }); walkers.push({ who, n, path: [], x, y, wait }); continue; }
         n.wander = false; if (scene.aside[who]) { Object.assign(n, { x, y, px: x, py: y, mv: null }); walkers.push({ who, n, path: [], x, y, wait }); continue; } // came here with the hero
         let path = ex.findPath(n.x, n.y, x, y, false) || [[x, y]];
         const skip = path.length - scene.walk; if (skip > 0) { [n.x, n.y] = path[skip - 1]; n.px = n.x; n.py = n.y; path = path.slice(skip); } // somebody from across town is already on the way
@@ -128,11 +137,11 @@
         const { n } = w; if (n.mv) continue;
         if (t > scene.stir + w.wait && w.path.length) { const [x, y] = w.path.shift(); n.mv = { fx: n.x, fy: n.y, tx: x, ty: y, t: 0 }; n.dir = x > n.x ? 'right' : x < n.x ? 'left' : y > n.y ? 'down' : 'up'; continue; }
         if (t < scene.stir) continue;
-        if (!w.path.length) { // there (measured from their own tile, or the hero drifts away: explore.js rounds p.x from p.px): watch, stagger while the ground moves, step back when the sky tears
+        if (!w.path.length) { // there: watch, stagger while the ground moves, step back when the sky tears. From their place (w), not from n: the hero's tile follows where they are drawn, and each step back would start the next
           const dx = w.x - spot.x, dy = w.y - spot.y, d = Math.hypot(dx, dy) || 1, back = 0.75 * ease(clamp(f.rift * 1.6, 0, 1)) * (1 - 0.6 * f.portal), sway = film.calm ? 0 : f.quake * 0.09;
           n.px = w.x + dx / d * back + Math.sin(t / 43 + w.x * 7) * sway; n.py = w.y + dy / d * back * 0.6 + Math.sin(t / 57 + w.y * 5) * sway * 0.5;
         }
-        face(n, n.x, n.y);
+        face(n, w.path.length ? n.x : w.x, w.path.length ? n.y : w.y);
       }
     };
     const tick = (t, ex) => {
@@ -141,9 +150,9 @@
       return { shake: f.quake * 0.11 + f.rift * (1 - f.portal) * 0.035 + (f.burst > 0 && f.burst < 1 ? 0.16 * (1 - f.burst) : 0),
         now: { ...f, hero: hero && [hero.px, hero.py], crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length } };
     };
-    const light = (v3, at, t) => { rift ||= new Rift(v3, at, scene.color); rift.update(f, t); if (hero) rift.cord({ x: hero.px - spot.x + 0.2, y: 0.55, z: hero.py - spot.y + 0.3 }, f.cord, f.thread, t); };
+    const light = (v3, at, t) => { if (rift && rift.scene !== v3.scene) rift = null; rift ||= new Rift(v3, at, scene.color); rift.update(f, t); if (hero) rift.cord({ x: hero.px - spot.x + 0.2, y: 0.55, z: hero.py - spot.y + 0.3 }, f.cord, f.thread, t); };
     const flat = ex => { if (f.energy > 0 && Math.random() < 0.25 + f.rift) ex.sparkle(spot.x, spot.y, scene.color); };
-    const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, world: { isGone: uid => uid === o.uid && !open, guests: () => o.guests || [] } },
+    const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, view: o.view, crop: true, world: { isGone: uid => uid === o.uid && !open, guests: () => o.guests || [] } },
       { stage, tick, light, flat, dispose: () => { rift?.dispose(); rift = null; } }, done);
     return film;
   }

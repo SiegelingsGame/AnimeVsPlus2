@@ -1038,7 +1038,7 @@
         fight('Hold the lane', RIFT, 38, 27, 5, [
           [foe('Ember Recruit', 'FIGHTER', 'FIRE', 0.25), foe('Ember Recruit', 'FIGHTER', 'FIRE', 0.25), foe('Ember Slinger', 'RANGER', 'RANGED', 0.25)],
           [foe('Ember Recruit', 'FIGHTER', 'FIRE', 0.25), foe('Ember Recruit', 'FIGHTER', 'FIRE', 0.25), foe('Siege Cart', 'TANK', 'GUN', 0.5, 'foe_riot_mech')],
-          [foe('The Splitpusher', 'FIGHTER', 'RECKLESS', 1.9, 'npc_blacksmith')]], { mechanics: ['ENRAGE'],
+          [foe('The Splitpusher', 'FIGHTER', 'RECKLESS', 1.7, 'npc_blacksmith')]], { mechanics: ['ENRAGE'],
           intro: 'Three small helmets come round the bend in step. Then three more, with something on wheels. You’re the wave now.',
           between: ['One wave down. The ground’s shaking. This one’s brought the cart.', 'The lane’s clear. Too clear. There’s always one who goes off on his own.'],
           won: '“Nobody was SUPPOSED to be here,” says the Splitpusher, from a hedge. It’s what they all say.' }),

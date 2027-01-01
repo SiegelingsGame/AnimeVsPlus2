@@ -7,7 +7,7 @@
  *   - Everyone runs at the pace of their own SPD, and a Blitz flashes its fighter round behind an enemy.
  *   - Between actions people peek, shuffle and change cover.
  * It moves each unit's `home` (where the scene thinks it stands), so all existing attacks, effects and cameras follow along.
- * The cover is the map's own set pieces (js/battle_dressing.js) where a scene has them, else built from its rock, trees, walls and colours.
+ * The cover belongs to the map: a location (js/battle_locations.js) and a street (js/battle_city.js) bring their own; story areas get theirs from TUNE.cover.
  * Off with ?stillbattle, and in previews. Godot: a NavigationAgent3D per fighter and a "take positions" step awaited before the attack track.
  */
 (function (root) {
@@ -23,7 +23,8 @@
     reach: 5.7, melee: 0.95, safe: 6, run: 10.5, jog: 3.8, longestRun: 1300, crouch: 0.4,
     // how much wider the battlefield is than the old line-up needed: cover, scenery and reach spread by `room` (areas with props of
     // their own close by take `areaRoom`), and the wide camera stands back as far as it needs to within `lens`
-    room: 1.45, areaRoom: 1.2, lens: [1.05, 1.75], classicLens: [0.6, 1.9],
+    // (a location's scenery starts 8.6 tiles out, so its field is a little smaller: 7.4)
+    room: 1.45, areaRoom: 1.2, locationRoom: 1.3, lens: [1.05, 1.75], classicLens: [0.6, 1.9],
     // how SPD shows: 50 is an ordinary runner; `pace` is the slowest and the quickest, as a share of that
     spd: 50, pace: [0.5, 1.8], blitz: 170, blitzStare: 750,
     leanBefore: 430, leanAfter: 330,
@@ -42,23 +43,6 @@
   const HURT = e => e.amount > 0 && !['heal', 'stat'].includes(e.kind);
   // What a map's cover is made of, by the wall of its battle place (js/battle_places*.js); anything else uses its rock.
   const BUILT = ['houses', 'row', 'mill', 'kilns', 'quay', 'hulls', 'decks', 'hold'], WOODED = ['trees'], ROCKY = ['cave', 'grotto', 'shaft', 'crater'];
-
-  /** The set pieces of a dressed map that a fighter can duck behind, cut down to size: solid, about waist to head high, not on fire. */
-  function setPieces(biome, site) {
-    const W = root.AVBattleDressing, P = root.AVBattlePlaces; if (!W || !P || !W.DRESS || !P.tools) return [];
-    const list = ((W.SITES || {})[site] || {}).near || (W.DRESS[biome] || W.DRESS.outskirts).near, out = [], box = new THREE.Box3();
-    for (const parts of list) {
-      if (parts.some(p => p[6] && p[6].glow === 1)) continue;
-      const geos = P.tools.mold(THREE, [{ parts, at: new THREE.Matrix4() }]); box.makeEmpty();
-      for (const g of geos) if (g.attributes.position.count) { g.computeBoundingBox(); box.union(g.boundingBox); }
-      const w = box.max.x - box.min.x, s = Math.min(1, 2.3 / w, 2.1 / box.max.y);
-      const bulk = Math.max(...parts.map(([shape, d, , , y]) => shape === 'ball' ? Math.min(d * 2, y + d) : shape === 'box' ? Math.min(d[0], d[1]) : shape === 'cyl' ? Math.min(Math.max(d[0], d[1]) * 2, d[2]) : Math.min(d[0] * 2, d[1])));
-      if (s < 0.6 || box.max.y * s < 0.75 || bulk * s < 0.55) { geos.forEach(g => g.dispose()); continue; }
-      for (const g of geos) { const a = g.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] = Math.pow(a[i], 1.6); g.translate(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2); } // same colour depth as the ring of scenery
-      out.push({ geos, s, from: list.indexOf(parts), r: clamp(w * s / 2, 0.65, 0.98) });
-    }
-    return out;
-  }
 
   /** How far a piece of cover reaches from its middle in direction `d`: long things like a car are an ellipse. */
   function edge(c, d) {
@@ -93,14 +77,11 @@
       return site === 'cave' ? 'cave' : site === 'town' || site === 'castle' ? 'built' : this.biome === 'grove' ? 'forest' : 'open';
     }
     build() {
-      super.build(); this.cover = []; this.room = this.place ? TUNE.areaRoom : TUNE.room; this.reach = TUNE.reach * this.room;
+      super.build(); this.cover = []; this.room = this.place ? TUNE.areaRoom : this.location ? TUNE.locationRoom : TUNE.room; this.reach = TUNE.reach * this.room;
       if (!this.dynamic) return;
       if (this.city) { this.cover = this.city.cover; return; } // a street brings its own (js/battle_city.js)
-      // the few small trees at the arena's edge now stand where people run and the close-up cameras pass: this cover replaces them
-      const gone = new THREE.Matrix4().makeScale(0, 0, 0);
-      (this.dressing ? [] : this.landscapeTrees || []).forEach((t, i) => { if (Math.hypot(t.x, t.z) < 12) this.scene.traverse(o => { if (o.isInstancedMesh && i < o.count) o.setMatrixAt(i, gone); }); });
+      if (this.location) { this.cover = this.location.cover; return; } // so does a location (js/battle_locations.js)
       const land = this.terrain(); if (land === 'forest' || land === 'cave') this.reach = TUNE.roam * this.room;
-      this.widen();
       const P = this.P, site = this.o.site || 'wild', wall = this.place && this.place.wall;
       const grain = { rough: pixels(g => { for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#0000001f' : '#ffffff40'; g.fillRect((i * 37) % 32, (i * 53 + i * i) % 32, 2, 1 + i % 2); } }),
         brick: pixels(g => { for (let y = 0; y < 32; y += 8) { g.fillStyle = '#00000055'; g.fillRect(0, y + 7, 32, 1); for (let x = y % 16 ? 4 : 12; x < 32; x += 16) g.fillRect(x, y, 1, 8); g.fillStyle = '#ffffff44'; g.fillRect(0, y, 32, 1); } }),
@@ -111,17 +92,15 @@
       const kinds = land === 'built' ? ['wall', 'crates'] : forest ? ['log', 'rock'] : ['rock'];
       const wood = mat('#80603f'), crate = mat('#a87c4e', 'plank'), cut = mat('#b08a5c'), stone = mat(site === 'castle' ? '#8d899b' : new THREE.Color(P.side[0]).lerp(new THREE.Color('#d8c7a5'), 0.45), 'brick'), cap = mat(site === 'castle' ? '#3b3d57' : '#71473c');
       const leaf = mat({ frost: '#d4e9e8', highlands: '#a9c8c6', marsh: '#517e63', grove: '#285b39' }[this.biome] || '#4f8a45');
-      const own = this.dressing && (land === 'open' || land === 'built') ? setPieces(this.biome, site) : [], jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
+      const jog = () => (Math.random() - 0.5) * 2 * TUNE.spread;
       TUNE.cover[land].forEach(([bx, bz, big], i) => {
         const px = bx * this.room, pz = bz * this.room;
         if (big) return this.landmark(big, px + jog() * 0.6, pz + jog() * 0.6, { rock: land === 'cave' ? [mat('#8a7059'), mat('#6d5846')] : [mat('#8b8f86'), mat('#767b70')], moss, wood, cut, leaf, wet: land === 'cave' });
-        if (own.length && i >= own.length) return; // each thing once
         const x = px + jog(), z = pz + jog();
-        const g = new THREE.Group(), piece = own.length ? own[i % own.length] : null, kind = piece ? 'piece' : kinds[i % kinds.length];
+        const g = new THREE.Group(), kind = kinds[i % kinds.length];
         const add = (geo, m, px, py, pz, s, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); if (s) o.scale.set(...s); o.rotation.set(0, ry, rz); g.add(o); };
         const lump = new THREE.DodecahedronGeometry(1, 0);
-        if (piece) piece.geos.forEach((geo, lit) => { if (geo.attributes.position.count) add(geo, lit ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0, 0, 0, [piece.s, piece.s, piece.s], Math.PI / 2); });
-        else if (kind === 'rock') { add(lump, rock[0], 0, 0.36, 0, [0.62, 0.72, 0.8], i); add(lump, rock[1], 0.1, 0.26, 0.62, [0.46, 0.5, 0.42], i * 2); add(lump, moss, -0.05, 0.92, -0.05, [0.4, 0.16, 0.46], i); }
+        if (kind === 'rock') { add(lump, rock[0], 0, 0.36, 0, [0.62, 0.72, 0.8], i); add(lump, rock[1], 0.1, 0.26, 0.62, [0.46, 0.5, 0.42], i * 2); add(lump, moss, -0.05, 0.92, -0.05, [0.4, 0.16, 0.46], i); }
         else if (kind === 'spire') { add(new THREE.ConeGeometry(0.62, 2, 5), rock[0], 0, 0.95, 0, null, i); add(new THREE.ConeGeometry(0.45, 1.2, 5), rock[1], 0.1, 0.55, 0.6, null, i); add(new THREE.ConeGeometry(0.42, 0.95, 5), rock[0], -0.05, 0.42, -0.6, null, i * 2); }
         else if (kind === 'log') { // a fallen trunk, end on to its stump
           const trunk = new THREE.CylinderGeometry(0.4, 0.46, 1.9, 7); trunk.rotateX(Math.PI / 2); add(trunk, wood, 0, 0.42, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 1.94, 7).rotateX(Math.PI / 2), cut, 0, 0.42, 0);
@@ -132,24 +111,13 @@
         const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
         sh.scale.setScalar(1.6); sh.position.y = 0.012; g.add(sh);
         g.position.set(x, 0, z); g.rotation.y = -Math.atan2(z, x) + jog(); // broad side more or less to the middle
-        const twin = piece && this.dressing.pieces && this.dressing.pieces[piece.from]; // it moved in from the ring: don't show it twice
-        if (twin) { twin.gone = true; for (const t of twin.mats) t._mesh.visible = false; }
-        this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: piece ? piece.r : 0.92, g });
+        this.scene.add(g); this.cover.push({ kind, at: V3(x, 0, z), r: 0.92, g });
       });
-      if (own.length) for (let i = this.dressing.pieces.length; i--;) if (this.dressing.pieces[i].gone) this.dressing.pieces.splice(i, 1);
-    }
-    /** Move the ring of scenery (js/battle_dressing.js) out with the battlefield. */
-    widen() {
-      if (this.o.site === 'cave' && !this.place) this.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry' && Math.hypot(o.position.x, o.position.z) < 27) o.visible = false; }); // where the wide shot now stands
-      const D = this.dressing; if (!D || !D.pieces) return; const k = 1 + (this.room - 1) * 0.75;
-      for (const p of D.pieces) { p.x *= k; p.z *= k; for (const t of p.mats) t._mesh.position.set(p.x, 0, p.z); }
-      for (const w of D.animals || []) w.r *= k;
-      this.scene.traverse(o => { if (o.isMesh && o.renderOrder === -1 && o.geometry.type === 'PlaneGeometry') o.scale.setScalar(this.room); }); // the worn ground
     }
     /** The wide shot leans toward where the fight is, and stands back just far enough to keep everyone clear of the menus. */
     orbitShot() {
       const shot = super.orbitShot(), classic = this.view === 'classic' && !this.o.preview;
-      if (classic) shot.fn = () => ({ pos: V3(0, 5.4, 15), look: V3(0, 0.9, 0), fov: 42 });
+      if (classic) shot.fn = () => ({ pos: V3(0, this.location ? 4.5 : 5.4, 15), look: V3(0, this.location ? 1.5 : 0.9, 0), fov: 42 });
       else if (!this.dynamic) return shot;
       const range = classic ? TUNE.classicLens : TUNE.lens, wide = shot.fn, mid = this.mid ||= V3(0, 0, 0); this.lens ||= range[classic ? 1 : 0];
       shot.fn = (k, t) => {

@@ -113,6 +113,148 @@ Latest request (2026-12-30, fuller battle scenes)
 - **Notes for next change** — not yet measured on a real phone; low-end devices already get 45% of the ground cover.
 
 Earlier request (2026-12-30, hidden rooms found in first person)
+Latest request (2026-12-31, no bars above and below story scenes)
+- **Implementation** — the purple film bars of `.xw.is-scene` are gone on every screen, and the dialog sits lower, clear of the phone's bottom edge (`css/style.css`).
+- **Verification** — `test_site_scenes_browser.cjs` plays all scenes and checks there are no bars. Checked by eye at 440x894, 844x390 and 1280x720. No physical phone test.
+- **Godot impact** — less to port: scenes need no CanvasLayer bars.
+- **Notes for next change** — the owner does not want film bars on story scenes. The opening films keep theirs on upright phones and desktop (`.cine-bar`).
+
+Latest request (2026-12-31, moves on the full scan, the chance-based world test and the live checker)
+- **Implementation** — Full Scan opens on Moves, drawn by `scanMoveCard` in `js/game.js` as battle-style cards with a line about what each does; phones hide the stats row there so all four fit. `tooManyTries` and `winCheck` (`tools/area_balance.js`) measure a near miss again before failing. `verify_live.sh` reads every tag, hyphens included, and compares the merged js/css files byte for byte. In landscape the Pacts dock sits under the Pact details and the circle takes the full height (`css/abyss-events.css`).
+- **Verification** — `test_fab_docks_browser.cjs` and `test_abyss_roots_browser.cjs` pass at all four sizes. `test_fighter_bubbles_browser.cjs` checks four whole cards on three phone sizes. `test_world_areas.js` passes; making one fight's foes 20% healthier still fails it. The old live checker called a copy of the previous version live; the new one does not.
+- **Godot impact** — presentation and tools only.
+- **Notes for next change** — limits in `test_world_areas.js` are unchanged; a fight must be past one by more than two standard errors to fail.
+
+Latest request (2026-12-31, better layer rewards and boosts that scale)
+- **Implementation** — `ABYSS.relics` (48 titles, moves and summons, four qualities) in `js/data.js`; `abyssRelic` in `js/engine.js`; `rollRelic`, `buildLayerOffers` and `boostAmount` in `js/abyss.js`. The two midpoint boons roll relics too. Award rows show the quality; the detail panel is only as tall as its text.
+- **Verification** — `tools/test_abyss.js` (scaling, relic table, luck, save and reload), Abyss browser tests, automated boss fights with old and new rewards.
+- **Godot impact** — rules and data only, plus row colours by quality. Save version unchanged; rewards already rolled in a saved run keep their old numbers.
+- **Notes for next change** — boost numbers in `ABYSS` are shares of the party's level stats.
+
+Latest request (2026-12-31, preview shop purchases in the Abyss tray)
+- **Implementation** — tapping a shop item opens a preview in the dock tray (`shopTrayHtml`, `changeHtml` in `js/abyss_view.js`). `fighterSheetHtml` and `bindSheet` are shared with the Party tray. `previewBuy` in `js/abyss.js` runs the purchase on a copy. The panel under the list is gone and rows keep their height.
+- **Verification** — `tools/test_abyss_shop_preview_browser.cjs` (new) at four sizes, `tools/test_abyss.js`, arcade style.
+- **Godot impact** — the preview rule is pure and portable; the tray page and its sticky Buy bar are presentation.
+- **Notes for next change** — loot, summon and find screens still use `compareBoxHtml` under the list.
+
+
+Latest request (2026-12-31, enemy name plates, engagement emblems, emblems in the log, subclass page links, Wind in Draconic)
+- **Implementation** — `ENGAGEMENT` art in `tools/emblem_source.js` builds to `js/emblem_data.js`; `AVEmblems.engagement`, `AVEmblems.url` and `AVEmblems.swap` in `js/emblems.js`. `AVEngine.engagementAgainst(B, foe)` picks the band; `drawOverlay` / `engagementMark` in `js/battle3d.js` draw the red name and emblem. `openSubclass` in `js/game.js` serves the Party badges and Codex chips. The Draconic branch of `strike` feeds and adds side Wind power when Wind is fused.
+- **Verification** — `tools/test_emblems.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, arcade style, turn order, party menu and combat tutorial browser tests; phone and desktop screenshots of the name plate.
+- **Godot impact** — the band and art are engine and data; the canvas name plate and the log swap are web-only (rows in `docs/GODOT_PORT.md`).
+- **Notes for next change** — after editing emblem art run `node tools/build_emblems.js` (the test fails on a stale table). Use `elEm` / `clsEm` only where the string is drawn as HTML; scene deed details and Abyss move pills are escaped.
+
+Latest request (2026-12-31, more battle, smaller buttons on phones)
+- **Implementation** — on upright phones the stat strip under the dock is gone and status chips sit on the card's top edge. At 720 px of height or less, moves take two lines, Resolve and the summon one, and the dock is lower. CSS only (`css/battle-hud.css`).
+- **Verification** — `tools/test_small_phone_battle_browser.cjs` (new) checks four sizes with one and three fighters. The buttons went from 285 to 219 px on small phones and from 303 to 277 px at 393x800. Tutorial, fighter bubbles, turn timeline, Abyss retreat and arcade style browser tests pass. No physical phone test.
+- **Godot impact** — presentation only: a compact deck variant picked by viewport height.
+- **Notes for next change** — tests that tapped `.ah-statline` on a phone must use the card's `.bp-stats` instead.
+
+Latest request (2026-12-31, emblems, subclass pages, path titles, plain rule text, Wind, Reckless and Draconic rules)
+- **Implementation** — emblems are drawn in `tools/emblem_source.js`, built to `js/emblem_data.js` by `tools/build_emblems.js` and rendered by `js/emblems.js` (`AVEmblems`). `subclassPage` and `premadePage` in `js/game.js` share `.subclass-page` and `.spec-card`. Path titles live in `js/path_titles.js` and are granted by `grantPathTitles`. Class, trait, enhancer and element text is one idea per line; elements have `short` and enhancers `rule`; `elRule` draws the short line with a Details toggle. Engine: `recklessCost` (recoil or a lost turn), `windOf` with `B.wind = { party, enemy }` and `D.WIND.share`, `throughProtections`, and Draconic penetration, crit and miss from its two source elements.
+- **Verification** — `tools/test_emblems.js`, `tools/test_path_titles.js`, `tools/test_rule_text.js`, `tools/test_draconic.js`, the other Node tests, `simulate.js 1 20`, and the arcade style, turn order, combat tutorial, Wave, party menu, studio layout and level result browser tests. No physical phone test.
+- **Godot impact** — rules and text are data and pure engine code; emblem shapes are plain data a Godot drawer can read (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — `test_draconic.js` seeds the engine because Draconic now rolls. An enemy Wind share of 0.35 or more, or a stronger Splitpusher, fails `tools/test_world_quests.js`. Screens that show rule text need `white-space: pre-line`. `test_universe_select.js` fails on main too, and `test_world_areas.js` is noisy there (see the shared memory).
+Latest request (2026-12-31, turns against fast foes and the first-fight tip)
+- **Implementation** — `trackSpeed` in `js/engine.js` holds the Speed race to `BATTLE_RULES.track.maxTurnRatio` turns per opponent's turn and SPD to `maxSpeed`. Mitsuri Kanroji's SPD is 77 (`SPD_FIX` in `tools/build_vs_data.py`; `migrate()` corrects saved copies). First-fight tips need `S.tutorial`, and `AVCombatTutorial.firstFight` picks the words from what the fighter can do.
+- **Verification** — `tools/test_battle_rules.js` checks nobody is locked out at any SPD; `tools/test_combat_tutorial.js` plays a premade from the first tip to the Ultimate; the browser test checks every wording and the outlined button. No physical phone test.
+- **Godot impact** — the turn limit and tip choice are pure code with data wording; the tip is one Label.
+- **Notes for next change** — in tests, start a new battle only while the last one waits for input: a pending attack timer carries over. The tip redraws in `renderFirstTip`, called from `drawDeck`.
+
+Latest request (2026-12-31, the first ambush cannot be cancelled)
+- **Implementation** — Road Ambush has `ambush: true` in `js/data.js`. Its panel offers Battle or Run with the chance on the button, and a tap outside no longer closes it. A failed run starts the fight. In that fight ☰ → Run replaces the free Retreat and costs the turn. Numbers are in `RUN`; the rule is `runChance` / `rollRun` / `tryRun` in `js/engine.js`.
+- **Verification** — `tools/test_run_away.js` (chances and the spent turn), quest places, Willowmere, world HUD, tutorial and arcade style browser tests pass, and `simulate.js 1 20` runs. `test_place_chip_browser.cjs` failed on main because the chip stayed behind the open full map; `toggleMap` in `js/explore.js` now refreshes it, and the test passes on all five sizes.
+- **Godot impact** — pure engine functions, data numbers and plain battle state.
+- **Notes for next change** — any stage can get `ambush: true`. Browser tests that need to leave the panel set `AVEngine.rollRun = () => true` and press `#run`. With Auto on, Run needs Auto switched off first.
+
+Latest request (2026-12-31, shadows on weaker phones)
+- **Implementation** — `SHADOWS` in `js/battle3d.js` now returns 0 only at 2 cores or 2 GB and below; phones and devices at 4 cores or 4 GB and below get a 1024 px map with plain filtering, stronger desktops 2048 px soft.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks all three tiers; the locations, motion, Auto camera and all-maps camera tests pass with shadows on. No physical phone test.
+- **Godot impact** — presentation only; a quality tier for the port to mirror.
+- **Notes for next change** — headless test machines have 4 cores, so browser tests now run with shadows on.
+
+Latest request (2026-12-31, roads that ran under caves and places)
+- **Implementation** — `bendRoads` in `js/world.js` takes the road out from under story battle places, cave entrances and villages and lays a two-tile bend round them. Loose ore and cacti step off the road, and trees under a bend are cut. Battle rings, doors and villages did not move.
+- **Verification** — `tools/test_quest_places.js` now fails if a road runs under one of them, or if a road behind a place no longer reaches its ring. World geography, caves, roads, quests and areas tests pass; before and after pictures of ten spots were compared. No physical phone test.
+- **Godot impact** — world data only: the same tile arrays, finished before any view reads them.
+- **Notes for next change** — skeletons and rivals on Starfall's floors are boss rooms and stay. The street wrecks in the ruined city stay too.
+
+Latest request (2026-12-31, bake battle map shadows)
+- **Implementation** — the sun's shadow map is drawn once at the end of `Battle3D.build()` (`shadowMap.autoUpdate = false`, one render while every piece is solid) and again after a restored graphics context. Lighting stays live for lightning and lamp glow.
+- **Verification** — `tools/test_battle_sky_browser.cjs` checks the shadows are reused, not redrawn. Windmill map: 163 to 119 draw calls a frame. No physical phone test.
+- **Godot impact** — presentation only; baked shadows in Godot (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — set `renderer.shadowMap.needsUpdate = true` after adding or moving anything that should cast a shadow. `renderer.info.render.calls` only includes the shadow pass with `info.autoReset = false`.
+Latest request (2026-12-31, the portal film without rebuilding Willowmere)
+- **Implementation** — in Willowmere the film now borrows the open town and only moves the camera and the crowd (`borrow` in `js/film.js`). Elsewhere it builds only what its shots show (`sight`). The hero no longer slides off the map when the rift opens. Losing the graphics mid-film, or an error after a film, no longer leaves a black screen.
+- **Verification** — `tools/test_portal_scene_browser.cjs` checks that the same town comes back unchanged, the save keeps its position, and lost graphics recover. The prologue, reunion, sister, unbound and Willowmere browser tests pass. The reported crash was never reproduced, and no physical phone was tested.
+- **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the shots look up the whole street, so cropping saves little (about 5% of graphics objects). Outside Willowmere the world is still closed and built again.
+
+Latest request (2026-12-31, battle maps as places, skies, roadsides, Auto camera)
+- **Implementation** — ordinary battle maps are composed places (`LOCATIONS`, `town()`, `castle()` in `js/battle_locations.js`) with two or three cover pieces, low undergrowth (`FILL`) and roadside lamps and things (`ROADSIDE`, `roadside()`). Each has an hour in `js/battle_sky.js` (`MOODS`): painted sky, clouds, sun with cast shadows, haze and weather. Auto battle uses its own saved camera (`autoView`, starts on Action; `viewKey`, `BT.syncView` in `js/game.js`).
+- **Verification** — `tools/test_battle_locations_browser.cjs`, `tools/test_battle_sky_browser.cjs`, `tools/test_auto_camera_browser.cjs`, `tools/test_battle_motion_browser.cjs`, and `tools/test_battle_views_browser.cjs` (83 maps, three cameras). No physical phone test.
+- **Godot impact** — presentation only; layouts, moods and roadside kits are data tables (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — only cover may stand within 8.6 tiles of the middle. Headless machines have 4 cores, so shadows are off unless a test overrides `navigator.hardwareConcurrency`. Previews, story areas and cities skip the sky and must keep their own lights.
+
+Latest request (2026-12-31, battle turn timeline)
+- **Implementation** — a row of faces shows who acts now and every coming turn, in every layout. Rows come from the new read-only `E.turnTimeline` in `js/engine.js`; `renderTurns` in `js/game.js` draws them. In a Speed race a bar shows how far each fighter is along the track. Badges mark lost turns (`D.TURN_SKIPS`). A tap scans or targets.
+- **Verification** — `tools/test_battle_rules.js` plays the forecast out turn by turn under both rules; `tools/test_turn_timeline_browser.cjs` covers six screen sizes. `simulate.js 1 20 7` matches main. No physical phone test.
+- **Godot impact** — plain rows from the engine; only the row is redrawn (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — the row takes arena height on upright phones. Check the scan bubbles at 375x667 after changing its size.
+
+Latest request (2026-12-31, the Abyss map after a layer's last floor)
+- **Implementation** — the three crossings after floors 12, 24 … 94 stayed on the cleared layer and climbed back over its path. `layerNow()` in `js/abyss_view.js` now moves the map to the next layer as soon as the award is claimed. The crossings sit on a painted path from `layerEntry` to the first floor, and the map rises in under the layer's name once. Floors in layers 2-8 start a little further in to make room. The label of a cleared boss is readable again.
+- **Verification** — `tools/test_abyss_layer_change_browser.cjs`: floors 12, 24 and 94 at four window sizes, both zooms. The Abyss, descent and roots browser tests failed on main and pass again. No physical phone test.
+- **Also** — in landscape the Pact map ran under the dock, hiding its two lowest pacts; it now ends above it.
+- **Notes for next change** — crossing events are seeded and some scout the next floor, so a test that needs a mystery floor must pick a seed without one.
+- **Godot impact** — presentation only; rules and saves are unchanged (see `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-30, Abyss map on desktop)
+- **Implementation** — on desktop the chasm was painted left to right while the floors kept the phone's top-to-bottom places. `fitMap` in `js/abyss_view.js` now decides the direction once from the map's shape, and the painting, floors, crossings and camera follow it. A zoomed wide map scrolls sideways and stops at 2800 px. Crossing diamonds follow the path's curve.
+- **Verification** — `tools/test_abyss_wide_map_browser.cjs`: seven window sizes, both zooms, in layer 1, a crossing, layer 2 and the finale. No physical phone test.
+- **Godot impact** — presentation only (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — never choose the map's direction with a media query, or the floors leave the path again.
+
+Latest request (2026-12-30, shops and ruins)
+- **Implementation** — road shops and homes use the towns' house styles (`ROAD_HOUSES`, `buildRoads` in `js/world.js`); ruins are new models (`js/road_props.js`) in four stones; an Enter prompt at every open door (`nearbyDoor`); the maps draw every building (`buildingPicture`), in towns too.
+- **Verification** — `tools/test_roads.js`, `tools/test_roads_browser.cjs`. Draw calls in the busiest area rose by 0-3%. No physical phone test.
+- **Godot impact** — looks are data; three ruin scenes (see `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-30, cave entrances)
+- **Implementation** — nine new entrances in `js/cave_props.js` (`LOOKS`), chosen by `look` in the cave tables; ordinary mines keep their timbered mouth. Names on boards, an Enter prompt with the level (`nearbyCave` in `js/explore.js`), drawn pictures and names on the maps.
+- **Verification** — `tools/test_caves.js` and `tools/test_caves_browser.cjs` cover looks, doorsteps, the locked vault and entering by the prompt. No physical phone test.
+- **Godot impact** — `look` is data; one scene per look (see `docs/GODOT_PORT.md`).
+
+Latest request (2026-12-30, the villages)
+- **Implementation** — Copperwell, Pinewatch, Switchback, Lantern End and Skyrest each got a drawn layout (`layouts.villages` in `js/town_layouts.js`), houses in their own colours, a landmark, a model by the road, a map picture, and conversations for the giver and both residents (`js/village_talk.js`). Three entrances moved: Pinewatch and Switchback stood on their road, Lantern End against Willowmere's houses. All five now let you out in front of the gate instead of behind it. The missing ground beyond every town's edge (a comment had swallowed the line in the Starfall change) is back.
+- **Map** — the owner asked for the full map to open zoomed in: `toggleMap` starts on Local everywhere, and Local now shows and names towns and villages. “Show goal on map” still opens World.
+- **Verification** — `tools/test_willowmere.js` holds villages to the towns' rules; `tools/test_villages_browser.cjs` walks into and out of all five. No physical phone test.
+- **Godot impact** — layouts, props and talk are data; new light and hill colours are in `js/world3d.js` (see `docs/GODOT_PORT.md`).
+- **Notes for next change** — an interior's id (`int:<region>:house0:village:<id>`) is used by hidden rooms and saves: keep `kind` as it is.
+
+Latest request (2026-12-30, Starfall Sanctum)
+- **Implementation** — Starfall Sanctum got the same treatment as the other five towns: layout in `js/town_layouts.js` (32 by 28), props and map model in `js/star_props.js`, marble houses through `cottage.marble` and `porch: 'temple'`, an island above a sea of clouds (`surround: 'clouds'`, `addCloudSea`), its own light (`STARLIT`), a drawn place on the map and conversations for its eight people.
+- **Verification** — `tools/test_willowmere.js`, `tools/test_towns.js` and `tools/test_reunion.js` cover it. No physical phone test.
+- **Notes for next change** — the clocks’ quest tiles (9,9 and 22,9) and the Orrery (15,9) must stay where they are: two quests and the reunion use them. `bakeParts` brightens near-white cool colours, so marble is kept under that threshold.
+
+Latest request (2026-12-30, people hint at the hidden rooms)
+- **Implementation** — The owner wanted dialogue hints about places people have heard of. `js/rumors.js` holds 66 rumors from 45 people, at least one for each of the 34 rooms. “Heard any rumors?” joins scripted talks, everyday talks and job offers through `rumorReply` in `js/explore.js`. Directions are worked out from where the speaker stands. Save version unchanged.
+- **Verification** — `tools/test_rumors.js` (everybody is there to ask, every room covered, place and furniture named, prize never named) and `tools/test_rumors_browser.cjs` (phone and desktop sizes in headless Chromium). No physical phone test.
+- **Godot impact** — pure data and lookups; one row in `docs/GODOT_PORT.md`.
+Notes for next change: a phone shows about four replies before scrolling, so a new rumor is placed second in a scripted talk.
+
+Latest request (2026-12-30, Gloamhaven)
+- **Implementation** — Gloamhaven got the same treatment as the four towns before it: layout in `js/town_layouts.js` (32 by 28; the bell quest's tile 16,6 is unchanged), props and map model in `js/gloam_props.js`, stone houses through `cottage.gothic`, dark hills, bare woods and mist round the town (`surround: 'gloom'`, `addOldStones`, `bareCrown`), an evening light (`GLOAM`), a drawn place on the map and conversations for its eight people.
+- **Verification** — `tools/test_willowmere.js` and `tools/test_towns.js` cover it. No physical phone test.
+- **Notes for next change** — a prop with an `examine` id needs a neighbour tile one can stand on. Topics after the bell quest use `when: { quest: 'still-here' }`.
+
+Latest request (2026-12-30, Neon Harbor)
+- **Implementation** — Neon Harbor got the same treatment as Willowmere, Sunscar and Rimehold: layout in `js/town_layouts.js` (32 by 28; the freight quest's marks stay at 20,13 and 26,10), props and map model in `js/harbor_props.js`, flat-roofed houses through `cottage.neon` (`neonRoof`), a city round the town (`surround: 'skyline'`, `addSkyline`), a drawn place on the map and conversations for its eight people. Its own follow camera is gone; it follows like every rebuilt town.
+- **Fix** — a flat roof between the party and the camera fades by its back edge (`flat` in `fillsView`), so the Guild no longer covers the quay on a phone.
+- **Verification** — `tools/test_willowmere.js` now holds Neon Harbor to the street rules (nowhere one tile wide, nothing before a door). No physical phone test.
+- **Notes for next change** — every tile a person can stand on needs an open 2 by 2 square, and a house's `x, y, w, d` must differ from every other town's (`test_towns.js`).
+
+Latest request (2026-12-30, hidden rooms found in first person)
 - **Implementation** — The owner wanted secrets behind bookcases and special walls, in Willowmere and across the map. `js/secret_rooms.js` holds 34 with one named prize each, `js/secret_props.js` the furniture that opens. They reuse the survey hatch's eye and `ws.discovered`, so the save version is unchanged.
 - **Verification** — `tools/test_secrets.js` (every one reachable, real prizes, ways out) and `tools/test_secrets_browser.cjs` (eye to prize; phone and desktop sizes in headless Chromium). No physical phone test.
 - **Godot impact** — table and rooms are pure; the opening furniture and the first-person light are listed in `docs/GODOT_PORT.md`.

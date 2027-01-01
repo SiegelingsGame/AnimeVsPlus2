@@ -24,6 +24,19 @@ assert.deepEqual(seen, forecast);
 assert.equal(seen.filter(id => id === fast.uid).length, 9, 'three times the Speed, three times the turns');
 assert.equal(B.round, 6, 'two fighters: a round is two turns');
 
+// However far apart the Speeds are, nobody is locked out: at most maxTurnRatio turns in a row, alone or in a crowd.
+const ratio = D.BATTLE_RULES.track.maxTurnRatio;
+for (const [mine, theirs] of [[10, [770]], [0.5, [100]], [15, [200, 100, 100]], [770, [1]]]) {
+  const F = fight({ turnOrder: 'track' }, hero('Me', mine), ...theirs.map(foe)), order = E.turnForecast(F, 200);
+  for (const a of F.units) for (const b of F.units) {
+    let run = 0;
+    for (const id of order) { if (id === b.uid) run = 0; else if (id === a.uid) assert.ok(++run <= ratio + 1, `${a.spd} against ${b.spd}: ${run} turns without an answer`); }
+    const n = u => order.filter(id => id === u.uid).length;
+    assert.ok(n(a) <= n(b) * ratio + ratio, `${a.spd} against ${b.spd}`);
+  }
+}
+for (const card of globalThis.AVVS.cards) assert.ok(card.spd <= D.BATTLE_RULES.track.maxSpeed, `${card.n} has SPD ${card.spd}`);
+
 // A guard holds until the slow fighter's own next turn, through every turn the fast one takes.
 slow.stamina = 100; B.current = slow.uid;
 assert.ok(E.act(B, slow, 'block').ok);
@@ -31,6 +44,29 @@ const guarded = slow.def; E.nextTurn(B); assert.equal(slow.def, guarded);
 
 // Track state survives the battle checkpoint's JSON round trip.
 const copy = JSON.parse(JSON.stringify(B)); assert.deepEqual(E.turnForecast(copy, 8), E.turnForecast(B, 8));
+
+// Timeline rows (the turn-order display): right order and round numbers under both rules, and nothing moves.
+for (const turnOrder of ['rounds', 'track']) {
+  B = fight({ turnOrder }, hero('Fast', 90), hero('Mid', 60), foe(30));
+  const rest = b => { for (const x of b.units) { x.stamina = 100; x.hp = x.maxHp; } };
+  for (let start = 0; start < 5; start++) {
+    rest(B);
+    const was = JSON.stringify(B), rows = E.turnTimeline(B, 9), sim = JSON.parse(was);
+    assert.equal(JSON.stringify(B), was, 'the timeline is read-only');
+    assert.deepEqual(rows.map(t => t.uid), E.turnForecast(B, 9));
+    const real = rows.map(() => { rest(sim); const id = E.nextTurn(sim).unit.uid; return [id, sim.round]; });
+    assert.deepEqual(rows.map(t => [t.uid, t.round]), real, `${turnOrder} after ${start} turns`);
+    assert.equal(rows.filter(t => t.first).length, new Set(rows.map(t => t.uid)).size, 'one soonest turn each');
+    for (const t of rows) assert.ok(turnOrder === 'track' ? t.charge >= 0 && t.charge <= 1 : t.charge === null);
+    E.nextTurn(B);
+  }
+  // A lost turn is marked once, on the soonest turn only.
+  const slowest = B.units[2]; slowest.stunned = true;
+  assert.deepEqual(E.turnTimeline(B, 14).filter(t => t.uid === slowest.uid).map(t => t.skip).slice(0, 2), ['stunned', null]);
+  slowest.stunned = false; slowest.stamina = 0; slowest.sneak = 0;
+  assert.equal(E.turnTimeline(B, 14).find(t => t.uid === slowest.uid).skip, 'focus');
+}
+for (const s of Object.values(D.TURN_SKIPS)) assert.ok(s.icon && s.label);
 
 // Meter: starts empty, blocks the Ultimate, fills by Focus and by trading blows, empties on use.
 B = fight({ ultMeter: true }, hero('Ult', 50), foe(40));

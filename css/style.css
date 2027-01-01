@@ -959,15 +959,15 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 /* data-home-town: the town the save rests in (index.html before the first paint, then js/game.js titleScreen); none is Willowmere */
 [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-wide.webp?v=3); }
 [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=3); }
-[data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=2); }
-[data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=2); }
-[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=2); }
+[data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=3); }
+[data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=3); }
+[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=3); }
 @media (max-aspect-ratio: 1/1) {
   [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=3); }
   [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=3); }
-  [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=2); }
-  [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=2); }
-  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=2); }
+  [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=3); }
+  [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=3); }
+  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=3); }
 }
 .title-town .xw { background: none; }
 .title-town canvas { opacity: 0; transition: opacity .35s linear; }
@@ -3543,13 +3543,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 }
 .xskip[hidden] { display: none; }
 
-/* A scene at a quest marker (js/scene_player.js). Godot: CanvasLayer bars, a Camera shake and a Button with a draining ProgressBar. */
-.xw::before, .xw::after { content: ''; position: absolute; left: 0; right: 0; height: 0; z-index: 6; background: var(--ink); pointer-events: none; transition: height .3s ease; }
-.xw::before { top: 0; } .xw::after { bottom: 0; }
-.xw.is-scene::before, .xw.is-scene::after { height: clamp(20px, 6vh, 54px); }
-@media (orientation: landscape) and (max-height: 600px) { .xw.is-scene::before, .xw.is-scene::after { height: 0; } } /* no black bars on a phone on its side */
+/* A scene at a quest marker (js/scene_player.js): the world fills the screen, no film bars. Godot: a Camera shake and a Button with a draining ProgressBar. */
 .xw.is-scene :is(.xhud-top, .xmap, .xparty, .xstick, .xcluster, .xgoal, .xplace, .xtutorial, .xbanner) { visibility: hidden; } /* nothing to press but the scene */
-.xw.is-scene .xdialog { bottom: calc(clamp(20px, 6vh, 54px) + 26px); }
+.xw.is-scene .xdialog { bottom: max(26px, calc(env(safe-area-inset-bottom) + 10px)); }
 @media (orientation: landscape) and (max-height: 560px) {
   .xw.is-scene .xdialog { width: min(640px, calc(100vw - 48px)); } /* the pad is away during a scene, so there is room */
   .xw.is-scene .xreplies:has(.is-deed) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 40dvh; }
@@ -4050,6 +4046,7 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 /* ---- The Universe Portal cinematic (js/portal_cinematic.js), over everything. Godot: a CanvasLayer over the scene's own Camera3D. */
 .cine { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: #07050f; transition: opacity .4s ease; }
 .cine.gone { opacity: 0; pointer-events: none; }
+.cine-world { pointer-events: none; } /* it may be the player's own world, which listens for taps */
 .cine-world, .cine-world .xw { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; }
 .cine .xw > :not(.xcanvas, .x3d) { display: none; }
 .cine-black { position: absolute; inset: 0; background: #07050f; transition: opacity .38s ease; pointer-events: none; }
@@ -4197,7 +4194,7 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .abyss-point.is-now .abyss-medallion, .abyss-point.is-next .abyss-medallion { box-shadow: 0 5px 0 var(--ink), 0 0 0 3px #fff, 0 0 0 6px var(--arc-yellow), 0 0 18px rgba(255, 224, 102, .85); }
 .abyss-point.is-now small, .abyss-point.is-next small { background: var(--arc-yellow); font-size: 10px; }
 .abyss-point.is-hit .abyss-medallion { --ray-a: #7be0a8; --ray-b: #d9ffea; filter: saturate(.85); }
-.abyss-point.is-hit small { background: #d9ffea; }
+.abyss-point.is-hit small { background: #d9ffea; color: var(--ink); }
 .abyss-point.is-ahead .abyss-medallion { filter: brightness(.96); }
 .abyss-point.is-scout { z-index: 6; }
 .abyss-point.is-scout .abyss-medallion { box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #fff, 0 0 0 6px #4ce9ff, 0 0 18px #4ce9ff; }
@@ -4520,14 +4517,9 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
   .abyss-shell { --dock-inset: max(5px, env(safe-area-inset-bottom)); padding-top: max(5px, env(safe-area-inset-top)); gap: 4px; }
   .abyss-body { gap: 4px; }
   .abyss-hud { padding: 3px 8px; }
-  .abyss-viewport { overflow-x: auto; overflow-y: hidden; }
-  .abyss-map.is-zoomed .abyss-world { width: calc(var(--zoom-wide, 2.15) * 100%); height: 100%; }
   .abyss-map-tools { left: auto; top: 6px; right: 8px; bottom: auto; }
-  .abyss-zone-tag { top: 5px; bottom: auto; right: auto; font-size: 12px; }
-  .abyss-zone-tag.z-0 { left: 8px; }
-  .abyss-zone-tag.z-1 { left: 36%; top: 5px; }
-  .abyss-zone-tag.z-2 { left: 70%; top: 5px; }
-  .abyss-point { left: calc(var(--lx) * 1%); top: calc(var(--ly) * 1%); width: 46px; height: 46px; }
+  .abyss-zone-tag { top: 5px; right: auto; left: 8px; font-size: 12px; }
+  .abyss-point { width: 46px; height: 46px; }
   .abyss-point.is-now, .abyss-point.is-next { width: 52px; height: 52px; }
   .abyss-point[data-kind="boss"] { width: 54px; height: 54px; }
   .abyss-point small { font-size: 9px; top: calc(100% + 1px); }
@@ -5755,8 +5747,36 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .abyss-mid.current { background:var(--arc-yellow); box-shadow:0 0 0 3px var(--arc-pink); cursor:pointer }
 .abyss-mid.current::after { content:""; position:absolute; inset:-12px }
 .is-full .abyss-mid { width:12px; height:12px; font-size:0; border-radius:2px }
-@media (orientation: landscape) and (max-height:520px) {
-  .abyss-mid { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+/* A map wider than it is tall runs left to right. js/abyss_view.js (fitMap) sets .is-wide from the map's own shape and
+   paints the chasm the same way, so the stops always sit on the path. Never decide this with a screen media query.
+   The zoomed world stops at 2800px, the sharpest the canvas is painted. */
+.abyss-map.is-wide :is(.abyss-point, .abyss-mid, .crossing-pawn) { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
+.abyss-map.is-wide.is-zoomed .abyss-viewport { overflow-x:auto; overflow-y:hidden }
+.abyss-map.is-wide.is-zoomed .abyss-world { width:max(100%, min(var(--zoom-wide, 2.15) * 100%, 2800px)); height:100% }
+/* On an upright map the layer switcher sits over this tag and already names the layer. */
+.abyss-map:not(.is-wide) .abyss-zone-tag.is-deep-tag { display:none }
+/* Arriving in a new layer: the map rises from below while its name shows. */
+.abyss-arrival { position:absolute; inset:0; z-index:8; display:grid; place-content:center; justify-items:center; gap:6px; padding:12px; text-align:center; pointer-events:none; animation:abyssArrivalCard 2.2s ease both }
+.abyss-arrival small { padding:3px 12px; border:2.5px solid var(--ink); border-radius:999px; background:var(--arc-yellow); color:var(--ink); font:900 13px/1.2 Inter, sans-serif; text-transform:uppercase; box-shadow:0 3px 0 var(--ink) }
+.abyss-arrival b { padding:6px 18px 3px; border:3px solid var(--ink); border-radius:14px; background:var(--paper); color:var(--ink); font:400 clamp(30px, 8vw, 54px)/1 'Bebas Neue', Impact, sans-serif; text-shadow:2px 2px 0 var(--arc-pink); box-shadow:0 6px 0 var(--ink) }
+.abyss-map.is-arriving .abyss-viewport { animation:abyssArrivalMap .9s cubic-bezier(.2, .8, .3, 1) both }
+@keyframes abyssArrivalMap { from { transform:translateY(100%) } }
+@keyframes abyssArrivalCard { 0% { opacity:0; transform:translateY(24px) } 18%, 72% { opacity:1; transform:none } 100% { opacity:0; transform:translateY(-14px) } }
+@keyframes abyssArrivalFade { 0%, 100% { opacity:0 } 15%, 80% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) {
+  .abyss-map.is-arriving .abyss-viewport { animation:none }
+  .abyss-arrival { animation-name:abyssArrivalFade }
+}
+[data-fx="calm"] .abyss-map.is-arriving .abyss-viewport { animation:none }
+[data-fx="calm"] .abyss-arrival { animation-name:abyssArrivalFade }
+/* Desktop has room for full-size stops on the full map. */
+@media (min-width:960px) and (min-height:600px) {
+  .abyss-map.is-wide.is-full .abyss-point { width:54px; height:54px }
+  .abyss-map.is-wide.is-full .abyss-point:is(.is-now, .is-next) { width:62px; height:62px }
+  .abyss-map.is-wide.is-full .abyss-point[data-kind="boss"] { width:66px; height:66px }
+  .abyss-map.is-wide.is-full .abyss-point .pxi { transform:none }
+  .abyss-map.is-wide.is-full .abyss-point small { font-size:11px; padding:2px 8px }
+  .abyss-map.is-wide.is-full .abyss-point b { min-width:20px; height:20px; font-size:11px }
 }
 #abyss-roots { cursor:pointer; min-height:34px }
 .abyss-mid span { display:block; transform:rotate(-45deg) }
@@ -5824,7 +5844,7 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 @media (orientation:landscape) {
   .abyss-tree { width:min(97vw,1030px); height:min(96dvh,680px); grid-template-columns:minmax(0,1fr) clamp(265px,38vw,340px); gap:6px }
   .abyss-tree[open] { grid-template-rows:auto minmax(0,1fr) auto }
-  .pact-sky { grid-area:1/1/4/2 }
+  .pact-sky { grid-area:1/1/3/2 } /* ends above the dock, which would cover the lowest pacts */
   #pact-detail { grid-area:2/2; align-self:center; width:100%; box-sizing:border-box; max-height:100%; overflow:auto }
   .abyss-tree header { grid-area:1/2; gap:5px }
   .abyss-tree h2 { font-size:24px }
@@ -5854,9 +5874,6 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .crossing-pawn {
   position:absolute; pointer-events:none; z-index:5;
   left:calc(var(--px)*1%); top:calc(var(--py)*1%);
-}
-@media (orientation:landscape) and (max-height:520px) {
-  .crossing-pawn { left:calc(var(--lx)*1%); top:calc(var(--ly)*1%) }
 }
 
 .abyss-tray .abyss-tray-card { padding-bottom: 25px; scroll-padding-bottom: 25px }
@@ -6109,7 +6126,15 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap .xmap-poi.is-place, .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { z-index: 0; width: 42px; height: 31px; border: 0; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .35)); }
 .xmap .xmap-poi.is-place i, .xmap.is-open .town-atlas .xmap-poi.is-place i { width: 100%; height: 100%; transform: none; }
 .xmap.is-open .xmap-poi.is-place { width: 46px; height: 34px; }
-.xmap-key-place { width: 28px; height: 21px; vertical-align: middle; image-rendering: pixelated; }
+.xmap .xmap-poi-village.is-place { width: 32px; height: 24px; }
+.xmap.is-open .xmap-poi-village.is-place { width: 38px; height: 28px; } /* a village is smaller than a town */
+.xmap .xmap-poi-cave.is-place { width: 24px; height: 18px; }
+.xmap.is-open .xmap-poi-cave.is-place { width: 30px; height: 22px; }
+.xmap .xmap-poi-shop.is-place, .xmap .xmap-poi-inn.is-place, .xmap .xmap-poi-ruin.is-place { width: 20px; height: 16px; }
+.xmap.is-open .xmap-poi-shop.is-place, .xmap.is-open .xmap-poi-inn.is-place, .xmap.is-open .xmap-poi-ruin.is-place { width: 29px; height: 23px; }
+.xmap .xmap-poi-house.is-place, .xmap .xmap-poi-tower.is-place, .xmap .xmap-poi-ruin.is-minor { width: 13px; height: 10px; }
+.xmap.is-open .xmap-poi-house.is-place, .xmap.is-open .xmap-poi-tower.is-place, .xmap.is-open .xmap-poi-ruin.is-minor { width: 21px; height: 17px; }
+.xmap-key-place { width: 28px; height: 21px; margin-right: 3px; vertical-align: middle; image-rendering: pixelated; }
 
 /* ---- the open map, readable at arm's length: larger pins, a player badge unlike any other, and a pointer that says what it is on */
 .xmap.is-open .xmap-poi { width: 30px; height: 30px; border-radius: 9px; }
@@ -6136,12 +6161,14 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap-key .key-you { vertical-align: middle; margin-right: 3px; width: 18px; height: 18px; border: 2px solid var(--ink); background: var(--arc-yellow); }
 .xmap-key .key-art { width: 16px; height: 16px; border-radius: 0; background: none no-repeat; image-rendering: pixelated; vertical-align: middle; }
 /* the World map on an upright phone: with three drawn towns, a size smaller leaves every name room beside its town and the player on their true spot */
-@media (max-width: 480px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; } }
+@media (max-width: 480px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 30px; height: 22px; } }
+@media (max-width: 380px) { .xmap.is-open .town-atlas .xmap-poi.is-place { width: 28px; height: 21px; } } /* with six drawn towns, 31 px and up on an upright phone and 30 px and up here can push a land’s name out or off its land */
 /* a phone on its side has a small map: a step smaller, so that the lands keep their names */
 @media (orientation: landscape) and (max-height: 560px) {
   .xmap.is-open .xmap-poi, .xmap.is-open .town-atlas .xmap-poi-town { width: 23px; height: 23px; border-radius: 7px; } .xmap.is-open .xmap-poi i, .xmap.is-open .town-atlas .xmap-poi-town i { transform: scale(1.1); }
   .xmap.is-open .xmap-poi b, .xmap.is-open .xmap-poi-town b { font-size: 12px; }
   .xmap.is-open .xmap-poi.is-place, .xmap.is-open .town-atlas .xmap-poi.is-place { width: 34px; height: 25px; }
+  .xmap.is-open .town-atlas .xmap-poi.is-place { width: 28px; height: 21px; }
   .xmap.is-open .xmap-goal, .xmap.is-open .xmap-player { width: 27px; height: 27px; } .xmap.is-open .xmap-goal i { font-size: 16px; } .xmap.is-open .xmap-player svg { width: 19px; height: 19px; }
 }
 
@@ -6152,3 +6179,136 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .xmap.is-open .xmap-goal.is-place.is-small { width: 34px; height: 34px; border-radius: 9px; background-size: 28px auto; } /* the World map has no room to spare for its names */
 .xmap.is-open .xmap-goal.is-place.is-small i { width: 13px; height: 13px; right: -4px; top: -5px; font-size: 8px; }
 @media (max-width: 480px) { .xmap.is-open .xmap-goal.is-place.is-small { width: 27px; height: 27px; background-size: 22px auto; } }
+
+/* Emblems (js/emblems.js): inline SVG stickers that replace emoji. Without a size they follow the text. */
+.emb { display: inline-block; flex: none; width: auto; height: 1.35em; vertical-align: -.3em; overflow: visible; }
+.emb[width] { height: auto; vertical-align: middle; }
+.emb.emb-spec:not([width]) { height: 1.6em; vertical-align: -.4em; }
+.bg-ico .emb { display: block; margin: 0 auto; }
+.pbadge:has(.emb) { flex-direction: row; align-items: center; gap: 8px; }
+.pbadge > span { display: flex; flex-direction: column; min-width: 0; }
+.profile-branch-title h4 .emb { height: 1.6em; vertical-align: -.45em; }
+.profile-branch li { display: flex; align-items: center; gap: 6px; padding-left: 0; text-indent: 0; }
+.profile-branch li > span { display: inline-flex; flex: none; min-width: 0; }
+.level-choice-option b .emb, .level-choice-selected b .emb { height: 1.9em; vertical-align: -.55em; }
+/* Subclass page (studio > Full details > a subclass card). */
+.profile-branch[data-subclass] { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.profile-branch[data-subclass]:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); outline: 0; }
+.profile-branch-more { display: block; margin-top: 6px; color: #b3126b; font-size: 11px; font-weight: 900; text-align: right; }
+.subclass-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.subclass-tab { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 4px 6px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: 800 12px/1.1 Inter, sans-serif; cursor: pointer; }
+.subclass-tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subclass-tab.sel { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink); }
+.subclass-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 14px; background: linear-gradient(120deg, #fff, color-mix(in srgb, var(--elc) 26%, #fff)); box-shadow: 0 5px 0 var(--ink); }
+.subclass-head > div { flex: 1; min-width: 0; }
+.subclass-head small { display: block; color: #b3126b; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.subclass-head h2 { margin: 2px 0 6px; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.subclass-head .pxi { flex: none; }
+.subclass-page .tag { padding: 3px 9px; border: 2px solid color-mix(in srgb, var(--elc) 78%, var(--ink)); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 12px; font-weight: 800; }
+.subclass-page .profile-stage { margin-bottom: 10px; }
+.subclass-page .profile-stage p { margin: 6px 0 0; font-size: 13px; line-height: 1.35; }
+.subclass-page p.subclass-move { font-size: 15px; }
+.subclass-move small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.spec-cards { display: grid; gap: 9px; margin-top: 8px; }
+.spec-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 2px solid var(--ink); border-left: 6px solid var(--elc); border-radius: 12px; background: #fff; }
+.spec-card > div { flex: 1; min-width: 0; }
+.spec-card h4 { margin: 0 0 5px; color: var(--arc-text); font: 400 21px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; }
+.spec-card .pxi { flex: none; }
+.spec-pure { display: inline-block; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); font: 900 10px/1.4 Inter, sans-serif; letter-spacing: .05em; text-transform: uppercase; vertical-align: 3px; }
+@media (max-width: 420px) { .subclass-head > .emb { width: 66px; } .spec-card > .emb { width: 62px; } .spec-card .pxi { display: none; } }
+.profile-branch-more { grid-column: 1 / -1; }
+/* With its crest beside the name a subclass card needs the full width before its paths: stack them on phones. */
+@media (max-width: 480px) { .profile-branch { display: block; } .profile-branch p.profile-ultimate-label { margin: 7px 0 3px; } }
+/* The title a subclass or speciality earns (js/path_titles.js). */
+.path-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 6px 0 0; font-size: 13px; line-height: 1.25; }
+.path-title:empty { display: none; }
+.path-title small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.path-title span { flex-basis: 100%; font-size: 12px; opacity: .85; }
+.path-title.boxed { margin: 0 0 12px; padding: 8px 10px; border: 2px dashed var(--ink); border-radius: 12px; background: #fff; }
+.level-choice-title { margin: 0 0 10px; }
+.level-choice-title small { color: var(--arc-yellow); }
+.result-page .level-choice-title { justify-content: center; text-align: center; color: var(--arc-text); }
+.result-page .level-choice-title small { color: #b3126b; }
+/* Premade fighter sheet (Select a fighter > Full details). Shares the subclass page's parts. */
+.premade-page-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.premade-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.premade-stats span { display: grid; justify-items: center; padding: 6px 4px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--ink); }
+.premade-stats small { color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+.premade-stats b { font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; color: var(--arc-text); }
+.premade-page .spec-card small { display: block; margin-bottom: 2px; color: #b3126b; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.premade-page .spec-card.enh { border-left-color: #2f9e6e; }
+.premade-page .spec-card.enh .tag { border-color: var(--ink); }
+.premade-aff { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; }
+.premade-aff b { flex: none; width: 5.6em; }
+.premade-aff span { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 420px) { .premade-page .spec-card > .emb { width: 40px; } }
+/* Class, trait and enhancer rules are written one idea per line ("\n" in the data), so these keep the line breaks. */
+.bg-desc, .class-profile-description, .premade-page .profile-stage p, .studio-detail > p, #universe-traits p, .level-choice-desc,
+details.cx > div, .gtile.wide > small { white-space: pre-line; }
+.premade-page .profile-stage p + p, .class-profile-description { line-height: 1.5; }
+/* Short rule line with the numbers behind a "Details" toggle (elRule in js/game.js). */
+.rule-short { margin: 4px 0 0; }
+.rule-more { margin-top: 4px; font-size: 12px; }
+.rule-more summary { display: inline-block; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-weight: 800; cursor: pointer; list-style: none; }
+.rule-more summary::-webkit-details-marker { display: none; }
+.rule-more summary::after { content: ' +'; }
+.rule-more[open] summary::after { content: ' −'; }
+.rule-more[open] summary { background: var(--arc-yellow); }
+.rule-more p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45; }
+.level-choice-desc .rule-short { margin: 0; }
+.level-choice-desc .rule-more p { opacity: .9; }
+/* Path badges and Codex subclass chips open the subclass page. */
+.pbadge[data-path-page] { cursor: pointer; }
+.pbadge[data-path-page]:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: 2px; }
+.cx-subs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cx-subs .tag { cursor: pointer; font: inherit; font-weight: 800; }
+
+/* Abyss shop: rows keep their height and scroll; an item's preview opens in the dock tray. */
+.abyss-stock-row { flex: none; }
+/* Loot and award details are as tall as their text, not the whole leftover screen. */
+.abyss-stall-main > .abyss-compare { flex: none; min-height: 0; justify-content: flex-start; }
+.shop-stock { align-content: start; }
+.abyss-tray-card.is-still { animation: none; }
+.abyss-tray .abyss-tray-card.is-shop { padding-inline: 12px; }
+.is-shop > .abyss-tray-head .abyss-gold { margin-left: auto; }
+.shop-for { display: flex; flex-direction: column; gap: 5px; }
+.shop-for > small { font: 900 11px/1 Inter, sans-serif; color: var(--arc-muted); }
+.is-shop > .draft-detail-card { flex: none; }
+.is-shop > .draft-detail-card .draft-detail-title h3, .is-shop > .draft-detail-card .draft-detail-pill { white-space: normal; overflow-wrap: anywhere; }
+.is-shop > .draft-detail-card .draft-detail-body { flex: none; overflow: visible; }
+.shop-change { flex: none; min-height: 0; }
+.shop-change h4 { margin: 0; font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; color: var(--arc-yellow); }
+.shop-change .abyss-swap-col small { text-transform: uppercase; }
+.shop-change .abyss-swap-col b, .shop-change .abyss-swap-col span { white-space: normal; }
+.shop-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.shop-stats span { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border: 2px solid rgba(255, 255, 255, .2); border-radius: 9px; background: rgba(255, 255, 255, .07); font: 800 12px/1.1 Inter, sans-serif; }
+.shop-stats em { font-style: normal; color: #c7b4eb; }
+.shop-stats .is-up { border-color: var(--arc-mint); }
+.shop-stats .is-up b { color: var(--arc-mint); }
+.shop-stats .is-down { border-color: #ff9db0; }
+.shop-stats .is-down b { color: #ff9db0; }
+.shop-stats.is-party { grid-template-columns: 1fr; }
+/* Buy stays in reach while a long page scrolls. The bottom padding is the strip the dock covers. Godot: a footer outside the ScrollContainer. */
+.shop-buy { position: sticky; bottom: -25px; z-index: 3; margin: 0 -12px -25px; padding: 7px 12px 32px; background: var(--paper-2); border-top: 2.5px solid var(--ink); }
+.shop-buy .abyss-buy-inline { margin: 0; min-height: 44px; }
+@media (min-width: 720px) {
+  .shop-stock { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .shop-for { flex-direction: row; align-items: center; }
+  .shop-for > small { flex: none; }
+  .shop-buy { padding-block: 5px 28px; }
+  .shop-buy .abyss-buy-inline { min-height: 38px; }
+}
+
+/* Abyss-only layer rewards: the edge and tag colour show the rolled quality. */
+.abyss-award .abyss-stall-main { overflow-y: auto; padding-bottom: 5px; }
+.abyss-award .abyss-stock-list { flex: none; overflow: visible; }
+.abyss-award .abyss-compare-full { display: block; }
+.abyss-stock-row.is-relic { --q: #cbb8f2; background: linear-gradient(100deg, color-mix(in srgb, var(--q) 55%, #fff), #fff 60%); }
+.abyss-stock-row.is-relic.is-sel { background: linear-gradient(100deg, color-mix(in srgb, var(--q) 60%, #fff), #fff0a8 75%); }
+.abyss-stock-row.q-radiant { --q: #7cf0ff; }
+.abyss-stock-row.q-mythic { --q: #ffb52e; }
+.abyss-stock-row.q-abyssal { --q: #ff4fa7; }
+.abyss-stock-row.is-relic .abyss-stock-top small { background: var(--q); }
+.abyss-stock-row.is-relic .abyss-stock-top { flex-wrap: wrap; row-gap: 3px; }

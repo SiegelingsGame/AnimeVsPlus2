@@ -23,8 +23,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
           S.world = { map: 'town:0', x: 16, y: 20, dir: 'up', ...at }; save(); enterWorld(true);
         },
         read() { const d = VIEW.dialog; for (let i = 0; i < 40 && d && VIEW.dialog === d; i++) { VIEW.dialog.shown = 1e4; VIEW.advanceDialog(); } }, says: () => VIEW?.dialog && { name: VIEW.dialog.name, lines: VIEW.dialog.lines }, party: () => VIEW.o.partyKeys(), caged: () => [VIEW.npcs.some(n => n.name === 'Boggrin'), VIEW.objs.some(o => o.uid === AVBastion.CAGE.uid)], follow: () => S.follow, again: () => enterWorld(true), leave: () => titleScreen(),
+        mark: () => { window.kept = { ex: VIEW, scene: VIEW.v3?.scene, sky: VIEW.v3?.scene.background.getHex(), sun: VIEW.v3?.sun.intensity, lamps: VIEW.v3?.spareLamps.length, people: VIEW.npcs.length }; },
+        kept: () => { const v = VIEW.v3, k = window.kept; return { town: VIEW === k.ex, scene: v?.scene === k.scene, sky: v?.scene.background.getHex() === k.sky, sun: v?.sun.intensity === k.sun, people: VIEW.npcs.length === k.people, guest: VIEW.npcs.some(n => n.name === 'Boggrin'), still: VIEW.npcs.filter(n => n.wander === false && n.home && Math.hypot(n.x - n.home.x, n.y - n.home.y) > 4).length, shot: !!VIEW.shot, paused: VIEW.paused, home: VIEW.host.isConnected && !VIEW.host.closest('.cine'), hidden: v ? v.cutouts.filter(c => !c.visible && ![...v.actors.values()].some(a => a.mesh === c)).length : 0, contexts: document.querySelectorAll('canvas.x3d').length }; },
         state: () => { const ex = VIEW?.p ? VIEW : null, cover = document.querySelector('.cine:not(.gone)'), now = cover && AVFilm.run.now; return { on: !!cover, ...now, map: ex?.map.id, p: ex && [ex.p.x, ex.p.y],
-          there: !!ex?.objs.some(o => o.uid === AVUniverseProgression.PORTAL.uid), solid: !!ex && ex.map.id === 'town:0' && !!ex.portal && !ex.blocked(ex.portal.x, ex.portal.y) && ex.blocked(ex.portal.x - 1, ex.portal.y), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
+          saved: [load().world.x, load().world.y], there: !!ex?.objs.some(o => o.uid === AVUniverseProgression.PORTAL.uid), solid: !!ex && ex.map.id === 'town:0' && !!ex.portal && !ex.blocked(ex.portal.x, ex.portal.y) && ex.blocked(ex.portal.x - 1, ex.portal.y), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
       };\n})();`);
       assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });
@@ -46,15 +48,20 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     }
     if (part('film')) {
       await page.setViewportSize({ width: 844, height: 390 }); await start({ keys: freed }); await page.waitForTimeout(1500); assert.equal(await page.evaluate(() => sceneTest.says()), null, 'the middle of town is not the door');
-      await start({ keys: freed, at: door }); const before = await state(); await speech('Boggrin'); await read(); await begun(); s = await state(); assert(s.on && s.key, 'it plays, and it is saved'); await past(4600); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'film_1.png') }); assert((await state()).cord > 0.8, 'the cord lights up first');
+      await start({ keys: freed, at: door }); const before = await state(); await page.evaluate(() => sceneTest.mark()); await speech('Boggrin'); await read(); await begun(); s = await state(); assert(s.on && s.key, 'it plays, and it is saved'); await past(4600); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'film_1.png') }); assert((await state()).cord > 0.8, 'the cord lights up first');
       assert.equal(s.view, 'centered', 'drawn in 3D'); assert.equal(s.people, 11, 'Boggrin and the hero are in the crowd');
+      assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('canvas.x3d').length, !!kept.ex.host.closest('.cine'), kept.ex.npcs.some(n => n.name === 'Boggrin')]), [1, true, true], 'it plays in the town that was already there, with Boggrin brought in as a guest');
       for (const [n, ms] of [['2', 5200], ['3', 8400], ['5', 12500], ['8', 18000]]) {
         await past(ms); s = await state(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `film_${n}.png`) });
         if (n === '3') { assert.equal(s.crowd, s.people, 'everybody has gathered'); assert.match(s.cap, /Guard Holt/); }
+        if (n === '5') assert(Math.abs(await page.evaluate(() => kept.ex.p.px) - 18) < 1.5, 'the hero steps back from the rift, and stays in the crowd');
         if (n === '5') assert(s.rift > 0.9 && !s.portal, 'the rift is open before the portal');
         if (n === '8') { assert.equal(s.portal, 1, 'the portal stands'); assert(Math.abs(s.hero[0] - 18) < 1.5 && Math.abs(s.hero[1] - 28) < 1.5, `the hero stays by the arch: ${s.hero}`); assert.match(s.cap, /Boggrin/); }
       }
       await over(); s = await state(); assert.deepEqual([s.map, s.p], [before.map, before.p], 'back where they stood'); assert(s.banner.includes('The way to the Bastion is open'), s.banner); assert(s.there && s.solid, 'the portal is in the arch'); assert.equal(await page.evaluate(() => sceneTest.party().length), 2, 'Boggrin is still beside them');
+      assert.deepEqual(await page.evaluate(() => sceneTest.kept()), { town: true, scene: true, sky: true, sun: true, people: true, guest: false, still: 0, shot: false, paused: false, home: true, hidden: 0, contexts: 1 }, 'the film used the town that was there and left it as it was');
+      assert.deepEqual(s.saved, before.p, 'the save still has the hero where they stood');
+      await speech('Boggrin'); assert.match((await page.evaluate(() => sceneTest.says())).lines[1], /know that cord/); assert.deepEqual(await page.evaluate(() => { const k = sceneTest.kept(); return [k.town, k.paused, k.home]; }), [true, false, true], 'and the story goes on in that same town: Boggrin speaks at once');
       await page.waitForTimeout(600); assert.equal(await page.locator('.cine').count(), 0); await page.evaluate(() => sceneTest.again()); await page.waitForTimeout(1600); assert.equal((await state()).on, false, 'it plays once');
       console.log('ok    the film: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were');
     }
@@ -73,6 +80,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       for (const [how, skip] of [['button', () => page.locator('.cine > .xskip').click()], ['Escape', () => page.keyboard.press('Escape')]]) {
         await start({ keys: freed, at: door }); await speech('Boggrin'); await read(); await begun(); await skip(); await over(); s = await state(); assert(s.there && s.solid && s.key, `${how} skips to the end`);
       }
+      // a phone short of memory takes the graphics away in the middle: the film still ends, in 2D, and 3D is back when they are
+      await start({ keys: freed, at: door }); await speech('Boggrin'); await read(); await begun(); await page.evaluate(() => { window.gone = document.querySelector('.cine canvas.x3d').getContext('webgl2').getExtension('WEBGL_lose_context'); gone.loseContext(); });
+      await page.waitForTimeout(400); await page.locator('.cine > .xskip').click(); await over(); s = await state(); await page.waitForTimeout(900);
+      assert(s.there && s.solid, 'graphics lost: the portal stands'); assert.equal(await page.locator('.cine').count(), 0, 'graphics lost: no black screen is left');
+      await page.evaluate(() => gone.restoreContext()); await page.waitForFunction(() => __AVX.v3?.active && __AVX.v3.modelRifts.length > 0);
       await start({ keys: freed, at: door }); await speech('Boggrin'); await read(); await begun(); await page.evaluate(() => sceneTest.leave()); await page.waitForTimeout(900);
       assert.deepEqual([await page.locator('.cine').count(), (await state()).map], [0, undefined], 'another screen ends it');
       await start({ keys: freed, at: door, cutscenes: 'off' }); await speech('Boggrin'); await read(); await speech(''); assert.match((await page.evaluate(() => sceneTest.says())).lines[0], /red cord on your wrist starts to glow/); await read(); s = await state(); assert.deepEqual([s.on, s.there, s.solid, s.key], [false, true, true, true], 'cutscenes off: told in words');

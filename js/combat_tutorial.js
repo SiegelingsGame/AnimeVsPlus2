@@ -66,5 +66,18 @@
     foe.moves = { basic: { ...F.dummy.tap, element: 'RANGED', slot: 'basic' }, special: { ...F.dummy.swing, element: 'RANGED', slot: 'special' } };
     return { hero, units: [u], enemies: [foe], title: F.dummy.name, level: 1 };
   }
-  root.AVCombatTutorial = { steps, start, press, current, complete, unlockLevel, ladder, card, begin, foeAction, noteBlock, encounter };
+  const ultimateOf = actions => actions.find(a => a.action === 'ultimate' && a.move);
+  /** The tip for the player's turn in their first real fight, from what this fighter can do now: { key, act, title, text }.
+   *  `actions` is AVEngine.actionList for `u`. */
+  function firstFight(u, actions) {
+    const ult = ultimateOf(actions), blitz = actions.find(a => a.action === 'blitz');
+    const key = !ult ? 'basic' : ult.enabled ? 'ready' : !ult.needsCharge ? 'stamina' : !u.focusCount ? 'charge'
+      : blitz?.enabled && u.stamina <= D.BLITZ_MAX ? 'blitz' : 'again';
+    const words = { focus: D.BATTLE_RULES.ultMeter.focus, st: D.FOCUS_RECOVERY, cost: ult?.cost, now: ult?.ult?.now }, tip = TEXT.firstFight[key];
+    const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => words[k]);
+    return { key, act: tip.act || null, title: fill(tip.title), text: fill(tip.text) };
+  }
+  /** Has this move taught the lesson? The first move of a new hero, or the first Ultimate of a fighter who has one. */
+  const firstFightDone = (actions, action) => !ultimateOf(actions) || action === 'ultimate';
+  root.AVCombatTutorial = { firstFight, firstFightDone, steps, start, press, current, complete, unlockLevel, ladder, card, begin, foeAction, noteBlock, encounter };
 })(typeof window !== 'undefined' ? window : globalThis);

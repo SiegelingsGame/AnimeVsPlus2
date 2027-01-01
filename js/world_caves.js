@@ -5,27 +5,28 @@
   'use strict';
   // at: the door's tile on the world map, found and checked by tools/place_caves.js (tools/test_caves.js fails if one is no longer good).
   // Never move or rename one: what a player has mined and where they saved are kept by these names.
+  // look: what the entrance is (js/cave_props.js LOOKS, js/world_map_art.js); without one it is a mine, in the rock of its land.
   // level: added to the region's own level. ore: how often each kind turns up. guard: a strong optional foe by the chest.
   const CAVES = {
-    burrow_hollow:   { name: 'Burrow Hollow', area: 'Damp Woodlands', region: 0, boost: 0, ore: { copper: 6, iron: 3, crystal: 1 } },
+    burrow_hollow:   { name: 'Burrow Hollow', look: 'den', area: 'Damp Woodlands', region: 0, boost: 0, ore: { copper: 6, iron: 3, crystal: 1 } },
     pondside_cut:    { name: 'Pondside Cut', area: 'Pocket Dimension', region: 0, boost: 2, ore: { copper: 5, iron: 4, crystal: 1 } },
-    thornroot_den:   { name: 'Thornroot Den', area: 'Thornwood Edge', region: 0, boost: 3, ore: { copper: 5, iron: 4, gold: 1 }, guard: true },
+    thornroot_den:   { name: 'Thornroot Den', look: 'den', area: 'Thornwood Edge', region: 0, boost: 3, ore: { copper: 5, iron: 4, gold: 1 }, guard: true },
     millstone_cut:   { name: 'Millstone Cut', area: 'Old Stone Road', region: 0, boost: 6, ore: { iron: 6, copper: 3, gold: 2 }, guard: true },
     watchmans_drift: { name: 'Watchman’s Drift', area: 'Western Watch', region: 0, boost: 11, ore: { iron: 5, gold: 3, crystal: 2 }, guard: true },
     bogiron_pit:     { name: 'Bogiron Pit', area: 'Sunken Orchard', region: 0, boost: 9, ore: { iron: 8, copper: 2, gold: 1 } },
-    tidewater_grotto:{ name: 'Tidewater Grotto', area: 'Seabird Point', region: 0, boost: 6, ore: { copper: 5, crystal: 4, iron: 2 } },
-    pearlshell_cave: { name: 'Pearlshell Cave', area: 'Lagoon Steps', region: 0, boost: 8, ore: { crystal: 5, copper: 4, diamond: 1 }, guard: true },
+    tidewater_grotto:{ name: 'Tidewater Grotto', look: 'grotto', area: 'Seabird Point', region: 0, boost: 6, ore: { copper: 5, crystal: 4, iron: 2 } },
+    pearlshell_cave: { name: 'Pearlshell Cave', look: 'grotto', area: 'Lagoon Steps', region: 0, boost: 8, ore: { crystal: 5, copper: 4, diamond: 1 }, guard: true },
     cloudbreak_adit: { name: 'Cloudbreak Adit', area: 'Cloudbreak Pass', region: 2, boost: 2, ore: { iron: 5, crystal: 3, gold: 2 } },
     pinecrest_mine:  { name: 'Pinecrest Mine', area: 'Pinecrest Rise', region: 2, boost: 3, ore: { iron: 5, gold: 4, crystal: 1 }, guard: true },
-    frostvein_hollow:{ name: 'Frostvein Hollow', area: 'Frozen Lake', region: 2, boost: 1, ore: { crystal: 6, iron: 3, diamond: 1 } },
-    aurora_geode:    { name: 'Aurora Geode', area: 'Aurora Flats', region: 2, boost: 4, ore: { crystal: 7, diamond: 2, iron: 2 }, guard: true },
+    frostvein_hollow:{ name: 'Frostvein Hollow', look: 'ice', area: 'Frozen Lake', region: 2, boost: 1, ore: { crystal: 6, iron: 3, diamond: 1 } },
+    aurora_geode:    { name: 'Aurora Geode', look: 'ice', area: 'Aurora Flats', region: 2, boost: 4, ore: { crystal: 7, diamond: 2, iron: 2 }, guard: true },
     dunebreak_shaft: { name: 'Dunebreak Shaft', area: 'Deep Desert', region: 1, boost: 2, ore: { gold: 5, copper: 4, iron: 2 } },
     copperleaf_dig:  { name: 'Copperleaf Diggings', area: 'Copperleaf Highlands', region: 1, boost: 3, ore: { copper: 8, gold: 3, iron: 1 } },
-    basalt_vein:     { name: 'Basalt Vein', area: 'Basalt Reach', region: 1, boost: 8, ore: { iron: 5, gold: 4, crystal: 2 }, guard: true },
-    glassfire_seam:  { name: 'Glassfire Seam', area: 'Glassfire Ridge', region: 1, boost: 11, ore: { gold: 5, crystal: 4, diamond: 2 }, guard: true },
-    gravewind_barrow:{ name: 'Gravewind Barrow', area: 'Gravewind Moor', region: 4, boost: 3, ore: { iron: 5, gold: 3, diamond: 1 } },
-    weeping_vault:   { name: 'Weeping Vault', area: 'Weeping Stones', region: 4, boost: 4, ore: { gold: 5, crystal: 4, diamond: 2 }, guard: true },
-    saltgrave_hollow:{ name: 'Saltgrave Hollow', area: 'Saltgrave Strand', region: 4, boost: 2, ore: { crystal: 5, copper: 3, diamond: 1 } },
+    basalt_vein:     { name: 'Basalt Vein', look: 'volcano', area: 'Basalt Reach', region: 1, boost: 8, ore: { iron: 5, gold: 4, crystal: 2 }, guard: true },
+    glassfire_seam:  { name: 'Glassfire Seam', look: 'volcano', area: 'Glassfire Ridge', region: 1, boost: 11, ore: { gold: 5, crystal: 4, diamond: 2 }, guard: true },
+    gravewind_barrow:{ name: 'Gravewind Barrow', look: 'barrow', area: 'Gravewind Moor', region: 4, boost: 3, ore: { iron: 5, gold: 3, diamond: 1 } },
+    weeping_vault:   { name: 'Weeping Vault', look: 'crypt', area: 'Weeping Stones', region: 4, boost: 4, ore: { gold: 5, crystal: 4, diamond: 2 }, guard: true },
+    saltgrave_hollow:{ name: 'Saltgrave Hollow', look: 'grotto', area: 'Saltgrave Strand', region: 4, boost: 2, ore: { crystal: 5, copper: 3, diamond: 1 } },
     cinderfen_sump:  { name: 'Cinderfen Sump', area: 'Cinderfen Marsh', region: 4, boost: 3, ore: { gold: 4, iron: 4, diamond: 2 }, guard: true },
   };
   const AT = {
@@ -108,9 +109,9 @@
     const clear = new Set();
     for (const [id, def] of Object.entries(CAVES)) if (def.at) {
       const [x, y] = def.at; m.warps[key(x, y)] = { to: `cave:${id}`, x: DOOR.x, y: DOOR.y, dir: 'up' }; m.caveDoors[id] = { x, y };
-      m.objs.push({ x, y, key: 'cave_door', name: def.name, scale: 1, block: false, door: true, keep: true });
+      m.objs.push({ x, y, key: 'cave_door', name: def.name, look: def.look, scale: 1, block: false, door: true, keep: true });
       for (const [a, b] of FOOT) { clear.add(key(x + a, y + b)); m.objs.push({ x: x + a, y: y + b, key: 'none', scale: 1, block: true, keep: true }); }
-      clear.add(key(x, y)); clear.add(key(x, y + 1));
+      clear.add(key(x, y)); for (let b = 1; b <= 2; b++) for (let a = -1; a <= 1; a++) clear.add(key(x + a, y + b)); // nothing loose in front of the way in
     }
     for (const [ore, spots] of Object.entries(OUTCROPS)) for (const [x, y] of spots) { clear.add(key(x, y)); m.objs.push({ x, y, key: `ore_${ore}`, ore, act: 'ore', uid: `vein:world:${x}:${y}`, regrow: true, keep: true, block: true, scale: 1.15 }); }
     m.objs = m.objs.filter(o => o.keep || o.uid || !clear.has(key(o.x, o.y))); // grass and flowers under a rock
