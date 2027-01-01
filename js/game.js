@@ -6088,12 +6088,13 @@
     if (part === 'folk') { // somebody who can come out with you (`folk` in js/five_worlds_data.js): they ask once their step of the trail is done
       const at = FW.parse(id), f = at.world.level.folk[key];
       if (S.recruited.includes(f.id) || !FW.did(S, at.world, f.after)) return exp.say(o.name, o.lines);
-      return exp.choose(o.name, [f.ask], [{ label: 'Come with me', next: () => exp.say(o.name, [f.yes], () => { exp.removeObj(o); rangerJoins(exp, f.id); }) }, { label: 'Not yet', next: () => {} }]);
+      return exp.choose(o.name, [FW.kindLine(at.world, o.name, D.RECRUITS[f.id].kind), f.ask].filter(Boolean), [{ label: 'Come with me', next: () => exp.say(o.name, [f.yes], () => { exp.removeObj(o); rangerJoins(exp, f.id); }) }, { label: 'Not yet', next: () => {} }]);
     }
     if (part === 'home') return exp.warpTo({ ...FW.BASTION });
     if (part === 'rest') return exp.say(o.name, o.lines, () => { partyChars().forEach(c => { c.hp = null; }); const t = FW.rest(S, id), C = FW.parse(id).world.level.clock; save(); exp.updateHud(); AU.sfx('item'); toast(['Your party is fully rested.', t && esc(C.rest)].filter(Boolean).join('<br>')); if (t?.judgment) fiveJudgment(exp, t); });
     if (o.part === 'look:clock') { const at = FW.parse(id), days = FW.clock(S, at.world), C = at.world.level.clock; return exp.say(o.name, [...FW.look(id, o.part), ...(days ? [C.look.replace('{day}', days.day).replace('{days}', days.days)] : [])]); }
     if (part === 'step' || part === 'lever' || part === 'gate') return fiveStep(o, exp);
+    if (part === 'foe') return fiveFoe(o, exp);
     if (part !== 'metro' && part !== 'lift') return exp.say(o.name, FW.look(id, o.part));
     const stops = FW[part](id, key, S), ask = more => { // four at a time: a phone shows no more than that
       const page = stops.slice(more, more + 4), next = more + 4 < stops.length ? more + 4 : 0;
@@ -6136,6 +6137,15 @@
       fight: (foes, after, edge) => { S.ws.keys[tried] = 1; save(); preBattle({ type: 'five', map: id, part: o.part, title: FW.where(id, o.part), ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); },
     });
   }
+  /** Somebody to fight off the trail (`foes` in js/five_worlds_data.js): a scene and a fight when their time has come, what they always say before it, and a last word after. */
+  function fiveFoe(o, exp) {
+    const id = exp.map.id, world = FW.parse(id).world, f = FW.foe(S, world, o.foe, partyChars().map(c => c.recruitId).filter(Boolean)), scene = f && FS.of(world.key, o.foe);
+    if (!scene || f.status !== 'ready') return exp.say(o.name, f?.status === 'done' && f.again || o.lines);
+    if (exp.dialog || exp.paused || exp.sceneFocus) return;
+    const tried = `five:met:${world.key}:${o.part}`;
+    window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: o.name, lore: '', told: true, brief: !!S.ws.keys[tried], alive: () => VIEW === exp && !$modal.firstChild, done() {},
+      fight: (foes, after, edge) => { S.ws.keys[tried] = 1; save(); preBattle({ type: 'five', map: id, part: o.part, title: o.name, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); } });
+  }
   /** The ending at the Bastion table (js/ending.js): `steps` is where to take it up, `here` who is already standing there after a fight. */
   function endingPlay(exp, steps, here) {
     const scene = EN.scene;
@@ -6155,12 +6165,15 @@
     for (const id of ids) { const w = dressRanger(id), [spare, name] = scene.cast[id]; cast[id] = [w.key || spare, name]; w.done.then(() => { if (!w.key) return; cast[id][0] = w.key; for (const n of VIEW?.npcs || []) if (n.id === 'scene:' + id) n.key = w.key; }); }
     return { cast, with: id => partyChars().some(c => c.recruitId === id) };
   }
+  /** A recruit's kind, where their world has kinds (Super City's ten kinds of hero or villain): { key, name, text } or null. */
+  const recruitKind = def => def?.world && def.kind ? FW.kind(FW.worlds.find(w => w.key === def.world), def.kind) : null;
   /** Somebody who was freed joins: straight in while there is room, else the player picks who rests. Nobody is ever turned away: the bench is always open. */
   function rangerJoins(exp, id) {
     const got = grantRecruit(id); if (!got) return; const { ch } = got, name = ch.name; save(); exp.updateHud();
     const there = () => { exp.placeFollowers?.(); exp.spreadFollowers?.(); exp.updateHud(); save(); }; // fanned out, so the newcomer is seen beside you
     ensureCustomSprite(ch); there();
-    const line = `${name} joined your party! ${D.CLASSES[ch.cls].emoji} ${className(ch.cls)}, level ${ch.level}.`;
+    const kind = recruitKind(D.RECRUITS[id]);
+    const line = `${name} joined your party! ${D.CLASSES[ch.cls].emoji} ${className(ch.cls)}${kind ? ` · ${kind.name}` : ''}, level ${ch.level}.`;
     if (S.party.includes(ch.id)) return exp.say('', [line]);
     exp.choose('', [line, `Only ${MAX_PARTY} can walk together. Who rests on the bench?`], [...partyChars().map(c => ({ label: c.name, icon: spriteForChar(c), next: () => { S.party[S.party.indexOf(c.id)] = ch.id; there(); toast(`${esc(name)} walks with you. ${esc(c.name)} is on the bench.`); } })), { label: `${name} rests for now`, next: () => { toast(`${esc(name)} is on the bench. Swap in from Party.`); } }]);
   }
@@ -6168,6 +6181,7 @@
   function fivePaid(exp, r, gifts = [], joins = null) {
     if (joins) rangerJoins(exp, joins);
     if (!r.opened) return;
+    const at = FW.parse(exp.map.id); for (const n of exp.npcs.filter(n => n.foe && !n.scene && at && FW.foe(S, at.world, n.foe)?.status === 'done' && FW.foe(S, at.world, n.foe).leaves)) exp.removeObj(n); // a beaten villain who does not stay
     for (const q of exp.objs.filter(q => q.uid && FW.gone(S, q.uid))) { exp.removeObj(q); if (!q.veil && /_\d$/.test(q.key || '')) exp.sparkle(q.x, q.y, '#ff8a9a'); }
     const got = [r.gold && grantGold(r.gold), r.gems && grantGems(r.gems), ...gifts.map(([item, count]) => grantItem(item, count))].filter(Boolean);
     AU.sfx(got.length ? 'levelup' : 'door'); save(); exp.updateHud(); showQuestChange(exp);
@@ -6176,6 +6190,7 @@
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
     const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => (n.folk || n.partnerOf) && (S.recruited.includes(n.folk || n.partnerOf) || n.late && !FW.did(S, at.world, n.late)))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
+    if (at) for (const n of exp.npcs.filter(n => n.foe && FW.foe(S, at.world, n.foe)?.status === 'done' && FW.foe(S, at.world, n.foe).leaves)) exp.removeObj(n); // nor a villain who was beaten and left
     if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.
     const late = !UI.fiveWon && at.world.level.steps.filter(q => FW.did(S, at.world, q.k)).map(q => FS.of(at.world.key, q.k)?.joins).find(id => id && !S.recruited.includes(id));
@@ -6930,7 +6945,7 @@
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
       extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
-        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : ''].filter(Boolean), scanRich(r.blurb))).join(''));
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
@@ -7115,7 +7130,7 @@
     const F = S.field, ic = (k, n = 24) => (k && R.has(k) ? pxIcon(k, n, 'vertical-align:-6px;margin-right:4px;') : '');
     const regionName = ri => (D.REGIONS[ri] ? `${D.REGIONS[ri].emoji} ${D.REGIONS[ri].name}` : '');
     const people = [
-      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${CLASSES[r.cls]?.emoji || ''} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${ELEMENTS[r.element]?.emoji || ''} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
+      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${CLASSES[r.cls]?.emoji || ''} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${ELEMENTS[r.element]?.emoji || ''} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
       ...WD.TOWNS.flatMap((tw, ri) => tw.lines.map(([nm, key, line]) => row(`${ic(key)}${esc(nm)}`, esc(tw.name), `${esc(line)}<p class="muted small">Lives in ${esc(tw.name)}, ${regionName(ri)}.</p>`))),
       ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.giver)}`, `${esc(v.name)} · quest`, `Gives the quest <b>${esc(v.quest)}</b> (${v.gold} gold).<p class="muted small">Neighbours: ${v.residents.map(esc).join(', ')}.</p>`)),
     ];
@@ -7289,7 +7304,7 @@
       return { title: spec.title, level, boss: !!st.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!st.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (st.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'five') { // a step of a world's trail (js/five_scenes.js): it rises with the party and with the trail
-      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length);
+      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length).map(f => ({ ...f, sprite: fiveDressed.get(f.name)?.key || f.sprite })); // whoever wears their own clothes in the world wears them in the fight
       return { title: spec.title, level, boss: !!scene.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!scene.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (scene.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'questSite') {

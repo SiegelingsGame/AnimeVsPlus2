@@ -164,6 +164,7 @@ The audit lets these through (`OWN_TERMS` in the tool). Each is worth a look:
 | Mr. Pell, Rifters | A one-word old card name | `js/five_scenes.js` |
 | Squire Nia, Ele (the owner's Siegelings squire) | A one-word old card name | `js/five_worlds_data.js`, `js/data.js` |
 | Rill, Willowmere | A word in an old card's name | `js/willowmere_quests.js` |
+| Titan and Iron Fist, two of Super City's ten kinds (owner, 2027-01-01) | An old universe's short name; an old move name (and the game's own Brawler subclass) | `js/five_worlds_data.js`, `js/five_scenes.js`. With `titan` let through, a bare "Titan" in old content is no longer counted; the universe's full name still is |
 | The recruit `mk_ezrael` | One letter away from an old card name; not caught by the audit | `js/data.js` |
 
 ## The game's own name, title art and logos

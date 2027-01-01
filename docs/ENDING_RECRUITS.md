@@ -50,18 +50,22 @@ All seven of House Sloth ask after the first step in Londra. The game uses no ta
 
 ## Super City (Rival / Last Stand)
 
-| Who | Class | Element | Trait | Asks after | Who they are |
-|---|---|---|---|---|---|
-| Mira Vox | Mage | Psychic | Rival | Mira tests you | A rogue telepath who tested you first, and then took you on. |
-| Dot | Mage | Light | Last Stand | Mira tests you | She makes light into shapes. It is nearly a dog. |
-| Lila Grayson | Mage | Water | Last Stand | General Gaslighter | She does the weather for the academy gardens. |
-| Coach Ibby | Fighter | Physical | Rival | the bout at the Knockout | Everybody is born with a punch. He teaches when. |
-| Auntie Po | Healer | Life | Last Stand | Mira tests you | Eat first. Trouble keeps. |
-| Pipes | Assassin | Poison | Rival | General Gaslighter | He knows every way down, and what not to breathe. |
-| Sergeant Cole | Ranger | Gun | Rival | the Accord card | One desk and one form for the whole city. |
-| Kai Soto | Assassin | Gravity | Rival | Mira tests you | He fixes the towers. Gravity is a suggestion. |
-| Gus | Tank | Physical | Last Stand | the Accord card | Somebody’s sidekick, before thirty. Generation One. |
-| Stoker Uri | Fighter | Fire | Last Stand | the bout at the Knockout | He stokes the Crucible, twelve hours a day. |
+Each has a **kind**, one of the owner's ten kinds of hero or villain (a label; drafts except Bubba's, see `docs/SUPERCITY_LORE.md`).
+
+| Who | Kind | Class | Element | Trait | Asks after | Who they are |
+|---|---|---|---|---|---|---|
+| Mira Vox | Mindbreaker | Mage | Psychic | Rival | Mira tests you | A rogue telepath who tested you first, and then took you on. |
+| Lila Grayson | Nova | Mage | Water | Last Stand | General Gaslighter | She does the weather for the academy gardens. |
+| Coach Ibby | Iron Fist | Fighter | Physical | Rival | the bout at the Pit | Everybody is born with a punch. He teaches when. |
+| Auntie Po | Celestial | Healer | Life | Last Stand | Mira tests you | Eat first. Trouble keeps. |
+| Pipes | Specter | Assassin | Poison | Rival | General Gaslighter | He knows every way down, and what not to breathe. |
+| Sergeant Cole | none | Ranger | Gun | Rival | the key card | One desk and one form for the whole city. |
+| Kai Soto | Nova | Assassin | Gravity | Rival | Mira tests you | He fixes the towers. Gravity is a suggestion. |
+| Bubba Hogweed | Infernalist | Tank | Fire | Last Stand | Mira tests you | Coriander "Bubba" Hogweed, called Fender. A bayou cook wreathed in swampfire, with a flaming skillet. Moves: Flash in the Pan, Cast-Iron Dinner Bell, Gator King: Swamp Song |
+| Zinova Yazara | Mindbreaker | Fighter | Psychic | Last Stand | General Gaslighter | A Talo'ra from the planet Drarop who reads emotions. Moves: High Five, Friendly Embrace, Heartfelt Blow |
+| Croe | Specter | Fighter | Reckless | Last Stand | the bout at the Pit | From the lower districts. He swaps places with anything he touches. Moves: Crowbar Swing, Trade Places, Can't Be Held |
+
+Bubba, Zinova and Croe are the owner's players' characters (owner, 2027-01-01). They took the places of Dot, Gus and Stoker Uri, who are no longer in the game; a save that held one of those keeps the fighter without the row.
 
 ## Sinners (Final Hour / Counterguard)
 

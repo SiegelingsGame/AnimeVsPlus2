@@ -81,7 +81,7 @@ for (const w of F.worlds) { const state = { ws: { keys: {} } }, out = W.getMap(F
 // ---- the scenes of the trails (js/five_scenes.js): every scene belongs to a step, every speaker and foe is in its cast, and a won fight pays
 const FS = require(path.join(ROOT, 'js/five_scenes.js')), CLS = Object.keys(AVData.CLASSES), ELS = Object.keys(AVData.ELEMENTS);
 for (const [key, scene] of Object.entries(FS.scenes)) {
-  const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk) || (sk === 'judgment' && w?.level.clock), key + ' is a step of a trail');
+  const [wk, sk] = key.split(':'), w = F.worlds.find(q => q.key === wk); assert(w?.level.steps.some(q => q.k === sk) || (sk === 'judgment' && w?.level.clock) || Object.values(w?.level.foes || {}).some(f => f.k === sk), key + ' is a step of a trail, or somebody to fight off it');
   (function walk(steps) { for (const [kind, ...a] of steps) {
     if (['enter', 'leave', 'spring'].includes(kind)) a.forEach(id => assert(scene.cast[id], `${key}: ${id} is in the cast`));
     if (kind === 'aside') assert(AVData.RECRUITS[a[0]]?.ranger && scene.cast[a[0]] && a[1], `${key}: ${a[0]} walks with you`);
@@ -106,6 +106,31 @@ assert(F.worlds[0].level.steps.every(q => FS.of('anchors', q.k)), 'every step in
   for (const [k, sc] of Object.entries(FS.scenes)) if (k.startsWith('anchors:')) for (const [key] of Object.values(sc.cast)) if (key.startsWith('sg_')) assert(sprites.has(key), `${k}: ${key} is a Siegeling`);
   assert(Object.values(FS.scenes).filter((sc, i) => Object.keys(FS.scenes)[i].startsWith('anchors:')).flatMap(sc => Object.values(sc.cast)).filter(c => c[0].startsWith('sg_')).length >= 8, 'Siegelings are in the scenes and fights');
   assert.deepEqual(Object.values(w.level.folk).map(f => AVData.RECRUITS[f.id].trait).sort(), [...Array(5).fill('bonded'), ...Array(5).fill('linkChain')], 'the world keeps Bonded and Link Chain, five each'); }
+// ---- Super City: the ten kinds, the owner's players and villains, and the fights off the trail
+{ const w = F.worlds.find(q => q.key === 'supercity'), K = AVLpcKit, sw = (part, id) => K.swatches[part === 'hair' ? 'hair' : (K.materials[part] || {})[id]], L = w.level, out = W.getMap(F.idOf(w)), R = AVData.RECRUITS;
+  const mine = Object.entries(FS.scenes).filter(([k]) => k.startsWith('supercity:')), text = JSON.stringify([w, mine, Object.values(R).filter(r => r.world === 'supercity')]);
+  assert.deepEqual(w.kinds.map(q => q.name), ['Nova', 'Titan', 'Velocity', 'Shapeshifter', 'Infernalist', 'Mindbreaker', 'Specter', 'Iron Fist', 'Tinker', 'Celestial'], 'the owner\'s ten kinds, in the owner\'s order');
+  for (const q of w.kinds) { assert(q.key && q.text && !/\.$/.test(q.text)); assert(w.looks.board.join(' ').includes(q.name), q.name + ' is on the Accord screen'); assert.equal(F.kind(w, q.key), q); }
+  assert.equal(F.kind(w, 'nobody'), null); assert.equal(F.kind(F.worlds[0], 'nova'), null, 'only Super City has kinds'); assert.equal(F.kindLine(w, 'Bubba Hogweed', 'infernalist'), 'Bubba Hogweed. Kind: Infernalist. Draws power from infernal realms: chaos and corruption.'); assert.equal(F.kindLine(w, 'Sergeant Cole', undefined), null);
+  const folk = Object.entries(L.folk); assert.equal(folk.length, 10, 'ten people can come out');
+  for (const [name, f] of folk) { const r = R[f.id]; assert(r && r.name === name && r.world === 'supercity' && out.npcs.concat(F.idsOf(w).flatMap(id => W.getMap(id).npcs)).some(n => n.folk === f.id), name + ' stands somewhere and has a row'); assert(r.kind === undefined || F.kind(w, r.kind), name + ': a kind of the ten'); assert(w.dressed[name], name + ' wears their own clothes'); }
+  assert.deepEqual(folk.filter(([, f]) => !R[f.id].kind).map(([n]) => n), ['Sergeant Cole'], 'everybody with a power has a kind'); assert.equal(R.sc_bubba.kind, 'infernalist', 'the owner gave Bubba his');
+  for (const id of ['sc_dot', 'sc_gus', 'sc_uri']) assert(!R[id], id + ' made way for the owner\'s players'); assert(!/\bDot\b|\bGus\b|Stoker Uri/.test(text), 'and is named nowhere');
+  for (const id of ['sc_bubba', 'sc_zinova', 'sc_croe']) { const m = R[id].moves; assert(m && ['basic', 'special', 'ultimate'].every(s => m[s]?.[0] && AVData.ELEMENTS[m[s][2]]), id + ' has three moves of their own'); }
+  assert.deepEqual(folk.map(([, f]) => R[f.id].trait).sort(), [...Array(5).fill('lastStand'), ...Array(5).fill('rival')], 'the world keeps Rival and Last Stand, five each');
+  // Bubba's story once quoted a film. None of its names or lines are in the game.
+  assert(!/Forrest|Gump|Run, Bubba|Shrimp Shack|Lieutenant Dan|Box of Chocolates|Jenny Toxic’s Tonic|stupid is as|Bubba Gump/i.test(text + fs.readFileSync(path.join(ROOT, 'js/data.js'), 'utf8')), 'Bubba\'s moves have their own names');
+  for (const [n, look] of Object.entries(w.dressed)) { assert(L.folk[n] || L.foes[n], n + ' is somebody of Super City');
+    for (const [part, v] of Object.entries(look)) if (part === 'colors') { for (const [slot, c] of Object.entries(v)) assert(slot === 'skin' ? K.swatches.body[c] : slot === 'eye' ? K.swatches.eye[c] : sw(slot, look[slot])?.[c], `${n}: ${slot} can be ${c}`); }
+      else assert((K.options[part] || K[{ body: 'bodies', build: 'builds', height: 'heights' }[part]]).some(o => o.id === v), `${n}: ${part} ${v}`); }
+  const foes = Object.entries(L.foes); assert(foes.filter(([, f]) => !f.hero).length > foes.filter(([, f]) => f.hero).length, 'more villains than heroes');
+  for (const [name, f] of foes) { assert(F.kind(w, f.kind) && w.dressed[name], name + ' has a kind and a look'); const sc = FS.of('supercity', f.k || f.step), said = JSON.stringify(sc.steps); assert(sc && Object.values(sc.cast).some(c => c[1] === name), name + ' is in a scene'); assert(said.toLowerCase().includes('kind: ' + F.kind(w, f.kind).name.toLowerCase()), name + ': the scene says the kind');
+    if (!f.k) { assert(L.steps.some(q => q.k === f.step)); continue; }
+    const npc = out.npcs.find(q => q.name === name); assert(npc && npc.act === 'five' && npc.part === 'foe:' + f.k && npc.foe === f.k && !npc.wander && !npc.folk, name + ' stands on the map, and stands still'); assert(said.includes('"fight"') && (f.leaves || f.again?.length) && f.gold > 0);
+    assert(!f.after || L.steps.some(q => q.k === f.after)); assert(!f.needs || Object.values(L.folk).some(q => q.id === f.needs)); assert(!L.steps.some(q => q.k === f.k), 'not a step of the trail');
+    const st = { ws: { keys: {} } }, walking = f.needs ? [f.needs] : []; assert.equal(F.foe(st, w, f.k, walking).status, f.after ? 'wait' : 'ready'); if (f.after) st.ws.keys[`five:supercity:did:${f.after}`] = 1; assert.equal(F.foe(st, w, f.k, walking).status, 'ready'); if (f.needs) assert.equal(F.foe(st, w, f.k, []).status, 'wait', name + ' only fights when ' + f.needs + ' walks with you');
+    const was = F.trail(st, w).n, r = F.use(st, out.id, 'foe:' + f.k); assert(r.opened && r.gold === f.gold); assert.equal(F.foe(st, w, f.k, walking).status, 'done'); assert.equal(F.use(st, out.id, 'foe:' + f.k).opened, undefined, 'paid once'); assert.equal(F.trail(st, w).n, was, 'the trail is not moved by it'); assert(JSON.stringify(st)); }
+  assert.equal(F.foe({ ws: { keys: {} } }, w, 'nobody'), null); assert.deepEqual(L.steps.map(q => q.k), ['mark', 'fog', 'bout', 'card', 'end'], 'the trail itself is as it was'); }
 // the brand's ten days in Sinners: they start with the branding, a day is so many tiles or a night's rest, judgment comes after the last and buys a day, and the trail's end stops it
 { const w = F.worlds.find(q => q.key === 'sinners'), C = w.level.clock, st = { ws: { keys: {} } }, id = F.idOf(w), did = k => { st.ws.keys[`five:sinners:did:${k}`] = 1; };
   assert(FS.of('sinners', 'judgment') && [C.from, C.until].every(k => w.level.steps.some(q => q.k === k)));

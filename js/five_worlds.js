@@ -191,7 +191,8 @@
       const taken = (a, b) => !S.open(a, b) || S.m.objs.some(o => o.block && o.x === a && o.y === b) || S.m.warps[S.T.key(a, b)] || S.m.npcs.some(n => n.x === a && n.y === b), owner = S && with_ && m.npcs.find(n => n.folk === with_.id);
       if (owner) [x, y] = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [2, 0], [-2, 0]].map(([a, b]) => [owner.x + a, owner.y + b]).find(t => !taken(...t)) || [x, y]; // beside its person, wherever they ended up
       else if (S) for (let r = 0; r < 7 && (!S.open(x, y) || S.m.objs.some(o => o.block && o.x === x && o.y === y) || S.m.warps[S.T.key(x, y)] || S.m.npcs.some(n => n.x === x && n.y === y)); r++) { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, 2], [2, 0], [-2, 0], [0, 3]][r]; [x, y] = [p[0] + a, p[1] + b]; }
-      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does ? 0 : 1, lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) , ...(with_ && { partnerOf: with_.id, ...(with_.late && { late: with_.after }) }) });
+      const foe = w.level.foes?.[name]?.k && w.level.foes[name]; // somebody to fight off the trail: they stand still
+      m.npcs.push({ id: uid(w, 'who', name), name, key, x, y, home: { x, y }, dir: 'down', wander: dx === null || does || foe ? 0 : 1, ...(foe && { act: 'five', part: 'foe:' + foe.k, foe: foe.k }), lines: lines.slice(), brief: true, fiveRest: does === 'rest', ...(does === 'rest' && { act: 'five', part: 'rest' }), ...(!does && w.level.folk?.[name] && { act: 'five', part: 'folk:' + name, folk: w.level.folk[name].id, ...(w.level.folk[name].late && { late: w.level.folk[name].after }) }) , ...(with_ && { partnerOf: with_.id, ...(with_.late && { late: with_.after }) }) });
     }
   }
 
@@ -465,11 +466,19 @@
     const w = parse(mapId).world, L = w.level, [kind, ...rest] = part.split(':'), key = rest.join(':'), set = k => { state.ws.keys[uid(w, 'did', k)] = 1; };
     if (kind === 'gate') { const s = L.steps.find(q => q.k === key); return { lines: s ? [...L.shut, `First: ${s.name.charAt(0).toLowerCase()}${s.name.slice(1)}.`] : [...L.ward, `There will be a ${L.lever.name.toLowerCase()} somewhere in here.`] }; }
     if (kind === 'clock') return { lines: [], opened: true, gold: L.clock.gold }; // judgment was beaten: what its Shafir was worth
+    if (kind === 'foe') { const f = foeRow(w, key); if (!f || did(state, w, part)) return { lines: f?.again || [] }; set(part); return { lines: [], opened: true, gold: f.gold || 0 }; } // a fight off the trail, won: paid once
     if (kind === 'lever') { if (did(state, w, part)) return { lines: L.lever.again }; set(part); return { lines: L.lever.say, opened: true }; }
     const n = L.steps.findIndex(q => q.k === key), s = L.steps[n], at = status(state, mapId, part); if (at === 'done') return { lines: L.again };
     if (at === 'early') return { lines: L.early };
     set(key); const last = n === L.steps.length - 1; return { lines: s.say, opened: true, gold: L.gold, gems: last ? L.gems : 0, last, world: w.name, trail: L.trail };
   }
+  /** Somebody to fight off the trail (`foes` of a level, by `k`), and how things stand with them: 'done' (beaten), 'wait' (their step of the trail is not done, or whoever
+   *  they are after is not walking with you: `walking` is the recruit ids in the party) or 'ready'. Null if there is nobody by that key. */
+  const foeRow = (w, k) => Object.values(w.level.foes || {}).find(f => f.k === k) || null;
+  function foe(state, w, k, walking = []) { const f = foeRow(w, k); if (!f) return null; return { ...f, status: did(state, w, 'foe:' + k) ? 'done' : (f.after && !did(state, w, f.after)) || (f.needs && !walking.includes(f.needs)) ? 'wait' : 'ready' }; }
+  /** One of a world's kinds (Super City's ten kinds of hero or villain), and the line that introduces somebody by it. Null where the world has none. */
+  const kind = (w, key) => (w?.kinds || []).find(q => q.key === key) || null;
+  const kindLine = (w, name, key) => { const q = kind(w, key); return q && w.kindLine ? w.kindLine.replace('{name}', name).replace('{kind}', q.name).replace('{text}', q.text) : null; };
   /** Where a step is to be found: the lever first, if the ward round it still stands. */
   function seek(state, w, s) {
     const [kind, key] = s.on.includes(':') ? s.on.split(':') : ['', ''], map = idOf(w, kind, key), at = root.AVWorld.getMap(map).five.at, lever = kind === 'cave' && !did(state, w, `lever:${key}`) && at[`lever:${key}`];
@@ -502,6 +511,6 @@
   /** What a thing says when it is looked at. */
   const look = (id, part) => { const [, a, key] = part.split(':'), w = parse(id).world; if (a !== 'cave') return w.looks?.[a] || LOOKS[a]; const c = w.caves.find(q => q.key === key); return [c.note]; }; // a world's own `looks` (data) come first
 
-  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest };
+  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest, foe, kind, kindLine };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);

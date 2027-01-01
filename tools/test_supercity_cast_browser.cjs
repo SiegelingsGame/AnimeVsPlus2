@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Serve the repo with python3 -m http.server 8765 first. Super City's cast (docs/SUPERCITY_LORE.md): Bubba asks to come and his kind is shown, the Rougarou waits
+// until the first step is done, is fought off the trail, pays once and leaves; John Order only fights while Croe walks with you, and stays afterwards.
+// SHOTS=<dir> keeps pictures. WIDTH=390|1280 runs one size.
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS, SCALE = +process.env.SCALE || 1;
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  try { await Promise.all([[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH).map(async ([width, height]) => {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: SCALE, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
+    page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errors.push(m.text()));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    const hook = `window.fwTest = { start(keys, at, view) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 6 })); S.settings.cutscenes = 'off'; if (view) { AVData.WORLD_HUD.flatView = true; S.settings.viewMode = view; } Object.assign(S.ws.keys, keys); S.world = at; save(); enterWorld(true); }, state: () => S, gold: () => S.gold, party: () => partyChars().map(c => ({ name: c.name, key: spriteForChar(c), trait: c.testTrait, id: c.recruitId })), recruit: id => { const r = grantRecruit(id); save(); return r.ch.name; }, battle: () => BT && !BT.B.over ? { title: BT.enc.title, boss: BT.enc.enemies[0].isBoss, foes: BT.enc.enemies.map(e => [e.name, e.sprite, e.level]) } : null, win() { BT.B.winner = 'party'; BT.B.over = true; endBattle(); } }`;
+    await page.route('**/js/game.js*', r => { const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8'), body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `${hook}; titleScreen();\n})();`); assert.notEqual(body, src); return r.fulfill({ contentType: 'text/javascript', body }); });
+    await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.AVFiveWorlds && document.querySelector('[data-m="new"]'));
+    const shot = n => SHOTS ? page.screenshot({ path: path.join(SHOTS, `sc_${width}_${n}.png`) }) : null, town = 'five:supercity';
+    const go = async (done, near) => { await page.evaluate(([id, done, near]) => { const m = AVWorld.getMap(id), n = near && m.npcs.find(q => q.name === near), s = n ? { x: n.x, y: n.y + 2 } : m.spawn, old = fwTest.state?.(), keep = old && { roster: old.roster, party: old.party, heroId: old.heroId, recruited: old.recruited, gold: old.gold };
+      const k = { 'beat:arrive:0': 1, 'beat:unbound:origin': 1, 'beat:rift': 1, 'bastion:in': 1, 'bastion:met': 1, 'bastion:promised': 1, ['five:intro:' + id]: 1, ...(old ? Object.fromEntries(Object.entries(old.ws.keys).filter(([q]) => /:did:foe:|five:met:/.test(q))) : {}) }; for (const d of done) k['five:supercity:did:' + d] = 1;
+      fwTest.start(k, { map: id, x: s.x, y: s.y, dir: 'up' }); if (keep?.recruited.length) Object.assign(fwTest.state(), keep); }, [town, done, near]); await page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.arriving, town); await page.waitForTimeout(1500); };
+    const talk = name => page.evaluate(name => { const x = __AVX, n = x.npcs.find(n => n.name === name), p = x.p; x.path = []; n.mv = null; n.path = []; p.mv = null; p.x = p.px = n.x; p.y = p.py = n.y + 1; x.interact({ x: n.x, y: n.y }); }, name);
+    // plays what is on the screen; `said` collects the lines; stops at a reply `until` names, at a fight, or when all is quiet
+    const scene = async (said, until) => { for (let i = 0, quiet = 0; i < 1500; i++) { const s = await page.evaluate(until => { if (document.querySelector('.prebattle')) return 'panel'; const x = __AVX, d = x.dialog, b = document.querySelector('.xact'); if (b) { b.click(); return 'tap'; }
+        if (d) { const text = `${d.name}: ${d.lines[d.i]}`, replies = [...document.querySelectorAll('.xreplies:not([hidden]) button:not(.is-deed)')]; if (until && replies.some(b => b.innerText.includes(until))) return { stop: text }; if (replies.length) replies[0].click(); else { d.shown = 1e4; if (!d.choices || d.i < d.lines.length - 1) x.advanceDialog(); } return { text }; } return x.sceneFocus || x.paused ? 'busy' : 'idle'; }, until);
+        if (s.stop) { if (said.at(-1) !== s.stop) said.push(s.stop); return 'stop'; } if (s.text) { if (said.at(-1) !== s.text) said.push(s.text); if (said.wants && s.text.startsWith(said.wants) && !said.shot) { said.shot = true; await page.waitForTimeout(1600); await shot(said.wants.replace(/\W+/g, '').toLowerCase()); } } if (s === 'panel') return s; if (s === 'idle' && ++quiet > 10) return s; if (s !== 'idle') quiet = 0; await page.waitForTimeout(25); } throw Error('the scene never ended'); };
+    const win = async () => { await page.evaluate(() => { document.querySelector('.prebattle [data-duelist]')?.click(); document.querySelector('.prebattle #go, .prebattle [data-format]').click(); }); await page.waitForFunction(() => fwTest.battle()); const b = await page.evaluate(() => fwTest.battle()); await page.waitForTimeout(SHOTS ? 2500 : 0); await shot('battle_' + b.title.replace(/\W+/g, '').toLowerCase()); await page.evaluate(() => fwTest.win()); await page.waitForSelector('.battle-results', { state: 'attached' });
+      await page.waitForFunction(() => { document.querySelector('.battle-results .btn.primary:last-of-type')?.click(); return document.querySelector('#world-host') && !document.querySelector('.battle-results'); }, null, { polling: 120 }); await page.waitForFunction(id => window.__AVX?.map.id === id, town); return b; };
+    const names = () => page.evaluate(() => fwTest.party().map(c => c.name)), there = name => page.evaluate(name => __AVX.npcs.some(n => n.name === name), name);
+    const dressed = name => page.waitForFunction(name => /^(cu_|lpc)/.test(__AVX.npcs.find(n => n.name === name)?.key || ''), name, { timeout: 30000 }).catch(() => null);
+
+    // before the first step: Bubba only talks, and the Rougarou only growls
+    await go([], 'Bubba Hogweed'); await dressed('Bubba Hogweed'); await page.waitForTimeout(600); await shot('bubba_kitchen');
+    let said = []; await talk('Bubba Hogweed'); assert.equal(await scene(said), 'idle'); assert(said.some(l => /embers of the soul burnin’ bright/.test(l)) && !said.some(l => /Kind:/.test(l)), 'Bubba feeds you first');
+    said = []; await talk('The Rougarou'); assert.equal(await scene(said), 'idle'); assert(said.some(l => /The swamp chose wrong/.test(l)), 'the Rougarou waits');
+    // after Mira's test: Bubba asks, his kind is said, and he joins with his own moves and look
+    await go(['mark'], 'Bubba Hogweed'); await dressed('Bubba Hogweed'); said = []; await talk('Bubba Hogweed'); assert.equal(await scene(said, 'Come with me'), 'stop'); assert(said.some(l => l === 'Bubba Hogweed: Bubba Hogweed. Kind: Infernalist. Draws power from infernal realms: chaos and corruption.'), 'his kind is shown: ' + said.join(' | '));
+    await shot('bubba_asks'); await page.evaluate(() => [...document.querySelectorAll('.xreplies button')].find(b => /Come with me/.test(b.innerText)).click()); assert.equal(await scene(said), 'idle');
+    assert.deepEqual(await names(), ['Nara', 'Bubba Hogweed']); assert(said.some(l => /Bubba Hogweed joined your party! .*Tank · Infernalist, level/.test(l)), 'and again as he joins: ' + said.at(-1)); assert.equal(await there('Bubba Hogweed'), false, 'he left the kitchen with you');
+    assert.deepEqual(await page.evaluate(() => { const c = fwTest.state().roster.find(c => c.recruitId === 'sc_bubba'); return [c.testTrait, c.cardMoves.basic[0], c.cardMoves.ultimate[0], c.spriteMode]; }), ['lastStand', 'Flash in the Pan', 'Gator King: Swamp Song', 'custom']);
+    // the Rougarou: a scene, a fight in his own look, gold once, and he is gone
+    await dressed('The Rougarou'); const gold = await page.evaluate(() => fwTest.gold()); said = []; said.wants = 'The Rougarou: You ate at his table'; await talk('The Rougarou'); assert.equal(await scene(said), 'panel'); assert(said.some(l => /KIND: SHAPESHIFTER/.test(l)), 'the register names his kind');
+    const fight = await win(); assert.equal(fight.title, 'The Rougarou'); assert.equal(fight.foes.length, 1); assert(/^(cu_|lpc)/.test(fight.foes[0][1]), 'he fights in his own look: ' + fight.foes[0][1]);
+    assert.equal(await scene(said), 'idle'); assert(said.some(l => /Tell the cook I’ll be back/.test(l))); assert((await page.evaluate(() => fwTest.gold())) >= gold + 90, 'his gold is paid, on top of the fight’s own'); assert.equal(await there('The Rougarou'), false, 'he went over the wall');
+    assert.equal(await page.evaluate(() => AVFiveWorlds.trail(fwTest.state(), AVFiveWorlds.worlds[2]).n), 1, 'the trail did not move');
+    await go(['mark'], 'Bubba Hogweed'); assert.equal(await there('The Rougarou'), false, 'and is not back next time');
+    // John Order: polite without Croe, a fight with him, and he stays where he is
+    await go(['mark', 'fog'], 'John Order'); // not past the bout: Mace would join on arrival and fill the party await dressed('John Order'); said = []; await talk('John Order'); assert.equal(await scene(said), 'idle'); assert(said.some(l => /Move along, citizen/.test(l)), 'no Croe, no fight');
+    await page.evaluate(() => fwTest.recruit('sc_croe')); assert((await names()).includes('Croe')); await page.waitForTimeout(600);
+    said = []; said.wants = 'John Order: Croe. You are on my list'; await talk('John Order'); assert.equal(await scene(said), 'panel', said.join(' | ')); assert(said.some(l => /KIND: TITAN/.test(l))); const order = await win(); assert(order.boss && order.title === 'John Order');
+    assert.equal(await scene(said), 'idle'); assert(said.some(l => /Same time tomorrow, Croe/.test(l))); assert.equal(await there('John Order'), true, 'he does not move');
+    said = []; await talk('John Order'); assert.equal(await scene(said), 'idle'); assert(said.some(l => /I’m always here/.test(l)), 'a last word afterwards: ' + said.join(' | '));
+    // Jenny Toxic at the Crucible, with her mercenary and her creature
+    await go(['mark', 'fog'], 'Jenny Toxic'); await dressed('Jenny Toxic'); await page.waitForTimeout(500); said = []; said.wants = 'Jenny Toxic: I’ll tell you what I told the cook'; await talk('Jenny Toxic'); assert.equal(await scene(said), 'panel'); assert(said.some(l => /KIND: NOVA/.test(l)) && said.some(l => /Oh honey, this ain’t personal\. I just need your swamp, and you’re in my way\./.test(l)));
+    const j = await win(); assert.deepEqual(j.foes.map(f => f[0]).slice(1).sort(), ['Synthetic Swamp Creature', 'ToxiCorp Mercenary']); assert.equal(await scene(said), 'idle'); assert.equal(await there('Jenny Toxic'), false);
+    assert.deepEqual(errors, [], 'no errors on the page');
+    console.log(`ok    ${width} Super City's cast: Bubba's kind and joining, the Rougarou, John Order with Croe, Jenny Toxic`);
+  })); } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
