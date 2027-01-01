@@ -54,13 +54,13 @@
     ['I need a hand', 'Short and sharp. Like that.', 'A lost deckhand whistles twice. Captain finds him before the patrol.'],
     ['All aboard', 'Count the tails too.', 'Garrow waits for the last reply before casting off. Captain rides in the bow.']);
   arc('vex', 'Keep the change', 'Let me fight beside you without calling a soul by name.',
-    'Win after Vex deals damage, with no summons from any party member.', (u,h,p) => u.stats.dealt && p.every(a => !a.stats.summons),
+    'Win after Nim deals damage, with no summons from any party member.', (u,h,p) => u.stats.dealt && p.every(a => !a.stats.summons),
     'You never asked my real name. I spent the whole fight waiting for you to.',
     'Her notice gives teeth, height, age. Clever woman. Names travel too easily.',
     'He wants a world where nobody can disappear. Some of us need to.',
     'My brother’s coin can buy a blank page or a night behind a locked door.',
-    ['Buy the page', 'No signature. Just a drawing.', 'Vex keeps a book of faces for the missing. Each survivor may tear theirs out.'],
-    ['Buy the night', 'Stay outside till I fall asleep?', 'Vex sleeps till noon. The inn starts renting rooms without a register.']);
+    ['Buy the page', 'No signature. Just a drawing.', 'Nim keeps a book of faces for the missing. Each survivor may tear theirs out.'],
+    ['Buy the night', 'Stay outside till I fall asleep?', 'Nim sleeps till noon. The inn starts renting rooms without a register.']);
   arc('onimaru', 'Wet paint', 'When the blood starts singing, save enough breath to see tomorrow.',
     'Win with Onimaru alive after he takes damage and uses Focus.', u => u.stats.taken && u.focusGains && !u.dead,
     'Hands are steady. See? One tiny star, right on the tip.',
@@ -153,8 +153,8 @@
       ['Captain knows the whistle for help. Could you use it too?', 'Captain brought in a deckhand. I had to ask which of them needed a towel.'],
       ['I picked the signal for all aboard. Will you wait for my whistle?', 'Garrow let me call the roll. Captain barked twice. He likes being counted.']],
     vex: [
-      ['Vex bought a blank page. Would you like to take your name off the list?', 'Vex let me tear out my picture. I kept the piece with my crooked nose.'],
-      ['We bought Vex a quiet night. Can I keep watch for you too?', 'I took the watch outside Vex’s room. At dawn a cup of tea slid out.']],
+      ['Nim bought a blank page. Would you like to take your name off the list?', 'Nim let me tear out my picture. I kept the piece with my crooked nose.'],
+      ['We bought Nim a quiet night. Can I keep watch for you too?', 'I took the watch outside Nim’s room. At dawn a cup of tea slid out.']],
     onimaru: [
       ['We promised to paint stars tomorrow. Will you hold the ladder?', 'I found Onimaru outside when the singing began. I stayed till it ended.'],
       ['We’re painting the dawn bell blue. Will you wake me when it rings?', 'There’s blue in my hair again. Onimaru wants to paint the whole tower next.']],

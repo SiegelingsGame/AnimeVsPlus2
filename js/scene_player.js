@@ -116,6 +116,7 @@
         else if (kind === 'wake') { const n = add(a[0], false, true); face(ex.p, n); face(n, ex.p); if (!skipping) ex.sparkle(n.x, n.y, '#9fe8ff'); }
         else if (kind === 'fade') { const n = cast.get(a[0]); if (n && !skipping) { ex.sparkle(n.x, n.y, '#9fe8ff'); await jolt('light'); } drop(a[0]); }
         else if (kind === 'say') { face(ex.p, cast.get(a[0]) || add(a[0], false)); await line(people[a[0]][1], a[1]); }
+        else if (kind === 'aside') { if (o.with?.(a[0])) await line(people[a[0]][1], a[1]); } // somebody walking with the party: they are there already
         else if (kind === 'note') await line('', a[0]);
         else if (kind === 'jolt') await jolt(a[0]);
         else if (kind === 'clue') await tell();

@@ -17,5 +17,5 @@
   const byName = new Map(S.cards.map(c => [c.n, c.id]));
   /** The sprite id of a Siegeling card name, or null. */
   function spriteId(name) { return byName.get(name) || null; }
-  root.AVSiegelings = { universe: S.universe, spriteId, sprites: S.sprites, ids: S.cards.map(c => c.id) };
+  root.AVSiegelings = { universe: S.universe, spriteId, sprites: S.sprites, ids: S.cards.map(c => c.id), stills: S.stills ? Object.keys(S.stills.at) : [] };
 })(typeof window !== 'undefined' ? window : globalThis);

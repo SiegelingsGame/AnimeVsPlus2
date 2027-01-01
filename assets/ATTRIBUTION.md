@@ -95,3 +95,16 @@ The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are o
 ## Demon Slayer, Seven Deadly Sins, Dragon Ball Z and Bleach campaigns
 
 The map layouts, terrain atlas, train, neon signs, capsule ship, and Hueco Mundo landmarks are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.
+
+## Siegelings art (`assets/siegelings/`, `assets/siegelings/people/`)
+
+The owner's own art from their Siegelings TCG project, used here with nothing to license. `tools/build_siegelings.py` and `tools/build_siegeling_people.py` shrink and repaint it into the game's pixel style. The people sheets come from `squire-bob`, `pyla`, `glacia`, `ser-airek`, `tweeg`, `tessa`, `kellan`, `milo`, `nia`, `medic-maddi`, `raider` and `challengers/*`. Attack, hurt and pose frames marked `made` in `js/siegeling_people_data.js`, and every Legendary state except walk, were derived from the owner's frames by the build tool, not drawn by the owner.
+
+## Owner's statements (2026-12-31)
+
+- **ANIME VS / ANIME VS+** is the owner's own IP, including the name.
+- **`assets/video/`** (the intro clips) is the owner's own work.
+- **Tile packs** (Modern Interiors, the Egypt pack): the owner says not to worry about these; they stay as they are.
+- **Licensed or borrowed art is to be removed**: the fighter and creature sprite sets taken from fan sprite sites and game rips, and `assets/lpc/named/`. They come out as original replacements land, so the game never shows an empty fighter.
+- **`assets/music/`** and the **`animevs-*` logos and icons** are the owner's own work.
+- The **title-screen images** (`title-town-*.webp`, `arcade-aisle*`) are the owner's own work.

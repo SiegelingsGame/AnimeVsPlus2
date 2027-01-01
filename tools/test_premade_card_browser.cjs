@@ -25,7 +25,7 @@ const EXPECTED = ['cd_Goku', 'cd_Luffy', 'cd_Roronoa Zoro'];
   try {
     for (const [label, viewport, dpr] of [['iphone13', { width: 390, height: 844 }, 3], ['iphonese', { width: 375, height: 667 }, 2]]) {
       const page = await browser.newPage({ viewport, deviceScaleFactor: dpr, isMobile: true, hasTouch: true });
-      await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+      await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1')); page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { if (window.AVData) AVData.PREMADES.source = 'cards'; }); }); // this test is about the old cast's picker: AVData.PREMADES.source 'cards'
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(URL, { waitUntil: 'load' });
       await page.evaluate(() => { window.AVIntro = null; });
@@ -75,7 +75,7 @@ const EXPECTED = ['cd_Goku', 'cd_Luffy', 'cd_Roronoa Zoro'];
 
     // Slow sheet: the menu opens before the sheet loads, then the icons switch to their own frame images.
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1')); page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { if (window.AVData) AVData.PREMADES.source = 'cards'; }); }); // this test is about the old cast's picker: AVData.PREMADES.source 'cards'
     let release; const gate = new Promise(r => { release = r; });
     await page.route('**/assets/sprites.png*', async route => { await gate; await route.continue(); });
     await page.goto(URL, { waitUntil: 'domcontentloaded' });

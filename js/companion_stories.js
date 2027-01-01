@@ -55,7 +55,7 @@
     },
     vex: {
       title: 'Say it once',
-      intro: 'Call me Vex. The curse that ate my world traveled from mouth to mouth. All it needed was somebody’s real name.',
+      intro: 'Call me Nim. The curse that ate my world traveled from mouth to mouth. All it needed was somebody’s real name.',
       questions: [
         ['How did you survive?', 'My brother cut my name out of every register. Burned the school rolls. Then he paid me to kill the last person who knew it. I couldn’t do it.'],
         ['What’s the coin for?', 'My last fee. My brother walked out to the square and shouted his own name before I could give it back. I’d rather you didn’t leave me alone tonight.']
@@ -79,5 +79,33 @@
     }
   };
 
+  /* The Rangers who were at Lootas Bae (owner's lore, docs/UNBOUND_STORY.md). `quiet`: no card pops up when they join;
+   * the player has to ask. Yohan is only ever a memory: he and York were never Rangers at the same time. */
+  Object.assign(stories, {
+    cora: {
+      title: 'Lootas Bae', quiet: true,
+      intro: 'Ask, if you must. I was there. So were Eralos and Sprocket. We do not bring it up.',
+      questions: [
+        ['What happened at Lootas Bae?', 'Duke Ungie put a spear through Yohan and hung him on a cross in the middle of the harbour, where every orc in the city could see. Vex on one side of him. Bobo on the other.'],
+        ['Who were Vex and Bobo?', 'A devil’s child, with horns too big for the head under them. And a dragonling small enough to sleep in a helmet. He did that to children.']
+      ]
+    },
+    eralos: {
+      title: 'Unfinished', quiet: true,
+      intro: 'I finish what I start. There is one thing I started in Lootas Bae.',
+      questions: [
+        ['What did you start?', 'Getting three people out of an orc harbour. A warden called Yohan, a horned child called Vex, a dragonling called Bobo. Duke Ungie got there first. Spears, and then the crosses, in the centre of the city.'],
+        ['Did York know Yohan?', 'No. Yohan was gone before York ever walked with us. They were never in the same room. Sometimes York stands where he stood, and I lose my place.']
+      ]
+    },
+    sprocket: {
+      title: 'The middle of town', quiet: true,
+      intro: 'Lootas Bae! Best harbour there is. Orcs, ships, coin. I don’t walk through the middle of it.',
+      questions: [
+        ['Why not the middle?', 'That’s where the Duke put them up. Yohan, Vex, Bobo. Three crosses. I’ve bowed to that whole city and I still go round the square.'],
+        ['Do the others talk about it?', 'Me, Cora and Eralos were there. We don’t. You asked nice, so that’s your one.']
+      ]
+    },
+  });
   root.AVCompanionStories = stories;
 })(typeof window !== 'undefined' ? window : globalThis);

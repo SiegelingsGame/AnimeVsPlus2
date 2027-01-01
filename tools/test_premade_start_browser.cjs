@@ -22,7 +22,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('#go').click(); await page.waitForSelector('#world-host');
     assert.equal(await page.locator('.world-loading').count(), 0);
     const s = await saved(), hero = s.roster[0], level = await page.evaluate(() => AVData.PREMADE_LEVEL);
-    assert.equal(level, 5); assert.equal(hero.level, 5); assert.equal(hero.xp, 0); assert.ok(hero.card);
+    assert.equal(level, 5); assert.equal(hero.level, 5); assert.equal(hero.xp, 0); assert.ok(hero.recruitId && hero.isHero, 'one of the people who can be recruited'); assert.deepEqual(s.recruited, [hero.recruitId], 'and so not waiting in their world');
     for (const slot of ['basic', 'special', 'enhancer', 'ultimate']) assert.ok(hero.equipped[slot], slot);
     assert.ok(!hero.pendingChoices?.length, 'nothing is left to choose'); assert.ok(s.gear.pets.includes('Chick'), 'Chick has joined'); assert.equal(hero.gear.pet, 'Chick');
     assert.equal(hero.classTier, await page.evaluate(() => AVData.tierForLevel(5)));

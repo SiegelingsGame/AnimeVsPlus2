@@ -309,6 +309,7 @@
   /** The names a view can show, most important first. */
   function names(m, mode, view) {
     const inside = q => q.x > view.x && q.x < view.x + view.w && q.y > view.y && q.y < view.y + view.h, list = GEO.mapModel(m).labels.filter(q => mode === 'world' || q.kind !== 'land').map(q => ({ ...q }));
+    if (mode === 'region' && m.five) return []; // a world behind an arch: every place is a pin and the pin carries the name (js/explore.js), so no district is sampled and the world's own name is not written on it
     if (mode === 'region') { const size = W.AREA_TILES; for (let y = Math.floor(view.y / size) * size + 27; y < view.y + view.h; y += size) for (let x = Math.floor(view.x / size) * size + 27; x < view.x + view.w; x += size) { const name = m.areaAt(x, y); if (name && !list.some(q => q.name === name)) list.push({ name, x, y, kind: 'district' }); } }
     if (mode === 'region') for (const l of m.landmarks) list.push({ name: l.name, x: l.x, y: l.y + 4, kind: 'mark' });
     const order = { land: 0, mark: 1, district: 2, water: 3, river: 4 }; return list.filter(inside).sort((a, b) => order[a.kind] - order[b.kind]);

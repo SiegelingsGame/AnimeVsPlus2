@@ -13,7 +13,7 @@ assert.equal(U.goal(s), null); assert.equal(U.journal(s), null);
 const old = save(); old.ws.keys['beat:arrive:0'] = 1;
 assert(J.goals(old, home).some(g => g.id === U.id)); assert.equal(J.followed(old, home).id, 'main');
 
-// After the prologue: the letter. Level 1 is never sent to a rift that isn't there.
+// After the prologue: the letter. Nobody is sent to a rift that isn't there.
 U.remember(s, 'origin'); J.follow(s, U.id, home);
 const way = J.route(J.followed(s, home), home, s);
 assert.deepEqual([way.x, way.y], [post.x, post.y]);
@@ -23,7 +23,7 @@ assert.equal(T.linesFor({ id: 't0n2', lines: ['usual'] }, s)[0], 'usual');
 U.remember(s, 'letter');
 assert.match(T.linesFor({ id: 't0n2', lines: ['usual'] }, s)[0], /letter/);
 assert.equal(U.goal(s), null); assert.equal(J.followed(s, home).id, 'main');
-assert(!U.pullDue(s)); assert.match(U.journal(s).status, new RegExp(`level ${P.PORTAL_LEVEL}`)); assert(U.why(s));
+assert(!U.pullDue(s)); assert.match(U.journal(s).status, /Gorran’s cage/); assert(U.why(s));
 
 // Every region's boss leaves a trace of her, told in that town, and never without the letter.
 assert.equal(U.road.length, AVData.REGIONS.length);
@@ -35,8 +35,8 @@ for (const [ri, r] of AVData.REGIONS.entries()) {
   read.progress[r.id] = r.stages.length; assert.equal(U.journal(read).notes.at(-1).line, U.road[ri]);
 }
 
-// Level 6, and the rift has opened: the cord pulls, and the goal leads through it to four landmarks and back to the mailbox.
-s.roster[0].level = P.PORTAL_LEVEL; s.ws.keys[P.PORTAL_SCENE.key] = 1;
+// Boggrin has opened the rift: the cord pulls, and the goal leads through it to four landmarks and back to the mailbox.
+s.ws.keys[P.PORTAL_SCENE.key] = 1;
 assert(U.pullDue(s)); U.remember(s, 'pull'); assert(!U.pullDue(s)); J.follow(s, U.id, home);
 const rift = J.route(J.followed(s, home), home, s); assert.deepEqual([rift.x, rift.y], [P.PORTAL.x, P.PORTAL.y]);
 assert.equal(J.followed(s, AVWorldQuests.recovery('One Piece')).where, 'One Piece', 'every world has a memory of her to walk to');
@@ -72,6 +72,6 @@ assert.equal(hero.stats.summons, 1);
 assert.deepEqual(U.battleMemories({ ...save(), heroId: hero.charId }, B.units), [], 'no prologue, no memories');
 assert.equal(U.battleMemories(mine, B.units).length, 3); assert.deepEqual(U.battleMemories(mine, B.units), []);
 
-const words = JSON.stringify([U.meeting, U.told, U.letter, U.plan(6), U.ready, U.road, U.pull, U.worlds, U.reply, U.closing]);
+const words = JSON.stringify([U.meeting, U.told, U.letter, U.plan, U.ready, U.road, U.pull, U.worlds, U.reply, U.closing]);
 assert(!/portal/i.test(words), 'players read “rift”');
 console.log('Unbound: the letter, six regions, four postmarks, both answers and three memories passed.');

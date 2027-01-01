@@ -13,6 +13,20 @@
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
   const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10 };
+  // The ten original traits being playtested beside the universe traits (rules: NEW_TRAITS in js/traits.js).
+  // on: offer them in Gear. Flat numbers (ap, bank, link) are multiplied by the fighter's tier and level scale where noted.
+  const NEW_TRAITS = {
+    on: true,
+    crescendo: { ap: 4 },                                  // AP per Focus: ap x tier x Focus count
+    counterguard: { base: 5, gain: 15 },                   // Resolve: (base + gain x Blocks made) x tier, to ATK and DEF
+    reservoir: { bank: 4, block: 2, cap: 0 },              // AP banked a turn (x tier x level scale); Block banks `block` times that; cap 0 = none
+    phases: { combo: 0.1, lowHp: 0.5 },
+    rival: { tierPct: 1, hp: 50 },                         // foe Focus: tier x tierPct % ATK and DEF; Resolve: hp x every Focus in the battle
+    zeroPoint: { focusST: 100, copyPower: 0.5, copyHp: 1 },
+    lastStand: { hp: 0.01 },
+    finalHour: { clock: 12, turn: 1, block: 2, blockHp: 0.1, bossHp: 0.5 },
+    linkChain: { link: 0.08, same: 0.25, ap: 10 },
+  };
   const WIND = { share: { party: 0.4, enemy: 0.25 } };   // a Wind crit or saved miss adds this share of its damage to that side's wind power for the battle
   const RECKLESS = { recoilChance: 0.5, recoil: 0.4, recoilResolved: 0.5 };   // after a Reckless hit: this chance of recoil (share of the damage), otherwise the next turn is lost
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
@@ -97,8 +111,13 @@
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
-  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 brings the rift.
+  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 opens the Tales and universe bosses.
   const PREMADE_LEVEL = 5;
+  // Who "Select A Premade" offers. source 'recruits': the people of the five worlds who can be recruited (RECRUITS rows whose
+  // `world` is listed here and who are not Rangers), ten a world. source 'cards': the old cast (AVVS.cards), as before.
+  // `colors` paint a world's tile: [dark, main, glow]. Godot: one Resource; the picker scene reads `source`.
+  const PREMADES = { source: 'recruits', worlds: ['anchors', 'magik', 'supercity', 'sinners', 'rifters'],
+    colors: { anchors: ['#173a2a', '#2f9e62', '#ffe066'], magik: ['#2a0f4a', '#6a3fd6', '#ff4fa7'], supercity: ['#0f2a4a', '#2f7fd6', '#7be0ff'], sinners: ['#3a1410', '#b5482a', '#ffb347'], rifters: ['#10303a', '#1f9aa8', '#9dff6a'] } };
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
   const MOVE_ARMS = {
@@ -773,11 +792,91 @@
     brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', universe: 'Attack On Titan', blurb: 'A mountain of a man who never takes a step back.' },
     lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', universe: 'Fairy Tail', blurb: 'A field medic who heals with a warm, stubborn smile.' },
     riko:  { name: 'Riko Tempest', cls: 'MAGE', element: 'ELECTRIC', universe: 'Black Clover', blurb: 'Storm-touched prodigy. Hair permanently frizzy.' },
-    vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
+    vex:   { name: 'Nim', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Nim came from. Nim likes it that way.' },
     garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
     onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
+    // People of the five worlds who can come out with you (`folk` in js/five_worlds_data.js). Whoever has not joined when the doors go dark is lost with their world (js/ending.js).
+    // Ele (the world keyed `anchors`; owner's Siegelings, docs/ELE_LORE.md). A squire has one partner Siegeling: it is their `summon` when none is equipped, and stands beside them in the world.
+    el_bob: { name: "Squire Bob", cls: 'TANK', element: 'PHYSICAL', universe: 'Ele', world: 'anchors', trait: 'bonded', sprite: 'sgp_bob', blurb: "A squire with one partner, a yellow beanie and no sword of his own yet. He cleans the Arena steps.", moves: {"basic": ["Shield Practice", null, "PHYSICAL"], "special": ["Pep Talk", null, "LIFE"], "ultimate": ["Knight of Nothing Yet", null, "PHYSICAL"]}, summon: { n: "Cacty", an: "Boulder", p: 110, ty: 'EARTH' } },
+    el_tessa: { name: "Squire Tessa", cls: 'SWORDSMAN', element: 'FIRE', universe: 'Ele', world: 'anchors', trait: 'linkChain', sprite: 'sgp_tessa', blurb: "Lady Pyla’s squire, the duelist. Best blade on the Cinderwood Road, give or take a Knight.", moves: {"basic": ["Practice Cut", null, "SWORD"], "special": ["Cinderwood Lunge", null, "FIRE"], "ultimate": ["Best Blade on the Road", null, "FIRE"]}, summon: { n: "Sundile", an: "Lava Wave", p: 110, ty: 'FIRE' } },
+    el_kellan: { name: "Squire Kellan", cls: 'TANK', element: 'EARTH', universe: 'Ele', world: 'anchors', trait: 'bonded', sprite: 'sgp_kellan', blurb: "Tweeg’s squire, the defender. He carries the shield and all the snacks.", moves: {"basic": ["Buckler Bash", null, "PHYSICAL"], "special": ["Dig In", null, "EARTH"], "ultimate": ["All the Snacks", null, "LIFE"]}, summon: { n: "Squire Bud", an: "Boulder", p: 110, ty: 'EARTH' } },
+    el_milo: { name: "Squire Milo", cls: 'ASSASSIN', element: 'ICE', universe: 'Ele', world: 'anchors', trait: 'linkChain', sprite: 'sgp_milo', blurb: "Glacia’s squire, the trickster. Silver hair, amber goggles, and “Gotcha!”", moves: {"basic": ["Gotcha!", null, "ICE"], "special": ["Slip Ice", null, "ICE"], "ultimate": ["The Long Trick", null, "ICE"]}, summon: { n: "Fawny", an: "Hailstorm", p: 110, ty: 'ICE' } },
+    el_nia: { name: "Squire Nia", cls: 'TACTICIAN', element: 'WIND', universe: 'Ele', world: 'anchors', trait: 'linkChain', sprite: 'sgp_nia', blurb: "Sir Airek’s squire, the tactician. She studies everyone she might fight. So, everyone.", moves: {"basic": ["Field Notes", null, "WIND"], "special": ["Read the Wind", null, "WIND"], "ultimate": ["Page Forty", null, "WIND"]}, summon: { n: "Breezee", an: "Storm Front", p: 110, ty: 'WIND' } },
+    el_tweeg: { name: "Tweeg", cls: 'MAGE', element: 'EARTH', universe: 'Ele', world: 'anchors', trait: 'bonded', sprite: 'sgp_tweeg', blurb: "The Knight of Rootwild. Goggles, jokes, snacks, and the Moss Mantle.", moves: {"basic": ["Pebble Joke", null, "EARTH"], "special": ["Moss Mantle", null, "NATURE"], "ultimate": ["Dig In, Squire", null, "EARTH"]}, summon: { n: "Flora Knight", an: "Flora Knight Rootbind", p: 110, ty: 'EARTH' } },
+    el_rowan: { name: "Smith Rowan", cls: 'FIGHTER', element: 'FIRE', universe: 'Ele', world: 'anchors', trait: 'linkChain', sprite: 'npc_blacksmith', blurb: "The smith of Ember & Anvil in Sanctuary City. Everything on the walls was made by hand.", moves: {"basic": ["Hammer Blow", null, "PHYSICAL"], "special": ["Quench", null, "FIRE"], "ultimate": ["Ember and Anvil", null, "FIRE"]} },
+    el_iona: { name: "Scout Iona", cls: 'RANGER', element: 'WIND', universe: 'Ele', world: 'anchors', trait: 'bonded', sprite: 'npc_scholar', blurb: "Keeper of the Scout Lodge. Maps, rumours and a warm fire.", moves: {"basic": ["Trail Shot", null, "RANGED"], "special": ["Beacon Fire", null, "FIRE"], "ultimate": ["Every Rumour", null, "WIND"]} },
+    el_hobb: { name: "Warden Hobb", cls: 'TACTICIAN', element: 'EARTH', universe: 'Ele', world: 'anchors', trait: 'bonded', sprite: 'npc_guard', blurb: "The keeper of Crossgate Stop. Halt, rest, and keep to the right of the road.", moves: {"basic": ["Halt", null, "PHYSICAL"], "special": ["Standard Rules", null, "EARTH"], "ultimate": ["Painted Arrows", null, "EARTH"]} },
+    el_tilda: { name: "Tilda Tinker", cls: 'HEALER', element: 'LIFE', universe: 'Ele', world: 'anchors', trait: 'linkChain', sprite: 'npc_merchant', blurb: "A wagon trader. Pots, pans, maps, miracles. Two of those are real.", moves: {"basic": ["Good Pan", null, "PHYSICAL"], "special": ["Patch It Up", null, "LIFE"], "ultimate": ["Small Miracle", null, "LIGHT"]} },
+    // House Sloth of Magik & Curses (owner, docs/MAGIK_LORE.md). Their clothes are `dressed` in js/five_worlds_data.js.
+    mk_casmos: { name: "Casmos", cls: 'SWORDSMAN', element: 'FIRE', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_guard', blurb: "Of House Sloth. Hellfire and swords. When it’s time to fight: “I Up Pole!”", moves: {"basic": ["Twin Cut", null, "SWORD"], "special": ["Hellfire", null, "FIRE"], "ultimate": ["I Up Pole!", null, "FIRE"]} },
+    mk_johnathon: { name: "Johnathon", cls: 'FIGHTER', element: 'PHYSICAL', universe: "Magik & Curses", world: 'magik', trait: 'phases', sprite: 'npc_captain', blurb: "The leader of House Sloth. There is a dragon inside him.", moves: {"basic": ["Leader’s Fist", null, "PHYSICAL"], "special": ["Hold the Line", null, "PHYSICAL"], "ultimate": ["Dragon Within", null, "DRACONIC"]} },
+    mk_lucas: { name: "Lucas", cls: 'RANGER', element: 'DARK', universe: "Magik & Curses", world: 'magik', trait: 'phases', sprite: 'npc_boy', blurb: "Of House Sloth. A prince, an archer, the House’s cook, and a quiet one with a curse.", moves: {"basic": ["Hexed Arrow", null, "DARK"], "special": ["Kitchen Knife", null, "BLEED"], "ultimate": ["Quiet Curse", null, "DARK"]} },
+    mk_myra: { name: "Myra", cls: 'MONSTROSITY', element: 'LIFE', universe: "Magik & Curses", world: 'magik', trait: 'phases', sprite: 'npc_girl', blurb: "Of House Sloth. She mends. Her wolf Sol died and was put inside her, and she can become him, grown huge.", moves: {"basic": ["Sol’s Bite", null, "PHYSICAL"], "special": ["Mending Light", null, "LIFE"], "ultimate": ["Sol", null, "PHYSICAL"]} },
+    mk_ezrael: { name: "Ezrael", cls: 'HEALER', element: 'LIGHT', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_scholar', blurb: "Of House Sloth. The tall twin. He heals." },
+    mk_azreal: { name: "Azreal", cls: 'MAGE', element: 'TIME', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_child', blurb: "Of House Sloth. The other twin: time, mending, and far too fond of curses.", moves: {"basic": ["Hex Mark", null, "DARK"], "special": ["Borrowed Hour", null, "TIME"], "ultimate": ["Favourite Curse", null, "DARK"]} },
+    mk_alphreid: { name: "Alphreid", cls: 'SWORDSMAN', element: 'LIGHT', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_guard', blurb: "Of House Sloth. A young knight with a sword that smites, and vows he means to keep.", moves: {"basic": ["Knight’s Cut", null, "SWORD"], "special": ["Vow", null, "LIGHT"], "ultimate": ["Smiting Sword", null, "LIGHT"]} },
+    mk_jean: { name: "Jean", cls: 'RANGER', element: 'GUN', universe: "Magik & Curses", world: 'magik', trait: 'phases', sprite: 'npc_captain', blurb: "House Sloth’s Instructor. She carries a pistol and counts her students." },
+    mk_joce: { name: "Father Joce", cls: 'HEALER', element: 'LIGHT', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_oldman', blurb: "He kept the vigil at Nine for a spirit nobody would name." },
+    mk_marcis: { name: "Gerald Marcis", cls: 'TACTICIAN', element: 'EARTH', universe: "Magik & Curses", world: 'magik', trait: 'crescendo', sprite: 'npc_dealer', blurb: "He owned the Crown’s champion, until the champion left." },
+    // Super City (the owner's world, docs/SUPERCITY_LORE.md). `kind`: one of the world's ten kinds of hero or villain (`kinds` in js/five_worlds_data.js): a label, not a rule. Sergeant Cole has none.
+    // Bubba, Zinova and Croe are the owner's players' characters (2027-01-01). Move names: Zinova's are the owner's; Bubba's are the owner's moves under new draft names; Croe's are drafts.
+    sc_mira: { name: "Mira Vox", cls: 'MAGE', element: 'PSYCHIC', universe: "Super City", world: 'supercity', kind: 'mindbreaker', trait: 'rival', sprite: 'npc_girl', blurb: "A rogue telepath who tested you first, and then took you on." },
+    sc_lila: { name: "Lila Grayson", cls: 'MAGE', element: 'WATER', universe: "Super City", world: 'supercity', kind: 'nova', trait: 'lastStand', sprite: 'npc_villager', blurb: "She does the weather for the academy gardens." },
+    sc_ibby: { name: "Coach Ibby", cls: 'FIGHTER', element: 'PHYSICAL', universe: "Super City", world: 'supercity', kind: 'ironfist', trait: 'rival', sprite: 'npc_captain', blurb: "Everybody is born with a punch. He teaches when." },
+    sc_po: { name: "Auntie Po", cls: 'HEALER', element: 'LIFE', universe: "Super City", world: 'supercity', kind: 'celestial', trait: 'lastStand', sprite: 'npc_oldwoman', blurb: "Eat first. Trouble keeps." },
+    sc_pipes: { name: "Pipes", cls: 'ASSASSIN', element: 'POISON', universe: "Super City", world: 'supercity', kind: 'specter', trait: 'rival', sprite: 'npc_miner', blurb: "He knows every way down, and what not to breathe." },
+    sc_cole: { name: "Sergeant Cole", cls: 'RANGER', element: 'GUN', universe: "Super City", world: 'supercity', trait: 'rival', sprite: 'npc_detective', blurb: "One desk and one form for the whole city." },
+    sc_kai: { name: "Kai Soto", cls: 'ASSASSIN', element: 'GRAVITY', universe: "Super City", world: 'supercity', kind: 'nova', trait: 'rival', sprite: 'npc_boy', blurb: "He fixes the towers. Gravity is a suggestion." },
+    sc_bubba: { name: "Bubba Hogweed", cls: 'TANK', element: 'FIRE', universe: "Super City", world: 'supercity', kind: 'infernalist', trait: 'lastStand', sprite: 'npc_fisherman', blurb: "Coriander “Bubba” Hogweed, called Fender. A bayou cook wreathed in swampfire, with a flaming skillet. He feeds people, friend or foe.", moves: {"basic": ["Flash in the Pan", null, "FIRE"], "special": ["Cast-Iron Dinner Bell", null, "PHYSICAL"], "ultimate": ["Gator King: Swamp Song", null, "FIRE"]} },
+    sc_zinova: { name: "Zinova Yazara", cls: 'FIGHTER', element: 'PSYCHIC', universe: "Super City", world: 'supercity', kind: 'mindbreaker', trait: 'lastStand', sprite: 'npc_girl', blurb: "A Talo’ra from the planet Drarop, twenty years old. She reads emotions, learned Earth from a guard’s television, and came to help with the hero shortage.", moves: {"basic": ["High Five", null, "PHYSICAL"], "special": ["Friendly Embrace", null, "PSYCHIC"], "ultimate": ["Heartfelt Blow", null, "PSYCHIC"]} },
+    sc_croe: { name: "Croe", cls: 'FIGHTER', element: 'RECKLESS', universe: "Super City", world: 'supercity', kind: 'specter', trait: 'lastStand', sprite: 'npc_boy', blurb: "From the lower districts. He swaps places with anything he touches, fights with a crowbar, and no one tells him what to do.", moves: {"basic": ["Crowbar Swing", null, "PHYSICAL"], "special": ["Trade Places", null, "RECKLESS"], "ultimate": ["Can’t Be Held", null, "RECKLESS"]} },
+    sn_mercy: { name: "Mercy Vane", cls: 'RANGER', element: 'LIGHT', universe: "Sinners", world: 'sinners', trait: 'finalHour', sprite: 'npc_girl', blurb: "She saw the brand come. Nobody puts it on you." },
+    sn_saul: { name: "Saul", cls: 'TACTICIAN', element: 'EARTH', universe: "Sinners", world: 'sinners', trait: 'counterguard', sprite: 'npc_merchant', blurb: "Rope, water, lamp oil. Pay him when you come back." },
+    sn_tallow: { name: "Tallow", cls: 'ASSASSIN', element: 'WIND', universe: "Sinners", world: 'sinners', trait: 'finalHour', sprite: 'npc_child', blurb: "The child who knows the wind in the Scour is not wind." },
+    sn_brand: { name: "Old Brand", cls: 'TANK', element: 'FIRE', universe: "Sinners", world: 'sinners', trait: 'counterguard', sprite: 'npc_oldman', blurb: "Marked nine times, and paid nine times." },
+    sn_vale: { name: "Sexton Vale", cls: 'SUMMONER', element: 'DEATH', universe: "Sinners", world: 'sinners', trait: 'finalHour', sprite: 'npc_villager', blurb: "He tends the Ribs. A demon is only Shafir that stood up." },
+    sn_wick: { name: "Wick", cls: 'MAGE', element: 'LIGHT', universe: "Sinners", world: 'sinners', trait: 'finalHour', sprite: 'npc_girl', blurb: "She hands out lamps where the dark starts." },
+    sn_howe: { name: "Howe", cls: 'FIGHTER', element: 'EARTH', universe: "Sinners", world: 'sinners', trait: 'counterguard', sprite: 'npc_farmer', blurb: "When the chain hums, he goes indoors." },
+    sn_toby: { name: "Toby", cls: 'SWORDSMAN', element: 'BLEED', universe: "Sinners", world: 'sinners', trait: 'finalHour', sprite: 'npc_boy', blurb: "His pa paid for Forgiveness every month for eleven years." },
+    sn_4471: { name: "Number 4471", cls: 'FIGHTER', element: 'PHYSICAL', universe: "Sinners", world: 'sinners', trait: 'counterguard', sprite: 'npc_villager', blurb: "He came to ask which Tenet he broke, and is still waiting." },
+    sn_picker: { name: "Bone Picker", cls: 'TANK', element: 'DEATH', universe: "Sinners", world: 'sinners', trait: 'counterguard', sprite: 'npc_guard', blurb: "He guards the bones of the beast Shabach is said to have felled." },
+    rf_quick: { name: "Quick Step", cls: 'ASSASSIN', element: 'WIND', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_captain', blurb: "A hero of the Association. His rift is speed, and he spends it on getting people out.", moves: {"basic": ["Rift Dash", null, "WIND"], "special": ["Afterimage", null, "WIND"], "ultimate": ["Intercept", null, "PHYSICAL"]} },
+    rf_toyo: { name: "Toyo", cls: 'TACTICIAN', element: 'LIGHT', universe: "Rifters", world: 'rifters', trait: 'reservoir', sprite: 'npc_girl', blurb: "One of the Rift Twins. She weaves fortune, and things go her way.", moves: {"basic": ["Lucky Break", null, "LIGHT"], "special": ["Open Door", null, "LIGHT"], "ultimate": ["Fortune Weaver", null, "LIGHT"]} },
+    rf_soyo: { name: "Soyo", cls: 'MAGE', element: 'DARK', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "One of the Rift Twins. She weaves misfortune, and things go wrong for somebody else.", moves: {"basic": ["Bad Break", null, "DARK"], "special": ["Slip", null, "DARK"], "ultimate": ["Misfortune Weaver", null, "DARK"]} },
+    rf_ivey: { name: "Ivey Oak", cls: 'MAGE', element: 'POISON', universe: "Rifters", world: 'rifters', trait: 'reservoir', sprite: 'npc_oldman', blurb: "Old Growth. A botanist of sixty-three, and a hero with a poison garden.", moves: {"basic": ["Gentleman’s Grasp", null, "NATURE"], "special": ["Widow’s Kiss", null, "POISON"], "ultimate": ["Sleeping Garden", null, "SLEEP"]} },
+    rf_bonnet: { name: "Bonnet Man", cls: 'ASSASSIN', element: 'DARK', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_dealer', blurb: "A vigilante. From his bare hand he draws living silk, and it becomes whatever he wills.", moves: {"basic": ["Silk Line", null, "RANGED"], "special": ["Bind", null, "DARK"], "ultimate": ["Lace Moth", null, "DARK"]} },
+    rf_zahra: { name: "Zahra", cls: 'HEALER', element: 'ENERGY', universe: "Rifters", world: 'rifters', trait: 'reservoir', sprite: 'npc_scholar', blurb: "She worked in the lab, and on the other side in secret." },
+    rf_rowan: { name: "Rowan", cls: 'FIGHTER', element: 'ELECTRIC', universe: "Rifters", world: 'rifters', trait: 'reservoir', sprite: 'npc_villager', blurb: "He wanted to be a hero, and took the wrong job." },
+    rf_bianca: { name: "Bianca", cls: 'MAGE', element: 'TIME', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "One of the Bestketeers. Her rift is stasis." },
+    rf_rachel: { name: "Rachel", cls: 'RANGER', element: 'RANGED', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "One of the Bestketeers. Her rift makes threads. Food first.", moves: {"basic": ["Thread Shot", null, "RANGED"], "special": ["Stitch", null, "BLEED"], "ultimate": ["Cat’s Cradle", null, "RANGED"]} },
+    rf_bailey: { name: "Bailey", cls: 'FIGHTER', element: 'ENERGY', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "She fought as a dud. Zahra’s amplifier woke the rift that had been held down all her life. It is neon.", moves: {"basic": ["Cast Swing", null, "PHYSICAL"], "special": ["Neon Flare", null, "ENERGY"], "ultimate": ["Neon Surge", null, "ENERGY"]} },
+    // The Rangers of the five worlds: they join when they are freed (`joins` in js/five_scenes.js). `trait`: their world's own; `look`: the sprite builder's parts.
+    amnus: { name: 'Amnus', cls: 'TANK', element: 'EARTH', ranger: true, trait: 'bonded', blurb: 'Loud and kind. The last of a city lost on his birthday. His hammer stores anger.',
+      look: { body: 'male', build: 'buff', height: 'short', head: 'young', hair: 'afro', headwear: 'none', torso: 'vest', cape: 'cape', hands: 'bracers', legs: 'pantaloons', feet: 'boots', weapon: 'club', colors: { skin: 'brown', eye: 'orange', hair: 'black', torso: 'black', cape: 'black', hands: 'white', legs: 'white', feet: 'brown' } } },
+    raiz: { name: 'Raiz', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'linkChain', blurb: 'Raised to be a spy, and thrown out for refusing to hurt anyone. Wants to be a real adventurer.',
+      look: { body: 'male', build: 'lean', height: 'average', head: 'human', hair: 'bob', headwear: 'horns', torso: 'vest', cape: 'none', hands: 'none', legs: 'leggings', feet: 'boots', weapon: 'dagger', colors: { skin: 'light', eye: 'purple', hair: 'pink', torso: 'black', legs: 'black', feet: 'charcoal' } } },
+    eralos: { name: 'Eralos', cls: 'ASSASSIN', element: 'DARK', ranger: true, trait: 'reservoir', blurb: 'Raised by pirates, searching for his father. Finishes what he starts.',
+      look: { body: 'male', build: 'lean', height: 'tall', head: 'elf', hair: 'sidebraid', headwear: 'none', torso: 'coat', cape: 'tattered', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'dualdagger', colors: { skin: 'brown', eye: 'yellow', hair: 'white', torso: 'black', cape: 'black', hands: 'black', legs: 'black', feet: 'black' } } },
+    talani: { name: 'Telani', cls: 'SWORDSMAN', element: 'WIND', ranger: true, trait: 'zeroPoint', blurb: 'The samurai who gave the Phoenix Rangers their name.',
+      look: { body: 'female', build: 'average', height: 'tall', head: 'human', hair: 'samurai', headwear: 'none', torso: 'haori', cape: 'cape', hands: 'bracers', legs: 'hakama', feet: 'shoes', weapon: 'katana', colors: { skin: 'olive', eye: 'brown', hair: 'black', torso: 'blue', cape: 'navy', hands: 'charcoal', legs: 'navy', feet: 'tan' } } },
+    mace: { name: 'Mace', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'lastStand', blurb: 'A mercenary betrayed on his last job. Fights with fists and gauntlets, and mends what he can reach.',
+      look: { body: 'male', build: 'buff', height: 'tall', head: 'bearded', hair: 'spiked', headwear: 'none', torso: 'vest', cape: 'none', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'olive', eye: 'brown', hair: 'black', torso: 'white', hands: 'gray', legs: 'black', feet: 'charcoal' } } },
+    york: { name: 'York', cls: 'SWORDSMAN', element: 'DARK', ranger: true, trait: 'rival', blurb: 'A hunter who has worn so many faces that his own is slipping away. His blood sword is bonded to him.',
+      look: { body: 'male', build: 'lean', height: 'average', head: 'elf', hair: 'messy', headwear: 'hood', torso: 'longcloak', cape: 'none', hands: 'gloves', legs: 'leggings', feet: 'boots', weapon: 'longsword', colors: { skin: 'blue', eye: 'gray', hair: 'blue', headwear: 'charcoal', torso: 'charcoal', hands: 'charcoal', legs: 'charcoal', feet: 'charcoal' } } },
+    sprocket: { name: 'Sprocket', cls: 'FIGHTER', element: 'PHYSICAL', ranger: true, trait: 'crescendo', blurb: 'Goblin arena champion and elected chief. Fists and gauntlets. Vain, greedy, and feeds his people first.',
+      look: { body: 'male', build: 'average', height: 'short', head: 'goblin', hair: 'none', headwear: 'bandana', torso: 'shirt', cape: 'tattered', hands: 'gloves', legs: 'pantaloons', feet: 'boots', weapon: 'none', colors: { skin: 'green', eye: 'green', headwear: 'red', torso: 'blue', cape: 'red', hands: 'yellow', legs: 'blue', feet: 'red' } } },
+    cora: { name: 'Cora', cls: 'RANGER', element: 'NATURE', ranger: true, trait: 'phases', blurb: 'A duke’s unwanted twin, and a knight anyway, with a druid sword, a blessed gold blade and the Moonweaver bow. Hates being rescued.',
+      moves: { basic: ['Druid Sword', null, 'NATURE'], special: ['Blessed Gold Blade', null, 'BLEED'], ultimate: ['Moonweaver', null, 'DARK'] }, // her own three moves, one weapon each
+      look: { body: 'female', build: 'lean', height: 'average', head: 'elf', hair: 'bob', headwear: 'headband', torso: 'vest', cape: 'none', hands: 'gloves', legs: 'shorts', feet: 'boots', weapon: 'bow', colors: { skin: 'amber', eye: 'red', hair: 'white', headwear: 'red', torso: 'red', hands: 'brown', legs: 'black', feet: 'maroon' } } },
+    lunarion: { name: 'Lunarion', cls: 'MAGE', element: 'POISON', ranger: true, trait: 'finalHour', blurb: 'Serpent king and captain, who calls the Balgura to his side. Wants a world where nobody needs a devil’s bargain.',
+      summon: { n: 'Balgura', an: 'Rending Leap', p: 110, ty: 'DARK' }, // his own summon when none is equipped; the usual summon rules apply
+      look: { body: 'male', build: 'lean', height: 'tall', head: 'elf', hair: 'sidebraid', headwear: 'none', torso: 'robe', cape: 'trimmed', hands: 'cuffs', legs: 'pants', feet: 'boots', weapon: 'staff', colors: { skin: 'pale_green', eye: 'green', hair: 'white', torso: 'black', cape: 'black', hands: 'gold', legs: 'black', feet: 'black' } } },
+    gog: { name: 'Gog', cls: 'FIGHTER', element: 'EARTH', ranger: true, trait: 'counterguard', blurb: 'A quiet monk who feels footsteps through the ground. Trusts only what can be proved.',
+      look: { body: 'male', build: 'buff', height: 'average', head: 'young', hair: 'natural', headwear: 'none', torso: 'gi', cape: 'none', hands: 'bracers', legs: 'pantaloons', feet: 'shoes', weapon: 'staff', colors: { skin: 'brown', eye: 'red', hair: 'blonde', torso: 'orange', hands: 'white', legs: 'black', feet: 'navy' } } },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
+  /** The recruits "Select A Premade" offers, in table order: ids of the people of PREMADES.worlds who are not Rangers. */
+  const premadeRecruits = () => Object.keys(RECRUITS).filter(id => !RECRUITS[id].ranger && PREMADES.worlds.includes(RECRUITS[id].world));
 
   // ---------- Guide › Codex (help text for the world side) ----------
   // How to Play → Start: the one-page pitch for brand-new players. It sells the fun and how simple it is; the rules
@@ -794,6 +893,9 @@
       { icon: '✴️', name: 'Steal powers', desc: 'Beat a universe boss and take its power.' },
       { icon: '🐉', name: '{summons}+ summons', desc: 'Call in allies in the middle of a fight.' },
     ],
+    // While Select A Premade offers the recruits (PREMADES.source 'recruits'), these stand in for the tiles at the same place. {heroes} {worlds} are counted.
+    recruitTiles: [{ icon: '🃏', name: '{heroes} premade heroes', desc: 'Pick one, or build your own.' }, { icon: '🌌', name: '{worlds} worlds', desc: 'Each world has its own people and two traits.' }],
+    premadeRecruits: 'Pick a world, then one of its ten people. Their class, element, moves and trait are already set. They start at level 5.',
     tryIt: 'Practice fight', // the Battle Tutorial, from here too
     cta: 'Let’s go!',
     more: 'Want the details?',
@@ -925,7 +1027,7 @@
       { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage from Menu or a joined Guild Hall', 'info']] },
       { icon: '🦾', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['Move Arms', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
       { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
-      { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s rift opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['rift Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
+      { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Free Boggrin from Bandit King Gorran and take him to Willowmere’s Old Arch, where the rift opens. From level 6, beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['rift Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
       { icon: '🩹', name: 'Earned affinities', desc: 'A critical hit from an element you have no affinity with may leave you weak to it. The Dojo can train it away.', pills: [['crit → maybe weak', 'down'], ['Dojo fixes it', 'up']] },
       { icon: '🌱', name: 'Stat seeds', tag: 'General Store', desc: 'Power, Guard and Life Seeds raise one fighter\'s stats for good.', pills: [['+ATK', 'up'], ['+DEF', 'up'], ['+HP', 'up']] },
     ],
@@ -1214,6 +1316,11 @@
       'That Time I Got Reincarnated as a Slime': 'pf/trait-that-time-i-got-reincarnated-as-a-slime',
       'Full Metal Alchemist': 'pf/trait-full-metal-alchemist',
       'Crown Rift Awakening': 'pf/trait-crown-rift-awakening',
+      // the ten playtest traits borrow the nearest effect until they have their own
+      'Crescendo': 'pf/trait-fairy-tail', 'Counterguard': 'pf/trait-god-of-war', 'Bonded': 'pf/trait-persona',
+      'Reservoir': 'pf/trait-my-hero-academia', 'Phases': 'pf/trait-souls', 'Rival': 'pf/trait-overlord',
+      'Zero Point': 'pf/trait-naruto', 'Last Stand': 'pf/trait-dragon-ball-z', 'Final Hour': 'pf/trait-death-note',
+      'Link Chain': 'pf/trait-solo-leveling',
     },
     // Looping overlays while a fighter has the condition (see syncStatus in js/battle3d.js for each condition).
     status: { burn: 'pf/st-burn', poison: 'pf/st-poison', rot: 'pf/status-rot', frozen: 'pf/st-frozen', stunned: 'pf/st-stunned', rest: 'pf/st-rest',
@@ -1268,6 +1375,17 @@
     storm: { count: 420, colors: ['#aac8ff', '#d5e4ff'], wind: [-1.6, -13, 0.4], streak: 0.045, alpha: 0.5 },
     abyss: { count: 80, colors: ['#c77dff', '#9a5cff'], wind: [0.12, 0.16, 0], sway: 0.3, size: 0.08, alpha: 0.9, twinkle: true },
     rift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    // the five worlds (js/five_worlds.js), by the look of the ground underfoot
+    jungle: { count: 90, colors: ['#e8ff8a', '#ffe9a0', '#a8e86a'], wind: [0.18, 0.08, 0.05], sway: 0.45, size: 0.075, alpha: 0.95, twinkle: true }, // fireflies and pollen
+    shade: { count: 120, colors: ['#8affd6', '#c8ffb0'], wind: [0.06, 0.1, 0], sway: 0.4, size: 0.07, alpha: 0.95, twinkle: true }, // spores under the big trees
+    hex: { count: 100, colors: ['#c9a8ff', '#ffd27a'], wind: [0.1, 0.18, 0], sway: 0.3, size: 0.07, alpha: 0.9, twinkle: true }, // loose letters of light
+    wild: { count: 110, colors: ['#ff9a5a', '#c9a8ff'], wind: [0.4, 0.3, 0.1], sway: 0.4, size: 0.07, alpha: 0.9, twinkle: true },
+    city: { count: 300, colors: ['#9fd8ff', '#d8c8ff'], wind: [-1.1, -12, 0.3], streak: 0.04, alpha: 0.38 }, // thin neon rain
+    cinder: { count: 170, colors: ['#ffb347', '#ff6a2a', '#8a7a78'], wind: [0.35, 0.55, 0], sway: 0.35, size: 0.07, alpha: 0.95, twinkle: true }, // embers going up, ash with them
+    bonefield: { count: 120, colors: ['#d8d0c4', '#8a7a78'], wind: [0.5, -0.3, 0.1], sway: 0.35, size: 0.06, alpha: 0.7 }, // ash coming down
+    glitch: { count: 110, colors: ['#5ff0ff', '#ff5fb8', '#b8ff6a'], wind: [0, 0.5, 0], sway: 0.05, size: 0.06, alpha: 0.95, twinkle: true },
+    drift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    glass: { count: 90, colors: ['#ffffff', '#bfe6ff'], wind: [0.7, -0.1, 0.2], sway: 0.2, size: 0.05, alpha: 0.8, twinkle: true }, // blown glass dust
     cave: { count: 60, colors: ['#ffdcaa'], wind: [0.1, -0.1, 0], sway: 0.25, size: 0.05, alpha: 0.5 },
     crypt: { count: 70, colors: ['#c77dff'], wind: [0.1, 0.14, 0], sway: 0.25, size: 0.06, alpha: 0.8, twinkle: true },
   };
@@ -1440,6 +1558,7 @@
     // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
     gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
+    chipsRecruits: ['🌌 {universes} worlds', '🥊 {fighters} heroes', '🗺️ {regions} regions'], // the same line while Select A Premade offers the recruits (PREMADES.source)
     menu: [
       { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
       { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
@@ -1459,7 +1578,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Enter', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
@@ -1518,6 +1637,8 @@
     premade: { kicker: 'Tier {tier} · {universe}', cls: 'Class', trait: 'Universe trait', noTrait: 'No unique battle trait.', moves: 'Moves', affinities: 'Affinities', level: 'Lv {n}', cost: '{n} ST',
       slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
       aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
+    // Select A Premade when it offers the people who can be recruited (PREMADES.source 'recruits').
+    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Each world has two traits.', pick: 'Choose one of the ten of {world}', kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
     rule: { more: 'Details' },
     subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
@@ -1528,7 +1649,9 @@
     create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
     // Three premade fighters, left, middle (in front), right. Picked by looking at the frames: each is a whole standing
     // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
-    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
+    // `cards` holds the words and the three faces for PREMADES.source 'cards' (the old cast); the top level is for 'recruits'.
+    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} worlds, {fighters} heroes. Start at Lv {level}.', trio: [{ key: 'sgp_tessa', size: 64 }, { key: 'sgp_bob', size: 64 }, { key: 'sgp_milo', size: 64 }],
+      cards: { line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] } },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
     // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
     lounge: {
@@ -1626,7 +1749,11 @@
     Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
     'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'uni_yuyu_hakusho' },
   };
-  const universeName = key => UNIVERSE_SELECT[key]?.name || key;
+  // With the original roster loaded (js/original_roster_data.js) an old universe key reads as its chapter ("Naruto" → "Gloamwood").
+  // Keys never change: saves, traits, progress and sprites still use them. Unbound is the hero's home and keeps its name.
+  const originalWorld = key => (key !== 'Unbound' && root.AVOriginalRoster?.worlds[key]) || null;
+  const universeName = key => originalWorld(key)?.[1] || UNIVERSE_SELECT[key]?.name || key;
+  const universeWorld = key => originalWorld(key)?.[0] || '';
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
   // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
@@ -2067,7 +2194,7 @@
 
   const NAMES = {
     ABYSS,
-    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeWorld, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
       quiet: 0.18, loud: 0.06, backupHP: 0.3,
@@ -2075,10 +2202,10 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
+    baseStats, moveAP, RECRUITS, PREMADES, premadeRecruits, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

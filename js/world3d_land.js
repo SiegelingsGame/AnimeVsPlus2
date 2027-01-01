@@ -13,6 +13,7 @@
 
   /** Height of the rock's surface at a tile corner: the mean of the tiles round it, so ridges slope instead of stepping. */
   function corner(m, x, y) {
+    if (m.square) return m.techno ? 1.9 : 1.7; // built walls: level and upright
     let sum = 0, n = 0, open = 0;
     for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= m.w || Y >= m.h) continue; const i = Y * m.w + X; if (m.tiles[i] === K.CLIFF) { sum += rock(m.height[i]); n++; } else open++; }
     if (!n) return 0;
@@ -24,6 +25,7 @@
   /** How far the rock's corner at grid point (x, y) stands off the grid: outer corners are cut in, inner ones filled, and
    *  long sides wander, so no wall follows the tiles. */
   function drift(m, x, y) {
+    if (m.square) return [0, 0];
     let n = 0, dx = 0, dy = 0;
     for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.tiles[Y * m.w + X] === K.CLIFF) { n++; dx += a + 0.5; dy += b + 0.5; } }
     if (!n) return [0, 0];
@@ -87,7 +89,7 @@
       if ((x - x0) % 8 === 0) yield;
       const i = y * m.w + x, t = m.tiles[i]; if (t === K.VOID) continue;
       const px = (x - x0) * PX, py = (y - y0) * PX, look = m.lookAt(x, y), shade = Ground.COLORS[look].rock;
-      if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) { paving(g, px, py, look, (x * 7 + y * 13) % 5); art.wear(g, m, x, y, px, py); } else art.tile(g, m, x, y, px, py, 0);
+      if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) { const own = m.pave?.[i]; if (own) root.AVFiveArt.pave(g, px, py, own, (x * 7 + y * 13) % 5); else { paving(g, px, py, look, (x * 7 + y * 13) % 5); art.wear(g, m, x, y, px, py); } } else art.tile(g, m, x, y, px, py, 0);
       const U = (a, b) => [(px + a * PX) / span, 1 - (py + b * PX) / span];
       if (t === K.CLIFF) {
         const h = [corner(m, x, y), corner(m, x + 1, y), corner(m, x, y + 1), corner(m, x + 1, y + 1)], from = stone.p.length / 3;
@@ -96,7 +98,7 @@
         const off = [drift(m, x, y), drift(m, x + 1, y), drift(m, x, y + 1), drift(m, x + 1, y + 1)], point = (a, b, up) => { const d = off[a + b * 2]; return [x + a + d[0], up, y + b + d[1], x + a, y + b]; };
         const A = point(0, 0, h[0]), B = point(1, 0, h[1]), E = point(0, 1, h[2]), D = point(1, 1, h[3]);
         if (Math.abs(h[0] - h[3]) < Math.abs(h[1] - h[2])) { tri(stone, A, E, D); tri(stone, A, D, B); } else { tri(stone, A, E, B); tri(stone, B, E, D); }
-        const top = stone.p.length / 3 - from, C = Ground.COLORS[look], crown = C.crown || (m.areaKey ? look === 'frost' ? ['#ffffff', '#c4d5e6'] : [C.g[3], C.tall[1]] : null);
+        const top = stone.p.length / 3 - from, C = Ground.COLORS[look], crown = C.crown || (m.areaKey || m.richRock ? look === 'frost' ? ['#ffffff', '#c4d5e6'] : [C.g[3], C.tall[1]] : null);
         for (let k = 0; k < top; k++) {
           const n = from + k; color.set(shade[0]);
           if (crown) { const u = stone.p[n * 3], v = stone.p[n * 3 + 2], grown = Ground.patch(u, v), r = GEO.speck(x, y, 20 + (k / 3 | 0)); stone.u[n * 2] = u * 0.5; stone.u[n * 2 + 1] = v * 0.5; if (grown >= 0) color.set(crown[grown]); color.offsetHSL(0, 0, (r - 0.5) * 0.07); }
@@ -106,6 +108,11 @@
         for (const [a, b, ax, ay, bx, by] of SIDE) {
           const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.tiles[Y * m.w + X] === K.CLIFF) continue;
           const P = point(ax, ay, h[ax + ay * 2]), Q = point(bx, by, h[bx + by * 2]), R = point(ax, ay, SEA), S = point(bx, by, SEA);
+          if (m.square) { // a built wall: a dark foot, the wall, a lit line near the top
+            const cut = (p, k) => [p[0], p[1] * k, p[2], p[3], p[4]], levels = [[1, shade[1]], [0.86, m.techno ? '#7ff0ff' : crown[0]], [0.81, shade[0]], [0.2, shade[3] || shade[2]]];
+            levels.forEach(([k, ink], n) => { const next = levels[n + 1]?.[0], lo = next == null ? [R, S] : [cut(P, next), cut(Q, next)], p = cut(P, k), q = cut(Q, k); tri(stone, p, lo[0], lo[1]); tri(stone, p, lo[1], q); color.set(ink); if (n === 1 && m.techno) color.multiplyScalar(1.6); for (let v = 0; v < 6; v++) stone.c.push(color.r, color.g, color.b); });
+            continue;
+          }
           if (crown) {   // a ledge part of the way down, lit stone above it and dark below
             const ledge = (p, gx, gy, out) => { const k = 0.42 + GEO.speck(gx, gy, 14) * 0.26, o = out * (0.1 + GEO.speck(gx, gy, 15) * 0.2); return [p[0] + a * o, p[1] * k, p[2] + b * o, gx, gy]; };
             const ps = ledge(P, x + ax, y + ay, 1), qs = ledge(Q, x + bx, y + by, 1), pt = ledge(P, x + ax, y + ay, 0.1), qt = ledge(Q, x + bx, y + by, 0.1); pt[1] += 0.05; qt[1] += 0.05;
@@ -119,6 +126,11 @@
         const peak = Math.max(...h), block = { x, y, top: peak, visibleTop: peak, i: from, count: stone.p.length / 3 - from, land: true };
         blocks.push(block); if (peak > 1.1) walls.set(W.key(x, y), block);
       }   // rock drifts off its tiles, so the ground below it shows: it is made like any other ground and lies level with it
+      if (m.hangs) for (const [a, b, ax, ay, bx, by] of SIDE) { // a piece of ground that hangs in nothing: its side, and the rock under it
+        if (W.get(m, x + a, y + b) !== K.VOID) continue; const thin = m.pave?.[i] === root.AVFiveWorlds?.PAVE.light, deep = (u, v) => thin ? 0.12 : 1.1 + GEO.speck(x + u, y + v, 61) * 1.5, pull = thin ? 0 : 0.45;
+        const P = [x + ax, 0, y + ay, x + ax, y + ay], Q = [x + bx, 0, y + by, x + bx, y + by], R = [x + ax - a * pull, -deep(ax, ay), y + ay - b * pull, x + ax, y + ay], S = [x + bx - a * pull, -deep(bx, by), y + by - b * pull, x + bx, y + by];
+        tri(stone, P, R, S); tri(stone, P, S, Q); for (let k = 0; k < 6; k++) { color.set(thin ? '#8ffcf4' : k === 0 || k === 3 || k === 5 ? shade[1] : shade[3] || shade[2]); stone.c.push(color.r, color.g, color.b); }
+      }
       if (isSplit(m, x, y)) {
         const Z = []; for (let b = 0; b <= BANK; b++) for (let a = 0; a <= BANK; a++) Z.push(bankHeight(m, x + a / BANK, y + b / BANK));
         const spot = (a, b) => [x + a / BANK, Z[b * (BANK + 1) + a], y + b / BANK], uv = (a, b) => U(a / BANK, b / BANK);
@@ -149,7 +161,7 @@
     };
     if (flat.p.length) add(flat, new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(canvas)) }));
     if (stone.p.length) {
-      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: m.areaKey ? crackle() : strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
+      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: m.square ? built(m.techno) : m.areaKey || m.richRock ? crackle() : strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
       const home = Float32Array.from(stone.p);
       for (const r of blocks) rocks.set(W.key(r.x, r.y), Object.assign(r, { mesh, home, at: stone.k }));
       for (const wall of walls.values()) wall.lower = top => { wall.share = top / wall.top; };   // the caller settles them together
@@ -160,7 +172,15 @@
     return { meshes, walls, wet, blocks };
   }
   const tri = (o, a, b, c) => { for (const v of [a, b, c]) { o.p.push(v[0], v[1], v[2]); o.k.push(v[3], v[4]); o.u.push((v[0] + v[2]) * 0.5, v[1] * 0.5); } };
-  let strataTex = null, crackleTex = null;
+  let strataTex = null, crackleTex = null; const builtTex = {};
+  /** Built walls of the five worlds' halls: courses of cut stone, or metal panels. */
+  function built(techno) {
+    if (builtTex[!!techno]) return builtTex[!!techno];
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 64, 64);
+    if (techno) for (let y = 0; y < 64; y += 32) for (let x = 0; x < 64; x += 32) { g.fillStyle = '#b8b8c0'; g.fillRect(x, y, 32, 1); g.fillRect(x, y, 1, 32); g.fillStyle = '#ffffff'; g.fillRect(x + 1, y + 1, 30, 1); g.fillStyle = '#c4c4cc'; for (const [p, q] of [[3, 3], [27, 3], [3, 27], [27, 27]]) g.fillRect(x + p, y + q, 2, 2); }
+    else for (let y = 0, k = 0; y < 64; y += 8, k++) for (let x = -(k % 2) * 8; x < 64; x += 16) { g.fillStyle = GEO.speck(x, y, 5) < 0.4 ? '#dcdcdc' : '#f4f4f4'; g.fillRect(x + 1, y + 1, 15, 7); g.fillStyle = '#a8a4a8'; g.fillRect(x, y, 16, 1); g.fillRect(x, y, 1, 8); }
+    const t = nearest(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.isSharedSprite = true; return (builtTex[!!techno] = t);
+  }
   /** Pale layered stone, tinted by each corner's colour. */
   function strata() {
     if (strataTex) return strataTex;
@@ -190,13 +210,14 @@
 
   // ---------------------------------------------------------------- trees
   /** Which map sprites stand as solid trees. */
-  const TREES = { map_outskirts_a: 'broad', map_outskirts_e: 'pine', map_frost_a: 'snow', map_outskirts_b: 'bush', o_boulder: 'boulder' };
-  const LEAF = { outskirts: '#7fb24c', meadow: '#8fc04f', grove: '#4d9150', heath: '#8f9f5c', steppe: '#a7ab4c', coast: '#9bb158', beach: '#a9b862', highlands: '#7f9c6b', marsh: '#5f8f58', moor: '#7a8262', crypt: '#74738c', abyss: '#6d5f86', ember: '#a8a84c', volcanic: '#8a6a50', frost: '#6fa08a', rift: '#7f9fdc', storm: '#5c8a62', cave: '#86806c', ruins: '#8b9168', terrace: '#86b347', stair: '#b98b45', moth: '#7f6fb4', salt: '#a08fc0' };
+  const TREES = { map_outskirts_a: 'broad', map_outskirts_e: 'pine', map_frost_a: 'snow', map_outskirts_b: 'bush', o_boulder: 'boulder', ...root.AVFiveArt?.TREES };
+  const LEAF = { outskirts: '#7fb24c', meadow: '#8fc04f', grove: '#4d9150', heath: '#8f9f5c', steppe: '#a7ab4c', coast: '#9bb158', beach: '#a9b862', highlands: '#7f9c6b', marsh: '#5f8f58', moor: '#7a8262', crypt: '#74738c', abyss: '#6d5f86', ember: '#a8a84c', volcanic: '#8a6a50', frost: '#6fa08a', rift: '#7f9fdc', storm: '#5c8a62', cave: '#86806c', ruins: '#8b9168', terrace: '#86b347', stair: '#b98b45', moth: '#7f6fb4', salt: '#a08fc0', ...root.AVFiveArt?.LEAF };
   /** One tree as a single geometry: 60 to 80 faceted triangles, one unit tall, painted by corner colours. */
   function build(kind) {
     const parts = []; const put = (geo, color, sx, sy, sz, x, y, z, ry = 0) => { const q = geo.index ? geo.toNonIndexed() : geo; q.scale(sx, sy, sz); q.rotateY(ry); q.translate(x, y, z); parts.push([q, new THREE.Color(color)]); };
     const ball = () => new THREE.IcosahedronGeometry(1, 0), cone = () => new THREE.ConeGeometry(1, 1, 7, 1, true), trunk = (r, h, c) => put(new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true), c, r, h, r, 0, h / 2, 0);
-    if (kind === 'broad') { trunk(0.075, 0.44, '#7a5636'); put(ball(), '#f2f2f2', 0.37, 0.3, 0.35, 0, 0.66, 0, 0.4); put(ball(), '#d8dcd0', 0.25, 0.21, 0.25, -0.25, 0.5, 0.08, 1.3); put(ball(), '#c9d0c2', 0.25, 0.2, 0.25, 0.25, 0.52, 0.06, 2.2); }
+    if (root.AVFiveArt?.tree(kind, { put, ball, cone, trunk })) { /* js/five_worlds_art.js made it */ }
+    else if (kind === 'broad') { trunk(0.075, 0.44, '#7a5636'); put(ball(), '#f2f2f2', 0.37, 0.3, 0.35, 0, 0.66, 0, 0.4); put(ball(), '#d8dcd0', 0.25, 0.21, 0.25, -0.25, 0.5, 0.08, 1.3); put(ball(), '#c9d0c2', 0.25, 0.2, 0.25, 0.25, 0.52, 0.06, 2.2); }
     else if (kind === 'pine' || kind === 'snow') { const s = kind === 'snow'; trunk(0.06, 0.24, '#6d4c34'); put(cone(), s ? '#a9c4c0' : '#c4ccba', 0.34, 0.42, 0.34, 0, 0.36, 0); put(cone(), s ? '#cfe2e4' : '#dde3d2', 0.27, 0.38, 0.27, 0, 0.58, 0, 0.5); put(cone(), '#ffffff', 0.18, 0.34, 0.18, 0, 0.82, 0, 1); }
     else if (kind === 'bush') { put(ball(), '#e6ead8', 0.4, 0.34, 0.36, 0, 0.26, 0); put(ball(), '#cdd4bd', 0.26, 0.22, 0.26, 0.24, 0.18, 0.1, 1); }
     else put(ball(), '#ffffff', 0.44, 0.4, 0.4, 0, 0.26, 0, 0.6);
@@ -207,13 +228,13 @@
   const stock = {};
   /** Instances of one kind of tree. The entries work like the sprite props' `facing` list, so the same fade applies. */
   function trees(kind, objects, m) {
-    const S = stock[kind] || (stock[kind] = { geo: build(kind), mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: kind === 'pine' || kind === 'snow' ? THREE.DoubleSide : THREE.FrontSide }) });
+    const S = stock[kind] || (stock[kind] = { geo: build(kind), mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: ['pine', 'snow', 'dead', 'twist', 'palm', 'flame', 'giant', 'glitch'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide }) });
     const mesh = new THREE.InstancedMesh(S.geo, S.mat, objects.length), matrix = new THREE.Matrix4(), color = new THREE.Color(), facing = [];
     objects.forEach((o, i) => {
       const r = GEO.speck(o.x, o.y, 7), look = m.lookAt(o.x, o.y), grown = kind === 'bush' ? 1 : kind === 'boulder' ? 0.8 : 1.16, size = (o.scale || 1) * grown * (0.94 + r * 0.16), up = m.tiles[o.y * m.w + o.x] === K.CLIFF ? rockTop(m, o.x, o.y) - 0.12 : 0;
       const p = { x: o.x + 0.5 + (r - 0.5) * 0.24, y: up, z: o.y + 0.55 + (GEO.speck(o.x, o.y, 8) - 0.5) * 0.24, width: size, depth: size, size, ry: r * 6.28, tree: true, cut: 1, i }; facing.push(p);
       place(matrix, p); mesh.setMatrixAt(i, matrix);
-      color.set(kind === 'boulder' ? Ground.COLORS[look].rock[0] : kind === 'snow' && look === 'frost' ? '#a8cbc4' : LEAF[look]); color.offsetHSL((r - 0.5) * 0.035, 0, (GEO.speck(o.x, o.y, 9) - 0.5) * 0.07); mesh.setColorAt(i, color);
+      color.set(root.AVFiveArt?.OWN[o.key] || (kind === 'boulder' ? Ground.COLORS[look].rock[0] : kind === 'snow' && look === 'frost' ? '#a8cbc4' : LEAF[look])); color.offsetHSL((r - 0.5) * 0.035, 0, (GEO.speck(o.x, o.y, 9) - 0.5) * 0.07); mesh.setColorAt(i, color);
     });
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.shared = true; return { mesh, facing };
   }

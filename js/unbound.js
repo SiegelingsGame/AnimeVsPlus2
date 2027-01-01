@@ -20,15 +20,15 @@
     'We never found who it’s for. The box is just west of here. Go on. I think it’s been waiting for you.'];
   // The prologue in words, for whoever opens the letter with cutscenes off.
   const told = ['You know this red cord. Your big sister tied it, from her wrist to yours. Two tugs meant “I’m here.” Three meant “Come get me.”',
-    'When you were eight, the sky split open. She was about to win when a summoning circle took her. Your universe ended that night.'];
+    'When you were eight, the sky split open. She jumped through to stop what was coming. She was winning when a summoning circle took her. Three tugs, and the cord broke. Your universe ended that night.'];
   const letter = {
     title: 'Missing', postmarks: 4,
     lines: ['Eight years old. Front tooth chipped down the middle. Will tell you it was a fight. It was a peach stone.',
       'Please keep this notice up. I don’t know how fast time goes where you are.',
       'If this is you: I’m worlds away, and I can’t hold a door open from here. Get strong. When you’re strong enough, the sky will let you through.'],
     sign: 'Two tugs. Your sister', button: 'Keep the letter' };
-  const plan = level => [`It’s her handwriting. She’s looking for you, too.`,
-    `Four postmarks, from worlds you’ve never heard of. If getting strong opens the way, start here: the north road, and Gorran’s bandits. (A way opens at level ${level}.)`];
+  const plan = [`It’s her handwriting. She’s looking for you, too.`,
+    `Four postmarks, from worlds you’ve never heard of. Gorran’s bandits took a smith who swears he has a door to other worlds. Start there: the north road, and Gorran.`];
   const ready = ['It’s her handwriting. She’s looking for you, too. Four postmarks, from four worlds past the Universe Rift.'];
 
   // What each region's boss leaves behind, said in that town's own scene after the boss falls. Index: region.
@@ -46,7 +46,7 @@
   const clearedRegion = (state, ri) => { const r = root.AVData.REGIONS[ri]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
 
   // Once the letter is read and the Universe Rift is there, the cord shows the way.
-  const pull = ['The cord on your wrist goes tight. It’s pulling toward the Universe Rift.', 'Two tugs. She’s there.'];
+  const pull = ['The cord on your wrist goes tight. It’s pulling toward Willowmere’s Old Arch, and somewhere past it.', 'Two tugs. She’s there.'];
   const riftFormed = state => root.AVUniverseProgression.portalFormed(state);
   const pullDue = state => seen(state, 'letter') && riftFormed(state) && !seen(state, 'pull') && !answer(state);
 
@@ -139,8 +139,8 @@
     const status = isHome(state) ? `She’s home. You’ll find her by the south road in Willowmere.${more ? ` ${more} world${more > 1 ? 's' : ''} past the rift still remember${more > 1 ? '' : 's'} her.` : ''}` : !read ? 'A letter is waiting in Willowmere’s mailbox, west of the south road.'
       : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? seen(state, 'table') ? 'She’s waiting past the Orrery in Starfall Sanctum. Get up and try again.' : 'She was at Aurelion’s table, and the cord is pulling again. Follow it to the Orrery in Starfall Sanctum.'
       : sent ? 'She answered. Whatever is behind the six regions, she’s near it.'
-      : !riftFormed(state) ? `Get strong enough to follow her. A way between worlds opens at level ${root.AVUniverseProgression.PORTAL_LEVEL}.`
-      : left.length ? `Follow the postmarks through the Universe Rift: ${left.join(', ')}.` : returnLine;
+      : !riftFormed(state) ? root.AVBastion?.escort(state) ? 'Boggrin’s front door leads to other worlds. Walk him to the Old Arch in Willowmere.' : 'The smith in Gorran’s cage says his front door leads to other worlds. Beat Gorran and let him out.'
+      : left.length ? `Follow the postmarks through the Universe Rift, past the Old Arch: ${left.join(', ')}.` : returnLine;
     return { notes, status, read, home: isHome(state), progress: isHome(state) ? 'Found' : read ? `${postmarks.length - left.length} / ${postmarks.length}` : 'Letter',
       trail: read && (riftFormed(state) || found.length) ? { found: universes.length - more, total: universes.length } : null };
   }
