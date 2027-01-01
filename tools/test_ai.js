@@ -133,6 +133,18 @@ check('Swordsman resolves at once (Crit Strikes)', { cls: 'SWORDSMAN' }, {}, (B,
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999;
 }, { action: 'resolve' });
 check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { action: 'block', why: 'poisoned' });
+// Poison ticks on a Blitz as well as on an attack.
+{
+  const r = duel({}, {}, (B, u, t) => { u.focusCount = 1; u.stamina = 15; u.hp = 400; u.poison = 90; t.hp = 99999; });
+  E.act(r.B, r.u, 'blitz');
+  let ok = r.u.hp === 310 && !r.u.dead;
+  const k = duel({}, {}, (B, u, t) => { u.focusCount = 1; u.stamina = 15; u.hp = 50; u.poison = 90; t.hp = 99999; });
+  ok = ok && k.c.action !== 'blitz';           // the party AI won't Blitz into a fatal stack
+  E.act(k.B, k.u, 'blitz');
+  ok = ok && k.u.dead;
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} a Blitz sets poison off, and can knock the blitzer out`);
+}
 // Enemies don't get to dodge their poison: it never wears off, so holding back would stall the battle for ever.
 {
   const poisoned = (stamina, focused) => {
