@@ -104,12 +104,34 @@ function lived(world, runs = 8, from = 8, seed = 5, tries = 12, list = PARTIES, 
       }
       (out[name].end ||= []).push(team[0].level);
     }
-    for (const [key, r] of Object.entries(rows)) out[name][key] = { level: middle(r.level), tries: r.tries.reduce((a, b) => a + b, 0) / runs, rounds: (r.rounds.find(x => x.length) || []).map((_, i) => middle(r.rounds.map(x => x[i]).filter(Boolean))) };
+    for (const [key, r] of Object.entries(rows)) out[name][key] = { level: middle(r.level), tries: r.tries.reduce((a, b) => a + b, 0) / runs, all: r.tries, rounds: (r.rounds.find(x => x.length) || []).map((_, i) => middle(r.rounds.map(x => x[i]).filter(Boolean))) };
     out[name].end = middle(out[name].end);
   }
   return out;
 }
-module.exports = { measure, parties, walk, lived, PARTIES, TRAINING };
+/* The fights that take a party too many tries on the road. 20 walks swing by 0.4 tries or more, so they only pick out who needs a longer look:
+ * anyone within a fifth of the limit walks again on fresh seeds, up to `most` times. A fight is `over` when the mean of all those walks is
+ * above the limit by more than two standard errors, so luck alone rarely fails it and a fight that is really too hard still does. */
+function tooManyTries(world, limitOf, { from = 6, seed = 5, first = 20, batch = 100, most = 400 } = {}) {
+  const quick = lived(world, first, from, seed), rows = [];
+  for (const [name, r] of Object.entries(quick)) {
+    const keys = Object.keys(r).filter(k => k !== 'end'), near = keys.filter(k => r[k].tries > limitOf(k) * 0.8), long = Object.fromEntries(near.map(k => [k, []]));
+    const stat = k => { const t = long[k], n = t.length, mean = t.reduce((a, b) => a + b, 0) / n; return { n, mean, se: Math.sqrt(t.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n) }; };
+    for (let walks = 0; near.length && walks < most; walks += batch) {
+      const again = lived(world, batch, from, seed + 1000 + walks, 12, { [name]: PARTIES[name] })[name]; for (const k of near) long[k].push(...again[k].all);
+      if (near.every(k => { const s = stat(k); return s.mean + 2 * s.se < limitOf(k); })) break;   // clearly fine: stop early. A failure always takes every walk.
+    }
+    for (const key of keys) { const s = near.includes(key) ? stat(key) : { n: first, mean: r[key].tries, se: 0 }; rows.push({ key, name, ...s, limit: limitOf(key), over: near.includes(key) && s.mean - 2 * s.se > limitOf(key) }); }
+  }
+  return rows.sort((a, b) => b.mean - a.mean);
+}
+/* The same second look for a win rate. A few dozen battles swing by 7% or more, so a rate under its floor is played again, `battles` times on a
+ * fresh seed (`again(battles, seed)` gives the new rate), and is too low only when that rate is under the floor by more than two standard errors. */
+function winCheck(win, floor, again, battles = 800) {
+  if (win >= floor) return { ok: true, win };
+  const rate = again(battles, 2011); return { ok: rate + 2 * Math.sqrt(rate * (1 - rate) / battles) >= floor, win: rate };
+}
+module.exports = { measure, parties, walk, lived, tooManyTries, winCheck, PARTIES, TRAINING };
 
 if (require.main === module && process.argv[2] === 'road') {   // node tools/area_balance.js road [runs]
   require('./portal_tiles.js').load(); const runs = +process.argv[3] || 8;

@@ -153,5 +153,5 @@
       ...[-1, 1].flatMap(s => range(5, i => [bar(s * 0.95, 1.9 - i * 0.12, s * (1.85 - i * 0.13), 3.0 - i * 0.48, 0.13, i % 2 ? GOLD2 : GOLD, -0.75 + i * 0.03), cone(0.1, 0.32, 4, '#fff6dc', s * (1.92 - i * 0.13), 3.1 - i * 0.49, -0.75 + i * 0.03, { rz: -s * 0.7 })])), box(0.34, 0.34, 0.42, GOLD, 0, 2.85, -0.5), box(0.2, 0.16, 0.36, GOLD2, 0, 2.78, -0.18), ...[-1, 1].flatMap(s => [cone(0.06, 0.45, 5, '#fff6dc', s * 0.17, 3.18, -0.6, { rz: -s * 0.4 }), ball(0.045, '#ff5a7a', s * 0.12, 2.9, -0.28, G(1))]), ...[-1.4, 1.4].flatMap(x => [cyl(0.16, 0.2, 0.3, '#e6dcf5', x, 0.28, 0.1), ball(0.17, '#fff3b8', x, 0.6, 0.1, G(1))])]],
   };
   root.AVAreaProps.add(places);
-  root.AVQuestPlaces = { keys: Object.keys(places) };
+  root.AVQuestPlaces = { keys: Object.keys(places), build: { house, wheel, crate, barrel, rock, flag, fire } }; // js/village_props.js builds with the same pieces
 })(typeof window !== 'undefined' ? window : globalThis);

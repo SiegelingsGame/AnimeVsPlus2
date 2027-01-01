@@ -33,9 +33,9 @@
   const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
+  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, shopPick = null, partySel = null, guideTab = 'stops';
   let lastScroll = null;
-  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null;
+  let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0, viewLayer = null, arrivedAt = null;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -221,19 +221,9 @@
       </div>`;
   }
 
-  function partyTrayHtml() {
-    const party = activeParty();
+  /** The full fighter page: stats, gear, moves and trait. Used by the Party tray and by shop recruits. */
+  function fighterSheetHtml(sel) {
     const sp = A().sprites || {};
-    const visTot = X().visibleTotal(run);
-    const layer = run ? X().layerOf(run.depth || 0) : null;
-    const draftNote = run?.phase === 'build'
-      ? 'Draft preview'
-      : `${run?.layer1Revealed && layer ? `L${layer.num} · ` : ''}Floor ${(run?.depth || 0) + 1}/${visTot}`;
-    if (!party.length) {
-      return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
-    }
-    const sel = party.find(c => c.id === partySel) || party[0];
-    partySel = sel.id;
     const h = hpInfo(sel);
     const hpTone = h.pct <= 30 ? 'low' : h.pct <= 65 ? 'mid' : 'hi';
     const st = E().charStats(sel);
@@ -246,29 +236,7 @@
     const pet = E().findPet(sel.gear?.pet) || E().starterSummon(sel);
     const pSum = formatPetSummary(pet);
     const { moves } = championDetails(sel);
-
-    const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
-      ${party.map(c => {
-        const ch = hpInfo(c);
-        const on = c.id === sel.id;
-        return `<button type="button" class="abyss-p-tab${on ? ' is-on' : ''}" data-party-id="${esc(c.id)}" role="tab" aria-selected="${on}">
-          ${host.icon(spriteOf(c), 26)}
-          <span class="abyss-p-tab-meta">
-            <b>${c.id === run?.heroId ? '★ ' : ''}${esc(c.name.split(' ')[0])}</b>
-            <span class="abyss-hp is-${ch.pct <= 30 ? 'low' : ch.pct <= 65 ? 'mid' : 'hi'}"><i style="width:${ch.pct}%"></i><em>${ch.hp}/${ch.max}</em></span>
-          </span>
-        </button>`;
-      }).join('')}
-    </div>` : '';
-
     return `
-      <div class="abyss-tray-head">
-        <h3>Your Party</h3>
-        <span class="abyss-p-badge">${esc(draftNote)}</span>
-        <span class="abyss-gold" aria-label="${run?.gold || 0} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run?.gold || 0}</b></span>
-        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button>
-      </div>
-      ${tabs}
       <div class="abyss-p-sheet" style="--elc:${esc(elCol)}">
         <div class="abyss-p-id">
           <span class="abyss-p-face">${host.icon(spriteOf(sel), 44)}</span>
@@ -278,8 +246,8 @@
               <span class="abyss-p-lv">Lv ${sel.level}</span>
             </div>
             <div class="abyss-p-tags">
-              <span>${esc(clsInfo.emoji || '⚔️')} ${esc(sel.cls)}</span>
-              <span class="is-el">${esc(elInfo.emoji || '✦')} ${esc(sel.element)}</span>
+              <span>${window.AVEmblems?.cls(sel.cls) || esc(clsInfo.emoji || '⚔️')} ${esc(sel.cls)}</span>
+              <span class="is-el">${window.AVEmblems?.element(sel.element) || esc(elInfo.emoji || '✦')} ${esc(sel.element)}</span>
               <span>${esc(D().universeName(sel.universe))}</span>
             </div>
             <span class="abyss-hp is-${hpTone} abyss-p-hp"><i style="width:${h.pct}%"></i><em>HP ${h.hp} / ${h.max}</em></span>
@@ -323,22 +291,85 @@
       </div>`;
   }
 
+  function partyTrayHtml() {
+    const party = activeParty();
+    const sp = A().sprites || {};
+    const visTot = X().visibleTotal(run);
+    const layer = run ? X().layerOf(run.depth || 0) : null;
+    const draftNote = run?.phase === 'build'
+      ? 'Draft preview'
+      : `${run?.layer1Revealed && layer ? `L${layer.num} · ` : ''}Floor ${(run?.depth || 0) + 1}/${visTot}`;
+    if (!party.length) {
+      return `<div class="abyss-tray-head"><h3>Your Party</h3><button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button></div><p class="small">No fighters yet.</p>`;
+    }
+    const sel = party.find(c => c.id === partySel) || party[0];
+    partySel = sel.id;
+    const tabs = party.length > 1 ? `<div class="abyss-p-tabs" role="tablist" aria-label="Party members">
+      ${party.map(c => {
+        const ch = hpInfo(c);
+        const on = c.id === sel.id;
+        return `<button type="button" class="abyss-p-tab${on ? ' is-on' : ''}" data-party-id="${esc(c.id)}" role="tab" aria-selected="${on}">
+          ${host.icon(spriteOf(c), 26)}
+          <span class="abyss-p-tab-meta">
+            <b>${c.id === run?.heroId ? '★ ' : ''}${esc(c.name.split(' ')[0])}</b>
+            <span class="abyss-hp is-${ch.pct <= 30 ? 'low' : ch.pct <= 65 ? 'mid' : 'hi'}"><i style="width:${ch.pct}%"></i><em>${ch.hp}/${ch.max}</em></span>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>` : '';
+
+    return `
+      <div class="abyss-tray-head">
+        <h3>Your Party</h3>
+        <span class="abyss-p-badge">${esc(draftNote)}</span>
+        <span class="abyss-gold" aria-label="${run?.gold || 0} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run?.gold || 0}</b></span>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close party">✕</button>
+      </div>
+      ${tabs}
+      ${fighterSheetHtml(sel)}`;
+  }
+
+  /** Tapping a move, gear or trait on a fighter page swaps the page for its details, inside the same tray. */
+  function bindSheet(card, member) {
+    const sheet = card.querySelector('.abyss-p-sheet');
+    card.querySelectorAll('[data-inspect]').forEach(btn => {
+      btn.onclick = () => {
+        const item = inspectItem(btn.dataset.inspect, member, championDetails(member));
+        if (!item) return;
+        const scroll = card.scrollTop;
+        const detail = document.createElement('div');
+        detail.className = 'party-detail';
+        detail.innerHTML = detailPageHtml(item);
+        sheet.replaceWith(detail);
+        const back = detail.querySelector('[data-detail-back]');
+        back.onclick = () => {
+          detail.replaceWith(sheet);
+          card.scrollTop = scroll;
+          btn.focus({preventScroll:true});
+        };
+        card.scrollTop = 0;
+        back.focus({preventScroll:true});
+      };
+    });
+  }
+
   function renderTray() {
     const tray = app().querySelector('#abyss-tray');
     const card = tray?.querySelector('.abyss-tray-card');
     const menuBtn = app().querySelector('#abyss-menu-btn');
     const partyBtn = app().querySelector('#abyss-party-btn');
     if (!tray || !card) return;
-    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide';
+    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide', isShop = openTray === 'shop';
     tray.hidden = !openTray;
     menuBtn?.setAttribute('aria-expanded', String(isMenu || isGuide));
     partyBtn?.setAttribute('aria-expanded', String(isParty));
     card.classList.toggle('is-party', isParty);
     card.classList.toggle('is-menu', isMenu);
     card.classList.toggle('is-guide', isGuide);
+    card.classList.toggle('is-shop', isShop);
     if (!openTray) { card.innerHTML = ''; return; }
-    card.setAttribute('aria-label', isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
-    card.innerHTML = isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
+    card.setAttribute('aria-label', isShop ? 'Item preview' : isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
+    card.innerHTML = isShop ? shopPick.html : isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
 
     card.querySelectorAll('[data-tray-close]').forEach(b => { b.onclick = () => setTray(null); });
     if (isMenu) {
@@ -389,28 +420,10 @@
       });
       const brBtn = card.querySelector('#abyss-battle-rules');
       if (brBtn) brBtn.onclick = () => { setTray(null); host.openGuide?.(); };
+    } else if (isShop) {
+      shopPick.bind(card);
     } else if (isParty) {
-      const sheet = card.querySelector('.abyss-p-sheet');
-      const member = activeParty().find(c => c.id === partySel);
-      card.querySelectorAll('[data-inspect]').forEach(btn => {
-        btn.onclick = () => {
-          const item = inspectItem(btn.dataset.inspect, member, championDetails(member));
-          if (!item) return;
-          const scroll = card.scrollTop;
-          const detail = document.createElement('div');
-          detail.className = 'party-detail';
-          detail.innerHTML = detailPageHtml(item);
-          sheet.replaceWith(detail);
-          const back = detail.querySelector('[data-detail-back]');
-          back.onclick = () => {
-            detail.replaceWith(sheet);
-            card.scrollTop = scroll;
-            btn.focus({preventScroll:true});
-          };
-          card.scrollTop = 0;
-          back.focus({preventScroll:true});
-        };
-      });
+      bindSheet(card, activeParty().find(c => c.id === partySel));
       card.querySelectorAll('[data-party-id]').forEach(b => {
         b.onclick = () => { partySel = b.dataset.partyId; renderTray(); };
       });
@@ -464,7 +477,7 @@
     g.scale(dpr, dpr);
 
     // 1. Deep velvety Abyssal void sky tinted by active Abyss layer
-    const activeLayer = run && run.phase !== 'build' ? X().layerOf(run.depth || 0) : null;
+    const activeLayer = run && run.phase !== 'build' ? layerNow() : null;
     const lp = activeLayer?.palette;
     const sky = g.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, lp && activeLayer.index > 0 ? lp.sky[1] : '#1e0b3d');
@@ -1341,7 +1354,7 @@
     return null;
   };
 
-  const detailPageHtml = item => `
+  const detailPageHtml = (item, back = true) => `
     <div class="draft-detail-card ${esc(item.tone)}" style="--dc:${esc(item.accent)}">
       ${item.move ? host.elFlairBg(item.move.type || item.move.element, item.move) : ''}
       <div class="draft-detail-head">
@@ -1360,7 +1373,7 @@
         ${item.armNote ? `<p class="draft-detail-arm-note"><strong>🦾 Arm:</strong> ${esc(item.armNote)}</p>` : ''}
         <p class="draft-detail-desc">${esc(item.desc)}</p>
       </div>
-      <button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>
+      ${back ? '<button type="button" class="draft-detail-back" data-detail-back>← Return to Moves &amp; Gear</button>' : ''}
     </div>`;
 
   const statBar = (label, val, max, tone) => {
@@ -1470,8 +1483,8 @@
             <div class="abyss-stage-id">
               <b>${esc(hero.name)}</b>
               <div class="abyss-stage-tags">
-                <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
-                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
+                <span class="abyss-pill is-cls">${window.AVEmblems?.cls(hero.cls) || esc(d.clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
+                <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${window.AVEmblems?.element(hero.element) || esc(d.elInfo.emoji || '✦')} ${esc(hero.element)}</span>
               </div>
             </div>
           </div>
@@ -1509,8 +1522,8 @@
               <div class="abyss-stage-id">
                 <b>${esc(ch.name)}</b>
                 <div class="abyss-stage-tags">
-                  <span class="abyss-pill is-cls">${esc(d.clsInfo.emoji || '⚔️')} ${esc(ch.cls)}</span>
-                  <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${esc(d.elInfo.emoji || '✦')} ${esc(ch.element)}</span>
+                  <span class="abyss-pill is-cls">${window.AVEmblems?.cls(ch.cls) || esc(d.clsInfo.emoji || '⚔️')} ${esc(ch.cls)}</span>
+                  <span class="abyss-pill is-el" style="--elc:${esc(d.elCol)}">${window.AVEmblems?.element(ch.element) || esc(d.elInfo.emoji || '✦')} ${esc(ch.element)}</span>
                 </div>
               </div>
             </div>
@@ -1690,7 +1703,8 @@
     }
     // Layers 2-8 (12 stops each; Layer 8 has 14 stops 85..98): serpentine descent with unique per-layer phase
     const frac = localCount < 2 ? 0.5 : localIdx / (localCount - 1);
-    const along = +(6.2 + frac * 86.8).toFixed(2);
+    const start = wide ? 15 : 21; // the crossings from the layer above fill the first stretch, clear of the map buttons
+    const along = +(start + frac * (93 - start)).toFixed(2);
     const flip = li % 2 ? 1 : 0;
     const jitter = (hash01(seed || 1, gd * 23 + li * 97 + 11) - 0.5) * 10;
     if (wide) {
@@ -1705,6 +1719,12 @@
     const x = base + jitter * 0.85;
     return { x: +Math.max(20, Math.min(80, x)).toFixed(2), y: along };
   }
+
+  /** Where the path comes in from the layer above. The first layer has none. */
+  const layerEntry = layer => layer.index > 0 ? { px: 92, py: layer.index === 8 ? 4 : 11, lx: 2.5, ly: 50 } : null;
+
+  /** The layer the party is in: once a floor is cleared, the crossings already belong to the next floor's layer. */
+  const layerNow = () => X().layerOf(run.phase === 'room' && run.room?.resolved && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth || 0);
 
   function floorSpriteKey(preview, state) {
     const sp = A().sprites || {};
@@ -2320,25 +2340,28 @@
         y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y,
       };
     };
+    // `path` is the stops with the way in from the layer above put first
+    const entry = cfg.entry && { x: (wide ? cfg.entry.lx : cfg.entry.px) * w / 100, y: (wide ? cfg.entry.ly : cfg.entry.py) * h / 100 };
+    const path = entry ? [entry, ...pts] : pts, lead = entry ? 1 : 0;
     const traceAll = (fromIdx, toIdx) => {
       if (toIdx <= fromIdx) return;
-      g.beginPath(); g.moveTo(pts[fromIdx].x, pts[fromIdx].y);
+      g.beginPath(); g.moveTo(path[fromIdx].x, path[fromIdx].y);
       for (let i = fromIdx; i < toIdx; i++) {
-        const a = pts[i], b = pts[i + 1];
+        const a = path[i], b = path[i + 1];
         if (wide) { const cx = (a.x + b.x) / 2; g.bezierCurveTo(cx, a.y, cx, b.y, b.x, b.y); }
         else { const cy = (a.y + b.y) / 2; g.bezierCurveTo(a.x, cy, b.x, cy, b.x, b.y); }
       }
     };
     g.save();
     g.lineCap = 'round'; g.lineJoin = 'round';
-    traceAll(0, pts.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
-    traceAll(0, pts.length - 1); g.strokeStyle = (pal.accent || '#ffe066') + '66'; g.lineWidth = 3; g.stroke();
+    traceAll(0, path.length - 1); g.strokeStyle = INK; g.lineWidth = 9; g.stroke();
+    traceAll(0, path.length - 1); g.strokeStyle = (pal.accent || '#ffe066') + '66'; g.lineWidth = 3; g.stroke();
 
-    const clearedLocal = Math.min(pts.length - 1, (cfg.resolved ? cfg.depth : cfg.depth - 1) - layerFrom);
-    for (let i = 0; i < pts.length - 1; i++) {
+    const clearedLocal = Math.min(path.length - 1, (cfg.resolved ? cfg.depth : cfg.depth - 1) - layerFrom + lead);
+    for (let i = 0; i < path.length - 1; i++) {
       const done = i < clearedLocal;
       for (let k = 1; k < 5; k++) {
-        const pt = sampleBezier(pts[i], pts[i + 1], k / 5);
+        const pt = sampleBezier(path[i], path[i + 1], k / 5);
         g.fillStyle = done ? '#7be0a8' : (pal.accent || '#f7e6ff');
         g.strokeStyle = INK; g.lineWidth = 1.6;
         g.beginPath(); g.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -2406,7 +2429,7 @@
     const g = canvas.getContext('2d');
     g.save();
     g.scale(dpr, dpr);
-    const wide = w > h * 1.15;
+    const wide = cfg.wide ?? w > h * 1.15;
     const seed = cfg.seed;
     const INK = '#2a0f4a';
 
@@ -3434,6 +3457,13 @@
     return canvas;
   }
 
+  /** One answer to "does this map run left to right?", read by the painter, the stops (CSS .is-wide) and the camera.
+   *  It is measured on the viewport: the zoomed world is longer and would flip the direction. Godot: Control.resized. */
+  function fitMap(viewport, cfg) {
+    cfg.wide = viewport.clientWidth > viewport.clientHeight * 1.15;
+    viewport.parentElement.classList.toggle('is-wide', cfg.wide);
+  }
+
   function startMapCanvas(canvas, cfg) {
     stopAnim();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
@@ -3478,8 +3508,8 @@
     const zoomed = mapZoom === 'close';
     const isActiveLayer = layer.index === activeLayerIdx;
     const standLocal = isActiveLayer ? Math.max(0, Math.min(localCount - 1, stand - layer.from)) : localCount - 1;
-    const baseDark = isActiveLayer ? X().darknessAt(stand) : X().darknessAt(layer.to) * 0.42;
-    const lightRadius = isActiveLayer ? X().lightRadiusAt(stand) : Math.max(0.55, X().lightRadiusAt(layer.to));
+    const baseDark = isActiveLayer ? X().darknessAt(Math.max(stand, layer.from)) : X().darknessAt(layer.to) * 0.42;
+    const lightRadius = isActiveLayer ? X().lightRadiusAt(Math.max(stand, layer.from)) : Math.max(0.55, X().lightRadiusAt(layer.to));
 
     const spots = [];
     const bossIndices = [];
@@ -3558,14 +3588,18 @@
 
     const mids = [];
     const stopCount = A().crossingStops;
-    for (let k = 0; k < spots.length && layer.from + k < run.rooms.length - 1; k++) {
-      const a = spots[k];
-      const b = spots[k + 1] || { px: a.px, py: a.py - 14, lx: a.lx, ly: a.ly - 14 };
+    const entry = layerEntry(layer);
+    // The crossings after a layer's last floor are drawn on the next layer's map, on the way in to its first floor.
+    for (let k = entry ? -1 : 0; k < spots.length - 1; k++) {
+      const a = k < 0 ? entry : spots[k];
+      const b = spots[k + 1];
       for (let i = 0; i < stopCount; i++) {
         const t = (i + 1) / (stopCount + 1);
-        const pos = key => a[key] + (b[key] - a[key]) * t;
+        // The same Bézier as the painted path: `along` the descent and `across` it.
+        const across = t * t * (3 - 2 * t), along = 1.5 * t * (1 - t) + t * t * t;
+        const pos = (key, u) => a[key] + (b[key] - a[key]) * u;
         mids.push({ floor: layer.from + k, i, at: layer.from + k + t,
-          px: pos('px'), py: pos('py'), lx: pos('lx'), ly: pos('ly') });
+          px: pos('px', across), py: pos('py', along), lx: pos('lx', along), ly: pos('ly', across) });
       }
     }
     const markers = mids.map(m => {
@@ -3594,6 +3628,7 @@
     const zoomLabel = zoomed ? (A().words.fullMap || 'Full map') : (A().words.zoomIn || 'Zoom in');
     return {
       spots,
+      entry,
       bossIndices,
       boonIndices,
       standLocal,
@@ -3732,7 +3767,7 @@
     }
     const world = viewport.firstElementChild;
     if (!world) return;
-    const wide = viewport.clientWidth > viewport.clientHeight * 1.15;
+    const wide = viewport.parentElement.classList.contains('is-wide');
     const targetFor = sp => {
       if (!sp) return 0;
       if (wide) {
@@ -3831,7 +3866,8 @@
     const receipt = run.room.crossing?.awaitingContinue ? run.room.crossing : null;
     const mid = !!receipt || X().pending(run);
     const at = !mid && ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
-    const activeLayer = X().layerOf(at);
+    const activeLayer = layerNow();
+    const entering = mid && activeLayer.index !== X().layerOf(run.depth).index;
     const activeLayerIdx = activeLayer.index;
     if (viewLayer == null || viewLayer > activeLayerIdx || !run.layer1Revealed) viewLayer = activeLayerIdx;
     const shownLayer = viewLayer === 8 ? (A().finaleLayer || activeLayer) : ((A().layers || [])[viewLayer] || activeLayer);
@@ -3881,7 +3917,7 @@
             };
 
     const intel = finish ? `Descent cleared · +${run.room.gems || 0} gems`
-      : mid ? `Floor ${at + 1} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · Roll the small diamond`
+      : mid ? `Floor ${at + 1} cleared${run.room.gems ? ' · +' + run.room.gems + ' gems' : ''} · ${entering ? `Entering ${esc(activeLayer.name)}` : 'Roll the small diamond'}`
       : intelText(shownPv, floorState(shownPv.depth), ready, at);
     const visTotal = X().visibleTotal(run);
     const headTitle = mid
@@ -3902,15 +3938,28 @@
     const viewport = app().querySelector('#abyss-viewport');
     const canvas = app().querySelector('.abyss-canvas');
     const mapCfg = {
-      seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at,
+      seed: run.seed, spots: map.spots, entry: map.entry, depth: run.depth, resolved: ready, stand: at,
       standLocal: map.standLocal, activeSpot: map.activeSpot,
       scoutSpot: scout != null ? map.spots[scout - shownLayer.from] : null,
       revealedZone: revZone, prevRevealedZone: prevRevZone,
       layer: shownLayer, layerFrom: shownLayer.from, bossIndices: map.bossIndices, boonIndices: map.boonIndices,
       darkness: map.darkness, lightRadius: map.lightRadius,
     };
+    fitMap(viewport, mapCfg);
     if (canvas) startMapCanvas(canvas, mapCfg);
     wireViewportDrag(viewport);
+    // First sight of a new layer: its map rises into place under its name. Godot: AnimationPlayer on the map Control.
+    const arrival = `${run.seed}:${activeLayerIdx}`;
+    if (entering && !receipt && !X().crossingCount(run) && arrivedAt !== arrival) {
+      arrivedAt = arrival;
+      const card = document.createElement('div');
+      card.className = 'abyss-arrival';
+      card.setAttribute('aria-hidden', 'true');
+      card.innerHTML = `<small>${activeLayerIdx === 8 ? 'Final Layer' : `Layer ${activeLayer.num}`}</small><b>${esc(activeLayer.name)}</b>`;
+      card.onanimationend = () => { card.remove(); mapEl.classList.remove('is-arriving'); };
+      mapEl.classList.add('is-arriving');
+      mapEl.appendChild(card);
+    }
     viewport.dataset.layer = shownLayer.id;
     viewport.dataset.zoom = mapZoom;
     requestAnimationFrame(() => {
@@ -3924,6 +3973,7 @@
     if (prevResize) {
       window.removeEventListener('resize', prevResize);
       resizeOn = () => {
+        if (viewport?.isConnected) fitMap(viewport, mapCfg);
         prevResize();
         if (viewport?.isConnected) scrollCameraTo(viewport, map.activeSpot, null);
       };
@@ -4032,6 +4082,12 @@
 
   // Resolve real effect summaries + current equipped comparison for any Shop or Loot item.
   function itemDetails(item, fighter) {
+    const info = gearDetails(item, fighter);
+    const find = { title: E().findTitle, arm: E().findArm, pet: E().findPet }[item.kind];
+    const quality = A().relics.qualities.find(q => q.id === find?.(item.name)?.relic);
+    return quality ? { ...info, relic: quality.id, tag: `${quality.label} ${item.kind === 'arm' ? 'MOVE' : info.tag}`.toUpperCase() } : info;
+  }
+  function gearDetails(item, fighter) {
     const sp = A().sprites || {};
     if (item.kind === 'recruit') {
       const ally = item.fighter;
@@ -4139,7 +4195,7 @@
         ${tile(after[slot], after[slot]?.abyssArm ? 'New Arm move' : 'Restored fighter move')}</div>`).join('')}
       ${changes.length ? '' : '<p>No move slots change.</p>'}
       <button type="button" class="abyss-buy-inline" id="abyss-cancel-arm">Back to offers</button>
-    </div>`, { id: 'abyss-confirm-arm', label: 'Confirm swap ▸', sub: item.price ? item.price + ' gold' : 'Equip Arm' });
+    </div>`, { id: 'abyss-confirm-arm', label: 'Confirm swap ▸', sub: 'Equip Arm' });
     app().querySelector('#abyss-cancel-arm').onclick = back;
     app().querySelector('#abyss-confirm-arm').onclick = ({currentTarget}) => {
       currentTarget.disabled = true;
@@ -4147,8 +4203,8 @@
     };
   }
 
-  function compareBoxHtml(item, info, fighter, actionHtml) {
-    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p>${actionHtml || ''}</section>`;
+  function compareBoxHtml(item, info, fighter) {
+    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p></section>`;
     const isGear = item.kind === 'title' || item.kind === 'arm' || item.kind === 'pet';
     const isBoost = item.kind === 'upgrade';
     return `<section class="abyss-compare" id="abyss-compare" role="status">
@@ -4163,7 +4219,6 @@
         <i class="abyss-swap-arrow" aria-hidden="true">→</i>
         <div class="abyss-swap-col is-new abyss-art-tile">${moveArtwork(info.move)}<small>NEW ${esc(info.tag)}</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
       </div>` : isBoost && info.nowShort ? `<div class="abyss-boost-line"><span>${esc(fighter.name)}</span><b>${esc(info.nowShort)}</b></div>` : ''}
-      ${actionHtml || ''}
     </section>`;
   }
 
@@ -4222,18 +4277,80 @@
     };
   }
 
-  function shopScreen(selId, targetId) {
+  // Numbers a purchase can move, read from the battle unit so class, tier and gear effects all count.
+  const PREVIEW_STATS = [['maxHp', 'HP'], ['atk', 'ATK'], ['def', 'DEF'], ['spd', 'SPD']];
+  const PREVIEW_EXTRAS = [['tier', 'Class tier'], ['shield', 'Shield'], ['barrier', 'Barrier'], ['parry', 'Parry'], ['siphon', 'Siphon'],
+    ['critStrikes', 'Crit strikes'], ['doubleStrikes', 'Double strikes'], ['apBuff', 'AP bonus']];
+
+  function changeHtml(before, after, showMoves = true) {
+    const a = E().makeUnit(before, 'ally', { abyssArms: true }), b = E().makeUnit(after, 'ally', { abyssArms: true });
+    const line = (label, x, y) => `<span class="${y > x ? 'is-up' : y < x ? 'is-down' : ''}"><em>${label}</em><b>${x === y ? y : `${x} → ${y}`}</b></span>`;
+    const extras = PREVIEW_EXTRAS.filter(([k]) => (a[k] || 0) !== (b[k] || 0));
+    const slots = !showMoves ? [] : ['basic', 'special', 'ultimate', 'enhancer']
+      .filter(k => a.moves[k]?.name !== b.moves[k]?.name || a.moves[k]?.ap !== b.moves[k]?.ap);
+    const tile = (m, label, cls) => `<div class="abyss-swap-col ${cls} abyss-art-tile">${moveArtwork(m)}<small>${esc(label)}</small><b>${esc(m?.name || 'None')}</b>
+      <span>${m ? esc(`${moveKind(m)} · ${m.type ? `+${m.ap}` : `${m.ap} AP`}`) : 'Empty slot'}</span></div>`;
+    return `<div class="shop-stats">${[...PREVIEW_STATS, ...extras].map(([k, label]) => line(label, a[k] || 0, b[k] || 0)).join('')}</div>
+      ${slots.map(k => `<div class="abyss-swap-grid">${tile(a.moves[k], `${k} now`, 'is-old')}<i class="abyss-swap-arrow" aria-hidden="true">→</i>${tile(b.moves[k], `${k} after`, 'is-new')}</div>`).join('')}`;
+  }
+
+  /** The tray page for one shop item: what it is, who gets it, what changes, and the only Buy button. */
+  function shopTrayHtml(item, who, party) {
+    const sp = A().sprites || {};
+    const info = itemDetails(item, who);
+    const recruit = item.kind === 'recruit', full = party.length >= A().partyMax;
+    const targets = item.kind === 'heal' || (recruit && !full) ? [] : recruit ? party.filter(c => c.id !== run.heroId) : party;
+    const res = item.sold ? null : X().previewBuy(run, item.id, who.id);
+    const after = res?.ok ? X().partyOf(res.run).find(c => c.id === who.id) : null;
+    const first = c => esc(c.name.split(' ')[0]);
+
+    let page = '', change = '';
+    if (recruit) {
+      page = fighterSheetHtml(item.fighter);
+      if (res?.ok && full) change = `<h4>${first(who)} → ${first(item.fighter)}</h4>${changeHtml(who, item.fighter, false)}`;
+    } else if (['title', 'arm', 'pet'].includes(item.kind)) {
+      const worn = { ...who, gear: { ...who.gear, [item.kind]: item.name } };
+      page = detailPageHtml(inspectItem(item.kind, worn, championDetails(worn)), false);
+      if (after) change = `<h4>${first(who)}’s ${esc(draftType(item.kind === 'pet' ? 'summon' : item.kind))}</h4>
+        <div class="abyss-swap-grid">
+          <div class="abyss-swap-col is-old"><small>WEARING NOW</small><b>${esc(info.nowName)}</b><span>${esc(info.nowShort)}</span></div>
+          <i class="abyss-swap-arrow" aria-hidden="true">→</i>
+          <div class="abyss-swap-col is-new"><small>REPLACES IT</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
+        </div>${changeHtml(who, after)}`;
+    } else {
+      page = detailPageHtml({ tone: 'is-title', kind: info.tag, name: item.name, iconHtml: host.icon(info.icon, 26), accent: '#ffda57', pills: [info.short], desc: info.full }, false);
+      if (item.kind === 'heal') change = res?.ok ? `<h4>Party HP</h4><div class="shop-stats is-party">${party.map(c => {
+        const h = hpInfo(c);
+        return `<span class="${h.hp < h.max ? 'is-up' : ''}"><em>${first(c)}</em><b>${h.hp < h.max ? `${h.hp} → ${h.max}` : `${h.max} · full`}</b></span>`;
+      }).join('')}</div>` : '';
+      else if (after) change = `<h4>${first(who)}</h4>${changeHtml(who, after)}`;
+    }
+
+    const blocked = item.sold ? 'Sold out' : !res.ok ? res.why : run.gold < item.price ? `Need ${item.price - run.gold} more gold` : '';
+    const verb = recruit ? (full ? `Replace ${first(who)}` : 'Recruit') : 'Buy';
+    return `<div class="abyss-tray-head">
+        <h3>Preview</h3><span class="abyss-tag is-${esc(info.tone)}">${esc(info.tag)}</span>
+        <span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 16)}<b>${run.gold}</b></span>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close preview">✕</button>
+      </div>
+      ${targets.length && !item.sold ? `<div class="shop-for"><small>${recruit ? 'Who leaves the party?' : 'Who is it for?'}</small>${partyPickerRow(targets, who.id)}</div>` : ''}
+      ${page}
+      ${change ? `<section class="abyss-compare shop-change" aria-label="What changes">${change}</section>` : ''}
+      <div class="shop-buy"><button type="button" class="abyss-buy-inline" id="abyss-buy-sel"${blocked ? ' disabled' : ''}>${blocked ? esc(blocked) : `${verb} · ${item.price}g`}</button></div>`;
+  }
+
+  function shopScreen(selId, targetId, preview) {
     const stock = X().openShop(run);
     saveRun();
     const party = X().partyOf(run);
-    const who = party.find(c => c.id === targetId) || party[0];
-    const picked = stock.find(x => x.id === selId) || stock.find(x => !x.sold) || stock[0] || null;
-    const pickedInfo = picked ? itemDetails(picked, who) : null;
-    const recruitDetails = picked?.fighter ? championDetails(picked.fighter) : null;
-    const canBuy = !!(picked && !picked.sold && run.gold >= picked.price);
+    const picked = stock.find(x => x.id === selId) || null;
+    let who = party.find(c => c.id === targetId) || party[0];
+    // The hero can't be replaced, so a recruit for a full party starts on an ally.
+    if (preview && picked?.kind === 'recruit' && party.length >= A().partyMax && who.id === run.heroId) who = party.find(c => c.id !== run.heroId) || who;
     const sp = A().sprites || {};
     const coinSm = host.icon(sp.coin || 'ui_coin', 14);
-    const buyBtn = `<button type="button" class="abyss-buy-inline" id="abyss-buy-sel"${canBuy ? '' : ' disabled'}>${!picked || picked.sold ? 'Sold out' : run.gold < picked.price ? `Need ${picked.price}g` : `Buy · ${picked.price}g`}</button>`;
+    const scroll = app().querySelector('.shop-stock')?.scrollTop || 0;
+    const reopened = openTray === 'shop';
 
     shell('Shop', `
       <div class="abyss-stall">
@@ -4242,51 +4359,50 @@
           <span class="abyss-stall-npc">${host.icon('npc_merchant', 42)}</span>
           <div class="abyss-stall-copy">
             <strong>Abyss Merchant</strong>
-            <small>Tap any item to see its effect &amp; compare before buying.</small>
+            <small>Tap any item to preview it before you buy.</small>
           </div>
           ${partyPickerRow(party, who.id)}
         </section>
-        <div class="abyss-stall-main">
-          <div class="abyss-stock-list" role="listbox" aria-label="Shop inventory">
-            ${stock.map(item => {
-              const info = itemDetails(item, who);
-              const on = picked && picked.id === item.id;
-              const poor = !item.sold && run.gold < item.price;
-              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}${item.sold ? ' is-sold' : ''}${poor ? ' is-poor' : ''}" data-select="${esc(item.id)}" aria-selected="${on}">
-                ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
-                <span class="abyss-stock-meta">
-                  <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(item.name)}</strong></span>
-                  <em class="abyss-stock-desc">${esc(info.short)}</em>
-                </span>
-                <span class="abyss-price-pill${item.sold ? ' is-sold' : poor ? ' is-poor' : ''}">${item.sold ? 'SOLD' : `${coinSm}<b>${item.price}</b>`}</span>
-              </button>`;
-            }).join('')}
-          </div>
-          ${compareBoxHtml(picked, pickedInfo, who, buyBtn)}
-          ${recruitDetails ? `<section class="abyss-build abyss-shop-recruit">
-            ${fighterCard(picked.fighter)}${gearAndMovesHtml(picked.fighter, recruitDetails, false)}
-          </section>` : ''}
+        <div class="abyss-stock-list shop-stock" aria-label="Shop inventory">
+          ${[...stock].sort((a, b) => !!a.sold - !!b.sold).map(item => {
+            const info = itemDetails(item, who);
+            const on = picked?.id === item.id;
+            const poor = !item.sold && run.gold < item.price;
+            return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}${item.sold ? ' is-sold' : ''}${poor ? ' is-poor' : ''}" data-select="${esc(item.id)}" aria-haspopup="dialog">
+              ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+              <span class="abyss-stock-meta">
+                <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(item.name)}</strong></span>
+                <em class="abyss-stock-desc">${esc(info.short)}</em>
+              </span>
+              <span class="abyss-price-pill${item.sold ? ' is-sold' : poor ? ' is-poor' : ''}">${item.sold ? 'SOLD' : `${coinSm}<b>${item.price}</b>`}</span>
+            </button>`;
+          }).join('')}
         </div>
       </div>`,
       { id: 'abyss-leave-shop', label: 'Continue ▸', sub: 'Leave shop' },
       `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
 
-    if (recruitDetails) bindInspect(app(), () => [picked.fighter, recruitDetails], false);
+    app().querySelector('.shop-stock').scrollTop = scroll;
     app().querySelector('#abyss-leave-shop').onclick = () => { X().leaveShop(run); saveRun(); show(); };
-    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => shopScreen(picked?.id, b.dataset.target));
-    app().querySelectorAll('[data-select]').forEach(b => b.onclick = () => shopScreen(b.dataset.select, who.id));
-    app().querySelector('#abyss-buy-sel').onclick = () => {
-      if (!canBuy) return;
-      const back = () => shopScreen(picked.id, who.id);
-      const buy = () => {
-        const r = X().buy(run, picked.id, picked.kind === 'heal' ? run.heroId : who.id);
-        if (!r.ok) host.toast(r.why);
-        saveRun();
-        back();
-      };
-      if (picked.kind === 'arm') return armCheckout(picked, who, back, buy);
-      buy();
+    app().querySelectorAll('.abyss-stall [data-target]').forEach(b => b.onclick = () => shopScreen(picked?.id, b.dataset.target));
+    app().querySelectorAll('[data-select]').forEach(b => b.onclick = () => shopScreen(b.dataset.select, who.id, true));
+    if (!preview || !picked) return;
+    shopPick = {
+      html: shopTrayHtml(picked, who, party),
+      bind(card) {
+        // Changing the fighter redraws the open tray; only the first opening slides in.
+        card.classList.toggle('is-still', reopened);
+        if (picked.kind === 'recruit') bindSheet(card, picked.fighter);
+        card.querySelectorAll('[data-target]').forEach(b => b.onclick = () => shopScreen(picked.id, b.dataset.target, true));
+        card.querySelector('#abyss-buy-sel').onclick = () => {
+          const r = X().buy(run, picked.id, picked.kind === 'heal' ? run.heroId : who.id);
+          host.toast(r.ok ? `Bought ${picked.name}` : r.why);
+          saveRun();
+          shopScreen(picked.id, who.id);
+        };
+      },
     };
+    setTray('shop');
   }
 
   function restScreen() {
@@ -4740,13 +4856,13 @@
               const info = itemDetails(o, who);
               const title = o.kind === 'upgrade' ? `+${o.amount} ${o.stat.toUpperCase()}` : o.name;
               const on = i === idx;
-              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${on ? ' is-sel' : ''}" data-award-offer="${i}" aria-selected="${on}">
+              return `<button type="button" class="abyss-stock-row abyss-art-tile is-${esc(info.tone)}${info.relic ? ` is-relic q-${info.relic}` : ''}${on ? ' is-sel' : ''}" data-award-offer="${i}" aria-selected="${on}">
                 ${moveArtwork(info.move)}<span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
                 <span class="abyss-stock-meta">
                   <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(title)}</strong></span>
                   <em class="abyss-stock-desc">${esc(info.short)}</em>
                 </span>
-                <span class="abyss-price-pill is-free">AWARD</span>
+                <span class="abyss-price-pill is-free">${info.relic ? 'ABYSS ONLY' : 'AWARD'}</span>
               </button>`;
             }).join('')}
           </div>

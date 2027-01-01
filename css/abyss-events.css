@@ -74,7 +74,10 @@
     inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0;
     border-radius:0; grid-template-columns:minmax(0, 1fr) minmax(240px, 30%);
   }
-  .abyss-tree[open] .abyss-dock { grid-area:3 / 1 / 4 / -1; width:min(100%, 620px); justify-self:center }
+  /* Back / Bind sits under the Pact details, which rest on it, so the circle of Pacts gets the full height.
+     Godot: the right-hand column is one VBoxContainer: title, details, dock. */
+  .abyss-tree[open] .abyss-dock { grid-area:3 / 2; width:100% }
+  .abyss-tree[open] .pact-sky { grid-area:1 / 1 / 4 / 2 }
 }
 .abyss-event-tray {
   place-items:end center;

@@ -90,7 +90,7 @@ const assert = require('node:assert/strict'),
       await p.click('#abyss-menu-btn');
       assert(await p.isHidden('#abyss-tray'));
       await p.click('#abyss-act');
-      await p.click('.prebattle-actions #go');
+      await p.click('.modal #go, #modal-root #go'); // Abyss fights have their own footer
       await p.waitForSelector('#bfab[data-uid]');
       await p.waitForTimeout(2200);
       await p.waitForSelector('#ah-turns .ah-turn.party.now', { state: 'attached' });
@@ -100,7 +100,8 @@ const assert = require('node:assert/strict'),
         const row = rail.getBoundingClientRect();
         const turns = document.querySelector('#ah-turns').getBoundingClientRect();
         return {
-          top: turns.height ? row.top : Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
+          top: document.querySelector('.ah-bottom > #ah-turns') ? row.top : // beside the arena the cards are never raised
+            Math.min(row.top, ...cards.filter(c => c.classList.contains('up')).map(c => row.bottom - c.offsetHeight - 2)),
           turns: turns.bottom,
           ids: cards.map(c => c.dataset.uid),
           actor: document.querySelector('#bfab').dataset.uid,
@@ -120,10 +121,11 @@ const assert = require('node:assert/strict'),
       console.log('hand/scan', width, hand.top, fit);
       if (Math.abs(hand.top - fit.top) > 1 || fit.top < hand.turns || fit.overflow) gaps.push({hand,fit});
       assert(await p.isHidden('#side-party .bp'));
-      await p.click('#scan-page');
-      assert(await p.isVisible('.inspect-moves'));
+      assert(await p.isVisible('.inspect-moves')); // the scan opens on the moves
       await p.click('#scan-page');
       assert(await p.isVisible('.inspect-grid'));
+      await p.click('#scan-page');
+      assert(await p.isVisible('.inspect-moves'));
       await p.click('#close-inspect');
       assert.deepEqual(await p.locator('#side-party .bp').evaluateAll(cards => cards.map(c => c.dataset.uid)), hand.ids);
       assert.equal(await p.getAttribute('#bfab', 'data-uid'), hand.actor);

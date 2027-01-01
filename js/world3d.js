@@ -54,7 +54,24 @@
   LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
   /** The light for a map. The dark portal cities keep their mood, but bright enough to see a face by. */
+  // Gloamhaven: evening, not midnight. The lamps matter, and the streets can still be read.
+  const GLOAM = { sky: '#5a4b82', fog: '#6a5c92', hemiS: '#ddd4f4', hemiG: '#857798', hemiI: 0.98, sun: '#ffe6c8', sunI: 0.5, lampI: 0.75, night: 0.52, grade: [1.03, 1.01, 1.0], grass: ['#5c6a68', '#55625f', '#667472', '#4e5a5c'], dirt: ['#6c6078', '#62566e', '#766a82'] };
+  // Starfall Sanctum: the last light on white marble above the clouds. The sky is dark enough for stars, the streets are not.
+  const STARLIT = { sky: '#4a4f9e', fog: '#8f8fd0', hemiS: '#eceaff', hemiG: '#9a93c4', hemiI: 0.72, sun: '#ffe2c0', sunI: 0.5, lampI: 0.42, night: 0.5, grade: [1.02, 1, 1.02], grass: ['#5f8aa0', '#577f97', '#6996aa', '#4f7590'], dirt: ['#8a86b4', '#7f7aaa', '#9691be'], leaf: ['#7fb4d8', '#93c4e4', '#6fa2cc', '#b0a2e0'], trunk: '#b9b2d4' };
+  // Lantern End just after sunset, and Skyrest on its ridge on a bright, windy morning.
+  const DUSK = { sky: '#7a6aa8', fog: '#a084a8', hemiS: '#e6daf6', hemiG: '#8a7484', hemiI: 0.88, sun: '#ffd8b4', sunI: 0.5, lampI: 0.8, night: 0.54, grade: [1.04, 1, 0.98], grass: ['#5f8a55', '#55804d', '#6a9560', '#4d7547'], leaf: ['#5a8250', '#6a9358', '#4d7345', '#789f60'] };
+  const HEIGHTS = { sky: '#a8cbe4', fog: '#c3d6e2', hemiS: '#eaf3fb', hemiG: '#7f8a86', hemiI: 0.66, sun: '#fff0d4', sunI: 0.78, lampI: 0.35, night: 0.2, grass: ['#8aa878', '#7d9b6d', '#98b585', '#728f64'], leaf: ['#4f7f62', '#5d8d6c', '#447056', '#6d9a78'], trunk: '#5a4636' };
+  /** What lies round a town or village, by `surround`: the ground heaped up, and the rock. */
+  const BANKS = {
+    dunes: { sand: ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], stone: ['#b98552', '#a8754a', '#c4935d'] }, drifts: { sand: ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'], stone: ['#8a98aa', '#9aa8b8', '#e9f3fb'] }, gloom: { sand: ['#54635f', '#4b5a5a', '#5e6c68', '#5b5870'], stone: ['#8f88a6', '#a29bb8', '#7a7391'] },
+    hills: { sand: ['#6fa84c', '#639a43', '#7db458', '#588d3b'], stone: ['#a59c90', '#938a7e', '#b8afa2'] }, dusk: { sand: ['#557c4c', '#4c7245', '#608855', '#466a42'], stone: ['#9a8f98', '#877d88', '#aaa0a8'] }, heights: { sand: ['#8aa878', '#7c9a6c', '#98b585', '#a2b0ae'], stone: ['#8d9cab', '#7c8b9b', '#a3b0bc'] },
+  };
   const lookFor = (m, biome) => {
+    if (m.surround === 'gloom') return { ...LOOK.abyss, ...GLOAM };
+    if (m.surround === 'clouds') return { ...LOOK.rift, ...STARLIT };
+    if (m.surround === 'hills') return { ...LOOK.meadow, hemiI: 0.62, sunI: 0.8, sun: '#ffe6c0', hemiS: '#eef0e4', grass: ['#83b45a', '#77a850', '#92c068', '#6c9c48'] };
+    if (m.surround === 'dusk') return { ...LOOK.outskirts, ...DUSK };
+    if (m.surround === 'heights') return { ...LOOK.highlands, ...HEIGHTS };
     const L = LOOK[biome] || LOOK.outskirts;
     if (m.hourAir?.sky) return { ...L, ...m.hourAir, fog: m.hourAir.sky };
     return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
@@ -348,6 +365,18 @@
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); return geo;
   }
   /** The crown of a snow-laden fir: four tiers, each with its snow, coloured per corner. */
+  /** The crown of a leafless tree: branches that split twice, coloured per corner. */
+  function bareCrown() {
+    const pos = [], color = [], up = V3(0, 1, 0);
+    const limb = (x, y, z, dx, dy, dz, r, depth) => {
+      const len = Math.hypot(dx, dy, dz), g = new THREE.CylinderGeometry(r * 0.55, r, len, 5, 1, true).toNonIndexed(), k = col(depth > 1 ? '#6d5b78' : '#85738e');
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, V3(dx, dy, dz).normalize())); g.translate(x + dx / 2, y + dy / 2, z + dz / 2);
+      for (let i = 0, P = g.attributes.position; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); color.push(k.r, k.g, k.b); } g.dispose();
+      if (depth) for (let i = 0; i < 3; i++) { const a = i * 2.09 + depth * 1.1, s = len * 0.66; limb(x + dx, y + dy, z + dz, dx * 0.35 + Math.cos(a) * s * 0.62, s * 0.74, dz * 0.35 + Math.sin(a) * s * 0.62, r * 0.55, depth - 1); }
+    };
+    for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; limb(0, 1.15, 0, Math.cos(a) * 0.52, 0.72, Math.sin(a) * 0.52, 0.11, 2); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); geo.computeVertexNormals(); return geo;
+  }
   function firCrown() {
     const pos = [], color = [];
     for (let t = 0; t < 4; t++) for (const [r, h, y, c] of [[0.92 - t * 0.19, 0.86, 0.72 + t * 0.5, t % 2 ? '#4c8a6c' : '#3a7058'], [(0.92 - t * 0.19) * 0.76, 0.68, 1.0 + t * 0.5, '#f4faff']]) {
@@ -383,14 +412,18 @@
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, transparent })); mesh.castShadow = mesh.receiveShadow = true; return mesh;
   }
   /** A painted name board, w x h tiles. Godot: a Label3D on a thin box. */
-  function signBoard(name, w, h) {
+  function signBoard(name, w, h, light = '') {
     const text = name.toUpperCase(), tex = canvasTex(Math.round(w * 64), Math.round(h * 64), (g, tw, th) => {
+      if (light) { // glass tubes on a dark board
+        g.fillStyle = '#191d36'; g.fillRect(0, 0, tw, th); g.strokeStyle = light; g.lineWidth = 2; g.strokeRect(3, 3, tw - 6, th - 6); g.font = `${Math.round(th * 0.74)}px "Bebas Neue", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.shadowColor = light; g.shadowBlur = 5; g.fillStyle = '#ffffff'; g.fillText(text, tw / 2, th / 2 + 1.5, tw - 16); return;
+      }
       g.fillStyle = '#4a3220'; g.fillRect(0, 0, tw, th); g.fillStyle = '#f3e3bd'; g.fillRect(2, 2, tw - 4, th - 4); g.fillStyle = 'rgba(120,80,40,.18)'; g.fillRect(2, Math.round(th / 3), tw - 4, 1); g.fillRect(2, Math.round(th * 2 / 3), tw - 4, 1);
       g.fillStyle = '#24140c'; g.font = `${Math.round(th * 0.82)}px "Bebas Neue", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, tw / 2, th / 2 + 1.5, tw - 10);
     });
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
-    const wood = new THREE.MeshLambertMaterial({ color: col('#7a5233'), transparent: true }), face = new THREE.MeshLambertMaterial({ map: tex, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.6, transparent: true });
-    return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]);
+    const wood = new THREE.MeshLambertMaterial({ color: col(light ? '#191d36' : '#7a5233'), transparent: true }), face = new THREE.MeshLambertMaterial({ map: tex, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: light ? 0.95 : 0.6, transparent: true });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), [wood, wood, wood, wood, face, wood]); board.name = name; return board;
   }
   /** A picket fence from corner to corner. */
   function fenceParts([x0, z0, x1, z1]) {
@@ -401,11 +434,11 @@
   }
   /** A Willowmere wall: plaster, a timber frame and the glass of its windows. `wins`: [centre x, centre y, width, height] in tiles, y from the ground. */
   function cottageWall(theme, w, h, wins, seed, glow) {
-    const { adobe, log } = theme.cottage;
+    const { adobe, log, neon, gothic, marble } = theme.cottage;
     const U = 24, W2 = Math.round(w * U), H = Math.round(h * U);
     const paint = lit => g => {
       const r = rng(seed), px = (c, x, y, ww, hh) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
-      px(lit ? (log ? '#6b5842' : '#3d3426') : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
+      px(lit ? (log ? '#6b5842' : neon ? '#3a2f42' : gothic ? '#3a3040' : marble ? '#38344e' : '#3d3426') : theme.wall[0], 0, 0, W2, H); // the sun stands behind the houses, so their fronts keep a little warmth of their own
       if (!lit && adobe) { // hand-smoothed clay, bricks where it has worn off, and a painted band along the top
         for (let i = 0; i < w * h * 5; i++) px(r() < 0.6 ? theme.wall[1] : 'rgba(255,255,255,.22)', r() * W2, r() * H, 5 + r() * 12, 1 + r() * 2);
         for (let i = 0; i < w * 0.6; i++) { const x = r() * (W2 - 16), y = H * (0.3 + r() * 0.55); for (let j = 0; j < 3; j++) for (let k = 0; k < 2 + (j === 1); k++) px(theme.beam + '88', x + k * 6 + (j % 2) * 3, y + j * 3, 5, 2); }
@@ -416,6 +449,28 @@
           for (let k = 0; k < w * 2; k++) px('rgba(30,15,5,.16)', r() * W2, y + 2 + Math.floor(r() * 2), 5 + r() * 10, 1); for (let k = 0; k < w * 0.4; k++) px(theme.beam, r() * W2, y + 2, 2, 2); }
         px('rgba(240,248,255,.75)', 0, H - 4, W2, 4); for (let i = 0; i < w * 4; i++) px('rgba(240,248,255,.6)', r() * W2, H - 5 - r() * 5, 4 + r() * 6, 2); // snow blown against the foot of the wall
         px(log.paint, 0, 0, W2, 7); px('rgba(255,255,255,.3)', 0, 0, W2, 1); for (let x = 3; x < W2; x += 9) { px(theme.trim, x + 2, 2, 1, 3); px(theme.trim, x + 1, 3, 3, 1); } // a carved and painted board under the eave
+      } else if (neon) { // brick, tile, glass, concrete or a stack of containers, streaked by rain; the signs colour the top of the wall
+        if (!lit) {
+          const line = 'rgba(12,14,32,.34)', shine = 'rgba(200,215,255,.16)';
+          if (neon.skin === 'brick') for (let y = 0, row = 0; y < H; y += 5, row++) { px(line, 0, y + 4, W2, 1); for (let x = (row % 2) * 6; x < W2; x += 12) { px(line, x, y, 1, 4); if (r() < 0.3) px(theme.wall[1], x + 1, y, 11, 4); else if (r() < 0.12) px(shine, x + 1, y, 11, 1); } }
+          else if (neon.skin === 'tile') for (let y = 0; y < H; y += 6) for (let x = 0; x < W2; x += 6) { if (r() < 0.35) px(theme.wall[1], x, y, 5, 5); px(line, x + 5, y, 1, 6); px(line, x, y + 5, 6, 1); if (r() < 0.2) px(shine, x + 1, y + 1, 2, 1); }
+          else if (neon.skin === 'glass') for (let y = 0; y < H; y += 14) for (let x = 0; x < W2; x += 12) { px((x * 7 + y * 3) % 5 < 2 ? theme.wall[1] : theme.wall[0], x, y, 12, 14); px(theme.beam, x, y, 1, 14); px(theme.beam, x, y, 12, 1); for (let k = 0; k < 4; k++) px(shine, x + 3 + k, y + 9 - k * 2, 2, 2); }
+          else if (neon.skin === 'crate') for (const [y0, c, c2] of [[0, theme.roof[0], theme.roof[1]], [H / 2, theme.wall[0], theme.wall[1]]]) { px(c, 0, y0, W2, H / 2); for (let x = 3; x < W2; x += 7) { px(c2, x, y0 + 4, 3, H / 2 - 8); px(shine, x - 1, y0 + 4, 1, H / 2 - 8); } px(theme.beam, 0, y0, W2, 3); px(theme.beam, 0, y0 + H / 2 - 3, W2, 3); px(theme.beam, 0, y0, 4, H / 2); px(theme.beam, W2 - 4, y0, 4, H / 2); }
+          else { for (let x = 0; x < W2; x += 28) px(line, x, 0, 1, H); for (let y = 16; y < H; y += 24) px(line, 0, y, W2, 1); for (let i = 0; i < w * h * 4; i++) px(theme.wall[1], r() * W2, r() * H, 3 + r() * 6, 1); }
+          for (let i = 0; i < w * 3; i++) px('rgba(14,16,36,.16)', r() * W2, 4, 2, 8 + r() * H * 0.5); // rain
+          px('rgba(12,14,32,.35)', 0, H - 6, W2, 6); px(theme.beam, 0, 0, W2, 4);
+        } else for (let y = 0; y < H * 0.62; y += 2) { g.globalAlpha = 0.3 * (1 - y / (H * 0.62)); px(y < H * 0.3 ? neon.light : neon.second, 0, y, W2, 2); g.globalAlpha = 1; }
+      } else if (!lit && marble) { // big polished blocks with a grey vein here and there, and a gold band under the eave
+        for (let y = 0, row = 0; y < H; y += 14, row++) { px('rgba(110,100,170,.22)', 0, y + 13, W2, 1); px('rgba(255,255,255,.4)', 0, y, W2, 1);
+          for (let x = (row % 2) * -16; x < W2; x += 32) { px('rgba(110,100,170,.2)', x, y, 1, 14); if (r() < 0.35) px(theme.wall[1], x + 1, y + 1, 31, 12); if (r() < 0.4) for (let k = 0, X = x + 4 + r() * 14, Y = y + 3; k < 6; k++) px('rgba(120,110,175,.2)', X + k * 2, Y + k * (r() < 0.6 ? 1 : 0.5), 3, 1); } }
+        px(theme.beam, 0, 0, W2, 2); px('#e0b24a', 0, 2, W2, 4); px('#fff0c0', 0, 2, W2, 1); px('rgba(80,70,140,.3)', 0, 6, W2, 1);
+        if (marble.stars) for (let x = 12; x < W2; x += 24) { px('#e0b24a', x, 9, 1, 5); px('#e0b24a', x - 2, 11, 5, 1); }
+        px('rgba(90,80,150,.18)', 0, H - 6, W2, 6);
+      } else if (!lit && gothic) { // dressed stone in courses, a few blocks darker than the rest, moss climbing from the foot
+        for (let y = 0, row = 0; y < H; y += 8, row++) { px('rgba(40,32,62,.26)', 0, y + 7, W2, 1); px('rgba(255,255,255,.1)', 0, y, W2, 1);
+          for (let x = (row % 2) * -9; x < W2; x += 18) { px('rgba(40,32,62,.24)', x, y, 1, 8); if (r() < 0.34) px(theme.wall[1], x + 1, y + 1, 17, 6); else if (r() < 0.12) px('rgba(255,250,240,.16)', x + 1, y + 1, 17, 6); if (r() < 0.12) px('rgba(40,32,62,.3)', x + 4 + r() * 8, y + 2 + r() * 3, 3, 1); } }
+        for (let i = 0; i < w * 9; i++) { const k = r(); px(k < 0.5 ? 'rgba(96,142,108,.55)' : 'rgba(78,118,94,.5)', r() * W2, H - 3 - r() * r() * H * 0.3, 2 + r() * 5, 2); }
+        px(theme.beam, 0, 0, W2, 4); px(gothic.arch, 0, 4, W2, 3); px('rgba(40,32,62,.3)', 0, 7, W2, 1);
       } else if (!lit) {
         for (let i = 0; i < w * h * 9; i++) px(r() < 0.75 ? theme.wall[1] : 'rgba(255,255,255,.3)', r() * W2, r() * H, 2 + r() * 5, 1);
         for (let i = 0; i < w * 5; i++) px('rgba(70,60,40,.13)', r() * W2, H - 5 - r() * 9, 3 + r() * 6, 2); // damp above the footing
@@ -426,7 +481,8 @@
       }
       for (const [cx, cy, ww, hh] of wins) {
         const x = (cx - ww / 2) * U, y = H - (cy + hh / 2) * U, a = ww * U, b = hh * U;
-        px(lit ? glow : theme.window, x, y, a, b);
+        px(lit ? glow : neon ? '#7d5a34' : theme.window, x, y, a, b);
+        if (neon) { if (!lit) for (let k = 0; k < b * 0.4; k += 3) px('rgba(30,34,66,.3)', x, y + k, a, 1); continue; } // a blind, half down
         if (!lit) { px('rgba(255,255,255,.4)', x + 2, y + 2, a * 0.28, b * 0.3); px('rgba(255,246,228,.85)', x, y, 3, b); px('rgba(255,246,228,.85)', x + a - 3, y, 3, b); } // curtains
         px(lit ? '#000' : theme.trim, x + a / 2 - 1, y, 2, b); px(lit ? '#000' : theme.trim, x, y + b / 2 - 1, a, 2);
       }
@@ -640,7 +696,7 @@
       const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
       // Lit streets share the quay's night palette without brightening the wilds.
       const L = this.L = m.id === 'town:3' || m.litStreets
-        ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62 }
+        ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62, ...(m.surround === 'skyline' && { hemiS: '#dcdcff', hemiG: '#9a7f98', hemiI: 1.04, sun: '#e6dcff', sunI: 0.72, lampI: 1.1, grade: [1.05, 1, 1.04] }) }
         : lookFor(m, biome);
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
@@ -721,7 +777,8 @@
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })); // pushed back, or it shows through the streets as stripes
-      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); outer.receiveShadow = true; if (!modelled) S.add(outer); // a modelled island hangs in open sky
+      outer.rotation.x = -Math.PI / 2; outer.position.set(m.w / 2, -0.02, m.h / 2); if (m.surround === 'clouds') { outer.material.color = col('#a9a8dc'); outer.position.y = -7; } // the bottom of the cloud sea
+      outer.receiveShadow = true; if (!modelled) S.add(outer); // a modelled island hangs in open sky
       // curb: a slight raised edge where plaza meets grass
       const curbG = new THREE.BoxGeometry(1, 0.06, 0.08), curbM = new THREE.MeshLambertMaterial({ color: col(L.mortar) });
       const curbs = [], built = (x, y) => m.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d); // no curb against a wall or across a doorstep
@@ -730,22 +787,27 @@
       // ---- buildings
       this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = []; this.smokes = [];
       const small = []; // Willowmere's props and fences: one mesh for all of them
-      for (const b of m.buildings) if (b.model && Models) this.addModel(Models, { model: b.model, x: b.x + b.w / 2 - 0.5, y: b.y + b.d - 1 }); else this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
+      const seen = this.ex.o.inSight || (() => true); // a film's own town leaves out what no shot shows (js/film.js)
+      for (const b of m.buildings) if (!seen(b.x, b.y, b.w, b.d, 7)) continue; else if (b.model && Models) this.addModel(Models, { model: b.model, x: b.x + b.w / 2 - 0.5, y: b.y + b.d - 1 }); else this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
       for (const o of this.ex.objs) { // not m.objs: what this save doesn't have yet (the portal) isn't drawn
         if (!o.key || o.key === 'none') continue;
-        if (o.model && Models) { if (o.model !== 'none') this.addModel(Models, o); continue; }
+        if (o.model && Models) { if (o.model !== 'none' && seen(o.x - 2, o.y - 3, 5 + (o.wide || 0), 5, 7)) this.addModel(Models, o); continue; } // a model can be wider and taller than a cut-out
+        if (!seen(o.x - 1, o.y - 1, 3, 3, 4)) continue;
         // Stormspire uses the same atlas key for a streetlight and dense border scenery.
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
           this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
         }
+        if (trees.includes(o.key) && m.surround === 'clouds' && (o.y > 1 || (o.x * 7 + o.y * 5) % 4)) continue; // the island's edge is open to the sky (addCloudSea)
+        if (trees.includes(o.key) && m.surround === 'skyline') continue; // the city goes on instead (addSkyline)
         if (trees.includes(o.key) && m.surround === 'dunes' && (o.x * 7 + o.y * 5) % 6) continue; // the rest of the town's edge is sand (addDunes)
+        if (trees.includes(o.key) && ['gloom', 'hills', 'dusk', 'heights'].includes(m.surround) && (o.x * 7 + o.y * 5) % 5 > 1) continue; // hills between them, and old stones in Gloamhaven (addOldStones)
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
-        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
+        if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { const own = { clouds: 'sf_starlamp', dusk: 'vl_lamp' }[m.surround]; if (own) { small.push([Art.models[own], o.x + 0.5, 0, o.y + 0.5]); this.addLamp(o.x + 0.5, o.y + 0.5, '#ffe2a0', true); } else this.addLamp(o.x + 0.5, o.y + 0.5, m.surround === 'gloom' ? '#ffb765' : LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        if (/^(wm|ss|rh)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
+        if (/^(wm|ss|rh|nh|gl|sf|vl)_/.test(o.key) && Art?.models[o.key]) { small.push([Art.models[o.key], o.x + 0.5 + (o.dx || 0), 0, o.y + 0.5]); continue; }
         if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
         const cut = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
         if ((o.scale || 1) >= 2) cut.userData.seeThrough = { x: cut.position.x, z: cut.position.z, size: (o.scale || 1) * 1.05, k: 1 }; // e.g. the Universe Rift at the foot of Willowmere
@@ -759,17 +821,18 @@
         if (y >= m.h && y < m.h + (m.openSouth || 0)) continue; // a meadow, so the forest never stands between the camera and the last street
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (m.southRoad && y >= m.h && x >= m.southRoad[0] && x <= m.southRoad[1]) continue;
-        if (m.surround) { if (rnd() < (m.surround === 'dunes' ? 0.1 : 0.2) && y < m.h) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 1.4]); continue; }
+        if (m.surround === 'skyline' || m.surround === 'clouds') continue;
+        if (m.surround) { if (rnd() < (m.surround === 'dunes' ? 0.1 : m.surround === 'gloom' ? 0.13 : 0.2) && y < m.h) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 1.4]); continue; }
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of m.exitNorth || m.w === 32 ? [15, 16] : [m.w / 2 - 1, m.w / 2]) road.push([x, y]);
       if (m.southRoad) for (let y = m.h; y < m.h + (outside ? 9 : 14); y++) for (const x of [15, 16]) road.push([x, y]);
       if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       if (outside) this.addOutside(m, outside, L, treeSpots, small, (paved.get(K.PLAZA) || cob)[0]);
-      this.addTrees(treeSpots, L, rnd, { dunes: 'palm', drifts: 'fir' }[m.surround]);
-      if (m.surround) this.addDunes(m, rnd);
+      this.addTrees(treeSpots.filter(([x, z]) => seen(x - 1.5, z - 1.5, 3, 3, 5)), L, rnd, { dunes: 'palm', drifts: 'fir', gloom: 'bare', heights: 'fir' }[m.surround]);
+      if (m.surround === 'skyline') this.addSkyline(m, rnd); else if (m.surround === 'clouds') this.addCloudSea(m, rnd); else if (m.surround) this.addDunes(m, rnd);
       // fences around the grassy back gardens (visual only)
       if (m.fences) small.push([m.fences.flatMap(fenceParts), 0, 0, 0]);
       else if (!m.paving) this.addFences(m, L, rnd);
@@ -1227,14 +1290,18 @@
           continue;
         }
         if (o.solid && root.AVTownArt?.models[o.key]) { // a town by the road: one mesh, and its name over the gate
-          const Art = root.AVTownArt.models, town = new THREE.Group(), gate = new THREE.Group(), name = signBoard(o.title, 1.9, 0.36), arch = bakeParts([[Art[`${o.key}_gate`], 0, 0, 0]], true);
+          const Art = root.AVTownArt.models, town = new THREE.Group(), gate = new THREE.Group(), name = signBoard(o.title, 1.9, 0.36, o.key === 'nh_town' ? '#ff5fa8' : ''), arch = bakeParts([[Art[`${o.key}_gate`], 0, 0, 0]], true);
           town.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y), o.y + 0.5); name.position.set(0, 1.98, 0.14); gate.add(arch, name); town.add(bakeParts([[Art[o.key], 0, 0, 0]]), gate); group.add(town);
           const mats = [arch.material, ...name.material];
           marks.push({ group: town, fade(target, off) { const dz = town.position.z - target.z, hides = !off && dz > 0.2 && dz < 4.5 && Math.abs(town.position.x - target.x) < 2; for (const mat of mats) mat.opacity += ((hides ? 0.22 : 1) - mat.opacity) * 0.2; } });
           continue;
         }
-        const cave = root.AVCaveProps, solid = o.key === 'cave_door' && !m.mapSites ? cave?.mouthFor(m.biomeAt(o.x, o.y + 1)) : o.key;
-        if (cave?.has(solid)) { append(rocks, solid, o); continue; }
+        const cave = root.AVCaveProps, solid = o.key === 'cave_door' && !m.mapSites ? cave?.mouthFor(m.biomeAt(o.x, o.y + 1), o.look) : o.key;
+        if (cave?.has(solid)) {
+          append(rocks, solid, o);
+          if (o.key === 'cave_door' && o.name) { const { y, z, w, h } = cave.BOARD, k = o.scale || 1, name = signBoard(o.name, w, h); name.scale.setScalar(k); name.position.set(o.x + 0.5, this.terrainTop(m, o.x, o.y) + y * k, o.y + 0.5 + z * k); group.add(name); } // its name over the way in
+          continue;
+        }
         const model = (m.kind !== 'world' || o.key === 't_bench') && root.AVTownArt?.models[o.key]; // the overworld's benches are modelled too
         if (model) {
           const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
@@ -1548,9 +1615,11 @@
     }
     /** Something came back to the map (js/explore.js syncObj). */
     addObject(o) {
+      if (!this.scene) return; // the graphics are gone for now: the whole place is built from ex.objs when they come back
       if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
         if (!o.key || o.key === 'none') return; // the rift's second tile only blocks the way
-        const mesh = o.model && root.AVBastionModels ? this.addModel(root.AVBastionModels, o) : this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        const model = o.model && root.AVBastionModels, mesh = model ? this.addModel(model, o) : this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        if (!model && (o.scale || 1) >= 2) mesh.userData.seeThrough = { x: mesh.position.x, z: mesh.position.z, size: (o.scale || 1) * 1.05, k: 1 };
         if (lamp) { lamp.color.set(o.light || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5 + (o.dx || 0), 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
         return mesh;
       }
@@ -1577,11 +1646,17 @@
       if (bd.z0 < tgt.z + 0.5 || bd.x1 < tgt.x - 6 || bd.x0 > tgt.x + 6) return false;
       const a = this.edgeA || (this.edgeA = V3(0, 0, 0)), b = this.edgeB || (this.edgeB = V3(0, 0, 0)), mid = (bd.z0 + bd.z1) / 2;
       const eye = this.camera.position; if (mid > eye.z - 0.5) /* the camera is over this house; its eaves reach half a tile past the wall */ return bd.z0 < eye.z + 0.5 && bd.x0 < eye.x + 2 && bd.x1 > eye.x - 2;
-      a.set(bd.x0 - 0.45, bd.top, mid).project(this.camera); b.set(bd.x1 + 0.45, bd.top, mid).project(this.camera);
+      const far = bd.flat ? bd.z0 : mid; // a pitched roof is highest in the middle, a flat one hides the street up to its back edge
+      a.set(bd.x0 - 0.45, bd.top, far).project(this.camera); b.set(bd.x1 + 0.45, bd.top, far).project(this.camera);
       return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
       if (b.five) return root.AVFiveArt.building(this, b, hash(`${b.x},${b.y}`), this.L.night);
+      if (root.AVRoadProps?.has(b)) { // a ruin of the roads: one mesh, placed at its front so see-through things are drawn in order
+        const cx = b.x + b.w / 2, top = root.AVRoadProps.HEIGHT, mesh = bakeParts([[root.AVRoadProps.ruin(b), -b.w / 2, -top / 2, -b.d]], true);
+        mesh.position.set(cx, top / 2, b.y + b.d); mesh.castShadow = mesh.receiveShadow = true; this.scene.add(mesh);
+        this.buildings.push({ b, parts: [mesh], x0: b.x, x1: b.x + b.w, z0: b.y, z1: b.y + b.d, top, flat: true }); return;
+      }
       if (theme.cottage) return this.addCottage(b, theme, L);
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
       const S = this.scene;
@@ -1622,13 +1697,13 @@
       }
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top: wallH + rise });
     }
-    /** A house of Willowmere, or of Sunscar with cottage.adobe (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
+    /** A house of Willowmere, or of Sunscar with cottage.adobe, Rimehold with .log, Neon Harbor with .neon, Gloamhaven with .gothic, Starfall Sanctum with .marble (theme.cottage): a real door in a frame at the top of its steps, window frames with shutters and flower
      *  boxes, a porch, roof windows, a chimney that smokes. Everything belongs to `parts`, so the house still fades as one.
      *  Godot: one scene per house; the options are its exported properties. */
     addCottage(b, theme, L) {
       const S = this.scene, o = theme.cottage, h = b.wallH / 10, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2, zf = b.y + d;
       const seed = hash(b.theme), glow = L.night > 0.5 ? '#ffd27a' : '#ffcf7a', em = L.night > 0.5 ? 1 : 0.5, twoFloors = h > 2.5;
-      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [], { adobe, log } = o;
+      const door = b.door.x + 0.5, dx = door - b.x, FLOOR = 0.2, small = [], parts = [], { adobe, log, neon, gothic, marble } = o, FRAME = neon ? '#7a86a8' : marble ? '#dedaec' : gothic ? gothic.arch : '#f0e4cb';
       const put = (shape, dims, color, x, y, z, turn) => small.push([shape, dims, color, x, y, z, turn]), box = (bw, bh, bd, c, x, y, z, turn) => put('box', [bw, bh, bd], c, x, y, z, turn);
       const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
       const SNOW = '#f5fbff', cap = log ? [SNOW, '#dfecf8', '#ffffff'] : theme.roof;
@@ -1640,20 +1715,27 @@
       const plain = new THREE.MeshLambertMaterial({ color: col(theme.wall[1]), transparent: true }), side = () => wall(d, [[d * 0.5, low, ww, wh], ...(twoFloors ? [[d * 0.5, 2.12, ww, 0.54]] : [])], 1);
       add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side(), side(), plain, plain, wall(w, wins, 0), wall(w, wins, 2)]), cx, h / 2, cz);
       // stone footing, one course of blocks along the front that stops at the steps
-      const stones = adobe ? ['#c79b66', '#b58753', '#d3aa76', '#bd915d'] : log ? ['#8492a4', '#76859a', '#97a5b6', '#6c7a8d'] : ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
+      const stones = adobe ? ['#c79b66', '#b58753', '#d3aa76', '#bd915d'] : log ? ['#8492a4', '#76859a', '#97a5b6', '#6c7a8d'] : neon ? ['#4d5674', '#454d69', '#576180', '#3e4660'] : marble ? ['#bdb8da', '#aca6cd', '#cbc7e4', '#b4afd4'] : gothic ? ['#857d9c', '#7a7291', '#928aa8', '#6f8078'] : ['#9b9184', '#857c70', '#aba193', '#91877a'], r = rng(seed);
       box(w + 0.1, FLOOR, d + 0.06, stones[1], cx, FLOOR / 2, cz - 0.02);
       for (let x = b.x - 0.05; x < b.x + w; x += 0.36) if (Math.abs(x + 0.18 - door) > 0.62) box(0.34, FLOOR + 0.05, 0.1, pick(r, stones), x + 0.18, FLOOR / 2 + 0.02, zf + 0.04);
       // the way in: two steps down to the path, a mat, the frame, the door itself
-      box(1.3, 0.1, 0.5, '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
-      const DH = 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
+      box(1.3, 0.1, 0.5, neon ? '#77809c' : marble ? '#c3bfdd' : '#b3a998', door, 0.05, zf + 0.26); box(1.08, FLOOR, 0.28, neon ? '#8b94b0' : marble ? '#dedbf0' : '#c6bcaa', door, FLOOR / 2, zf + 0.14); box(0.62, 0.02, 0.2, neon ? '#2b3150' : marble ? '#4a64bc' : '#8a5a3a', door, FLOOR + 0.01, zf + 0.15);
+      /** A pointed arch: a triangle as wide as what it stands on. Its foot is at y. */
+      const point = (width, x, y, z, deep, c, turn) => put('cyl', [width / Math.sqrt(3), width / Math.sqrt(3), deep, 3], c, x, y + width / Math.sqrt(12), z, { rx: -Math.PI / 2, ...turn });
+      /** A round arch: half of it stands above y, the other half hides behind the door or window below. */
+      const round = (r0, x, y, z, deep, c, turn) => put('cyl', [r0, r0, deep, 18], c, x, y, z, { rx: Math.PI / 2, ...turn }), GOLD = '#e0b24a';
+      const DH = gothic || marble ? 1.24 : 1.36, DW = 0.8, dark = '#' + col(theme.door).multiplyScalar(0.72).getHexString(), light = '#' + col(theme.door).lerp(col('#ffffff'), 0.16).getHexString();
       if (adobe) { // a tiled surround with a round arch over the door
         box(DW + 0.42, DH + 0.06, 0.1, adobe.tiles, door, FLOOR + DH / 2, zf + 0.01); put('cyl', [DW / 2 + 0.21, DW / 2 + 0.21, 0.1, 20], adobe.tiles, door, FLOOR + DH, zf + 0.01, { rx: Math.PI / 2 });
         for (let i = 0; i < 9; i++) { const a = Math.PI * i / 8; put('ball', 0.045, '#fbe8c4', door + Math.cos(a) * (DW / 2 + 0.11), FLOOR + DH + Math.sin(a) * (DW / 2 + 0.11), zf + 0.06); }
         for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(0.08, 0.08, 0.03, '#fbe8c4', door + s * (DW / 2 + 0.11), FLOOR + 0.2 + i * 0.34, zf + 0.06, { rz: Math.PI / 4 });
         put('cyl', [DW / 2, DW / 2, 0.06, 20], dark, door, FLOOR + DH, zf + 0.04, { rx: Math.PI / 2 }); for (const a of [0.6, 1.57, 2.54]) box(0.03, DW / 2 - 0.02, 0.02, light, door + Math.cos(a) * DW / 4, FLOOR + DH + Math.sin(a) * DW / 4, zf + 0.08, { rz: a - Math.PI / 2 });
       } else {
-        for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, '#f0e4cb', door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
-        box(DW + 0.42, 0.14, 0.2, '#f0e4cb', door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+        for (const s of [-1, 1]) box(0.13, DH + 0.1, 0.16, FRAME, door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.05, zf + 0.05);
+        box(DW + 0.42, 0.14, 0.2, FRAME, door, FLOOR + DH + 0.07, zf + 0.06); box(DW + 0.5, 0.05, 0.24, neon ? '#4d5674' : marble ? '#e0b24a' : '#d3c3a2', door, FLOOR + DH + 0.16, zf + 0.07);
+        if (marble && o.porch !== 'temple') { round(DW / 2 + 0.13, door, FLOOR + DH + 0.02, zf + 0.02, 0.12, FRAME); round(DW / 2 + 0.03, door, FLOOR + DH + 0.02, zf + 0.06, 0.08, GOLD); round(DW / 2 - 0.04, door, FLOOR + DH + 0.02, zf + 0.09, 0.05, '#ffe9b4', { glow: 0.7 }); for (const a of [0.6, 1.57, 2.54]) box(0.025, 0.34, 0.03, GOLD, door + Math.cos(a) * 0.18, FLOOR + DH + 0.02 + Math.sin(a) * 0.18, zf + 0.13, { rz: a - Math.PI / 2 }); } // a fanlight
+        if (gothic) { point(DW + 0.5, door, FLOOR + DH, zf + 0.05, 0.16, FRAME); point(DW - 0.02, door, FLOOR + DH + 0.08, zf + 0.12, 0.05, '#ffdf9a', { glow: 0.8 }); box(0.035, 0.5, 0.03, dark, door, FLOOR + DH + 0.3, zf + 0.16); for (const s of [-1, 1]) box(0.2, 0.12, 0.2, '#b9b0cc', door + s * (DW / 2 + 0.07), FLOOR + DH + 0.02, zf + 0.07); } // a pointed arch with a lit pane in it
+        if (neon) { for (const s of [-1, 1]) box(0.045, DH + 0.04, 0.045, neon.light, door + s * (DW / 2 + 0.06), FLOOR + DH / 2 + 0.04, zf + 0.15, { glow: 1 }); box(DW + 0.16, 0.045, 0.045, neon.light, door, FLOOR + DH + 0.07, zf + 0.18, { glow: 1 }); } // light bent round the way in
       }
       box(DW, DH, 0.06, theme.door, door, FLOOR + DH / 2, zf + 0.03);
       for (let i = 1; i < 4; i++) box(0.025, DH, 0.02, dark, door - DW / 2 + i * DW / 4, FLOOR + DH / 2, zf + 0.06);
@@ -1663,14 +1745,18 @@
       // window frames, sills, shutters, flower boxes
       for (const [x, y, fw, fh] of wins) {
         const X = b.x + x, bottom = y - fh / 2;
-        box(fw + 0.14, 0.07, 0.07, '#f0e4cb', X, y + fh / 2 + 0.02, zf + 0.03); box(fw + 0.2, 0.07, 0.14, '#e3d4b4', X, bottom - 0.03, zf + 0.06);
-        for (const s of [-1, 1]) { box(0.06, fh, 0.07, '#f0e4cb', X + s * (fw / 2 + 0.02), y, zf + 0.03); if (o.shutters) { box(0.2, fh, 0.05, o.shutters, X + s * (fw / 2 + 0.15), y, zf + 0.03); for (let i = 0; i < 3; i++) box(0.14, 0.03, 0.02, '#'+col(o.shutters).multiplyScalar(0.7).getHexString(), X + s * (fw / 2 + 0.15), y - fh * 0.28 + i * fh * 0.28, zf + 0.06); } }
+        box(fw + 0.14, 0.07, 0.07, FRAME, X, y + fh / 2 + 0.02, zf + 0.03); box(fw + 0.2, 0.07, 0.14, neon ? '#59648a' : marble ? '#d3cfe8' : '#e3d4b4', X, bottom - 0.03, zf + 0.06);
+        if (neon) box(0.04, fh, 0.05, FRAME, X, y, zf + 0.03);
+        if (marble) { round(fw / 2 + 0.07, X, y + fh / 2, zf + 0.01, 0.07, FRAME); round(fw / 2 - 0.02, X, y + fh / 2, zf + 0.03, 0.05, '#ffedbe', { glow: 0.8 }); box(fw + 0.02, 0.05, 0.06, FRAME, X, y + fh / 2, zf + 0.05); box(0.035, fh + 0.24, 0.04, GOLD, X, y + 0.1, zf + 0.05); }
+        if (gothic) { point(fw + 0.18, X, y + fh / 2, zf + 0.02, 0.08, FRAME); point(fw - 0.06, X, y + fh / 2 + 0.04, zf + 0.05, 0.05, '#ffe2a0', { glow: 0.9 }); }
+        for (const s of [-1, 1]) { box(0.06, fh, 0.07, FRAME, X + s * (fw / 2 + 0.02), y, zf + 0.03); if (o.shutters) { box(0.2, fh, 0.05, o.shutters, X + s * (fw / 2 + 0.15), y, zf + 0.03); for (let i = 0; i < 3; i++) box(0.14, 0.03, 0.02, '#'+col(o.shutters).multiplyScalar(0.7).getHexString(), X + s * (fw / 2 + 0.15), y - fh * 0.28 + i * fh * 0.28, zf + 0.06); } }
         if (log) { box(fw + 0.2, 0.06, 0.15, SNOW, X, bottom + 0.02, zf + 0.07); if (o.flowers && y === low) for (let i = 0; i < 7; i++) { put('ball', 0.07, i % 2 ? '#3f7a5e' : '#2f6350', X - 0.3 + i * 0.1, bottom - 0.1, zf + 0.13); if (i % 2) put('ball', 0.035, '#d8402f', X - 0.3 + i * 0.1, bottom - 0.07, zf + 0.2); } } // fir and red berries on the sill
         else if (o.flowers && y === low) { box(fw + 0.1, 0.14, 0.18, '#8a5a3a', X, bottom - 0.12, zf + 0.13); for (let i = 0; i < 5; i++) { put('ball', 0.075, i % 2 ? '#5f9a41' : '#7fb655', X - 0.24 + i * 0.12, bottom - 0.02, zf + 0.14); put('ball', 0.05, ['#ee86a6', '#fff6e8', '#f2c14a', '#d8503f', '#ee86a6'][i], X - 0.24 + i * 0.12, bottom + 0.06, zf + 0.17); } }
       }
       // roof
-      const rise = adobe ? 0.34 : log?.hull ? 1.85 : Math.min(1.9, d * 0.4 + 0.45), over = o.eaves || 0.34;
+      const rise = adobe || neon ? 0.34 : log?.hull ? 1.85 : gothic ? Math.min(2.5, d * 0.46 + 0.8) : Math.min(1.9, d * 0.4 + 0.45), over = o.eaves || 0.34;
       if (adobe) this.adobeRoof({ theme, adobe, w, d, h, cx, cz, zf, x0: b.x, door, put, box, r, tower: !!o.tower });
+      else if (neon) this.neonRoof({ theme, neon, w, d, h, cx, cz, zf, x0: b.x, door, put, box, r });
       else if (log?.hull) this.hullRoof({ log, w, d, h, cx, cz, rise, theme, put, box });
       else {
         const rg = roofGeo(w, d, rise, over), skin = (log ? snowRoof : shingle)(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed), slopeAt = back => rise * (over + back) / (d / 2 + over);
@@ -1679,6 +1765,22 @@
         const edge = o.thatch ? '#a8843c' : theme.beam;
         box(w + over * 2 + 0.06, 0.12, 0.1, edge, cx, h - 0.03, zf + over); if (o.thatch) put('cyl', [0.17, 0.17, w + over * 2 + 0.1, 8], '#a8843c', cx, h + rise, cz, { rz: Math.PI / 2 }); else if (log) this.lodgeRoof({ w, d, h, cx, cz, zf, rise, over, theme, log, put, box, r, lights: b.type === 'inn' });
         else box(w + over * 2 + 0.1, 0.14, 0.2, theme.roof[1], cx, h + rise + 0.02, cz);
+        if (marble) { // columns at the corners, gold along the ridge with a star at each end, and a dome on the great houses
+          for (const e of [-1, 1]) { const X = cx + e * (w / 2 - 0.02); put('cyl', [0.13, 0.15, h - 0.2, 12], '#dedaec', X, h / 2, zf + 0.08); for (const y of [0.16, h - 0.2]) box(0.38, 0.12, 0.38, '#d3cfe8', X, y, zf + 0.06); box(0.33, 0.05, 0.33, GOLD, X, h - 0.3, zf + 0.07); const E = cx + e * (w / 2 + over); put('cone', [0.13, 0.26, 4], '#ffe9a8', E, h + rise + 0.42, cz, { glow: 0.7 }); put('cone', [0.13, 0.26, 4], '#ffe9a8', E, h + rise + 0.18, cz, { rx: Math.PI, glow: 0.7 }); }
+          box(w + over * 2, 0.06, 0.26, GOLD, cx, h + rise + 0.1, cz); box(w + over * 2 + 0.04, 0.05, 0.05, GOLD, cx, h + 0.05, zf + over + 0.05);
+          if (marble.dome) { const R = marble.dome, y = h + rise * 0.62; put('cyl', [R, R, 1.1, 20], theme.wall[0], cx, y + 0.2, cz); put('cyl', [R * 1.07, R * 1.07, 0.12, 20], GOLD, cx, y + 0.76, cz); put('ball', R, theme.roof[0], cx, y + 0.8, cz); put('cyl', [0.05, 0.09, 0.5, 8], GOLD, cx, y + R + 1.0, cz); put('ball', 0.13, '#ffe9a8', cx, y + R + 1.3, cz, { glow: 0.8 });
+            for (let i = -2; i < 3; i++) { const a = i * 0.5; box(0.22, 0.36, 0.05, '#ffedbe', cx + Math.sin(a) * R, y + 0.42, cz + Math.cos(a) * R, { ry: a, glow: 0.7 }); }
+            for (const a of [-1.05, -0.5, 0.5, 1.05]) for (let k = 0; k < 6; k++) { const b = 0.12 + k * 0.24; put('ball', 0.055, GOLD, cx + Math.sin(a) * Math.cos(b) * R * 1.01, y + 0.8 + Math.sin(b) * R * 1.01, cz + Math.cos(a) * Math.cos(b) * R * 1.01); }
+            if (marble.telescope) { for (let k = 0; k < 5; k++) { const b = 0.16 + k * 0.24; box(0.46, 0.36, 0.06, '#252b58', cx, y + 0.8 + Math.sin(b) * R, cz + Math.cos(b) * R, { rx: -b }); } put('cyl', [0.2, 0.17, 1.5, 12], GOLD, cx, y + 0.8 + R * 0.86, cz + R * 0.8, { rx: 0.85 }); put('cyl', [0.24, 0.24, 0.14, 12], '#dedaec', cx, y + 0.8 + R * 0.86 + 0.5, cz + R * 0.8 + 0.57, { rx: 0.85 }); } } // the slit, and the telescope looking out of it
+        }
+        if (gothic) { // buttresses, iron along the ridge, and pointed gables over the front
+          const IRON = '#3a3350';
+          for (const e of [-1, 1]) { const X = cx + e * (w / 2 - 0.04); box(0.28, h * 0.72, 0.3, stones[2], X, h * 0.36, zf + 0.08); box(0.24, 0.1, 0.42, FRAME, X, h * 0.73, zf + 0.09, { rx: 0.7 }); put('cone', [0.07, 0.62, 5], IRON, cx + e * (w / 2 + over), h + rise + 0.38, cz); put('ball', 0.07, '#e0b85a', cx + e * (w / 2 + over), h + rise + 0.14, cz); }
+          if (gothic.crest) { box(w + over * 2 - 0.3, 0.03, 0.03, IRON, cx, h + rise + 0.2, cz); for (let i = 0, n = Math.round(w * 2.4); i < n; i++) put('cone', [0.045, 0.22, 4], IRON, cx - w / 2 + (i + 0.5) * w / n, h + rise + 0.2, cz); }
+          if (gothic.gables) for (const e of [-1, 1]) { // a round window in a small gable at each end
+            const X = cx + e * (w / 2 - 0.85), y = h - 0.02; point(1.24, X, y, zf + 0.02, 0.2, theme.wall[0]); put('cyl', [0.2, 0.2, 0.05, 12], FRAME, X, y + 0.34, zf + 0.13, { rx: Math.PI / 2 }); put('cyl', [0.14, 0.14, 0.05, 12], '#ffc870', X, y + 0.34, zf + 0.15, { rx: Math.PI / 2, glow: 0.8 });
+            for (const s of [-1, 1]) box(1.36, 0.09, 0.5, theme.roof[s > 0 ? 0 : 2], X + s * 0.33, y + 0.56, zf + 0.06, { rz: -s * 1.05 }); put('cone', [0.05, 0.3, 5], IRON, X, y + 1.3, zf + 0.06); }
+        }
         for (const s of [-1, 1]) for (const f of [-1, 1]) box(0.09, 0.14, rg.userData.slope, edge, cx + s * (w / 2 + over), h + rise / 2, cz + f * (d / 2 + over) / 2, { rx: f * Math.atan2(rise, d / 2 + over) });
         for (let i = 0; i < (o.dormers || 0); i++) { // a window in the roof under its own little gable
           const x = cx + (i - (o.dormers - 1) / 2) * w * (o.dormers === 2 ? 0.46 : 0.31), y = h + slopeAt(0.2), z = zf - 0.2;
@@ -1693,6 +1795,13 @@
       if (o.porch === 'gable') { // a steep little roof on two carved posts, its boards crossed at the top
         for (const s of [-1, 1]) { box(0.14, 1.6, 0.14, theme.beam, door + s * 0.78, 0.8, zf + 0.5); for (const y of [0.55, 1.05]) box(0.18, 0.06, 0.18, log.paint, door + s * 0.78, y, zf + 0.5); box(1.16, 0.08, 0.66, theme.beam, door + s * 0.44, 1.81, zf + 0.3, { rz: -s * 0.55 }); box(1.06, 0.13, 0.6, SNOW, door + s * 0.46, 1.89, zf + 0.29, { rz: -s * 0.55 }); box(0.34, 0.09, 0.08, log.paint, door + s * 0.1, 2.16, zf + 0.6, { rz: s * 0.75 }); }
         box(1.6, 0.09, 0.1, theme.beam, door, 1.54, zf + 0.5); }
+      if (o.porch === 'canopy') { // a steel slab over the door, edged with light, on two rods
+        box(1.7, 0.09, 0.62, '#59648a', door, 1.84, zf + 0.3); box(1.72, 0.05, 0.05, neon.second, door, 1.84, zf + 0.62, { glow: 1 }); for (const s of [-1, 1]) { box(0.05, 0.05, 0.6, neon.second, door + s * 0.85, 1.84, zf + 0.32, { glow: 1 }); box(0.03, 0.5, 0.03, FRAME, door + s * 0.7, 2.02, zf + 0.22, { rx: -0.85 }); }
+        if (neon.lanterns) for (const s of [-1, 1]) { const x = door + s * 0.68; box(0.02, 0.14, 0.02, '#1b2036', x, 1.74, zf + 0.52); put('cyl', [0.13, 0.1, 0.11, 8], '#ff6a5a', x, 1.62, zf + 0.52, { glow: 0.9 }); put('cyl', [0.1, 0.13, 0.11, 8], '#ff6a5a', x, 1.51, zf + 0.52, { glow: 0.9 }); }
+      }
+      if (o.porch === 'temple') { // two columns and a flat lintel with a star at each end; the name board stands above it
+        for (const s of [-1, 1]) { const X = door + s * 0.82; put('cyl', [0.11, 0.13, 1.6, 12], '#dedaec', X, 0.9, zf + 0.46); box(0.36, 0.12, 0.36, '#d3cfe8', X, 0.06, zf + 0.46); box(0.3, 0.09, 0.3, GOLD, X, 1.72, zf + 0.46); }
+        box(2.06, 0.13, 0.66, '#dedaec', door, 1.82, zf + 0.3); box(2.12, 0.05, 0.7, GOLD, door, 1.91, zf + 0.3); for (const s of [-1, 1]) { const X = door + s * 0.9; put('cone', [0.1, 0.18, 4], '#ffe9a8', X, 2.14, zf + 0.46, { glow: 0.8 }); put('cone', [0.1, 0.18, 4], '#ffe9a8', X, 1.98, zf + 0.46, { rx: Math.PI, glow: 0.8 }); } }
       if (o.porch === 'hood') { for (const s of [-1, 1]) { box(0.07, 0.07, 0.34, theme.beam, door + s * 0.56, 1.72, zf + 0.17); box(0.06, 0.34, 0.06, theme.beam, door + s * 0.56, 1.58, zf + 0.12, { rx: 0.7 }); box(0.74, log ? 0.13 : 0.07, 0.46, cap[s > 0 ? 0 : 2], door + s * 0.32, 1.92, zf + 0.2, { rz: -s * 0.45 }); } }
       if (o.lamps) for (const s of [-1, 1]) { const x = door + s * 0.62; box(0.05, 0.05, 0.16, '#2f2b2b', x, 1.36, zf + 0.12); lit(0.12, 0.17, 0.12, '#ffdf94', x, 1.22, zf + 0.2); box(0.16, 0.04, 0.16, '#2f2b2b', x, 1.33, zf + 0.2); }
       if (o.banner) for (const s of [-1, 1]) { const x = door + s * 1.22; box(0.42, 0.05, 0.05, '#3b2a20', x, 2.12, zf + 0.09); box(0.34, 0.86, 0.03, o.banner, x, 1.67, zf + 0.08); box(0.34, 0.07, 0.04, '#f2cf6e', x, 1.3, zf + 0.08); put('ball', 0.09, '#f2cf6e', x, 1.8, zf + 0.09); }
@@ -1707,13 +1816,16 @@
         this.addSmoke(x, y + 0.75, z);
       }
       if (log) for (const [i, y] of [[0, 0.1], [1, 0.1], [2, 0.1], [0.5, 0.27], [1.5, 0.27]]) { const X = door + (b.type === 'house' ? 0.82 : 1.12) + i * 0.2; put('cyl', [0.1, 0.1, 0.36, 7], theme.beam, X, y, zf + 0.24, { rx: Math.PI / 2 }); put('cyl', [0.07, 0.07, 0.37, 7], '#e2b981', X, y, zf + 0.24, { rx: Math.PI / 2 }); } // a few logs by every door, for whoever passes
-      else if (b.type === 'inn') for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, adobe ? ['#d8588f', '#5f9a41', '#e98bb3'] : ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy, or bougainvillea in the desert
+      else if (gothic) for (const [i, k] of [[0, 1], [1, 0.72], ...(gothic.pumpkins ? [[2, 0.9], [3, 0.6]] : [])]) { // pumpkins by the door, one of them with a light in it
+        const X = door - 1.0 - i * 0.3, Z = zf + 0.26 + (i % 2) * 0.1; put('ball', 0.18 * k, '#e88a3a', X, 0.15 * k, Z); for (const s of [-1, 1]) put('ball', 0.15 * k, '#cc6f2a', X + s * 0.09 * k, 0.14 * k, Z); box(0.04, 0.1 * k, 0.04, '#557e64', X, 0.34 * k, Z);
+        if (i % 2 === 0) { for (const s of [-1, 1]) box(0.05, 0.05, 0.03, '#ffe08a', X + s * 0.07, 0.19 * k, Z + 0.17 * k, { rz: 0.78, glow: 1 }); box(0.15, 0.035, 0.03, '#ffe08a', X, 0.1 * k, Z + 0.17 * k, { glow: 1 }); } }
+      else if (b.type === 'inn' && !neon) for (let i = 0; i < 26; i++) { const k = i / 26; put('ball', 0.13 + r() * 0.08, pick(r, adobe ? ['#d8588f', '#5f9a41', '#e98bb3'] : ['#5f9a41', '#4d8437', '#7fb655']), b.x + 0.1 + r() * (0.5 - k * 0.25), 0.2 + k * (h - 0.3), zf + 0.03); } // ivy, or bougainvillea in the desert
       // the name over the door, large enough to read from the street
       if (b.sign) {
-        add(signBoard(b.name, Math.min(2.1, 0.62 + b.name.length * 0.15), 0.42), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
+        add(signBoard(b.name, Math.min(b.name.length > 20 ? 3 : 2.1, 0.62 + b.name.length * 0.15), 0.42, neon?.light), door, twoFloors ? 2.36 : 2.2, zf + 0.13);
       }
       add(bakeParts([[small, -cx, -h / 2, -zf]], true), cx, h / 2, zf); // placed at the front wall, because see-through things are drawn in order of distance
-      this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + b.d, top: h + rise });
+      this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + b.d, top: h + rise, flat: !!neon });
     }
     /** What makes a Rimehold roof: snow along the ridge and lumped at the eave, icicles, crossed boards at both ends,
      *  log ends at the corners, and a string of lamps under the inn's eave. */
@@ -1725,6 +1837,39 @@
       for (const e of [-1, 1]) for (const f of [-1, 1]) { box(0.1, 0.62, 0.12, log.paint, cx + e * (w / 2 + over), h + rise + 0.2, cz + f * 0.16, { rx: -f * 0.75 }); put('ball', 0.075, theme.trim, cx + e * (w / 2 + over), h + rise + 0.42, cz + f * 0.37); }
       for (const e of [-1, 1]) for (let y = 0.34; y < h - 0.3; y += 0.25) { const X = cx + e * (w / 2 - 0.02); put('cyl', [0.12, 0.12, 0.24, 8], theme.wall[1], X, y, zf + 0.06, { rx: Math.PI / 2 }); put('cyl', [0.085, 0.085, 0.25, 8], '#dcb27a', X, y, zf + 0.06, { rx: Math.PI / 2 }); }
       if (lights) for (let i = 0; i < 15; i++) { const k = i / 14, sag = Math.sin((k * 3 % 1) * Math.PI) * 0.12; put('ball', 0.055, ['#ffd98a', '#ff9a5a', '#ffe9b8'][i % 3], cx - w / 2 + 0.1 + k * (w - 0.2), h - 0.24 - sag, zf + over + 0.06, { glow: 1 }); }
+    }
+    /** The flat roof of a Neon Harbor house: a parapet edged with light, a tall sign hung from the corner, pipes and a fire balcony,
+     *  and what stands up there (neon.roof). Godot: emissive materials with WorldEnvironment glow. */
+    neonRoof({ theme, neon, w, d, h, cx, cz, zf, x0, door, put, box, r }) {
+      const { light, second } = neon, ON = { glow: 1 }, STEEL = '#7a86a8', STEEL2 = '#4d5674', INK = '#191d36', back = cz - d / 2, x1 = x0 + w;
+      const line = (ax, ay, bx, by, t, c, z) => box(Math.hypot(bx - ax, by - ay) + t * 0.6, t, t, c, (ax + bx) / 2, (ay + by) / 2, z, { rz: Math.atan2(by - ay, bx - ax), glow: 1 });
+      box(w - 0.1, 0.04, d - 0.1, theme.roof[1], cx, h + 0.02, cz);
+      for (const [bw, bd, x, z] of [[w + 0.12, 0.16, cx, zf - 0.02], [w + 0.12, 0.16, cx, back + 0.02], [0.16, d, x0 + 0.02, cz], [0.16, d, x1 - 0.02, cz]]) { box(bw, 0.3, bd, theme.roof[0], x, h + 0.13, z); box(bw + 0.06, 0.06, bd + 0.06, theme.roof[2], x, h + 0.3, z); }
+      box(w + 0.1, 0.05, 0.05, light, cx, h + 0.1, zf + 0.09, ON); box(w + 0.1, 0.03, 0.03, second, cx, h - 0.02, zf + 0.08, ON);
+      // a pipe down one corner, coolers on the wall
+      box(0.1, h, 0.1, STEEL2, x0 + 0.12, h / 2, zf + 0.08); for (const y of [0.5, 1.5, h - 0.2]) box(0.16, 0.06, 0.13, STEEL, x0 + 0.12, y, zf + 0.08);
+      const cooler = (x, y, z, k = 1) => { box(0.62 * k, 0.44 * k, 0.4 * k, '#a7b1c8', x, y, z); put('cyl', [0.16 * k, 0.16 * k, 0.03, 12], INK, x - 0.1 * k, y, z + 0.2 * k, { rx: Math.PI / 2 }); for (const a of [0.6, -0.6]) box(0.28 * k, 0.025, 0.02, STEEL, x - 0.1 * k, y, z + 0.22 * k, { rz: a }); for (let i = 0; i < 3; i++) box(0.14 * k, 0.025, 0.02, STEEL2, x + 0.2 * k, y - 0.1 * k + i * 0.1 * k, z + 0.21 * k); };
+      // the tall sign on the corner: a mark for what is sold here, and strokes under it
+      const MARKS = { moon: [[0.5, 0.8, -0.3, 0.6], [-0.3, 0.6, -0.7, 0], [-0.7, 0, -0.3, -0.6], [-0.3, -0.6, 0.5, -0.8], [0.5, -0.8, 0, -0.3], [0, -0.3, 0, 0.3], [0, 0.3, 0.5, 0.8]], cup: [[-0.7, 0.5, -0.5, -0.7], [-0.5, -0.7, 0.3, -0.7], [0.3, -0.7, 0.5, 0.5], [-0.7, 0.5, 0.5, 0.5], [0.5, 0.2, 0.9, 0.1], [0.9, 0.1, 0.4, -0.4]], star: [0, 1, 2, 3, 4].map(i => { const p = k => { const a = Math.PI / 2 + k * Math.PI * 4 / 5; return [Math.cos(a) * 0.9, Math.sin(a) * 0.9]; }; return [...p(i), ...p(i + 1)]; }), bars: [[-0.6, -0.7, -0.6, 0.1], [-0.2, -0.7, -0.2, 0.8], [0.2, -0.7, 0.2, 0.4], [0.6, -0.7, 0.6, 0.7]], fist: [[-0.7, -0.7, 0.7, 0.7], [-0.7, 0.7, 0.7, -0.7], [-0.8, -0.3, -0.3, -0.8], [0.8, -0.3, 0.3, -0.8]], anchor: [[0, 0.8, 0, -0.8], [-0.4, 0.4, 0.4, 0.4], [-0.8, -0.2, -0.5, -0.7], [-0.5, -0.7, 0.5, -0.7], [0.5, -0.7, 0.8, -0.2]], wave: [[-0.9, 0, -0.5, 0.7], [-0.5, 0.7, -0.1, -0.7], [-0.1, -0.7, 0.3, 0.7], [0.3, 0.7, 0.6, 0], [0.6, 0, 0.9, 0]], fish: [[-0.8, 0, -0.1, 0.5], [-0.1, 0.5, 0.4, 0], [0.4, 0, -0.1, -0.5], [-0.1, -0.5, -0.8, 0], [0.4, 0, 0.9, 0.5], [0.9, 0.5, 0.9, -0.5], [0.9, -0.5, 0.4, 0]] };
+      const sx = x1 - 0.32, sh = h > 2.5 ? 1.9 : 1.4, sy = h + 0.42 - sh / 2 + 0.5, sz = zf + 0.2, half = 0.25, top = sy + sh / 2, low = sy - sh / 2;
+      box(half * 2, sh, 0.12, INK, sx, sy, sz); for (const y of [sy + 0.2, sy - 0.4]) box(0.08, 0.08, 0.16, STEEL, sx, y, zf + 0.1);
+      for (const s of [-1, 1]) { box(0.035, sh, 0.035, light, sx + s * half, sy, sz + 0.07, ON); box(half * 2, 0.035, 0.035, light, sx, sy + s * sh / 2, sz + 0.07, ON); }
+      for (const [ax, ay, bx, by] of MARKS[neon.mark]) line(sx + ax * 0.17, top - 0.28 + ay * 0.17, sx + bx * 0.17, top - 0.28 + by * 0.17, 0.032, second, sz + 0.08);
+      for (let i = 0, y = top - 0.66; y > low + 0.24; i++, y -= 0.36) { box(0.26, 0.032, 0.03, '#ffffff', sx, y + 0.08, sz + 0.08, ON); box(0.032, 0.2, 0.03, '#ffffff', sx + (i % 2 ? 0.07 : -0.07), y, sz + 0.08, ON); box(i % 2 ? 0.14 : 0.26, 0.032, 0.03, '#ffffff', sx, y - 0.09, sz + 0.08, ON); }
+      if (neon.balcony) { // an iron balcony with washing, plants and a lamp
+        const a = Math.min(1.7, w * 0.3), x = x0 + 0.3 + a / 2, y = 1.66; box(a, 0.05, 0.42, STEEL2, x, y, zf + 0.21); for (let i = 0; i <= 8; i++) box(0.025, 0.36, 0.025, STEEL, x - a / 2 + i * a / 8, y + 0.2, zf + 0.41); box(a + 0.04, 0.04, 0.04, STEEL, x, y + 0.38, zf + 0.41);
+        for (const [q, c] of [[-0.3, '#ff8fc0'], [0.02, '#eef2fa'], [0.3, '#7fd0dc']]) box(0.22, 0.26, 0.02, c, x + q * a, y + 0.2, zf + 0.44); put('ball', 0.1, '#5fb87a', x - a / 2 + 0.12, y + 0.16, zf + 0.26); }
+      if (neon.equal) for (let i = 0; i < 9; i++) { const X = x0 + 0.5 + i * (w - 1.9) / 8; if (Math.abs(X - door) < 1.15) continue; for (let k = 0; k < 2 + (i * 5) % 4; k++) box(0.2, 0.07, 0.05, k > 3 ? '#ffffff' : i % 2 ? second : light, X, 1.5 + k * 0.13, zf + 0.04, ON); }
+      const Y = h + 0.06, aerial = (x, z, tall) => { box(0.04, tall, 0.04, STEEL, x, Y + tall / 2, z); for (let i = 0; i < 3; i++) box(0.5 - i * 0.12, 0.03, 0.03, STEEL, x, Y + tall - 0.12 - i * 0.16, z); put('ball', 0.055, '#ff5566', x, Y + tall + 0.04, z, ON); };
+      const tank = (x, z) => { for (const a of [-1, 1]) for (const f of [-1, 1]) box(0.07, 0.5, 0.07, STEEL2, x + a * 0.32, Y + 0.25, z + f * 0.3); put('cyl', [0.48, 0.48, 0.8, 14], '#a8604a', x, Y + 0.88, z); for (const y of [0.62, 0.9, 1.18]) put('cyl', [0.5, 0.5, 0.05, 14], STEEL2, x, Y + y, z); put('cone', [0.56, 0.34, 14], '#3c4460', x, Y + 1.44, z); };
+      const bulbs = (z, y) => { for (let i = 0; i < 12; i++) { const k = i / 11; put('ball', 0.05, [light, second, '#ffe0a0'][i % 3], x0 + 0.4 + k * (w - 1.5), y - Math.sin((k * 2 % 1) * Math.PI) * 0.16, z, ON); } };
+      if (neon.roof === 'tank') { tank(x0 + 1.1, cz - 0.3); cooler(cx + 0.4, Y + 0.24, cz + 0.5, 1.05); cooler(cx + 1.2, Y + 0.24, cz + 0.4, 1.05); }
+      if (neon.roof === 'coolers') { cooler(x0 + 0.9, Y + 0.26, cz + 0.5, 1.15); cooler(x0 + 1.8, Y + 0.26, cz + 0.45, 1.15); tank(cx + 0.7, cz - 0.6); box(0.14, 0.9, 0.14, STEEL, x0 + 0.5, Y + 0.45, cz - 0.6); }
+      if (neon.roof === 'mast') { aerial(cx - w * 0.22, cz - 0.3, 1.9); cooler(x0 + 0.8, Y + 0.24, cz + 0.6); }
+      if (neon.roof === 'bars') for (let i = 0; i < 11; i++) { const tall = 0.35 + ((i * 7) % 5) * 0.24, X = x0 + 0.45 + i * (w - 1.7) / 10; box(0.05, 0.4, 0.05, STEEL2, X, Y + 0.2, zf - 0.3); for (let y = 0.4; y < 0.4 + tall; y += 0.17) box(0.36, 0.11, 0.08, y > 1.1 ? '#ffffff' : i % 2 ? second : light, X, Y + y, zf - 0.28, ON); }
+      if (neon.roof === 'yard') { for (const s of [0, 1]) { const X = x0 + 0.9 + s * 1.3; box(0.1, 0.8, 0.1, '#8a6248', X, Y + 0.4, cz + 0.3); box(0.6, 0.09, 0.09, '#8a6248', X, Y + 0.58, cz + 0.3); put('ball', 0.17, '#e6c78e', X, Y + 0.92, cz + 0.3); box(0.32, 0.4, 0.22, '#c8a06a', X, Y + 0.48, cz + 0.3); } for (const x of [x0 + 0.35, x1 - 1.05]) box(0.05, 0.95, 0.05, STEEL, x, Y + 0.48, zf - 0.25); bulbs(zf - 0.25, Y + 0.95); }
+      if (neon.roof === 'aerials') { for (const [x, z, t] of [[0.5, 0.2, 1.5], [1.2, -0.4, 2.0], [2.0, 0.3, 1.2], [2.8, -0.3, 1.7], [3.5, 0.3, 1.3]]) aerial(x0 + x, cz + z, t); put('cyl', [0.36, 0.1, 0.14, 14], '#a7b1c8', x0 + 1.6, Y + 0.5, cz + 0.5, { rx: 1.0 }); }
+      if (neon.roof === 'finds') { put('ring', [0.26, 0.07], '#ff8a5a', x0 + 0.8, Y + 0.5, zf - 0.2); put('ball', 0.26, '#d8b45a', x0 + 1.7, Y + 0.34, cz + 0.4); put('cyl', [0.12, 0.12, 0.05, 12], '#5feaff', x0 + 1.7, Y + 0.36, cz + 0.66, { rx: Math.PI / 2, glow: 0.7 }); for (const x of [x0 + 0.3, x1 - 1.05]) box(0.05, 1.05, 0.05, STEEL, x, Y + 0.52, zf - 0.25); bulbs(zf - 0.25, Y + 1.05); }
     }
     /** Per's roof: a fishing boat turned over, keel to the sky, with snow lying on her. */
     hullRoof({ log, w, d, h, cx, cz, rise, theme, put, box }) {
@@ -1742,6 +1887,7 @@
     }
     /** Chimney smoke: a few soft puffs that rise, drift and thin out. Godot: a GPUParticles3D. */
     addSmoke(x, y, z) {
+      if (this.adventure) return; // the open world comes and goes in chunks; only a town keeps its smoke
       const puffs = Array.from({ length: 5 }, (_, i) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.softTex(), color: col('#f1e9e2'), transparent: true, opacity: 0, depthWrite: false })); p.userData.at = i / 5; this.scene.add(p); return p; });
       this.smokes.push({ x, y, z, puffs });
     }
@@ -1869,13 +2015,16 @@
       if (!this.haloTex) { this.haloTex = canvasTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }); this.haloTex.minFilter = this.haloTex.magFilter = THREE.LinearFilter; }
       return this.haloTex;
     }
-    addLamp(x, z, color) {
+    /** `lightOnly`: the post is one of the town's own props. */
+    addLamp(x, z, color, lightOnly = false) {
       const S = this.scene, L = this.L;
+      if (!lightOnly) {
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.9, 0.09), new THREE.MeshLambertMaterial({ color: col('#2c2622') }));
       pole.position.set(x, 0.95, z); pole.castShadow = true; S.add(pole);
       const lan = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), new THREE.MeshBasicMaterial({ color: col(color).lerp(col('#ffffff'), 0.35) }));
       lan.position.set(x, 2.05, z); S.add(lan);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), new THREE.MeshLambertMaterial({ color: col('#2c2622') })); cap.rotation.y = Math.PI / 4; cap.position.set(x, 2.28, z); S.add(cap);
+      }
       this.softTex();
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.haloTex, color: col(color), transparent: true, opacity: 0.35 + L.night * 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       halo.position.set(x, 2.05, z); halo.scale.set(1.3, 1.3, 1); S.add(halo);
@@ -2001,7 +2150,7 @@
       }
     }
     addDunes(m, rnd) {
-      const heaps = [], snow = m.surround === 'drifts', SAND = snow ? ['#f4faff', '#e6f1fb', '#ffffff', '#d9e8f6'] : ['#e2b26c', '#d9a55e', '#e9bd7a', '#d39c55'], STONE = snow ? ['#8a98aa', '#9aa8b8', '#e9f3fb'] : ['#b98552', '#a8754a', '#c4935d'];
+      const heaps = [], gloom = m.surround === 'gloom', { sand: SAND, stone: STONE } = BANKS[m.surround];
       const heap = (x, z, wide, high, colors) => heaps.push([x, z, wide * (0.85 + rnd() * 0.4), high * (0.75 + rnd() * 0.5), wide * (0.6 + rnd() * 0.25), rnd() * 0.8 - 0.4, pick(rnd, colors)]);
       for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
         if (W.get(m, x, y) !== K.GROUND || (x > 0 && x < m.w - 1 && y > 1)) continue;
@@ -2013,14 +2162,85 @@
       const at = new THREE.Matrix4(), turn = new THREE.Quaternion();
       heaps.forEach(([x, z, w, h, d, ry, c], i) => { turn.setFromEuler(new THREE.Euler(0, ry, 0)); at.compose(V3(x, -0.06, z), turn, V3(w, h, d)); mesh.setMatrixAt(i, at); mesh.setColorAt(i, col(c)); });
       mesh.castShadow = mesh.receiveShadow = true; this.scene.add(mesh);
+      if (gloom) this.addOldStones(m, rnd);
     }
-    /** `kind`: 'palm' (tall stems, a crown of fronds) or 'fir' (tiers under snow) in place of round leafy trees. */
+    /** Starfall's island: the rock it stands on, clouds all round and below, smaller islands with their own trees and crystals, stars and a moon.
+     *  Godot: a MultiMesh for the clouds, a sky shader for the stars. */
+    addCloudSea(m, rnd) {
+      const S = this.scene, Art = root.AVTownArt.models, at = new THREE.Matrix4(), turn = new THREE.Quaternion(), rocks = [], clouds = [], sets = [];
+      const crowd = (geo, list, glow) => { const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true, emissive: col(glow || '#000000') }), list.length); list.forEach(([x, y, z, w, h, d, ry, c], i) => { turn.setFromEuler(new THREE.Euler(0, ry, 0)); at.compose(V3(x, y, z), turn, V3(w, h, d)); mesh.setMatrixAt(i, at); mesh.setColorAt(i, col(c)); }); S.add(mesh); return mesh; };
+      const ROCK = ['#8d88b8', '#7d78a8', '#9c97c4', '#6f6a9a'], CLOUD = ['#aeacd4', '#a1a1cf', '#bcb4d4', '#9797c8'];
+      // the island: a slab under the town, broken rock along its edge
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(m.w, 2.4, m.h), new THREE.MeshLambertMaterial({ color: col('#7d78a8'), polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 })); slab.position.set(m.w / 2, -1.36, m.h / 2); S.add(slab);
+      const steps = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.6, 8), new THREE.MeshLambertMaterial({ color: col('#b4afd4'), polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 40 })); steps.position.set(16, -0.42, m.h + 4); S.add(steps);
+      const edge = (x, z) => rocks.push([x, -1.15 - rnd() * 0.5, z, 0.7 + rnd() * 0.4, 0.6 + rnd() * 0.3, 0.45 + rnd() * 0.25, rnd() * 3, pick(rnd, ROCK)]);
+      for (let x = 0; x <= m.w; x += 1.1) { edge(x, m.h - 0.1); edge(x, -0.2); } for (let y = 1; y < m.h; y += 1.1) { edge(-0.2, y); edge(m.w + 0.2, y); }
+      // smaller islands, drifting where they hide nothing
+      for (const [x, y, z, r] of [[-7, 0.2, 5, 2.4], [-9, -0.6, 17, 2], [m.w + 7, 0.4, 7, 2.6], [m.w + 8.5, -0.8, 19, 2.1], [6, 1.4, -9, 2.4], [25, 1.9, -11, 2.8], [15.5, 3.2, -17, 2.2], [5, -2.2, m.h + 5.5, 1.5], [26.5, -2, m.h + 5, 1.7]]) {
+        rocks.push([x, y - r * 0.36, z, r, r * 0.42, r * 0.8, rnd() * 3, '#7d78a8'], [x, y - r * 0.85, z, r * 0.62, r * 0.6, r * 0.5, rnd() * 3, '#6f6a9a'], [x, y - 0.02, z, r * 0.94, r * 0.12, r * 0.74, 0, '#6996aa']);
+        sets.push([Art.sf_tree, x - r * 0.3, y + 0.05, z], [Art[pick(rnd, ['sf_crystal', 'sf_column', 'sf_statue'])], x + r * 0.4, y + 0.05, z + 0.2]);
+      }
+      crowd(new THREE.IcosahedronGeometry(1, 1), rocks); S.add(bakeParts(sets));
+      // the clouds: a thick bank against the island, looser and larger farther out
+      const cloud = (x, y, z, k) => { for (let i = 0; i < 3; i++) clouds.push([x + (i - 1) * k * 0.8, y - (i === 1 ? 0 : k * 0.12), z + rnd() * k * 0.4, k * (0.8 + rnd() * 0.5), k * (0.3 + rnd() * 0.14), k * (0.6 + rnd() * 0.3), rnd() * 0.6, pick(rnd, CLOUD)]); };
+      for (let i = 0; i < 24; i++) cloud(-10 + i * (m.w + 20) / 23, -1.25 - rnd() * 0.5 - (i % 3) * 0.2, m.h + 1.5 + (i % 3) * 1.7, 1.3 + rnd() * 0.8);
+      for (let i = 0; i < 26; i++) cloud(-14 + i * (m.w + 28) / 25, -1.2 - rnd() * 1.4 + (i % 3) * 0.5, -3.6 - (i % 3) * 6, 2.4 + rnd() * 1.6 + (i % 3));
+      for (let y = 0; y < m.h; y += 3) for (const s of [-1, 1]) { cloud(s < 0 ? -3.4 - rnd() : m.w + 3.4 + rnd(), -1.7 - rnd() * 0.6, y, 1.8 + rnd()); cloud(s < 0 ? -9.5 - rnd() * 2 : m.w + 9.5 + rnd() * 2, -1.9, y + 1, 2.8 + rnd()); }
+      crowd(new THREE.SphereGeometry(1, 10, 7), clouds, '#1e1d3c');
+      const pos = []; for (let i = 0; i < 320; i++) pos.push(m.w / 2 + (rnd() - 0.5) * 130, 1 + rnd() * rnd() * 34, -30 - rnd() * 14);
+      const sky = new THREE.BufferGeometry(); sky.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); S.add(new THREE.Points(sky, new THREE.PointsMaterial({ color: col('#fff6dc'), size: 0.22, fog: false, transparent: true, opacity: 0.9 })));
+    }
+    /** The hills round Gloamhaven: older stones on them, a light here and there, and mist lying behind. Godot: a MultiMesh and a FogVolume. */
+    addOldStones(m, rnd) {
+      const Art = root.AVTownArt.models, sets = [], keys = ['gl_grave', 'gl_grave2', 'gl_grave3', 'gl_grave4', 'gl_shrooms', 'gl_lamps'];
+      for (let i = 0; i < 26; i++) sets.push([Art[pick(rnd, keys)], 1.5 + i * (m.w - 3) / 25, 0.12, (i % 2) * 0.8 + 0.4]);
+      for (let y = 3; y < m.h - 2; y += 2) for (const side of [-1, 1]) if (rnd() < 0.75) sets.push([Art[pick(rnd, keys)], side < 0 ? -0.8 - rnd() : m.w + 0.8 + rnd(), 0.05, y + rnd()]);
+      for (const [key, x, z] of [['gl_grave', 3, 2.2], ['gl_grave3', 5.6, 3.1], ['gl_pumpkins', 9, 2.4], ['gl_grave2', 11.4, 3.2], ['gl_lamps', 13.4, 1.6], ['gl_lamps', 18.6, 1.6], ['gl_grave4', 21, 2.8], ['gl_shrooms', 23.6, 2], ['gl_grave', 26.4, 3], ['gl_barrow', 29, 2.2]]) sets.push([Art[key], x, 0, m.h + z]);
+      this.scene.add(bakeParts(sets));
+      for (let i = 0; i < 16; i++) { // mist: wide, thin, and never over a street
+        const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.softTex(), color: col('#c9bfe6'), transparent: true, opacity: 0.2, depthWrite: false })), edge = i % 4;
+        p.position.set(edge < 2 ? i * m.w / 15 : edge === 2 ? -3 - rnd() * 2 : m.w + 3 + rnd() * 2, 0.7 + rnd() * 0.6, edge < 2 ? -1.6 - rnd() * 3 : 2 + i * 1.5); p.scale.set(9 + rnd() * 5, 2.2 + rnd(), 1); this.scene.add(p);
+      }
+    }
+    /** The city round a harbor town: roofs along its closed edge, lit towers behind them and across the bay, and the light of the signs lying on the water.
+     *  Three meshes with one window texture each. Godot: a MultiMesh of box towers with an emissive window shader. */
+    addSkyline(m, rnd) {
+      const towers = [[], [], []], WALL = ['#2c3158', '#352f5c', '#263a5e'], small = [];
+      const tower = (x, z, w, d, h) => towers[Math.floor(rnd() * 3)].push([x, z, w, d, h]);
+      for (let y = 0; y < 2; y++) for (let x = 0; x < m.w; x += 2) if (W.get(m, x, y) === K.GROUND) tower(x + 1, y + 0.4, 1.96, 0.9, 1.5 + rnd() * 1.1 + (1 - y) * 0.9);
+      for (let i = 0; i < 13; i++) tower(-7 + i * 2.5 + rnd(), -2.6 - (i % 3) * 2.4, 2 + rnd() * 1.2, 2, 4 + rnd() * 5);
+      for (let y = 2; y < m.h - 1; y += 3) { tower(-1.3 - rnd() * 0.4, y + 1.5, 2.6, 2.7, 1.8 + rnd() * 1.6); tower(-4.8 - rnd(), y + 1.2, 3, 2.6, 3 + rnd() * 3); }
+      for (let i = 0; i < 12; i++) tower(m.w - 6 + i * 3.1 + rnd(), -19 - rnd() * 5, 2.2 + rnd() * 1.2, 2, 2.5 + rnd() * 6);
+      towers.forEach((list, k) => {
+        if (!list.length) return;
+        const paint = lit => canvasTex(64, 64, g => { const r = rng(300 + k); g.fillStyle = lit ? '#141532' : WALL[k]; g.fillRect(0, 0, 64, 64); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const on = r() < 0.42, c = r() < 0.7 ? '#ffd890' : r() < 0.5 ? '#7fe6ff' : '#ff8cc4'; g.fillStyle = on ? c : lit ? '#141532' : '#1d2246'; g.fillRect(x * 8 + 2, y * 8 + 2, 4, 4); } });
+        const map = paint(false), glow = paint(true); for (const t of [map, glow]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        const pos = [], nor = [], uv = [], index = [];
+        for (const [x, z, w, d, h] of list) {
+          const g = new THREE.BoxGeometry(w, h, d), P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, from = pos.length / 3;
+          for (let i = 0; i < P.count; i++) { const flat = Math.abs(N.getY(i)) > 0.5; pos.push(P.getX(i) + x, P.getY(i) + h / 2, P.getZ(i) + z); nor.push(N.getX(i), N.getY(i), N.getZ(i)); uv.push(flat ? 0 : T.getX(i) * Math.max(1, Math.round(w * 2.2)) / 8, flat ? 0 : T.getY(i) * Math.max(1, Math.round(h * 2)) / 8); }
+          for (const i of g.index.array) index.push(from + i); g.dispose();
+          if (rnd() < 0.4) small.push([[['box', [w * 0.96, 0.06, 0.06], pick(rnd, ['#ff5fa8', '#5feaff', '#ffc35a', '#b48aff']), 0, 0, 0, { glow: 0.8 }]], x, h, z + d / 2]);
+          if (h > 5.5) small.push([[['box', [0.05, 1.2, 0.05], '#59648a', 0, 0.6, 0], ['ball', 0.09, '#ff5566', 0, 1.24, 0, { glow: 1 }]], x, h, z]);
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
+        this.scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, emissive: col('#ffffff'), emissiveMap: glow, emissiveIntensity: 0.85 })));
+      });
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (W.get(m, x, y) === K.WATER) for (let i = 0; i < 2; i++) if (rnd() < 0.42) small.push([[['box', [0.05 + rnd() * 0.05, 0.004, 0.25 + rnd() * 0.5], pick(rnd, ['#ff5fa8', '#5feaff', '#ffc35a', '#b48aff']), 0, 0, 0, { glow: 0.1 }]], x + rnd(), 0, y + 0.5]);
+      // the loading yard before the gate: painted bays, and freight at its far ends where it hides nothing
+      const Art = root.AVTownArt.models, line = (x, z, w, d, c) => small.push([[['box', [w, 0.012, d], c, 0, 0, 0]], x, -0.01, z]);
+      for (let x = -4; x < 24; x += 2.5) if (Math.abs(x - 16) > 2) line(x, m.h + 2.4, 0.09, 2.6, '#b9954a');
+      for (const [x, w] of [[4.5, 19], [21.5, 5]]) line(x, m.h + 1.1, w, 0.09, '#b9954a');
+      this.scene.add(bakeParts([['nh_container', 1.2, 3], ['nh_stack', -1.4, 3], ['nh_drums', 7.4, 2.6], ['nh_crates', 9.8, 2.9], ['nh_container', 22.4, 3.1]].map(([key, x, z]) => [Art[key], x, 0, m.h + z])));
+      if (small.length) { const mesh = bakeParts(small); mesh.castShadow = false; this.scene.add(mesh); }
+    }
+    /** `kind`: 'palm' (tall stems, a crown of fronds), 'fir' (tiers under snow) or 'bare' (no leaves) in place of round leafy trees. */
     addTrees(spots, L, rnd, kind = '') {
       if (!spots.length) return;
-      const S = this.scene, palms = kind === 'palm', firs = kind === 'fir';
+      const S = this.scene, palms = kind === 'palm', bare = kind === 'bare', firs = kind === 'fir' || bare; // a bare crown is placed whole, as a fir's is
       const leafTex = canvasTex(16, 16, (g) => { const r = rng(5); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = r(); g.fillStyle = v < 0.5 ? '#ffffff' : v < 0.8 ? '#dcdcdc' : '#b8b8b8'; g.fillRect(x, y, 1, 1); } });
       const trunkG = palms ? new THREE.CylinderGeometry(0.09, 0.15, 2.3, 6) : new THREE.CylinderGeometry(0.14, 0.22, 1.4, 6); trunkG.translate(0, palms ? 1.15 : 0.7, 0);
-      const blobG = palms ? frondCrown() : firs ? firCrown() : new THREE.IcosahedronGeometry(1, 1), per = palms ? 2 : firs ? 1 : 4;
+      const blobG = palms ? frondCrown() : bare ? bareCrown() : firs ? firCrown() : new THREE.IcosahedronGeometry(1, 1), per = palms ? 2 : firs ? 1 : 4;
       const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: col(palms ? '#8f6238' : L.trunk) }), spots.length);
       const blobsN = spots.length * per;
       const blobs = new THREE.InstancedMesh(blobG, new THREE.MeshLambertMaterial({ map: kind ? null : leafTex, vertexColors: firs, flatShading: true, side: palms ? THREE.DoubleSide : THREE.FrontSide }), blobsN);
@@ -2284,9 +2504,8 @@
         return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
       }
       // Godot: ease the entrance Camera3D into the usual follow pose as the party leaves the gate.
-      const harbor = this.ex.map.id === 'town:3';
-      if (mode === 'centered' && !this.ex.o.demo && (harbor || this.ex.map.id === 'town:4') && target.z > 13) {
-        const t = smooth(target.z, 13, 22), dx = harbor ? -5.6 : -1.1;
+      if (mode === 'centered' && !this.ex.o.demo && this.ex.map.id === 'town:4' && target.z > 13) {
+        const t = smooth(target.z, 13, 22), dx = -1.1;
         const off = portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11);
         return { pos: target.clone().add(off.lerp(V3(dx, 7.6, 15), t)),
           look: target.clone().add(V3(0, 2.55 * t, 0)), fov: lerp(fov, portrait ? 47 : 42, t) };

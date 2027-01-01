@@ -27,6 +27,8 @@
     finalHour: { clock: 12, turn: 1, block: 2, blockHp: 0.1, bossHp: 0.5 },
     linkChain: { link: 0.08, same: 0.25, ap: 10 },
   };
+  const WIND = { share: { party: 0.4, enemy: 0.25 } };   // a Wind crit or saved miss adds this share of its damage to that side's wind power for the battle
+  const RECKLESS = { recoilChance: 0.5, recoil: 0.4, recoilResolved: 0.5 };   // after a Reckless hit: this chance of recoil (share of the damage), otherwise the next turn is lost
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
@@ -293,31 +295,31 @@
   // ---------- Elements ----------
   // weak = takes 1.6x from these, resist = takes 0.45x from these.
   const ELEMENTS = {
-    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 stamina (ST) deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
-    FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of each of the target\'s turns, halving each time until a tick would be 5 or less. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
-    ICE:      { emoji: '❄️', color: '#8fd8ff', desc: 'Every 3rd ice strike freezes the target (they lose a turn) and lowers their ATK & DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
-    WATER:    { emoji: '💧', color: '#3d8bff', desc: 'Each strike raises all your Water AP. Every 3rd strike grants a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
-    EARTH:    { emoji: '⛰️', color: '#a0783c', desc: 'Penetrates Parry. Grants a Shield worth 50% of damage and raises DEF.', weak: ['WATER', 'NATURE', 'ICE'], resist: ['ELECTRIC', 'POISON'] },
-    ELECTRIC: { emoji: '🌩️', color: '#ffd93d', desc: 'Adds a share of damage to Shock. Shock amplifies the AP of your moves; using a non-Electric move discharges it to 0.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
-    WIND:     { emoji: '🌪️', color: '#9be8c8', desc: 'Never misses. On a miss-roll or crit, boosts all wind damage this battle.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
-    PSYCHIC:  { emoji: '🔮', color: '#c77dff', desc: 'Penetrates Barriers. Lowers target ATK & DEF. Every 3rd hit grants a Barrier.', weak: ['DARK', 'BLEED'], resist: ['PHYSICAL', 'PSYCHIC'] },
-    DEATH:    { emoji: '☠️', color: '#7a7a8c', desc: 'Cuts the target\'s max HP. Damage reaped raises the AP of your Death moves. Executes targets at or below 10% max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
-    LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
-    LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
-    DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
-    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Deals no direct damage. Each hit stacks rot (45% of the hit, up to 25% max HP); every time the target attacks, rot cuts their MAX HP by the stack (current HP only drops if it is above the new max). Penetrates Shields and Parry.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
-    POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Deals no direct damage. Each hit stacks poison (60% of the hit, up to 30% max HP) that hurts the target every time they attack. Penetrates Shield & Parry.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
-    RANGED:   { emoji: '🏹', color: '#c2b280', desc: 'Special and Ultimate ranged moves (30+ ST) deal 1.4x damage. Every 3rd ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
-    GUN:      { emoji: '🔫', color: '#9aa5b1', desc: 'Penetrates Shields. 40% chance to strike twice; a double strike shreds DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
-    NATURE:   { emoji: '🌿', color: '#4caf50', desc: 'Saps target ATK & DEF and heals HP and max HP for 35% of damage.', weak: ['FIRE', 'POISON'], resist: ['WATER', 'EARTH'] },
-    SLEEP:    { emoji: '💤', color: '#8ea6ff', desc: 'Penetrates Shield & Parry. Every 2nd hit adds Rest: the target must sleep through turns before it can Focus, taking sleep damage.', weak: ['ELECTRIC', 'RECKLESS'], resist: ['PSYCHIC'] },
-    BLEED:    { emoji: '🩸', color: '#b3001b', desc: 'Penetrates Parry. Every 2nd hit deals (10x turn + 5% target HP) bonus damage.', weak: ['LIFE', 'ICE'], resist: ['POISON'] },
-    SWORD:    { emoji: '⚔️', color: '#e0e0e0', desc: 'Every 3rd attack is a Critical Strike that also raises ATK.', weak: ['GUN', 'GRAVITY'], resist: ['PHYSICAL', 'BLEED'] },
-    GRAVITY:  { emoji: '🪐', color: '#6f5bd6', desc: 'Disables target Block, lowers DEF, and goes through Barrier & Parry.', weak: ['TIME', 'PSYCHIC'], resist: ['PHYSICAL', 'RANGED'] },
-    TIME:     { emoji: '⌛', color: '#e6c36a', desc: 'Goes through Barrier & Parry. After striking you brace (DEF x1.5 until your next turn). AP grows with the turn count.', weak: ['DARK', 'GRAVITY'], resist: ['TIME'] },
-    ENERGY:   { emoji: '🧿', color: '#3be8ff', desc: 'Much higher critical chance. Critical hits go through all protections.', weak: ['DARK', 'GRAVITY'], resist: ['ELECTRIC'] },
-    RECKLESS: { emoji: '♻️', color: '#ff9f1c', desc: 'Deals 2x damage (3x when resolved) but you take 40% as recoil and lose your next turn. Recoil cannot kill.', weak: ['SLEEP', 'GRAVITY'], resist: ['PHYSICAL'] },
-    DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Deals the combined base AP of your equipped Basic and Special as fixed damage, ignoring ATK, DEF and protections. Applies both moves\' element effects and shows both effects.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
+    PHYSICAL: { emoji: '👊', color: '#d9a066', short: 'Stronger Ultimates at high stamina. Builds Parries.', desc: 'Ultimates used above 80 ST deal 1.5× damage.\nEvery 3rd strike gives you a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
+    FIRE:     { emoji: '🔥', color: '#ff5a36', short: 'Burns the target for Fire damage each turn.', desc: 'Burn: at the start of each of the target\'s turns, it takes 50% of the damage you dealt. Each burn is half the last, until it would be 5 or less.\nBurn penetrates Shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
+    ICE:      { emoji: '❄️', color: '#8fd8ff', short: 'Freezes the target every 3rd hit.', desc: 'Every 3rd Ice strike freezes the target, so it loses a turn, and lowers its ATK and DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
+    WATER:    { emoji: '💧', color: '#3d8bff', short: 'Each hit boosts your Water moves. Builds Shields.', desc: 'Each strike raises the power of all your Water moves.\nEvery 3rd strike gives you a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
+    EARTH:    { emoji: '⛰️', color: '#a0783c', short: 'Penetrates Parries. Gives you a Shield.', desc: 'Penetrates Parries.\nGives you a Shield worth 50% of the damage and raises your DEF.', weak: ['WATER', 'NATURE', 'ICE'], resist: ['ELECTRIC', 'POISON'] },
+    ELECTRIC: { emoji: '🌩️', color: '#ffd93d', short: 'Builds Shock to power up your moves.', desc: 'Each hit adds part of its damage to Shock.\nShock raises the power of your moves.\nUsing a move that is not Electric resets Shock to 0.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
+    WIND:     { emoji: '🌪️', color: '#9be8c8', short: 'Never misses. Wind damage grows all battle, for all allies.', desc: 'Never misses.\nEach time a Wind attack crits or would have missed, 40% of its damage is added to every Wind attack your side makes for the rest of the battle.\nThe bonus keeps stacking and is shared by all allies.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
+    PSYCHIC:  { emoji: '🔮', color: '#c77dff', short: 'Penetrates Barriers. Lowers ATK and DEF.', desc: 'Penetrates Barriers.\nLowers the target\'s ATK and DEF.\nEvery 3rd hit gives you a Barrier.', weak: ['DARK', 'BLEED'], resist: ['PHYSICAL', 'PSYCHIC'] },
+    DEATH:    { emoji: '☠️', color: '#7a7a8c', short: 'Cuts max HP. Executes weak targets.', desc: 'Cuts the target\'s max HP.\nThe damage dealt raises the power of your Death moves.\nExecutes a target at or below 10% of its max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
+    LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', short: 'Steals max HP and heals you.', desc: 'Steals max HP from the target.\nHeals you for 40% of the damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
+    LIGHT:    { emoji: '🌕', color: '#fff2a8', short: 'Raises ATK. Stored Light bursts when the target Focuses.', desc: 'Raises your ATK.\n40% of the damage is stored on the target as Light. When the target Focuses, the stored Light hits it all at once.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
+    DARK:     { emoji: '🌑', color: '#5b4b8a', short: 'Penetrates all protections. Drains stamina.', desc: 'Penetrates Shields, Barriers and Parries.\nDrains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
+    ROT:      { emoji: '🩻', color: '#9a8a4a', short: 'Rots the target. Rot eats away its max HP.', desc: 'The hit itself deals no damage. It adds Rot instead, and penetrates Shields and Parries.\nEach hit adds Rot: 45% of the hit, up to 25% of the target\'s max HP.\nEach time the target attacks, its max HP drops by the Rot stored. Current HP only drops if it is above the new max.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
+    POISON:   { emoji: '🧪', color: '#7bd148', short: 'Poisons the target. Poison hurts it each time it attacks.', desc: 'The hit itself deals no damage. It adds Poison instead, and penetrates Shields and Parries.\nEach hit adds Poison: 60% of the hit, up to 30% of the target\'s max HP.\nPoison hurts the target each time it attacks.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
+    RANGED:   { emoji: '🏹', color: '#c2b280', short: 'Ranged Specials and Ultimates hit harder. Gains accuracy.', desc: 'Ranged Specials and Ultimates deal 1.4× damage. Ranged Basics do not.\nEvery 3rd Ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
+    GUN:      { emoji: '🔫', color: '#9aa5b1', short: 'Penetrates Shields. Can strike twice.', desc: 'Penetrates Shields.\n40% chance to strike twice. A double strike also lowers the target\'s DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
+    NATURE:   { emoji: '🌿', color: '#4caf50', short: 'Saps ATK and DEF. Heals you.', desc: 'Lowers the target\'s ATK and DEF.\nHeals you and raises your max HP by 35% of the damage.', weak: ['FIRE', 'POISON'], resist: ['WATER', 'EARTH'] },
+    SLEEP:    { emoji: '💤', color: '#8ea6ff', short: 'Penetrates Shields and Parries. Puts the target to sleep.', desc: 'Penetrates Shields and Parries.\nEvery 2nd hit adds Rest: the target must sleep through turns before it can Focus, and takes damage while asleep.', weak: ['ELECTRIC', 'RECKLESS'], resist: ['PSYCHIC'] },
+    BLEED:    { emoji: '🩸', color: '#b3001b', short: 'Penetrates Parries. Every 2nd hit deals bonus Bleed damage.', desc: 'Penetrates Parries.\nEvery 2nd hit deals bonus Bleed damage: 10 × the turn number plus 5% of the target\'s HP.', weak: ['LIFE', 'ICE'], resist: ['POISON'] },
+    SWORD:    { emoji: '⚔️', color: '#e0e0e0', short: 'Every 3rd attack is a Critical Strike.', desc: 'Every 3rd attack is a Critical Strike and raises your ATK.', weak: ['GUN', 'GRAVITY'], resist: ['PHYSICAL', 'BLEED'] },
+    GRAVITY:  { emoji: '🪐', color: '#6f5bd6', short: 'Stops Blocks. Penetrates Barriers and Parries.', desc: 'Stops the target from Blocking and lowers its DEF.\nPenetrates Barriers and Parries.', weak: ['TIME', 'PSYCHIC'], resist: ['PHYSICAL', 'RANGED'] },
+    TIME:     { emoji: '⌛', color: '#e6c36a', short: 'Penetrates Barriers and Parries. Grows stronger each turn.', desc: 'Penetrates Barriers and Parries.\nAfter you strike, your DEF is ×1.5 until your next turn.\nPower grows with the turn count.', weak: ['DARK', 'GRAVITY'], resist: ['TIME'] },
+    ENERGY:   { emoji: '🧿', color: '#3be8ff', short: 'Crits far more often. Crits penetrate all protections.', desc: 'Much higher chance to crit.\nCritical hits penetrate Shields, Barriers and Parries.', weak: ['DARK', 'GRAVITY'], resist: ['ELECTRIC'] },
+    RECKLESS: { emoji: '♻️', color: '#ff9f1c', short: 'Double damage. Then a toss-up: take recoil or lose a turn.', desc: 'Deals 2× damage, or 3× once you have Resolved.\nAfter each hit it is a toss-up: you take 40% of the damage as recoil, or you lose your next turn. Never both.\nRecoil cannot kill you.', weak: ['SLEEP', 'GRAVITY'], resist: ['PHYSICAL'] },
+    DRACONIC: { emoji: '🐲', color: '#ff3d7f', short: 'Ultimate only. Fuses your Basic and Special into one hit.', desc: 'Ultimate only.\nFuses your Basic and Special: deals their base power added together, and applies both of their element effects.\nThe damage is fixed. Your ATK and the target\'s DEF do not change it.\nIt penetrates whatever either of the two elements penetrates. Fire with Poison penetrates Shields and Parries, but not Barriers.\nIt can miss and can crit for 2.5× damage, and the fused elements bring their own rules: with Wind it never misses, with Ranged it gains accuracy, and with Energy it crits more often and those crits penetrate everything.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
   };
   // The Crown Rift universes are not part of normal play: no premades, recruits, region foes, trials, rift bosses or
   // guide entries. Their fighters and gear still turn up on a few Abyss floors as an Easter egg.
@@ -545,32 +547,31 @@
   // tag is the keyword players see instead of the code (HLT reads Heal), the same word on every screen.
   // does is the one-line effect with this move's own power in {ap}; enhancerDoes() fills it in.
   const ENHANCERS = {
-    ATK:      { tag: 'Attack Up', does: '+{ap}% ATK', armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Increase target’s ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { tag: 'Defense Up', does: '+{ap}% DEF', armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Increase target’s DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { tag: 'Stamina', does: 'Restores {ap} ST', armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Increase target’s ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { tag: 'Heal', does: 'Heals {ap} HP', armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heal target for flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { tag: 'Life Steal', does: 'Steals {ap} HP', armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steal flat AP + 9% of the target’s current HP to heal yourself (works on foes or allies; allies keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { tag: 'Drain', does: 'Steals {ap} ST', armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Take flat AP stamina from a foe or ally. A target unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { tag: 'Attack Steal', does: 'Steals {ap}% ATK', armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { tag: 'Defense Steal', does: 'Steals {ap}% DEF', armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { tag: 'Rage', does: '−{ap}% DEF, +{ap} AP', armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'Target loses AP% DEF; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { tag: 'Brace', does: '−{ap}% ATK, +{ap} AP', armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'Target loses AP% ATK; all their moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { tag: 'Berserk', does: '−{ap}% HP, more ATK', armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'Target loses AP% current HP; gains that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { tag: 'Crystal', does: '−{ap}% HP, more DEF', armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'Target loses AP% current HP; gains that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { tag: 'Growth', does: '+{ap} to all stats', armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'Target loses 10% max HP; gains flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { tag: 'Stance', does: 'Swap stats, +{ap} DEF', armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swap target’s ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { tag: 'Confuse', does: 'Swap stats, −{ap} DEF', armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { tag: 'Fear', does: '−{ap} to all stats', armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { tag: 'Wave', does: 'Deals {ap} damage', armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { tag: 'Blast', does: 'Deals {ap} damage', armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { tag: 'Creation', does: 'Heals {ap}, max HP up', armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Raise target’s max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { tag: 'Destruction', does: '−{ap} max HP', armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { tag: 'Soul Chain', does: 'Sets both ST to {ap}', armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { tag: 'Gamble', does: 'Random HP, up to {ap}', armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { tag: 'Attack Up', does: '+{ap}% ATK', armLabel: 'Increase Attack', emoji: '🗡️', target: 'all',  desc: 'Raises the target\'s ATK by a percent equal to this move\'s power.', rule: 'Raises the target\'s ATK by {ap}%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { tag: 'Defense Up', does: '+{ap}% DEF', armLabel: 'Increase Defense', emoji: '🛡️', target: 'all',  desc: 'Raises the target\'s DEF by a percent equal to this move\'s power.', rule: 'Raises the target\'s DEF by {ap}%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { tag: 'Stamina', does: 'Restores {ap} ST', armLabel: 'Restore Stamina', emoji: '🌀', target: 'all',  desc: 'Restores stamina to the target equal to this move\'s power, up to 100 ST.', rule: 'Restores {ap} ST to the target, up to 100 ST.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { tag: 'Heal', does: 'Heals {ap} HP', armLabel: 'Heal', emoji: '❤️', target: 'all',  desc: 'Heals the target for this move\'s power plus 16% of their missing HP.', rule: 'Heals the target for {ap} HP plus 16% of their missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { tag: 'Life Steal', does: 'Steals {ap} HP', armLabel: 'Steal HP', emoji: '💗', target: 'any',  desc: 'Steals HP from a foe or ally and heals you with it. Takes this move\'s power plus 9% of their current HP. An ally keeps at least 1 HP.', rule: 'Steals {ap} HP plus 9% of the target\'s current HP and heals you with it. Works on a foe or ally. An ally keeps at least 1 HP.', ap: l => 150 + 18 * l },
+    DRAIN:    { tag: 'Drain', does: 'Steals {ap} ST', armLabel: 'Steal Stamina', emoji: '🔋', target: 'any',  desc: 'Steals stamina from a foe or ally, up to this move\'s power. A target left with too little stamina to act must Focus on their next turn.', rule: 'Steals up to {ap} ST from a foe or ally. A target left with too little stamina to act must Focus on their next turn.', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { tag: 'Attack Steal', does: 'Steals {ap}% ATK', armLabel: 'Steal Attack', emoji: '🩹', target: 'any',  desc: 'Steals a percent of the target\'s ATK equal to this move\'s power. You gain what they lose.', rule: 'Steals {ap}% of the target\'s ATK. You gain what they lose.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { tag: 'Defense Steal', does: 'Steals {ap}% DEF', armLabel: 'Steal Defense', emoji: '🥀', target: 'any',  desc: 'Steals a percent of the target\'s DEF equal to this move\'s power. You gain what they lose.', rule: 'Steals {ap}% of the target\'s DEF. You gain what they lose.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { tag: 'Rage', does: '−{ap}% DEF, +{ap} AP', armLabel: 'Trade Defense for AP', emoji: '😡', target: 'all',  desc: 'The target loses a percent of DEF equal to this move\'s power. All their moves gain power equal to the DEF lost.', rule: 'The target loses {ap}% of their DEF. All their moves gain power equal to the DEF lost.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { tag: 'Brace', does: '−{ap}% ATK, +{ap} AP', armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'all',  desc: 'The target loses a percent of ATK equal to this move\'s power. All their moves gain power equal to the ATK lost.', rule: 'The target loses {ap}% of their ATK. All their moves gain power equal to the ATK lost.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { tag: 'Berserk', does: '−{ap}% HP, more ATK', armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'all',  desc: 'The target loses a percent of current HP equal to this move\'s power. They gain ATK equal to a quarter of the HP lost.', rule: 'The target loses {ap}% of their current HP. They gain ATK equal to a quarter of the HP lost.', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { tag: 'Crystal', does: '−{ap}% HP, more DEF', armLabel: 'Trade HP for Defense', emoji: '💎', target: 'all',  desc: 'The target loses a percent of current HP equal to this move\'s power. They gain DEF equal to a quarter of the HP lost.', rule: 'The target loses {ap}% of their current HP. They gain DEF equal to a quarter of the HP lost.', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { tag: 'Growth', does: '+{ap} to all stats', armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'all',  desc: 'The target loses 10% of max HP. Their ATK, their DEF and the power of all their moves each rise by this move\'s power.', rule: 'The target loses 10% of max HP. They gain {ap} ATK, {ap} DEF and {ap} power on all their moves.', ap: l => 30 + 3 * l },
+    STANCE:   { tag: 'Stance', does: 'Swap stats, +{ap} DEF', armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'all',  desc: 'Swaps the target\'s ATK and DEF, then raises their DEF by this move\'s power.', rule: 'Swaps the target\'s ATK and DEF, then raises their DEF by {ap}.', ap: l => 30 + 3 * l },
+    CONFUSE:  { tag: 'Confuse', does: 'Swap stats, −{ap} DEF', armLabel: 'Swap Target Stats', emoji: '😵', target: 'any',  desc: 'Swaps the target\'s ATK and DEF, then lowers their DEF by this move\'s power.', rule: 'Swaps the target\'s ATK and DEF, then lowers their DEF by {ap}.', ap: l => 30 + 3 * l },
+    FEAR:     { tag: 'Fear', does: '−{ap} to all stats', armLabel: 'Weaken Target', emoji: '😱', target: 'any',  desc: 'You lose 10% of your max HP. The target\'s ATK, DEF and the power of all their moves each drop by this move\'s power.', rule: 'You lose 10% of your max HP. The target loses {ap} ATK, {ap} DEF and {ap} power on all their moves.', ap: l => 25 + 3 * l },
+    WAVE:     { tag: 'Wave', does: 'Deals {ap} damage', armLabel: 'Fading Damage', emoji: '🌊', target: 'any',  desc: 'Deals damage equal to this move\'s power. The damage halves after each turn you take without Focusing, including the turn you cast it. Each Focus doubles it again, up to the full amount.', rule: 'Deals {ap} damage. The damage halves after each turn you take without Focusing, including the turn you cast it. Each Focus doubles it again, up to {ap}.', ap: l => 400 + 40 * l },
+    BLAST:    { tag: 'Blast', does: 'Deals {ap} damage', armLabel: 'Growing Damage', emoji: '💥', target: 'any',  desc: 'Deals damage equal to this move\'s power multiplied by the round number. The cap rises with your level.', rule: 'Deals {ap} damage multiplied by the round number. The cap rises with your level.', ap: l => 30 + 3 * l },
+    CREATION: { tag: 'Creation', does: 'Heals {ap}, max HP up', armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'all',  desc: 'Heals the target for this move\'s power and raises their max HP by half that. The amount shrinks as the battle goes on and is back to full every 10th round.', rule: 'Heals the target for {ap} HP and raises their max HP by half that. The amount shrinks as the battle goes on and is back to full every 10th round.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { tag: 'Destruction', does: '−{ap} max HP', armLabel: 'Lower Max HP', emoji: '🕳️', target: 'any',  desc: 'Lowers the target\'s max HP by this move\'s power multiplied by the round number. The cap rises with your level.', rule: 'Lowers the target\'s max HP by {ap} multiplied by the round number. The cap rises with your level.', ap: l => 25 + 3 * l },
+    SOULCHAIN: { tag: 'Soul Chain', does: 'Sets both ST to {ap}', armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'any',  desc: 'Sets your stamina and the target\'s stamina to this move\'s power.', rule: 'Sets your stamina and the target\'s stamina to {ap} ST.', ap: l => 90 },
+    GAMBLE:   { tag: 'Gamble', does: 'Random HP, up to {ap}', armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'any',  desc: 'Costs all your stamina. Sets your HP and the target\'s HP to the same random number between 500 and this move\'s power.', rule: 'Costs all your stamina. Sets your HP and the target\'s HP to the same random number between 500 and {ap}.', ap: l => 2500 + 60 * l },
   };
-  /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
-  const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
-    .replace(/all (your|their) moves gain that much AP/, `all $1 moves gain ${ap} power`).replaceAll('move AP', 'move power').replace('this move’s AP', String(ap));
+  /** An enhancer's rule with its own numbers, from its `rule` text. `desc` says the same without numbers. */
+  const enhancerWords = (type, ap) => ENHANCERS[type].rule.replaceAll('{ap}', Math.round(ap).toLocaleString('en-US'));
   /** The player-facing keyword for an enhancer code ("HLT" -> "Heal"). Unknown keys come back unchanged. */
   const enhancerTag = type => ENHANCERS[type]?.tag || type;
   /** The short effect line for a move card: "Heals 245 HP". */
@@ -651,8 +652,23 @@
   //     target's max HP. Using the Ultimate empties it.
   const BATTLE_RULES = {
     defaults: { turnOrder: 'rounds', ultMeter: false },
-    track: { goal: 100, minSpeed: 10 },
+    // maxTurnRatio: the most turns any fighter gets for one of another's, however far apart their Speeds are.
+    track: { goal: 100, minSpeed: 10, maxSpeed: 100, maxTurnRatio: 3 },
     ultMeter: { max: 100, focus: 60, dealt: 50, taken: 50 },
+  };
+
+  // Running from an ambush (a stage with `ambush: true`): shares of 1. `even` is the chance at the same average Speed as the foes; being
+  // twice as fast adds `perDouble`, half as fast takes it away. Each failed try in the same fight adds `perTry`. Read by E.runChance.
+  const RUN = { even: 0.5, perDouble: 0.4, perTry: 0.1, min: 0.1, max: 0.95 };
+
+  // Turn timeline: how many coming turns to forecast, and the badge on a turn that will be lost (keys from E.turnTimeline).
+  const TURN_TIMELINE = { turns: 14 };
+  const TURN_SKIPS = {
+    stunned: { icon: '💫', label: 'staggered, loses the turn' },
+    frozen: { icon: '❄️', label: 'frozen, loses the turn' },
+    recover: { icon: '♻️', label: 'recovering, loses the turn' },
+    rest: { icon: '💤', label: 'must rest' },
+    focus: { icon: '🧘', label: 'out of stamina, will Focus' },
   };
 
   const AI = {
@@ -684,21 +700,21 @@
     max: 5,
     protections: [1, 1, 1, 2, 2, 3, 3, 4, 4, 5],
     shieldPerTier: 100,
-    desc: 'Enter Focus by spending stamina on Block. Strategy: 1 Shield, Barrier & Parry; 2 disable enemy Talismans; 3 bypass affinities; 4 gain a Critical Strike and break enemy protections; 5 disable enemy Summons and make foes weak to your damage.',
+    desc: 'Block when low on stamina to enter Focus and earn a Strategy Point, up to 5 per battle.\nPoint 1: gain a Shield, a Barrier and a Parry.\nPoint 2: enemy Talismans stop working.\nPoint 3: your attacks penetrate enemy resistances and immunities.\nPoint 4: gain a Critical Strike and destroy enemy Shields, Barriers and Parries.\nPoint 5: enemy Summons stop working and foes become weak to your damage.',
   };
 
   // ---------- Classes ----------
   // Stat multipliers & battle-start buffs (from card_class.set_class_buffs).
   const CLASSES = {
-    FIGHTER:    { emoji: '🥊', hp: 1.05, atk: 1.05, def: 1.0, spd: 50, desc: 'Starts every battle with Parries (reflect 25% damage).' },
-    MAGE:       { emoji: '🔅', hp: 0.9, atk: 1.1, def: 0.9, spd: 50, desc: 'Elemental (non-physical) moves deal +35% damage, rising with tier.' },
-    RANGER:     { emoji: '🎯', hp: 0.95, atk: 1.0, def: 0.95, spd: 60, desc: 'Starts every battle with Barriers (nullify an attack).' },
-    TANK:       { emoji: '🛡️', hp: 1.25, atk: 0.9, def: 1.15, spd: 35, desc: 'Starts with a large Shield. Block triples DEF instead of doubling it.' },
-    HEALER:     { emoji: '❤️‍🩹', hp: 1.0, atk: 0.9, def: 1.0, spd: 50, desc: 'Stores 30% of damage taken; Focus heals that amount and raises max HP.' },
-    ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
-    SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
-    MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
-    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Starts with an elemental summon from level 1. Summons act before Resolve, hit 50% harder, and get two charges per Focus.' },
+    FIGHTER:    { emoji: '🥊', hp: 1.05, atk: 1.05, def: 1.0, spd: 50, desc: 'Starts each battle with 3 Parries, more at higher tiers.\nParry: sends 25% of a hit\'s damage back at the attacker.' },
+    MAGE:       { emoji: '🔅', hp: 0.9, atk: 1.1, def: 0.9, spd: 50, desc: 'Elemental moves deal 35% more damage, up to 60% at higher tiers.\nNo bonus for Physical, Ranged, Reckless, Sword or Gun moves.' },
+    RANGER:     { emoji: '🎯', hp: 0.95, atk: 1.0, def: 0.95, spd: 60, desc: 'Starts each battle with 2 Barriers, more at higher tiers.\nBarrier: cancels one attack completely.' },
+    TANK:       { emoji: '🛡️', hp: 1.25, atk: 0.9, def: 1.15, spd: 35, desc: 'Starts each battle with a Shield that absorbs damage. It is bigger at higher tiers and levels.\nBlock triples DEF instead of doubling it.' },
+    HEALER:     { emoji: '❤️‍🩹', hp: 1.0, atk: 0.9, def: 1.0, spd: 50, desc: 'Saves up 30% of the damage they take, up to 70% at higher tiers.\nOn Focus: heals for the saved amount and adds it to max HP.' },
+    ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts each battle with 2 Sneak Attacks, more at higher tiers.\nSneak Attack: an attack that costs no stamina and ignores Shields, Barriers and Parries.\nCan Blitz at any stamina. Each Blitz gives 1 Sneak Attack.' },
+    SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'On Resolve: gains 3 Critical Strikes, more at higher tiers.\nCritical Strike: the next attack is a guaranteed critical hit.' },
+    MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'On Resolve: gains 2 Double Strikes, more at higher tiers.\nDouble Strike: the next attack hits twice.' },
+    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Has an elemental summon from level 1 and can call it before Resolve.\nSummons hit 50% harder.\nEach Focus gives 2 summon charges instead of 1.' },
     TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: TACTICIAN_STRATEGY.desc },
   };
   // Innate starter summon for Summoners when no other summon is equipped. Deals elemental damage matching the Summoner's element.
@@ -881,7 +897,8 @@
     'You win when every foe is at 0 HP. You lose when your whole party is.',
   ];
   // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
-  // real fight and the walking lesson. Two or three short lines each. {braces} are filled in by the game; where the
+  // real fight (only for a player who chose the tutorial) and the walking lesson. Two or three short lines each.
+  // {braces} are filled in by the game; where the
   // controls differ there is one text for `keys` and one for `touch`.
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
@@ -917,9 +934,17 @@
       ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
       finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
     skip: { label: 'Leave', small: 'Skip the lesson' },
-    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', tip: 'Keep attacking, even on low HP: Block deals no damage.',
-      // Only for what is on a card in this fight. Keys are the fighters' own fields.
-      guards: { shield: '🌐 Shield soaks up damage.', barrier: '💠 Barrier cancels a hit.', parry: '🔄 Parry sends part of a hit back to the attacker.' } },
+    // A line or two on the player's own turns. `basic` is for a new hero, until their first move. The rest are for a fighter
+    // who has an Ultimate (premades), until they use it; which one shows is AVCombatTutorial.firstFight's choice.
+    // `act` is the button to outline. `charge`, `again` and `blitz` only come up with the Ultimate meter on.
+    firstFight: {
+      basic: { act: 'basic', title: 'Pick Basic to attack.', text: 'Win to level up!' },
+      charge: { title: 'Charge your Ultimate.', text: 'Spend ST on moves, then you Focus: +{focus}%.' },
+      again: { title: 'Ultimate {now}% charged.', text: 'Keep using moves until you Focus again: +{focus}%.' },
+      blitz: { act: 'blitz', title: 'Ultimate {now}% charged.', text: 'Blitz to Focus right now: +{focus}%.' },
+      stamina: { title: 'Your Ultimate needs {cost} ST.', text: 'Use your moves. When ST runs low you Focus: back to {st}.' },
+      ready: { act: 'ultimate', title: 'Ultimate ready!', text: 'Your biggest hit, for {cost} ST.' },
+    },
     // On the defeat page, while the party is level {until} or lower.
     lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
     // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.
@@ -947,7 +972,7 @@
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
       { icon: '🕳️', name: 'Caves', desc: 'Look for a timbered rock mouth with a lit lantern. Two dozen are open across the world, the first just outside Willowmere. No key needed.', pills: [['⛏️ ore inside', 'up'], ['deeper = richer', 'up'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
-      { icon: '🚪', name: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon.', pills: [['👁 first person'], ['stays open', 'up']] },
+      { icon: '🚪', name: 'Hidden rooms', desc: 'When an eye floats over a bookcase, a hearth or a cracked wall, look in first person and inspect it. Each room holds one rare arm, move or summon. Ask people if they have heard any rumors.', pills: [['👁 first person'], ['stays open', 'up']] },
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
@@ -1010,7 +1035,7 @@
         { name: 'Spore Shroomling', cls: 'HEALER', element: 'POISON', sprite: 'mon_shroom_red' },
       ],
       stages: [
-        { name: 'Road Ambush', level: 1, foes: [1] },
+        { name: 'Road Ambush', level: 1, foes: [1], ambush: true }, // ambush: no backing out until it is won, only a run (RUN)
         { name: 'Boar Den', level: 2, foes: [0], recruit: 'kaede' },
         { name: 'Bandit Camp', level: 3, foes: [1, 2] },
         { name: 'Sprite Grove', level: 4, foes: [3, 0, 2] },
@@ -1532,11 +1557,12 @@
   // front of the player or by the kind of thing; an act that isn't listed says `use`. Six letters at most, so it fits.
   // Godot: a Resource read by the HUD scene.
   const WORLD_HUD = {
+    doors: { shop: 'Shop · Supplies', 'General Store': 'Shop · Seeds, herbs, tents', Outfitter: 'Shop · Tools', Clinic: 'Healing', owhouse: 'Somebody’s home', ruin: 'Ruins', tower: 'Open to visitors' }, // the line under a road building's name, by name or type
     verbs: {
       use: 'Use', next: 'Next', talk: 'Talk', shop: 'Shop', look: 'Look', climb: 'Climb', fish: 'Fish', fight: 'Fight',
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
-      examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
+      examine: 'Look', village: 'Enter', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
       region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
@@ -1571,6 +1597,9 @@
       more: 'Tell me more', again: 'Say that again', where: 'Where is…?', back: 'Something else', bye: 'Goodbye',
       ask: 'Anything else?', which: 'Where do you want to go?',
       places: { waystone: ['Waystone', 'the waystone'], exit: ['Way out of town', 'the way out of town'] },
+      // hidden rooms people have heard of (js/rumors.js). upTo: tiles on the world map
+      rumor: { ask: 'Heard any rumors?', again: 'Asked before', found: 'I found that place',
+        ways: [{ upTo: 60, say: 'a short walk {dir} of here' }, { upTo: 130, say: '{dir} of here' }, { say: 'far to the {dir}' }] },
       near: '{place} is just here, a few steps {dir}.', far: '{place} is {dir} of here.',
       dirs: { n: 'north', ne: 'north-east', e: 'east', se: 'south-east', s: 'south', sw: 'south-west', w: 'west', nw: 'north-west' },
     },
@@ -1590,6 +1619,11 @@
     found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
     letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
     details: { open: 'Full details', close: 'Close' },
+    premade: { kicker: 'Tier {tier} · {universe}', cls: 'Class', trait: 'Universe trait', noTrait: 'No unique battle trait.', moves: 'Moves', affinities: 'Affinities', level: 'Lv {n}', cost: '{n} ST',
+      slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
+      aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
+    rule: { more: 'Details' },
+    subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
   };
 
@@ -1624,12 +1658,13 @@
   const SETTINGS_BOARD = {
     rest: 'Tap a tile to change it. Saved at once.',
     tiles: [
-      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
-      { key: 'battleView', group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
+      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself, on the Action camera.']] },
+      // `start`: the camera before the player picks one, for their own turns and for auto battle (saved as `autoView`)
+      { key: 'battleView', start: { battleView: 'vs', autoView: 'action' }, group: 'battle', icon: '🎥', label: 'Battle camera', options: [['classic', 'Classic', 'Your team on one side, foes on the other. The camera stays still.'], ['vs', 'Vs', 'The camera circles the fight and cuts in on big hits.'], ['action', 'Action', 'Fighters run, take cover and close in.']] },
       { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
       { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
       { key: 'results', group: 'battle', icon: '🏆', label: 'After a win', options: [['full', 'Every page', 'See each page of the battle report.'], ['quick', 'Summary', 'Jump to the summary. Choices still stop you.']] },
-      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns. From your next battle.']] },
+      { key: 'turnOrder', group: 'battle', icon: '🏃', label: 'Turns · test', options: [['rounds', 'Rounds', 'Everyone acts once a round, fastest first.'], ['track', 'Speed race', 'Faster fighters get more turns, up to 3 to 1. From your next battle.']] },
       { key: 'ultMeter', group: 'battle', icon: '🌟', label: 'Ultimate · test', options: [[false, 'Stamina', 'An Ultimate only needs its stamina.'], [true, 'Meter', 'Focus and fight to charge it. From your next battle.']] },
       { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
       { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },
@@ -1773,11 +1808,14 @@
     hpMult: { fight: 0.55, elite: 0.7, boss: 0.95 },
     gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
     layerGoldScale: 0.18,      // +18% gold payout per deeper layer
-    layerUpgradeScale: 0.15,   // +15% stat upgrade amount per deeper layer
+    layerUpgradeScale: 0.04,   // +4% stat boost size per deeper layer, on top of growing with the party's level
     xpShare: 1,
     restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
     shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70, level: 55, tier: 65 },
-    upgrade: { atk: 24, def: 24, hp: 160 },
+// Permanent stat boosts are shares of what the party's average level gives in that stat, so they keep their worth.
+    // One level is about 6% at the start and 1% near the end. Read by boostAmount() in js/abyss.js.
+    upgrade: { atk: 0.18, def: 0.18, hp: 0.18 }, // one fighter: shop seeds and tonics, loot, crystals, mini-games
+    layerBoostMult: 1.5,       // the stat choice among a layer's rewards
     predeterminedShare: 0.4,   // share of flexible stops shown upfront; the rest start as "?" mystery rolls
     weights: [                 // flexible stops across every layer
       ['fight', 26], ['elite', 8], ['shop', 10], ['rest', 10], ['recruit', 8], ['loot', 9],
@@ -1861,7 +1899,7 @@
           accent: '#67f3ff', accent2: '#ff4fa7', glow: '#ffe066', eye: '#ffe066', ink: '#2a0f4a',
         },
         monster: { kind: 'leviathan', name: 'Rift Leviathan', scale: 1.0, eyes: 5, limbs: 7 },
-        award: { trophy: 'Abyss Conqueror', gold: 120, atk: 12, def: 12, hp: 120, note: 'You conquered Floor 12!' },
+        award: { trophy: 'Abyss Conqueror', gold: 120, boost: 0.08, note: 'You conquered Floor 12!' },
       },
       {
         index: 1, num: 2, id: 'ossuary', name: 'Sunken Ossuary', from: 12, to: 23,
@@ -1872,7 +1910,7 @@
           accent: '#62f5a8', accent2: '#d9ff66', glow: '#9bff8f', eye: '#d9ff66', ink: '#0d221c',
         },
         monster: { kind: 'serpent', name: 'Ocular Bone-Serpent', scale: 1.22, eyes: 8, limbs: 6 },
-        award: { trophy: 'Ossuary Vanquisher', gold: 155, atk: 14, def: 14, hp: 150, note: 'The Sunken Ossuary falls silent.' },
+        award: { trophy: 'Ossuary Vanquisher', gold: 155, boost: 0.08, note: 'The Sunken Ossuary falls silent.' },
       },
       {
         index: 2, num: 3, id: 'crucible', name: 'Crimson Crucible', from: 24, to: 35,
@@ -1883,7 +1921,7 @@
           accent: '#ff7b3b', accent2: '#ffcb47', glow: '#ff5126', eye: '#ffdf6b', ink: '#26070c',
         },
         monster: { kind: 'maw', name: 'Magma Maw Behemoth', scale: 1.46, eyes: 10, limbs: 9 },
-        award: { trophy: 'Crucible Breaker', gold: 190, atk: 16, def: 16, hp: 180, note: 'The volcanic forge cools behind you.' },
+        award: { trophy: 'Crucible Breaker', gold: 190, boost: 0.09, note: 'The volcanic forge cools behind you.' },
       },
       {
         index: 3, num: 4, id: 'astral', name: 'Astral Frost-Sea', from: 36, to: 47,
@@ -1894,7 +1932,7 @@
           accent: '#63f3ff', accent2: '#9a7bff', glow: '#b8fbff', eye: '#7cf6ff', ink: '#0b1838',
         },
         monster: { kind: 'medusa', name: 'Astral Medusoid Titan', scale: 1.70, eyes: 12, limbs: 12 },
-        award: { trophy: 'Astral Navigator', gold: 230, atk: 18, def: 18, hp: 210, note: 'The frozen mirrors shatter beneath your feet.' },
+        award: { trophy: 'Astral Navigator', gold: 230, boost: 0.09, note: 'The frozen mirrors shatter beneath your feet.' },
       },
       {
         index: 4, num: 5, id: 'mire', name: 'Whispering Mire', from: 48, to: 59,
@@ -1905,7 +1943,7 @@
           accent: '#ff4fb8', accent2: '#b3ff59', glow: '#ff66cb', eye: '#c4ff5e', ink: '#1d051f',
         },
         monster: { kind: 'hydra', name: 'Thousand-Eyed Hydra', scale: 1.95, eyes: 16, limbs: 12 },
-        award: { trophy: 'Mire Purger', gold: 270, atk: 20, def: 20, hp: 240, note: 'The whispering walls recoil from your light.' },
+        award: { trophy: 'Mire Purger', gold: 270, boost: 0.1, note: 'The whispering walls recoil from your light.' },
       },
       {
         index: 5, num: 6, id: 'eclipse', name: 'Eclipse Clockwork', from: 60, to: 71,
@@ -1916,7 +1954,7 @@
           accent: '#ffb84d', accent2: '#ff3864', glow: '#ffe07d', eye: '#ff4d6d', ink: '#1b0910',
         },
         monster: { kind: 'ophanim', name: 'Ophanim Void-Wheel', scale: 2.22, eyes: 20, limbs: 8 },
-        award: { trophy: 'Eclipse Shatterer', gold: 315, atk: 23, def: 23, hp: 275, note: 'The broken gears grind to a halt.' },
+        award: { trophy: 'Eclipse Shatterer', gold: 315, boost: 0.1, note: 'The broken gears grind to a halt.' },
       },
       {
         index: 6, num: 7, id: 'trench', name: 'The Drowned Horizon', from: 72, to: 83,
@@ -1927,7 +1965,7 @@
           accent: '#38e8ff', accent2: '#d9faff', glow: '#5ef2ff', eye: '#5ef2ff', ink: '#030b17',
         },
         monster: { kind: 'kraken', name: 'Abyssal Trench Kraken', scale: 2.52, eyes: 18, limbs: 14 },
-        award: { trophy: 'Trench Survivor', gold: 365, atk: 26, def: 26, hp: 310, note: 'You breach the crushing floor of the Black Tide.' },
+        award: { trophy: 'Trench Survivor', gold: 365, boost: 0.11, note: 'You breach the crushing floor of the Black Tide.' },
       },
       {
         index: 7, num: 8, id: 'maw', name: 'The Unseeing Maw', from: 84, to: 93,
@@ -1938,7 +1976,7 @@
           accent: '#ff2e7a', accent2: '#ffe066', glow: '#ff3b82', eye: '#ff2e7a', ink: '#040008',
         },
         monster: { kind: 'sovereign', name: 'The Unseeing Sovereign', scale: 2.88, eyes: 24, limbs: 16 },
-        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, atk: 35, def: 35, hp: 350, note: 'Ninety-four floors conquered. The Abyss lies still...' },
+        award: { trophy: 'Sovereign of the 8 Layers', gold: 500, boost: 0.12, note: 'Ninety-four floors conquered. The Abyss lies still...' },
       },
     ],
     // Hidden 6-floor Final Layer (Floors 95-100): Boss gauntlet on 95, 96, 98, 100 with midpoint Heals & Boons on 97 & 99.
@@ -1952,37 +1990,109 @@
       },
       monster: { kind: 'singularity', name: 'The Abyssal Singularity', scale: 3.15, eyes: 28, limbs: 16 },
     },
+    // Abyss-only gear, won by clearing a layer (js/abyss.js rollRelic). A name carries its quality ("Mythic Undertow"),
+    // so saves keep plain names and AVEngine.findTitle / findArm / findPet rebuild the record from this table.
+    relics: {
+      universe: 'The Abyss',
+      ownLayer: 0.75,          // chance a relic is from the layer just cleared; otherwise from any earlier one
+      luckPerLayer: 0.2,       // each deeper layer adds this share to the weight of every quality above the first
+      armPower: 1.25,          // relic move AP against a typical Arm of that slot (ordinary Arms stop at 1.2)
+      petPower: 240, petPowerPerLayer: 15,
+      // mult raises title percentages, move AP and summon power
+      qualities: [
+        { id: 'relic', prefix: '', label: 'Relic', weight: 50, mult: 1 },
+        { id: 'radiant', prefix: 'Radiant ', label: 'Radiant', weight: 28, mult: 1.12 },
+        { id: 'mythic', prefix: 'Mythic ', label: 'Mythic', weight: 16, mult: 1.25 },
+        { id: 'abyssal', prefix: 'Abyssal ', label: 'Abyssal', weight: 6, mult: 1.45 },
+      ],
+      // layer (from 0), name, title abilities [ability, power, element]: rules with power 0 do not grow with quality
+      title: [
+        { layer: 0, n: 'Riftborn Crown', a: [['GROWTH', 30], ['STAM', 20]] },
+        { layer: 0, n: 'First Light Bearer', a: [['ELEMENTAL BUFF', 30, 'LIGHT'], ['HLT', 12]] },
+        { layer: 1, n: 'Ossuary Sovereign', a: [['WITHER', 25], ['LIFE', 15]] },
+        { layer: 1, n: 'Bone Choir Conductor', a: [['FLOG', 25], ['ELEMENTAL BUFF', 30, 'DEATH']] },
+        { layer: 2, n: 'Crucible Heart', a: [['ATK', 30], ['ELEMENTAL BUFF', 35, 'FIRE']] },
+        { layer: 2, n: 'Slag-Crowned Tyrant', a: [['DESTRUCTION', 30], ['PIERCE', 0]] },
+        { layer: 3, n: 'Astral Navigator’s Halo', a: [['SHARPSHOOTER', 0], ['ELEMENTAL BUFF', 35, 'ICE'], ['HASTE', 15]] },
+        { layer: 3, n: 'Mirror of the Frost-Sea', a: [['FORESIGHT', 0], ['DEF', 30]] },
+        { layer: 4, n: 'Whisperer in the Mire', a: [['DRAIN', 45], ['ELEMENTAL BUFF', 35, 'POISON']] },
+        { layer: 4, n: 'Twice-Risen', a: [['DIVINITY', 0], ['HLT', 22]] },
+        { layer: 5, n: 'Eclipse Arbiter’s Seal', a: [['ELEMENTAL BUFF', 40, 'TIME'], ['HIGH IQ', 0], ['STAM', 30]] },
+        { layer: 5, n: 'Keeper of the Last Hour', a: [['STRATEGIST', 0], ['IMPENETRABLE SHIELD', 0]] },
+        { layer: 6, n: 'Leviathan’s Heir', a: [['CREATION', 45], ['ELEMENTAL BUFF', 40, 'WATER']] },
+        { layer: 6, n: 'Drowned Horizon', a: [['SLOW', 30], ['WITHER', 33], ['SPELL SHIELD', 0]] },
+        { layer: 7, n: 'Sovereign of the Eight Layers', a: [['ATK', 45], ['DEF', 45], ['SINGULARITY', 0]] },
+        { layer: 7, n: 'The Unseeing Eye', a: [['OBLITERATE', 0], ['FEAR', 45], ['ELEMENTAL BUFF', 45, 'DARK']] },
+      ],
+      arm: [
+        { layer: 0, n: 'Riftlight Cleave', k: 'BASIC', e: 'LIGHT' },
+        { layer: 0, n: 'Chasmfall', k: 'SPECIAL', e: 'GRAVITY' },
+        { layer: 1, n: 'Grave Hymn', k: 'SPECIAL', e: 'DEATH' },
+        { layer: 1, n: 'Ribcage Prison', k: 'ULTIMATE', e: 'BLEED' },
+        { layer: 2, n: 'Crucible Breaker', k: 'ULTIMATE', e: 'FIRE' },
+        { layer: 2, n: 'Molten Uppercut', k: 'BASIC', e: 'FIRE' },
+        { layer: 3, n: 'Shattered Mirror Waltz', k: 'SPECIAL', e: 'ICE' },
+        { layer: 3, n: 'Starless Winter', k: 'ULTIMATE', e: 'ICE' },
+        { layer: 4, n: 'Mire’s Embrace', k: 'SPECIAL', e: 'POISON' },
+        { layer: 4, n: 'Thousand Whispers', k: 'ULTIMATE', e: 'PSYCHIC' },
+        { layer: 5, n: 'Second Hand', k: 'BASIC', e: 'TIME' },
+        { layer: 5, n: 'Eclipse at Midnight', k: 'ULTIMATE', e: 'TIME' },
+        { layer: 6, n: 'Undertow', k: 'SPECIAL', e: 'WATER' },
+        { layer: 6, n: 'Black Tide Requiem', k: 'ULTIMATE', e: 'WATER' },
+        { layer: 7, n: 'Blind Verdict', k: 'SPECIAL', e: 'DARK' },
+        { layer: 7, n: 'The Abyss Gazes Back', k: 'ULTIMATE', e: 'DARK' },
+      ],
+      pet: [
+        { layer: 0, n: 'Rift Leviathan Hatchling', an: 'Prism Bite', ty: 'ENERGY' },
+        { layer: 0, n: 'Lantern Moth', an: 'Guiding Flare', ty: 'LIGHT' },
+        { layer: 1, n: 'Marrow Hound', an: 'Bone Snap', ty: 'BLEED' },
+        { layer: 1, n: 'Choirless Skull', an: 'Dead Note', ty: 'DEATH' },
+        { layer: 2, n: 'Forge Imp', an: 'Slag Spit', ty: 'FIRE' },
+        { layer: 2, n: 'Crucible Golem', an: 'Anvil Drop', ty: 'EARTH' },
+        { layer: 3, n: 'Glass Stag', an: 'Frozen Charge', ty: 'ICE' },
+        { layer: 3, n: 'Astral Jelly', an: 'Star Sting', ty: 'PSYCHIC' },
+        { layer: 4, n: 'Mire Crawler', an: 'Venom Kiss', ty: 'POISON' },
+        { layer: 4, n: 'Rot Shepherd', an: 'Bog Swarm', ty: 'NATURE' },
+        { layer: 5, n: 'Clockwork Raven', an: 'Stolen Second', ty: 'TIME' },
+        { layer: 5, n: 'Eclipse Moth', an: 'Umbral Dust', ty: 'DARK' },
+        { layer: 6, n: 'Trench Angler', an: 'Lure and Snap', ty: 'WATER' },
+        { layer: 6, n: 'Pressure Wraith', an: 'Crushing Deep', ty: 'GRAVITY' },
+        { layer: 7, n: 'Eye of the Sovereign', an: 'Unseeing Gaze', ty: 'DARK' },
+        { layer: 7, n: 'Eighth Layer Dragon', an: 'Final Breath', ty: 'ENERGY' },
+      ],
+    },
     // Floor 99 Random Boon Event table (all boons revive & full-heal the party before Floor 100).
+    // partyBoost holds shares, like upgrade above; {atk} {def} {hp} in desc become the rolled amounts.
     boons: [
       {
         id: 'titans_ascension', icon: '⚡', name: "Titan's Ascension", tag: 'PARTY SURGE',
-        desc: 'Full party revival & heal, plus +45 ATK, +45 DEF, and +450 MAX HP to every active fighter.',
-        partyBoost: { atk: 45, def: 45, hp: 450 }, gold: 150, levels: 0, gearKind: null,
+        desc: 'Full party revival & heal, plus +{atk} ATK, +{def} DEF, and +{hp} MAX HP to every active fighter.',
+        partyBoost: { atk: 0.12, def: 0.12, hp: 0.12 }, gold: 150, levels: 0, gearKind: null,
       },
       {
         id: 'singularity_crown', icon: '👑', name: 'Crown of the Singularity', tag: 'MYTHIC TITLE',
-        desc: 'Full party revival & heal, +35 ATK/DEF & +300 MAX HP for everyone, +250g, and a rolled Title.',
-        partyBoost: { atk: 35, def: 35, hp: 300 }, gold: 250, levels: 0, gearKind: 'title',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, +250g, and an Abyss relic title.',
+        partyBoost: { atk: 0.1, def: 0.1, hp: 0.1 }, gold: 250, levels: 0, gearKind: 'title',
       },
       {
         id: 'astral_arsenal', icon: '🦾', name: 'Astral Arsenal', tag: 'MYTHIC ARM',
-        desc: 'Full party revival & heal, +60 ATK, +25 DEF & +250 MAX HP for everyone, and a rolled Combat Arm.',
-        partyBoost: { atk: 60, def: 25, hp: 250 }, gold: 120, levels: 0, gearKind: 'arm',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, and an Abyss relic move.',
+        partyBoost: { atk: 0.16, def: 0.07, hp: 0.08 }, gold: 120, levels: 0, gearKind: 'arm',
       },
       {
         id: 'leviathan_pact', icon: '🐉', name: "Leviathan's Pact", tag: 'MYTHIC SUMMON',
-        desc: 'Full party revival & heal, +40 ATK, +50 DEF & +500 MAX HP for everyone, and a rolled Summon.',
-        partyBoost: { atk: 40, def: 50, hp: 500 }, gold: 120, levels: 0, gearKind: 'pet',
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP for everyone, and an Abyss relic summon.',
+        partyBoost: { atk: 0.1, def: 0.13, hp: 0.14 }, gold: 120, levels: 0, gearKind: 'pet',
       },
       {
         id: 'chrono_surge', icon: '⏳', name: 'Chrono-Surge', tag: '+5 LEVELS',
-        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +25 ATK & +25 DEF.',
-        partyBoost: { atk: 25, def: 25, hp: 200 }, gold: 180, levels: 5, gearKind: null,
+        desc: 'Full party revival & heal, +5 Levels to every party fighter, plus +{atk} ATK, +{def} DEF & +{hp} MAX HP.',
+        partyBoost: { atk: 0.07, def: 0.07, hp: 0.07 }, gold: 180, levels: 5, gearKind: null,
       },
       {
         id: 'void_overdrive', icon: '🔥', name: 'Void Overdrive', tag: 'GLASS CANNON',
-        desc: 'Full party revival & heal, +75 ATK, +30 DEF & +350 MAX HP across the party, plus +300g.',
-        partyBoost: { atk: 75, def: 30, hp: 350 }, gold: 300, levels: 0, gearKind: null,
+        desc: 'Full party revival & heal, +{atk} ATK, +{def} DEF & +{hp} MAX HP across the party, plus +300g.',
+        partyBoost: { atk: 0.2, def: 0.08, hp: 0.1 }, gold: 300, levels: 0, gearKind: null,
       },
     ],
     minigame: {
@@ -1994,8 +2104,8 @@
       ],
     },
     shrine: {
-      bloodHpShare: 0.25, bloodAtk: 14, bloodDef: 10,
-      tributeGold: 30, tributeHp: 110,
+      bloodHpShare: 0.25, bloodAtk: 0.14, bloodDef: 0.1, // shares, like upgrade above
+      tributeGold: 30, tributeHp: 0.14,
     },
     find: {
       goldBase: 28, goldPerDepth: 4, elixirHeal: 0.5, elixirGold: 15, salvageGold: 30,
@@ -2075,7 +2185,7 @@
     },
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
+    WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

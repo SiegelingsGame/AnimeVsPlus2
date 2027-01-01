@@ -58,7 +58,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
           assert.equal(seen.lines, 0, `${at}: names have no leader lines`);
           const gap = (a, b) => Math.hypot(Math.max(a.l - b.r, 0, b.l - a.r), Math.max(a.t - b.b, 0, b.t - a.b)), towns = seen.pins.filter(p => p.kind === 'town');
           for (const p of seen.pins) if (p.label) for (const q of towns) if (q.l !== p.l || q.t !== p.t) assert(gap(p.label, p) < gap(p.label, q), `${at}: ${p.label.name} is nearer another town's pin`);
-          const key = ['Town', 'Shop', 'Inn', 'Cave / ruins', 'Exit / ladder', 'House / inn', 'Main story'].filter(word => new RegExp(`(^|\\s)${word}(\\s|$)`).test(seen.key.replace(/\s+/g, ' ')));
+          const key = ['Town', 'Shop', 'Inn', 'Cave', 'Ruins', 'Exit / ladder', 'House / inn', 'Main story'].filter(word => new RegExp(`(^|\\s)${word}(\\s|$)`).test(seen.key.replace(/\s+/g, ' ')));
           if (mode === 'world') {
             assert.equal(seen.towns, 6, `${at}: all six towns are named`); assert.deepEqual([...new Set(seen.pins.map(p => p.kind))], ['town'], `${at}: only towns have pins`); assert.equal(seen.pins.length, 6);
             seen.badges.forEach((a, i) => seen.badges.slice(i + 1).forEach(b => assert(!over(a, { l: b.l + 2.5, t: b.t + 2.5, r: b.r - 2.5, b: b.b - 2.5 }), `${at}: two pins overlap`)));
@@ -68,7 +68,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
             // Ember Wastes stays on the desert, not on the graveyard south of it
             const ember = seen.names.find(n => /^Ember\sWastes$/.test(n.name)), ty = ((ember.t + ember.b) / 2 - map.t) / (map.b - map.t) * 550; assert(ty > 180 && ty < 350, `${at}: Ember Wastes lies on its desert (row ${ty.toFixed(0)})`);
           }
-          if (mode === 'local') { for (const p of seen.pins) if (p.label) assert(['shop', 'inn', 'exit'].includes(p.kind), `${at}: a ${p.kind} is named`); assert(!key.includes('Cave / ruins') && !key.includes('Town'), `${at}: the key lists what is shown`); }
+          if (mode === 'local') { for (const p of seen.pins) if (p.label) assert(['town', 'village', 'cave', 'ruin', 'shop', 'inn', 'exit'].includes(p.kind), `${at}: a ${p.kind} is named`); for (const [word, kind] of [['Cave', 'cave'], ['Ruins', 'ruin']]) assert.equal(key.includes(word), seen.pins.some(p => p.kind === kind), `${at}: a ${kind} in view is in the key`); assert.equal(key.includes('Town'), seen.pins.some(p => p.kind === 'town'), `${at}: a town in view is in the key`); /* Local opens first, so it names the places around the player */ }
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${size}-${place}-${mode}.png`) });
         }
         const again = await page.evaluate(() => { const ms = []; __AVX.setMapMode('world'); for (let i = 0; i < 5; i++) { __AVX.toggleMap(false); const t = performance.now(); __AVX.toggleMap(true); ms.push(performance.now() - t); } __AVX.toggleMap(false); return ms.sort((a, b) => a - b)[2]; });

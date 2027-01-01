@@ -15,8 +15,9 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const CD = window.AVClassDeeds; // what only some classes can do there
+  const PT = window.AVPathTitles; // the title each subclass and speciality earns
   const SITE = window.AVSiteScenes; // what happens at a quest marker
-  const TL = window.AVTownLife, TT = window.AVTownTalk;
+  const TL = window.AVTownLife, TT = window.AVTownTalk, RM = window.AVRumors;
   const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const FW = window.AVFiveWorlds; // the five worlds themselves (js/five_worlds.js)
   const FS = window.AVFiveScenes; // what happens at each step of their trails (js/five_scenes.js)
@@ -288,8 +289,15 @@
     const key = (mv && (mv.type || mv.element)) || 'PHYSICAL';
     return `<button class="btn small el-buy" style="${elFlairStyle(key, mv)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
-  const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
-  const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
+  // Emblems (js/emblems.js) stand in for emoji. With no size they follow the text size (.emb in css/style.css).
+  /** An element's rule for a card: the short line, with the full numbers behind a "Details" toggle. */
+  const elRule = el => `<p class="rule-short">${esc(ELEMENTS[el].short)}</p><details class="rule-more"><summary>${esc(D.MENU_PANELS.rule.more)}</summary><p>${esc(ELEMENTS[el].desc)}</p></details>`;
+  const EM = window.AVEmblems;
+  const elEm = (el, size) => EM.element(el, size) || ELEMENTS[el]?.emoji || '';
+  const enhEm = (type, size) => EM.enhancer(type, size) || ENHANCERS[type]?.emoji || '';
+  const clsEm = (c, size) => EM.cls(c, size) || CLASSES[c]?.emoji || '';
+  const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${elEm(el)} ${el}</span>`;
+  const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${clsEm(c)} ${c}</span>`;
   function toast(msg) {
     // Never over a foe's last words, or the buttons of the panel before a fight: wait until they are gone.
     if (document.querySelector('.result-story, .modal.prebattle')) { setTimeout(() => toast(msg), 500); return; }
@@ -618,6 +626,11 @@
     }
     return learned;
   }
+  /** Add the route titles these fighters have earned to the party's gear. Returns the new title records. */
+  function grantPathTitles(fighters = S.roster) {
+    return fighters.flatMap(c => PT.earned(c)).map(title => grantGear('titles', title.n)).filter(got => got && got.isNew).map(got => got.rec);
+  }
+  const pathTitleLine = title => title ? `${EM.ability('title')} <small>${esc(D.MENU_PANELS.subclass.title)}</small> <b>${esc(title.n)}</b> <span>${esc(PT.words(title))}</span>` : '';
   function grantGear(kind, name) {
     if (!name) return null;
     const rec = kind === 'titles' ? E.findTitle(name) : kind === 'arms' ? E.findArm(name) : E.findPet(name);
@@ -939,6 +952,8 @@
       for (const pet of st.cardSummons || []) { const card = E.cardById(pet.fromCard, pet.u), i = card?.om ? card.om.indexOf(pet.an) : -1; if (i >= 0 && i < 3) pet.an = card.m[i][0]; }
       st.v = 26;
     }
+    // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
+    for (const c of st.roster) if (c.card && c.spd > D.BATTLE_RULES.track.maxSpeed) c.spd = E.findCard(c.card)?.spd ?? c.spd;
     const cp = st.battleCheckpoint;
     if (!cp?.B?.units?.length || cp.B.over || !cp.spec || !cp.enc) st.battleCheckpoint = null;
     // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
@@ -1089,6 +1104,7 @@
         const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
         if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
       }
+      grantPathTitles([c]);
       if (r.levels) c.hp = null;
       xpRows.push({ c, active, share, beforeLevel, beforeXp, before, ...r });
     }
@@ -1283,6 +1299,7 @@
   function resumeAdventure(existing) {
     walking = null;
     S = migrate(existing);
+    grantPathTitles(); // routes taken before path titles existed
     for (const c of S.roster) if (c.look) ensureCustomSprite(c);
     if (S.pendingPokemonCapture) {
       setView(null);
@@ -2837,9 +2854,24 @@
       const nm = document.getElementById('nm'); nm.addEventListener('input', () => { st.name = nm.value; });
       on('#studio-more', 'click', b => {
         const progression = st.step === 'cls' ? classProgression(current) : '';
-        menuPanel(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-studio-detail');
-        $modal.querySelector('.modal').classList.add('studio-guide-modal');
-        on('#close-studio-detail', 'click', closeModal, $modal);
+        const close = `<button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button>`;
+        const show = (html, first) => {
+          menuPanel(html, b, first);
+          $modal.querySelector('.modal').classList.add('studio-guide-modal');
+          on('#close-studio-detail', 'click', closeModal, $modal);
+          // A subclass card (or a tab on the subclass page) opens that subclass's own page.
+          $modal.querySelectorAll('[data-subclass]').forEach(card => {
+            const open = () => showSubclass(card.dataset.subclass);
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+          });
+        };
+        const showClass = () => show(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer">${close}</div>`, '#close-studio-detail');
+        const showSubclass = element => {
+          show(`${subclassPage(current, element)}<div class="studio-modal-footer"><button class="btn" id="subclass-back">← ${esc(D.MENU_PANELS.subclass.back)}</button>${close}</div>`, '#subclass-back');
+          on('#subclass-back', 'click', showClass, $modal);
+        };
+        showClass();
       });
       on('#choice-prev', 'click', () => chooseStudio(-1)); on('#choice-next', 'click', () => chooseStudio(1));
       const carousel = document.querySelector('.studio-carousel'); let touchX = null;
@@ -2880,7 +2912,7 @@
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       if (st.mode === 'card') hero.classTier = D.tierForLevel(hero.level);
-      S = newState(hero); unlockChick(S); save();
+      S = newState(hero); S.tutorial = tutorial; unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else beginAdventure(false);
@@ -3027,7 +3059,10 @@
         carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
         carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) choosePremade(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
       }
-      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(cardName(c))} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || D.universeName(c.u))}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
+      on('#premade-more', 'click', b => {
+        menuPanel(`${premadePage(c, sprite, sc, T)}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal);
+      });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.uf); });
@@ -3243,7 +3278,7 @@
     return parts.length ? `<div class="affline small">${parts.join('')}</div>` : '';
   }
   function affinityPanel(c) {
-    const a = affinityOf(c), el = e => `${ELEMENTS[e].emoji} <b>${e}</b>`;
+    const a = affinityOf(c), el = e => `${elEm(e)} <b>${e}</b>`;
     if (a.card) return `<div class="panel"><h3>🧬 Affinities</h3><p class="muted small">Card fighters keep the affinities from their card.</p>${affinityLine(c) || '<p class="muted small">None.</p>'}</div>`;
     const A = D.AFFINITY, rm = E.affinityCost(c, 'remove'), rs = E.affinityCost(c, 'resist');
     const bar = (n, need) => `<div class="xpbar aff-bar"><i style="width:${Math.min(100, 100 * (n || 0) / need)}%"></i></div><span class="small muted">${fmt(n || 0)} / ${fmt(need)}</span>`;
@@ -3289,7 +3324,7 @@
     // Enhancers carry their keyword as a badge; the full rule is in the tooltip.
     const power = key === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`;
     return `<div class="mv el-flair move-line ${cls}" style="${elFlairStyle(key, m)}" title="${esc(en ? D.enhancerWords(m.type, ap) : info.desc)}">${elFlairBg(key, m)}
-      <b>${info.emoji} ${esc(m.name)}</b>
+      <b>${en ? enhEm(key) : elEm(key)} ${esc(m.name)}</b>
       <span class="move-info"><span class="muted small">${en ? `<span class="enh-tag">${esc(en.tag)}</span>` : slotTag(m.slot)}${rank}</span>
         <span class="move-ap">${power}</span>
       </span><span class="move-side"><span class="cost">${COST[m.slot]} ST</span>${extra}</span></div>`;
@@ -3541,7 +3576,7 @@
     const story = c.recruitId && D.RECRUITS[c.recruitId] && window.AVCompanionStories?.[c.recruitId];
     t.innerHTML = `
       ${rosterChips(c)}
-      ${charCard(c, `${c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : ''}<div class="row card-actions">
+      ${charCard(c, `${c.subclass ? `<div class="path-badges"><span class="pbadge sub" data-path-page role="button" tabindex="0" aria-label="${esc(D.MENU_PANELS.subclass.view)}: ${esc(c.subclass.name)}">${EM.subclass(c.cls, c.subclass, 34)}<span><small>Subclass</small><b>${esc(c.subclass.name)}</b></span></span>${c.speciality ? `<span class="pbadge spec" data-path-page role="button" tabindex="0" aria-label="${esc(D.MENU_PANELS.subclass.view)}: ${esc(c.speciality.name)}">${EM.speciality(c.cls, c.subclass, c.speciality.element, 34)}<span><small>Speciality</small><b>${esc(c.speciality.name)}</b></span></span>` : `<span class="pbadge spec off"><span><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span></span>`}</div>` : ''}<div class="row card-actions">
         <button class="btn party-back" data-sub="partyView|list" title="Back to the party list" aria-label="Back to the party list">◀</button>
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         ${c.pendingChoices?.length ? '<button class="btn" data-learn>Learn</button>' : ''}
@@ -3549,6 +3584,12 @@
         <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!story)}`;
     if (story) on('.companion-talk', 'click', button => companionCard(c, story, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
+    // The path badges open the fighter's subclass page.
+    t.querySelectorAll('[data-path-page]').forEach(badge => {
+      const open = () => openSubclass(c.cls, c.subclass.element, badge);
+      badge.addEventListener('click', open);
+      badge.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    });
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
       if (S.party.includes(id)) {
@@ -3870,6 +3911,10 @@
     const wordOf = choice => choice.type ? D.enhancerTag(choice.type) : choice.element;
     const badgeOf = choice => choice.type ? `<span class="enh-tag" title="${esc(infoOf(choice).desc)}">${esc(wordOf(choice))}</span>` : esc(wordOf(choice));
     const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
+    // The emblem the choice earns: an enhancer tile, the subclass crest or the speciality crest.
+    const emblemOf = choice => choice.type ? enhEm(choice.type)
+      : slot === 'special' ? EM.subclass(fighter.cls, choice.element)
+      : slot === 'ultimate' && fighter.subclass ? EM.speciality(fighter.cls, fighter.subclass, choice.element) : elEm(choice.element);
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
       if (fighter.spriteMode === 'custom') return current;
@@ -3899,8 +3944,8 @@
         <button class="btn ghost" data-choice-offset="-1" aria-label="Previous reward option" ${choices.length < 2 ? 'disabled' : ''}>‹</button>
         <div class="level-choice-selected" aria-live="polite"></div>
         <button class="btn ghost" data-choice-offset="1" aria-label="Next reward option" ${choices.length < 2 ? 'disabled' : ''}>›</button>
-      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${infoOf(choice).emoji} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
-      <p class="level-choice-desc"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
+      </div>` : `<div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option" data-choice="${keyOf(choice)}" style="--elc:${colorOf(choice)}"><b>${emblemOf(choice)} ${esc(choice.name)}</b><small>${badgeOf(choice)}${choice.type && masteredEnh(fighter.cls, choice.type) ? ' ★' : ''}</small></button>`).join('')}</div>`}
+      <p class="level-choice-desc"></p><p class="level-choice-title path-title"></p>${confirmButton ? '' : '<button class="btn primary level-choice-confirm" id="confirm-path"></button>'}`;
     const confirm = confirmButton || section.querySelector('#confirm-path');
     const showPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
@@ -3912,9 +3957,11 @@
       if (compact) {
         const label = section.querySelector('.level-choice-selected');
         label.dataset.choice = keyOf(selected);
-        label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
+        label.innerHTML = `<b>${emblemOf(selected)} ${esc(selected.name)}</b><small>${badgeOf(selected)}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
-      section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
+      section.querySelector('.level-choice-desc').innerHTML = selected.type ? esc(D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level))) : ELEMENTS[selected.element] ? elRule(selected.element) : esc(infoOf(selected).desc);
+      const earns = slot === 'special' ? PT.titleFor(fighter.cls, selected.element) : slot === 'ultimate' && fighter.subclass ? PT.titleFor(fighter.cls, fighter.subclass.element, selected.element) : null;
+      section.querySelector('.level-choice-title').innerHTML = pathTitleLine(earns);
       confirm.textContent = `Choose ${selected.name}`;
       section.querySelector('.level-choice-stage').style.setProperty('--elc', colorOf(selected));
       section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${wordOf(selected)}`;
@@ -3979,7 +4026,9 @@
       if (!move) return;
       confirmed = true;
       confirm.disabled = true;
+      const titles = grantPathTitles([fighter]);
       save();
+      if (titles.length) toast(titles.map(title => `${EM.ability('title')} ${esc(D.MENU_PANELS.subclass.newTitle)}: <b>${esc(title.n)}</b><br><span class="small">${esc(PT.words(title))}</span>`).join('<br>'));
       stopPreview();
       onConfirm(move);
     });
@@ -4160,13 +4209,13 @@
         if (S.gold < cost) return toast(`You need 🪙 ${fmt(cost)}.`);
         if (!E.trainAffinity(c, el, action)) return;
         S.gold -= cost; save();
-        toast(action === 'resist' ? `${esc(c.name)} trained ${ELEMENTS[el].emoji} ${el} into a <b>resistance</b>.` : `${esc(c.name)} is no longer weak to ${ELEMENTS[el].emoji} ${el}.`);
+        toast(action === 'resist' ? `${esc(c.name)} trained ${elEm(el)} ${el} into a <b>resistance</b>.` : `${esc(c.name)} is no longer weak to ${elEm(el)} ${el}.`);
         hub('dojo');
       }, t);
       on('[data-final]', 'click', b => {
         const [el, kind] = b.dataset.final.split('|');
         if (!E.chooseAffinity(c, el, kind)) return;
-        save(); toast(`${esc(c.name)} now <b>${kind === 'repel' ? 'repels' : 'absorbs'}</b> ${ELEMENTS[el].emoji} ${el}!`); hub('dojo');
+        save(); toast(`${esc(c.name)} now <b>${kind === 'repel' ? 'repels' : 'absorbs'}</b> ${elEm(el)} ${el}!`); hub('dojo');
       }, t);
       return;
     }
@@ -4277,7 +4326,7 @@
    *  Godot: a PanelContainer scene per fighter (same data as the battle party card). */
   function partyCard(c, pick = false) {
     const st = E.charStats(c), hp = hpOf(c), a = battleAffinity(c), A = D.AFFINITY, g = gearOf(c);
-    const elName = e => `${ELEMENTS[e].emoji} ${e[0]}${e.slice(1).toLowerCase()}`;
+    const elName = e => `${elEm(e)} ${e[0]}${e.slice(1).toLowerCase()}`;
     const rows = AFF_DETAIL.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, ico, label, what]) => `<div class="pc-aff-row aff-${k}">
         <span class="pc-aff-k">${ico} ${label}</span><span class="pc-aff-els">${a[k].filter(e => ELEMENTS[e]).map(e => {
           const prog = a.earned && k === 'resist' ? [a.resisted?.[e] || 0, A.immunityDamage(c.level), 'to immunity']
@@ -4483,7 +4532,7 @@
     const item = grantItem(...won.gift); if (won.title) grantGear('titles', won.title);
     save();
     const next = CD.next(S, cls);
-    toast(`${D.CLASSES[cls].emoji} <b>${className(cls)} deed ${won.count}</b> · ${esc(item)}${won.title ? `<br>🎖️ New title: <b>${esc(won.title)}</b>` : next ? `<br>${next.need - won.count} more for a new title` : ''}`);
+    toast(`${clsEm(cls)} <b>${className(cls)} deed ${won.count}</b> · ${esc(item)}${won.title ? `<br>${EM.ability('title')} New title: <b>${esc(won.title)}</b>` : next ? `<br>${next.need - won.count} more for a new title` : ''}`);
   }
   /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
   function playSite(exp, id, index, ri, riftDone) {
@@ -4638,7 +4687,9 @@
     ]);
     return true;
   }
-  const chatReply = (npc, exp) => TT.has(npc.id) && !exp.o.lessonOn?.() ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }] : [];
+  const chatReply = (npc, exp) => exp.o.lessonOn?.() ? [] : TT.has(npc.id) ? [{ label: 'Let’s talk', next: () => townChat(npc, exp) }]
+    // people with a job to give have no open talk, so what they heard is asked here, and leads back to the job
+    : exp.rumorReply(npc, say => exp.choose(npc.name, say, [...chatReply(npc, exp), { label: D.WORLD_HUD.talk.back, next: () => questNpc(npc, exp) }, { label: D.WORLD_HUD.talk.bye }]));
   /** An open conversation (js/town_talk.js): each answer leads to what can be said next, until the player says goodbye. False for people without one. */
   let lastChat = { id: null, at: 0 }; // who spoke last and when, only for the greeting
   function townChat(npc, exp) {
@@ -4648,9 +4699,10 @@
     let asked = 0;
     const turn = (lines, topic) => {
       lastChat = { id: npc.id, at: Date.now() }; save();
-      exp.choose(npc.name, lines, [
-        ...TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } })),
-        ...exp.whereReply(npc, say => turn(say, topic)),
+      const rumors = exp.rumorReply(npc, say => { asked++; turn(say, topic); });
+      const topics = TT.choices(npc.id, S, topic).map(c => ({ label: c.ask, ...(c.heard && { detail: 'Asked before' }), next: () => { asked++; turn(TT.ask(npc.id, c.id, S, topic), c.id); } }));
+      topics.splice(rumors[0]?.detail ? topics.length : 1, 0, ...rumors); // a new one is second: a phone shows about four replies before it scrolls
+      exp.choose(npc.name, lines, [...topics, ...exp.whereReply(npc, say => turn(say, topic)),
         { label: D.WORLD_HUD.talk.bye, next: () => exp.say(npc.name, [TT.leave(npc.id, asked)]) }]);
     };
     turn(first.lines, first.topic);
@@ -4973,20 +5025,27 @@
   function openDoor(exp, formed) {
     const { rescue, people } = BA, name = people.boggrin.name;
     exp.path = []; exp.keys.clear();
-    if (cutsceneMode() !== 'off') return exp.say(name, rescue.door, () => { formed(); Promise.race([dressBastion(), new Promise(done => setTimeout(done, 3000))]).catch(() => {}).then(() => { if (VIEW === exp) portalCinematic(); }); }, null, { skip: true });
+    if (cutsceneMode() !== 'off') return exp.say(name, rescue.door, () => { formed(); Promise.race([dressBastion(), new Promise(done => setTimeout(done, 3000))]).catch(() => {}).then(() => { if (VIEW === exp) portalCinematic(exp); }); }, null, { skip: true });
     exp.say(name, rescue.door, () => exp.say('', [rescue.told], () => {
       formed(); exp.syncObj(P.PORTAL.uid); AU.sfx('summon'); exp.updateGoal(); boggrinStops(exp);
     }, null, { skip: true }), null, { skip: true });
   }
-  function portalCinematic() {
-    const scene = P.PORTAL_SCENE, gate = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { x: gate.x + (gate.dx || 0), y: gate.y };
-    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, scene.sub); };
-    setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
+  /** The film of the Old Arch opening. The hero stands at the arch in Willowmere, so it borrows the town that is already there:
+   *  nothing is built or closed, and Boggrin is brought in as a guest. Anywhere else the world would make room for a town of the film's own. */
+  function portalCinematic(exp) {
+    const scene = P.PORTAL_SCENE, inTown = exp.map.id === scene.map, gate = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid), spot = { x: gate.x + (gate.dx || 0), y: gate.y };
+    const back = () => {
+      if (VIEW !== playing) return;
+      if (inTown) { VIEW = exp; exp.syncObj(P.PORTAL.uid); exp.updateHud(); exp.updateGoal(); exp.playMusic(); watchDoor(exp); cordSoon(exp); } else enterWorld(true);
+      VIEW.banner(scene.title, scene.sub);
+    };
+    if (!inTown) setView(null); // the world's view closes first and hands its 3D renderer on
+    AU.music(scene.music);
     const { id, name, x, y } = { ...BA.people.boggrin, x: 16, y: 25 };
-    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: partyChars().map(spriteForChar),
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: partyChars().map(spriteForChar), view: inTown ? exp : null,
       guests: [{ id, name, key: boggrinKey(), x, y, home: { x, y }, wander: 0, lines: [] }] }, back);
-    const playing = { destroy: film.close, pause() {} };
-    setView(playing);
+    const playing = { destroy() { film.close(); if (inTown) exp.destroy(); }, pause() {} };
+    if (inTown) VIEW = playing; else setView(playing); // not setView in town: the town behind the film stays open
   }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
@@ -5048,6 +5107,7 @@
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
     panel.querySelector('.letter-keep').onclick = close; AU.sfx('item');
   }
+  const cordSoon = exp => { if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); }; // after the place's own banner, and after the film of the rift
   /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
   function cordPulls(exp) {
     if (!UB.pullDue(S) || BA.inside(S) || exp.map.id === BA.id || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
@@ -5328,6 +5388,7 @@
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
       guests,
+      rumor: (npc, exp) => { const r = !lessonOn() && RM.next(npc.id, S); return r ? { kind: r.kind, heard: r.heard, tell: () => { const say = RM.tell(npc.id, S, exp.map.id); save(); return say; } } : null; },
       linesFor: npc => {
         if (npc.id === RU.person.id) return sisterTalks();
         if (npc.id === BA.people.xia.id) { const first = !BA.seen(S, 'met'), said = first ? BA.welcome(S) : BA.xiaLines(S); if (first) BA.remember(S, 'met'); save(); return said; }
@@ -5385,7 +5446,7 @@
         if (m.id === BA.id) arriveAtBastion(m, exp);
         arriveInFive(m, exp);
         watchDoor(exp);
-        if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
+        cordSoon(exp);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -6753,13 +6814,14 @@
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.basic}</span><h3>Starting elements</h3></div>
         <div class="profile-elements">${D.STARTER_ELEMENTS[cls].map(element => elTag(element)).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.enhancer}</span><h3>Choose an enhancer</h3></div>
-        <div class="profile-elements">${allowedEnh(cls).map(type => `<span class="tag">${ENHANCERS[type].emoji} ${esc(D.ENHANCER_NAMES[type]?.[0] || type)}${masteredEnh(cls, type) ? ' ★' : ''}</span>`).join('')}</div></section>
+        <div class="profile-elements">${allowedEnh(cls).map(type => `<span class="tag">${enhEm(type)} ${esc(D.ENHANCER_NAMES[type]?.[0] || type)}${masteredEnh(cls, type) ? ' ★' : ''}</span>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.SLOT_UNLOCK.special}</span><h3>Subclass paths</h3></div>
         <div class="profile-branches">${Object.entries(D.MOVE_TREES[cls]).map(([element, [name, paths]]) => `
-          <article class="profile-branch" style="${elc(element)}">
-            <div class="profile-branch-title">${pxIcon(D.SUBCLASS_SPRITES[cls][element], 42)}<div><h4>${esc(name)}</h4>${elTag(element)}</div></div>
+          <article class="profile-branch" style="${elc(element)}" data-subclass="${element}" role="button" tabindex="0" aria-label="${esc(D.MENU_PANELS.subclass.view)}: ${esc(name)}">
+            <div class="profile-branch-title">${pxIcon(D.SUBCLASS_SPRITES[cls][element], 42)}<div><h4>${EM.subclass(cls, element)} ${esc(name)}</h4>${elTag(element)}</div></div>
             <p class="profile-ultimate-label">LV ${D.SLOT_UNLOCK.ultimate} · ULTIMATE PATHS</p>
-            <ul>${paths.map(([ultimate, speciality]) => `<li style="${elc(ultimate)}"><span aria-label="${ultimate}" title="${ultimate}">${ELEMENTS[ultimate].emoji}</span> ${esc(speciality)}</li>`).join('')}</ul>
+            <ul>${paths.map(([ultimate, speciality]) => `<li style="${elc(ultimate)}"><span title="${ultimate}">${EM.speciality(cls, element, ultimate, 30, ultimate)}</span> ${esc(speciality)}</li>`).join('')}</ul>
+            <span class="profile-branch-more" aria-hidden="true">${esc(D.MENU_PANELS.subclass.view)} ▸</span>
           </article>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
@@ -6768,6 +6830,57 @@
     </div>`;
   }
 
+
+  /** Open a subclass page in a panel of its own (Party path badges, Codex). `after` reopens what the panel replaced. */
+  function openSubclass(cls, element, opener, after) {
+    const show = el => {
+      menuPanel(`${subclassPage(cls, el)}<div class="studio-modal-footer"><button class="btn primary" id="close-subclass">${esc(D.MENU_PANELS.details.close)}</button></div>`, opener, '#close-subclass');
+      $modal.querySelector('.modal').classList.add('studio-guide-modal');
+      on('#close-subclass', 'click', () => { closeModal(); if (after) after(); }, $modal);
+      $modal.querySelectorAll('[data-subclass]').forEach(tab => tab.addEventListener('click', () => show(tab.dataset.subclass)));
+    };
+    show(element);
+  }
+  /** A premade fighter's full sheet: class crest and sprite, stats, class perk, universe trait, moves and affinities. */
+  function premadePage(c, sprite, stats, trait) {
+    const T = D.MENU_PANELS.premade, element = E.cardElement(c);
+    const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
+    const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
+    const moves = c.m.map((m, i) => { const slot = ['basic', 'special', 'ultimate'][i] || 'basic', el = ELEMENTS[m[2]] ? m[2] : 'PHYSICAL';
+      return `<article class="spec-card" style="${elc(el)}">${elEm(el, 44)}<div>${when(slot)}<h4>${esc(m[0])}</h4>${elTag(el)}${elRule(el)}</div></article>`; });
+    const en = ENHANCERS[c.e[1]];
+    if (en) moves.push(`<article class="spec-card enh">${enhEm(c.e[1], 44)}<div>${when('enhancer')}<h4>${esc(c.e[0])}</h4><span class="tag">${esc(en.tag)}</span><p>${esc(D.enhancerWords(c.e[1], en.ap(1)))}</p></div></article>`);
+    const affinities = T.aff.map(([key, label]) => [label, (c[key] || []).filter(e => ELEMENTS[e])]).filter(([, list]) => list.length)
+      .map(([label, list]) => `<div class="premade-aff"><b>${esc(label)}</b><span>${list.map(elTag).join('')}</span></div>`).join('');
+    return `<div class="subclass-page premade-page" style="${elc(element)}">
+      <header class="subclass-head">${clsEm(c.c, 88)}<div><small>${esc(T.kicker.replace('{tier}', c.t).replace('{universe}', D.universeName(c.u)))}</small><h2>${esc(cardName(c))}</h2><span class="premade-page-tags">${clsTag(c.c)}${elTag(element)}</span></div>${pxIcon(sprite, 72)}</header>
+      <div class="premade-stats">${Object.entries(T.stats).map(([key, label]) => `<span><small>${esc(label)}</small><b>${fmt(stats[key])}</b></span>`).join('')}</div>
+      ${stage(T.cls, `<p class="subclass-move">${clsEm(c.c)} <b>${esc(className(c.c))}</b></p><p>${esc(CLASSES[c.c].desc)}</p>`)}
+      ${stage(T.trait, `<p class="subclass-move">${EM.ability('trait')} <b>${esc(trait?.name || D.universeName(c.u))}</b></p><p>${esc(trait?.desc || T.noTrait)}</p>`)}
+      ${stage(T.moves, `<div class="spec-cards">${moves.join('')}</div>`)}
+      ${affinities ? stage(T.affinities, affinities) : ''}
+    </div>`;
+  }
+
+  /** One subclass on its own page: its crest, sprite and Special move, then the three specialities it leads to. */
+  function subclassPage(cls, element) {
+    const T = D.MENU_PANELS.subclass, tree = D.MOVE_TREES[cls], [name, paths] = tree[element], sprite = D.SUBCLASS_SPRITES[cls]?.[element];
+    const moveName = (slot, el) => D.CLASS_MOVE_NAMES[cls]?.[slot]?.[el];
+    const stage = (level, title, body) => `<section class="profile-stage"><div class="profile-stage-title"><span>LV ${level}</span><h3>${esc(title)}</h3></div>${body}</section>`;
+    return `<div class="subclass-page" style="${elc(element)}">
+      <nav class="subclass-tabs" aria-label="${esc(T.tabs)}">${Object.entries(tree).map(([el, [n]]) => `<button type="button" class="subclass-tab${el === element ? ' sel' : ''}" data-subclass="${el}" aria-pressed="${el === element}">${EM.subclass(cls, el, 30)}<span>${esc(n)}</span></button>`).join('')}</nav>
+      <header class="subclass-head">${EM.subclass(cls, element, 88, name)}
+        <div><small>${esc(T.kicker.replace('{cls}', className(cls)))}</small><h2>${esc(name)}</h2>${elTag(element)}</div>${sprite ? pxIcon(sprite, 72) : ''}</header>
+      <p class="path-title boxed">${pathTitleLine(PT.titleFor(cls, element))}</p>
+      ${stage(D.SLOT_UNLOCK.special, T.special, `<p class="subclass-move">${elEm(element)} <b>${esc(moveName('special', element) || name)}</b></p>${elRule(element)}`)}
+      ${stage(D.SLOT_UNLOCK.ultimate, T.specialities, `<div class="spec-cards">${paths.map(([ultimate, speciality]) => {
+        const look = sprite && window.AVLpc?.specialityKey(sprite, ultimate);
+        return `<article class="spec-card" style="${elc(ultimate)}">${EM.speciality(cls, element, ultimate, 72, speciality)}
+          <div><h4>${esc(speciality)}${ultimate === element ? ` <span class="spec-pure">${esc(T.pure)}</span>` : ''}</h4>${elTag(ultimate)}
+            ${moveName('ultimate', ultimate) ? `<p class="subclass-move"><small>${esc(T.ultimate)}</small> <b>${esc(moveName('ultimate', ultimate))}</b></p>` : ''}${elRule(ultimate)}<p class="path-title">${pathTitleLine(PT.titleFor(cls, element, ultimate))}</p></div>${look ? pxIcon(look, 48) : ''}</article>`;
+      }).join('')}</div>`)}
+    </div>`;
+  }
 
   // ---------------- Guides ----------------
   // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,
@@ -6796,9 +6909,9 @@
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
         <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`))}
       ${gSec('🔁 When stamina runs out', `
-        ${gCard('🌀', tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
-        ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
-        ${gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
+        ${gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
+        ${gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
         ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', gKeep(`
         <div class="bg-d20">${roll}</div>
@@ -6831,7 +6944,7 @@
       const sample = hi === null ? Math.max(lo * 1.15, lo + 0.3) : (lo + hi) / 2 || hi / 2, atkW = Math.round(100 * sample / (sample + 1));
       const cond = hi === null ? `ATK ≥ ${lo}× DEF` : lo === 0 ? `ATK < ${hi === 0.5 ? '½' : hi}× DEF` : `${lo === 0.5 ? '½' : lo}–${hi}× DEF`;
       const range = hi === null ? `${f2(mul(lo))} → ${f2(mul(xMax))} max` : `${f2(mul(lo))} → ${f2(mul(hi))}`;
-      return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${b.emoji} ${b.name}</span><small>${cond}</small></div>
+      return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${EM.engagement(b.key) || b.emoji} ${b.name}</span><small>${cond}</small></div>
         <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div><div class="eg-mult">${range}</div></div>`;
     }).join('');
     const ex = (a, d) => f2(E.engagementMult(a, d));
@@ -6871,11 +6984,11 @@
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
-      cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
+      cards = Object.entries(CLASSES).map(([k, c]) => gCard(clsEm(k, 34), tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${enhEm(e)} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
     } else if (sub === 'el') {
       intro = 'Your class offers six starting elements; the one you pick sets your Basic attack. Every hit carries its effect. Hitting a weakness deals ×1.6 damage. A resistance takes only ×0.45.';
       const elStarters = k => Object.keys(CLASSES).filter(c => (D.STARTER_ELEMENTS[c] || []).includes(k));
-      cards = [...D.PLAYABLE_ELEMENTS, 'DRACONIC'].map(k => { const e = ELEMENTS[k]; return gCard(e.emoji, tipName(`element:${k}`, k[0] + k.slice(1).toLowerCase()), '', [e.weak.length ? gPill(`weak to ${e.weak.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'down') : '', e.resist.length ? gPill(`resists ${e.resist.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'up') : '', k === 'DRACONIC' ? gPill('🐲 Ultimate only · signature cards & Dojo', 'info') : elStarters(k).length ? gPill(`start: ${elStarters(k).map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn later', 'info')].filter(Boolean), scanRich(e.desc)); }).join('');
+      cards = [...D.PLAYABLE_ELEMENTS, 'DRACONIC'].map(k => { const e = ELEMENTS[k]; return gCard(elEm(k, 34), tipName(`element:${k}`, k[0] + k.slice(1).toLowerCase()), '', [e.weak.length ? gPill(`weak to ${e.weak.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'down') : '', e.resist.length ? gPill(`resists ${e.resist.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'up') : '', k === 'DRACONIC' ? gPill('🐲 Ultimate only · signature cards & Dojo', 'info') : elStarters(k).length ? gPill(`start: ${elStarters(k).map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn later', 'info')].filter(Boolean), scanRich(e.desc)); }).join('');
     } else if (sub === 'focus') {
       // Worked numbers come from D.FOCUS_RULES / D.RESOLVE_RULES, the same values the engine uses.
       const FR = D.FOCUS_RULES, RR = D.RESOLVE_RULES, pct = v => `${Math.round(v * 100)}%`;
@@ -6883,16 +6996,16 @@
       const lo = ex(1200, 3), hi = ex(4000, 3);
       intro = `Focus, Blitz and Resolve all grow with your max HP. Your <b>fortitude</b> is ${pct(FR.fortitudeShare)} of your max HP (at least ${FR.fortitudeMin}), so anything that raises max HP (Nature, Life, Creation, gear) makes every recovery stronger, however hurt you are.`;
       cards = gSec('❤️ Max HP powers your recovery', [
-        gCard('🌀', tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('❤️ heal = fortitude', 'up'), gPill(`⚔️🛡️ + fortitude × tier ÷ ${FR.tierDiv}`, 'up'), gPill(`+ ${pct(FR.statShare)} of ATK / DEF`, 'up'), gPill('✖ lose the turn', 'down')],
+        gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('❤️ heal = fortitude', 'up'), gPill(`⚔️🛡️ + fortitude × tier ÷ ${FR.tierDiv}`, 'up'), gPill(`+ ${pct(FR.statShare)} of ATK / DEF`, 'up'), gPill('✖ lose the turn', 'down')],
           `Focus heals your fortitude and raises ATK and DEF by fortitude × tier ÷ ${FR.tierDiv} plus ${pct(FR.statShare)} of each stat. Example at tier 3: with ${fmt(1200)} max HP you heal ${lo.f} and gain about +${lo.st} ATK/DEF; with ${fmt(4000)} max HP you heal ${hi.f} and gain about +${hi.st}. Your trait's Focus effect fires too.`),
-        gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · after your first Focus`, [gPill('ST → 0, Focus now'), gPill('⚔️🛡️ same max-HP gain', 'up'), gPill('+ (Speed + ST spent + tier) ÷ 2', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down')],
+        gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · after your first Focus`, [gPill('ST → 0, Focus now'), gPill('⚔️🛡️ same max-HP gain', 'up'), gPill('+ (Speed + ST spent + tier) ÷ 2', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down')],
           'A Blitz pours your stamina into an instant Focus. You keep the same max-HP-based ATK/DEF gain and add a speed bonus from Speed, the stamina you spent and your tier, but there is no heal. Most traits skip their Focus effect on a Blitz; traits marked 💢 Blitz compatible keep it. Assassins add their Speed again and gain a Sneak Attack.'),
-        gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`❤️ heal ${pct(RR.healMin)}–${pct(RR.healMax)} of max HP`, 'up'), gPill(`+ ½ × ${D.RESOLVE_STAMINA} × tier`, 'up'), gPill(`⚔️ +${pct(RR.atkBase)} … +${pct(RR.atkBase + RR.atkMissing)} (more when hurt)`, 'up'), gPill(`🛡️ −${pct(RR.defLoss)}`, 'down'), gPill(`+${D.RESOLVE_STAMINA} ST`, 'up')],
+        gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`❤️ heal ${pct(RR.healMin)}–${pct(RR.healMax)} of max HP`, 'up'), gPill(`+ ½ × ${D.RESOLVE_STAMINA} × tier`, 'up'), gPill(`⚔️ +${pct(RR.atkBase)} … +${pct(RR.atkBase + RR.atkMissing)} (more when hurt)`, 'up'), gPill(`🛡️ −${pct(RR.defLoss)}`, 'down'), gPill(`+${D.RESOLVE_STAMINA} ST`, 'up')],
           `Resolve heals ${pct(RR.healMin)}–${pct(RR.healMax)} of your max HP plus ½ × ${D.RESOLVE_STAMINA} × tier, so it is a big comeback even at low health. ATK rises ${pct(RR.atkBase)} plus up to ${pct(RR.atkMissing)} more the more HP you are missing (about +${pct(RR.atkBase + RR.atkMissing / 2)} at half health), DEF drops ${pct(RR.defLoss)}, and your summon unlocks.`),
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, e.tag), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(enhEm(k, 34), tipName(`enh:${k}`, e.tag), '', [gPill(e.target === 'all' ? '🎯 any fighter' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. Free Boggrin from Bandit King Gorran and take him to Willowmere’s Old Arch to open the way to the universes. From level ${P.PORTAL_LEVEL} their bosses can teach you traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -6945,7 +7058,7 @@
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
       extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
-        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
@@ -7115,9 +7228,9 @@
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
     const lists = {
       rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
-      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
-      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${e.tag}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      classes: Object.entries(CLASSES).map(([k, c]) => row(`${clsEm(k)} ${k}`, allowedEnh(k).map(e => `${enhEm(e)} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="cx-subs">${Object.entries(D.MOVE_TREES[k] || {}).map(([el, [name]]) => `<button type="button" class="tag el" style="${elc(el)}" data-cx-sub="${k}|${el}">${EM.subclass(k, el)} ${esc(name)}</button>`).join('')}</p><p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${enhEm(e)} ${ENHANCERS[e].tag}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
+      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${elEm(k)} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => elEm(w)).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${elEm(w)} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${elEm(w)} ${w}`).join(', ') || 'nothing'}</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${enhEm(k)} ${e.tag}`, e.target === 'all' ? 'any fighter' : e.target === 'any' ? 'foe / ally' : e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
       traits: Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
         row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
@@ -7130,13 +7243,13 @@
     const F = S.field, ic = (k, n = 24) => (k && R.has(k) ? pxIcon(k, n, 'vertical-align:-6px;margin-right:4px;') : '');
     const regionName = ri => (D.REGIONS[ri] ? `${D.REGIONS[ri].emoji} ${D.REGIONS[ri].name}` : '');
     const people = [
-      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${CLASSES[r.cls]?.emoji || ''} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${ELEMENTS[r.element]?.emoji || ''} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
+      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${clsEm(r.cls)} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${elEm(r.element)} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
       ...WD.TOWNS.flatMap((tw, ri) => tw.lines.map(([nm, key, line]) => row(`${ic(key)}${esc(nm)}`, esc(tw.name), `${esc(line)}<p class="muted small">Lives in ${esc(tw.name)}, ${regionName(ri)}.</p>`))),
       ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.giver)}`, `${esc(v.name)} · quest`, `Gives the quest <b>${esc(v.quest)}</b> (${v.gold} gold).<p class="muted small">Neighbours: ${v.residents.map(esc).join(', ')}.</p>`)),
     ];
     const enemies = D.REGIONS.flatMap(r => [
-      ...r.enemies.map(e => row(`${ic(spriteForUnit(e))}${esc(e.name)}`, `${r.emoji} ${CLASSES[e.cls]?.emoji || ''}${ELEMENTS[e.element]?.emoji || ''}`, `${CLASSES[e.cls]?.emoji || ''} ${e.cls} · ${ELEMENTS[e.element]?.emoji || ''} ${e.element}<p class="muted small">Roams ${r.name} (from level ${r.minLevel}). ${esc(r.desc)}</p>${ELEMENTS[e.element]?.weak?.length ? `<p class="small">Weak to ${ELEMENTS[e.element].weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ')}.</p>` : ''}`)),
-      ...r.stages.filter(st => st.boss).map(st => row(`${ic(spriteForUnit(st.boss))}👑 ${esc(st.boss.name)}`, `${r.emoji} boss · Lv ${st.level}`, `${CLASSES[st.boss.cls]?.emoji || ''} ${st.boss.cls} · ${ELEMENTS[st.boss.element]?.emoji || ''} ${st.boss.element}<p class="muted small">Boss of ${r.name}, stage “${esc(st.name)}”.${st.boss.hpMult ? ` ×${st.boss.hpMult} HP.` : ''}</p>`)),
+      ...r.enemies.map(e => row(`${ic(spriteForUnit(e))}${esc(e.name)}`, `${r.emoji} ${clsEm(e.cls)}${elEm(e.element)}`, `${clsEm(e.cls)} ${e.cls} · ${elEm(e.element)} ${e.element}<p class="muted small">Roams ${r.name} (from level ${r.minLevel}). ${esc(r.desc)}</p>${ELEMENTS[e.element]?.weak?.length ? `<p class="small">Weak to ${ELEMENTS[e.element].weak.map(w => `${elEm(w)} ${w}`).join(', ')}.</p>` : ''}`)),
+      ...r.stages.filter(st => st.boss).map(st => row(`${ic(spriteForUnit(st.boss))}👑 ${esc(st.boss.name)}`, `${r.emoji} boss · Lv ${st.level}`, `${clsEm(st.boss.cls)} ${st.boss.cls} · ${elEm(st.boss.element)} ${st.boss.element}<p class="muted small">Boss of ${r.name}, stage “${esc(st.name)}”.${st.boss.hpMult ? ` ×${st.boss.hpMult} HP.` : ''}</p>`)),
     ]);
     const sizeNote = { small: `${ic('tool_net', 16)}net`, medium: `${ic('tool_trap', 16)}trap`, large: '🏹 hunt only' };
     const animals = Object.entries(D.WILDLIFE).map(([id, w]) => { const known = F.caught[id] || F.seen[id]; return row(`${known ? ic(w.key) : '❔ '}${known ? w.name : '???'}`, `${sizeNote[w.size]}${F.caught[id] ? ` · caught ×${F.caught[id]}` : F.seen[id] ? ' · seen' : ''}`, `${known ? esc(w.desc) : 'Not seen yet. Explore its habitat to find it.'}<p class="muted small">Habitat: ${w.biomes.map(b => D.BIOMES[b]?.name || b).join(', ')} · Drops: ${[...new Set(w.drops)].map(d => (D.FIELD_ITEMS[d] || ITEMS[d]).name).join(', ')}</p>`); });
@@ -7166,6 +7279,8 @@
     t.innerHTML = `${sub.html}<div class="panel codex-panel"><div class="row" style="margin-bottom:6px">${help ? `<p class="muted small" style="margin:0">${help}</p>` : ''}<span class="spacer"></span>${grp.cur === 'guide' ? '<button class="btn small" data-guide="codex">📚 Full guide</button>' : ''}</div><div class="cx-list">${pg.items.join('')}</div>${pg.html}
       ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
     on('[data-guide]', 'click', b => openGuide(b.dataset.guide), t);
+    // A subclass chip in a class row opens that subclass's page.
+    on('[data-cx-sub]', 'click', b => { const [cls, el] = b.dataset.cxSub.split('|'); openSubclass(cls, el, b); }, t);
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);
   }
 
@@ -7410,7 +7525,7 @@
       return { title: `👑 ${st.name}`, enemies: [boss, ...mins], level: st.level, boss: true };
     }
     const foes = st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)); if (spec.edge) foes.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
-    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null };
+    return { title: st.name, enemies: foes, level: st.level, tip: spec.edge ? EDGE_TIP : null, ambush: !!st.ambush && cleared(r.id) <= spec.si };
   }
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
@@ -7435,6 +7550,7 @@
   const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">${duelLabel()}</button>${only ? '' : `
     <button type="button" class="btn primary" data-format="team" ${conscious().length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button>`}`;
   /** The panel before a fight. What there is to read scrolls; the buttons stay in a footer that is always on the screen. */
+  const runPct = (party, foes, tries) => Math.round(100 * E.runChance(party, foes, tries));
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
@@ -7448,6 +7564,7 @@
     // Before a boss, a party that is hurt is told so: nobody rests between the rounds of one fight.
     const health = Math.round(100 * partyChars().reduce((t, c) => t + hpOf(c) / maxHpOf(c), 0) / Math.max(1, partyChars().length));
     const hurt = (enc.boss || mech?.length) && health < 70 ? `<p class="small mission-tip hurt-tip">Your party is at ${health}% health. Rest first for a better chance.</p>` : '';
+    const runners = conscious().map(c => E.charStats(c));
     const abyssPreview = spec.type === 'abyssRoom';
     const abyssFoe = e => `<article class="abyss-event-spotlight is-foe" style="${elc(e.element)}">
       <div class="abyss-event-art">${pxIcon(spriteForUnit(e), 64)}</div>
@@ -7471,11 +7588,12 @@
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
       <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p></div>
-      <div>${hurt}<div class="movelist">${enc.enemies.map(e => abyssPreview ? abyssFoe(e) : `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
+      <div>${hurt}<div class="movelist">${enc.enemies.map(e => abyssPreview ? abyssFoe(e) : `<div class="mv" style="${elc(e.element)}">${clsEm(e.cls)} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
+      ${enc.ambush ? '<p class="small mission-tip run-tip">No way around this one: fight, or try to run. The faster your party, the better the chance. If they catch you, you must fight.</p>' : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
-      ${abyssActions || `<footer class="prebattle-actions">${spec.forced ? '' : '<button class="btn ghost" id="x">Cancel</button>'}${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
+      ${abyssActions || `<footer class="prebattle-actions">${spec.forced ? '' : enc.ambush ? `<button class="btn ghost" id="run">Run · ${runPct(runners, enc.enemies)}%</button>` : '<button class="btn ghost" id="x">Cancel</button>'}${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`}`, m => {
       m.classList.add('prebattle');
       if (abyssPreview) {
         m.classList.add('abyss-fight-preview', 'abyss-fight-tray');
@@ -7489,6 +7607,12 @@
       $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
+      if (enc.ambush) m.parentElement.dataset.dismiss = 'no'; // a tap beside the panel is not a way out either
+      on('#run', 'click', () => {
+        const away = E.rollRun(runners, enc.enemies, 0); closeModal();
+        if (away) { AU.sfx('zip'); return toast('🏃 You got away! They are still waiting on the road.'); }
+        startBattle(spec, enc); BT.B.runs = 1; checkpointFight(false); toast('🏃 They caught you! You have to fight.');
+      }, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
       on('[data-duelist]', 'click', b => {
         UI.duelFighter = b.dataset.duelist;
@@ -7639,8 +7763,8 @@
       B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog, rules: practice ? null : { turnOrder: S.settings.turnOrder || 'rounds', ultMeter: !!S.settings.ultMeter } });
     }
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
-    const firstTip = !practice && !S.settings.auto && !S.wins;
+    // Only after Play Tutorial, until the first win: a line or two, gone after the first move (or the first Ultimate, for a fighter who has one). A lost or fled fight brings it back.
+    const firstTip = !practice && S.tutorial === true && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
     if (!checkpoint) checkpointFight(false);
@@ -7678,6 +7802,7 @@
     const B = BT.B;
     if (BT.practice?.meet) return renderBattle(); // the first card waits for its button
     if (B.over) return endBattle();
+    BT.syncView();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
     if (B.turn) checkpointFight(false);
     BT.waveSpent = null;
@@ -7724,7 +7849,7 @@
   function aiAgain(u) {
     const B = BT.B;
     if (B.over) return setTimeout(endBattle, actionDelay(1000));
-    if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
+    if (u.side === 'party' && !S.settings.auto) { BT.syncView(); BT.waiting = true; BT.pending = null; return renderBattle(); }
     let c = E.aiChoose(B, u);
     if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
     const battle = BT;
@@ -7745,9 +7870,9 @@
       if (step?.action !== action) return toast(`Press ${step.name}, the button with the green outline.`);
     }
     const B = BT.B; const u = E.byUid(B, B.current);
-    const entry = E.actionList(B, u).find(a => a.action === action);
+    const list = E.actionList(B, u), entry = list.find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
+    if (BT.firstTip && window.AVCombatTutorial.firstFightDone(list, action)) { BT.firstTip = false; renderFirstTip(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (entry.needsCharge) return toast(`Ultimate ${entry.ult.now}% charged. Focus and fight to fill it.`);
@@ -7815,22 +7940,44 @@
   /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
   const sidewaysBattle = () => SIDEWAYS.matches;
-  SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
-  /** Show the existing queue, then the engine's next-round order at current Speed. */
+  SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) { renderTurns(); renderBattleReadouts(); } });
+  /** Turn timeline, left to right: who acts now, then every coming turn from the engine's forecast at current Speed.
+   *  A tag marks where a round starts. In a Speed race the bar under a face is how far that fighter is along the track.
+   *  Godot: an HBoxContainer of TextureButtons over the same turnTimeline rows, clipped by its parent. */
   function turnsHtml(B) {
-    const live = uid => { const x = E.byUid(B, uid); return x && !x.dead ? x : null; };
-    const cur = B.over ? null : live(B.current);
-    const track = B.rules?.turnOrder === 'track';
-    const rest = (track ? E.turnForecast(B, 8) : B.queue).map(live).filter(Boolean);
-    const nextRound = E.roundOrder(B);
-    const tok = (x, cls = '') => `<span class="ah-turn ${x.side} ${cls}" role="listitem" title="${esc(x.name)} · SPD ${fmt(x.spd)}">${pxIcon(spriteForUnit(x), 26, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`;
-    const max = 9;
-    let html = `<span class="ah-turns-label">R${B.round}</span>`;
-    if (cur) html += tok(cur, 'now');
-    html += rest.slice(0, max).map(x => tok(x)).join('');
-    const room = max - rest.length;
-    if (room > 0 && !B.over && !track) html += `<span class="ah-turns-label next">R${B.round + 1}</span>` + nextRound.slice(0, room).map(x => tok(x, 'soon')).join('');
+    const cur = B.over || !B.current ? null : E.byUid(B, B.current), targets = targetUids();
+    const foes = B.units.filter(u => u.side === 'enemy');
+    // Foes with the same name get a number, so two of a kind can be told apart in the row.
+    const twin = u => { const same = u.side === 'enemy' ? foes.filter(x => x.name === u.name) : []; return same.length > 1 ? same.indexOf(u) + 1 : 0; };
+    const tok = (u, { now = false, round, first, skip, charge } = {}) => {
+      const why = skip && D.TURN_SKIPS[skip], n = twin(u);
+      const label = `${now ? 'Acting now' : 'Coming up'}: ${u.name}${n ? ` ${n}` : ''}, SPD ${fmt(u.spd)}${first && charge != null ? `, ${Math.floor(charge * 100)}% of the way to its turn` : ''}${why ? `, ${why.label}` : ''}`;
+      const cls = [u.side, now ? 'now' : '', !now && round > B.round && charge == null ? 'soon' : '', why ? 'skip' : '', BT.inspectUid === u.uid ? 'scanned' : '', targets.includes(u.uid) ? 'targetable' : ''].filter(Boolean).join(' ');
+      // The plates and the dock already give the keyboard every fighter, so the row stays out of the tab order.
+      return `<span class="ah-turn-slot" role="listitem"><button type="button" tabindex="-1" class="ah-turn ${cls}" data-turn-uid="${u.uid}" title="${esc(label)}" aria-label="${esc(label)}">${pxIcon(spriteForUnit(u), 26, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</button>${n ? `<i class="ah-turn-n">${n}</i>` : ''}${why ? `<i class="ah-turn-skip">${why.icon}</i>` : ''}${first && charge != null && !now ? `<i class="ah-turn-charge" style="--c:${Math.round(charge * 100)}%"></i>` : ''}</span>`;
+    };
+    let round = Math.max(1, B.round), html = `<span class="ah-turns-label" role="listitem" aria-label="Round ${round}">R${round}</span>`;
+    if (cur) html += tok(cur, { now: true });
+    if (B.over) return html;
+    for (const row of E.turnTimeline(B, D.TURN_TIMELINE.turns)) {
+      // The tag and the first face of a round stay together, so a tag never ends the row alone.
+      const face = tok(E.byUid(B, row.uid), row);
+      if (row.round > round) { round = row.round; html += `<span class="ah-turns-round" role="presentation"><span class="ah-turns-label next" role="listitem" aria-label="Round ${round}">R${round}</span>${face}</span>`; }
+      else html += face;
+    }
     return html;
+  }
+  /** Draw the timeline if it changed. When a turn has passed, the row slides up one place. */
+  function renderTurns() {
+    const el = document.getElementById('ah-turns'); if (!el || !BT?.B) return;
+    // Beside the arena it heads the HUD column; everywhere else it runs along the top. Godot: reparent, or one scene per layout.
+    const home = $app.querySelector(sidewaysBattle() ? '.battle .ah-bottom' : '.battle .ah-top');
+    if (el.parentElement !== home) { if (sidewaysBattle()) home.prepend(el); else home.querySelector('.ah-title').after(el); BT.turnsDrawn = null; }
+    const html = turnsHtml(BT.B); if (BT.turnsDrawn === html && el.firstChild) return;
+    const step = BT.turnsTurn != null && BT.turnsTurn !== BT.B.turn;
+    BT.turnsDrawn = html; BT.turnsTurn = BT.B.turn;
+    el.innerHTML = html;
+    if (step) for (const slot of el.children) slot.classList.add('step');
   }
   function unitHtml(B, u) {
     const hpPct = Math.max(0, 100 * u.hp / u.maxHp);
@@ -7856,15 +8003,29 @@
     const up = u.side === 'party' && !u.dead && (active || targetable || peek || BT.inspectUid === u.uid || sidewaysBattle());
     return `<div class="bp ${u.side} ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''} ${BT.inspectUid === u.uid ? 'scanned' : ''} ${up ? 'up' : ''}" data-uid="${u.uid}" data-cls="${esc(u.cls || '')}" role="button" tabindex="0" aria-label="${esc(label)}" style="${elc(u.element)}">
       ${aff}${active ? `<span class="bp-turn">${u.side === 'party' ? 'Turn' : 'Acting'}</span>` : ''}${u.isBoss ? '<span class="bp-crown" aria-hidden="true">👑</span>' : ''}
-      <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${cls.emoji}</span>` : ''}</div>
+      <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${clsEm(u.cls)}</span>` : ''}</div>
       <div class="bp-body">
-        ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
+        ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${elEm(u.element)}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
         ${unitStatChips(u, 'bp-stats')}
         ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}"${f.term ? ` data-term="${f.term}"` : ''} title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
+  }
+
+  // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
+  const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
+  /** One move on the Fighter Scan, drawn like the battle deck: power right now, cost, and what the move does.
+   *  Tapping it opens the full rule. Godot: the deck's move card scene with a description line. */
+  function scanMoveCard(B, u, a) {
+    const slot = D.SLOT_LABEL[a.action], m = a.move;
+    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
+    const { ap, wind, atCap } = E.movePower(B, u, m), en = m.type && ENHANCERS[m.type];
+    const does = en ? D.enhancerDoes(m.type, ap) : ELEMENTS[m.element]?.short || '';
+    const cost = a.needsCharge ? `🌟${a.ult.now}%` : a.cost === 0 ? 'Free' : `${a.cost} ST`;
+    const side = en ? (atCap ? 'MAX' : '') : wind ? `WIND +${fmt(wind)} DMG` : m.element;
+    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
   }
 
   /** The move deck: four move cards plus the tactic pills. Block lives on the dock's right flank. */
@@ -7881,8 +8042,6 @@
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
-    // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
-    const apNum = (n, label, badge = '') => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b>${badge}${label ? `<em class="ah-el">${esc(label)}</em>` : ''}</span>`;
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
@@ -7897,7 +8056,7 @@
         const name = compact ? 'Destruction' : m.name;
         const does = D.enhancerDoes(m.type, ap);
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : en.emoji + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
@@ -7905,15 +8064,15 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0 && !a.needsCharge;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
-      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="After Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.enabled ? `+${D.RESOLVE_STAMINA} ST` : u.tr?.digivolvedForm && !u.tr.digiResolved ? 'Focus again' : u.resolved ? 'Used' : 'Focus first' }</small></button>`;
+      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="After Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>${EM.ability('resolve')} Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.enabled ? `+${D.RESOLVE_STAMINA} ST` : u.tr?.digivolvedForm && !u.tr.digiResolved ? 'Focus again' : u.resolved ? 'Used' : 'Focus first' }</small></button>`;
       const sm = a.summon;
       const smEl = (sm.attack || !ENHANCERS[sm.type]) && ELEMENTS[sm.type] ? sm.type : null;
-      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${ELEMENTS[smEl].emoji} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
-      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
+      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${smEl ? `${elEm(smEl)} ${smEl} · ` : ''}${u.summonUses} left · free` : 'Focus to recharge';
+      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power, attack: sm.attack }))}"><b>${EM.ability('summon')} ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
     const tactics = list.filter(a => ['resolve', 'summon'].includes(a.action));
@@ -7943,6 +8102,7 @@
     if (BT.inspectUid !== uid) { hideScanTooltip(); BT.scanFull = false; BT.orbitMoves = false; }
     BT.inspectUid = uid;
     renderBattleInspection();
+    renderTurns();
     // Plates re-render only on battle updates, so flip the scan/raise classes here.
     for (const el of document.querySelectorAll('.ahud .bp[data-uid]')) {
       const scanned = el.dataset.uid === uid;
@@ -8080,7 +8240,7 @@
         + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
     }
     return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
-      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${cls.emoji} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${el?.emoji || ''} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+      <div class="ao-top"><div class="ao-name${u.side === 'party' ? '' : ' foe'}"><span class="ao-lv">LV ${u.level}</span>${u.side === 'party' ? '' : (eng => eng ? EM.engagement(eng.key, 22, `${eng.name} against ${u.name}`) : '')(E.engagementAgainst(BT.B, u))}<b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${clsEm(u.cls)} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${elEm(u.element)} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
         <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
       <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
       <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>
@@ -8098,8 +8258,8 @@
         const r = card.getBoundingClientRect();
         if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
       }
-      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
-      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      // Too little room: the ring shrinks (to 62% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.62, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
       const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
       const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
       ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
@@ -8127,15 +8287,14 @@
     return true;
   }
 
-  // Use the card/deck footprint, leaving the turn tracker, arena and dock in place.
+  // Use the card/deck footprint, leaving the turn timeline, arena and dock in place.
   function fitFighterScan(panel) {
     if (!panel.isConnected || panel.hidden) return;
     const rail = document.getElementById('side-party');
     const row = rail.getBoundingClientRect();
     const flank = document.querySelector('#ah-dock .ah-flank').getBoundingClientRect();
-    const tracker = document.getElementById('ah-turns');
     // Portrait plates are raised with a transform. Use their resting height, not the idle bob.
-    const raised = tracker.offsetHeight ? 0 : Math.max(0, ...Array.from(
+    const raised = sidewaysBattle() ? 0 : Math.max(0, ...Array.from(
       rail.querySelectorAll('.bp.up'), card => card.offsetHeight + 2 - row.height));
     panel.style.height = (flank.top - row.top + raised) + 'px';
   }
@@ -8155,7 +8314,7 @@
       panel.scanObserver = new ResizeObserver(() => fitFighterScan(panel));
       for (const node of document.querySelectorAll('#side-party, .ah-stage, #ah-dock')) panel.scanObserver.observe(node);
     }
-    if (panel.dataset.fighter !== String(u.uid)) panel.dataset.page = 'build';
+    if (panel.dataset.fighter !== String(u.uid)) panel.dataset.page = 'moves';
     panel.dataset.fighter = u.uid;
     panel.querySelector('#scan-page').textContent = panel.dataset.page === 'moves' ? 'Build' : 'Moves';
     fitFighterScan(panel);
@@ -8178,17 +8337,24 @@
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
-      <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
+      <div class="inspect-moves"><div>${E.actionList(BT.B, u).filter(a => D.SLOT_ORDER.includes(a.action)).map(a => scanMoveCard(BT.B, u, a)).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
-  function firstFightTip() {
-    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
-    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
+  /** The tutorial player's first fight: a line or two under the foes, on their own turns only. */
+  function renderFirstTip() {
+    const tip = document.getElementById('ah-tip');
+    if (!tip) return;
+    const u = BT.firstTip && BT.waiting && E.byUid(BT.B, BT.B.current), now = u ? window.AVCombatTutorial.firstFight(u, E.actionList(BT.B, u)) : null;
+    tip.hidden = !now;
+    if (now) tip.innerHTML = `<strong>${esc(now.title)}</strong> <span>${esc(now.text)}</span>`;
+    for (const b of document.querySelectorAll('.ahud [data-act]')) b.classList.toggle('tutorial-next', !!now?.act && b.dataset.act === now.act);
   }
   const VIEW_TILE = D.SETTINGS_BOARD.tiles.find(t => t.key === 'battleView');
-  /** The battle camera in use, as [key, name, what it does]. Saves from before the setting get 'vs'. */
-  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.battleView) || VIEW_TILE.options.find(([k]) => k === 'vs');
+  /** The setting that holds the battle camera: auto battle keeps its own, so taking control brings the player's camera back. */
+  const viewKey = state => state?.settings?.auto ? 'autoView' : 'battleView';
+  /** The battle camera in use, as [key, name, what it does]. Saves without the setting get the tile's `start` for it. */
+  const battleView = state => VIEW_TILE.options.find(([k]) => k === state?.settings?.[viewKey(state)]) || VIEW_TILE.options.find(([k]) => k === VIEW_TILE.start[viewKey(state)]);
   function battlePlace(spec,state) {
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || state.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
@@ -8209,19 +8375,19 @@
       <div class="hud" inert>
         <div class="ah-top">
           <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button><button type="button" class="ah-chip icon" id="logbtn" ${BT.practice ? 'hidden ' : ''}aria-pressed="false" aria-label="Battle log" title="Battle log">📜</button><button type="button" class="ah-chip icon" id="menubtn" aria-label="Battle menu" title="Battle menu">☰</button></div>
+          <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? '<aside class="ah-tip" id="ah-tip" role="status" hidden></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <div class="ah-orbit" id="ah-orbit" hidden></div>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
-          <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
           <div class="ah-stage">
             <div class="ah-deck" id="actions"></div>
             <div class="ah-dock-wrap">
               <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
-                <div class="row inspect-head"><span class="inspect-kicker">SCAN</span><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button id="scan-page" type="button">Moves</button><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+                <div class="row inspect-head"><span class="inspect-kicker">SCAN</span><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button id="scan-page" type="button">Build</button><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
                 <div class="inspect-content"></div>
               </aside>
               <div class="ah-dock" id="ah-dock"></div>
@@ -8239,7 +8405,7 @@
               <button type="button" class="ah-mbtn" id="viewbtn"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
-              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
+              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.ambush ? '🏃<b>Run</b><small></small>' : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
               <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
             </div>
           </div>
@@ -8252,8 +8418,9 @@
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     const makeScene = () => {
       let scene = null;
+      BT.view = battleView(S)[0];
       if (R.Battle3D && R.Battle3D.supported()) {
-        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: battleView(S)[0], spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
+        try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, city, view: BT.view, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, onResize: battleInsets, renderHeight: battleRenderHeight() }); }
         catch (e) {
           console.warn('3D battle unavailable', e);
           // A canvas that acquired WebGL cannot be reused by the 2D fallback.
@@ -8266,17 +8433,23 @@
       setView(scene);
     };
     makeScene();
-    /** Another battle camera: the arena is built again around the same fight. */
-    const cycleView = () => {
-      const all = VIEW_TILE.options.map(([k]) => k); S.settings.battleView = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+    /** Switch to the battle camera in use, if it changed: the arena is built again around the same fight. */
+    const syncView = BT.syncView = () => {
+      if (BT.view === battleView(S)[0]) return;
       if (BT.inspectUid) inspectBattleUnit(null);
       setView(null);
       const old = document.getElementById('arena'); old.replaceWith(old.cloneNode(false)); // a released WebGL canvas cannot be used again
       makeScene(); renderBattle();
     };
+    const cycleView = () => {
+      const all = VIEW_TILE.options.map(([k]) => k); S.settings[viewKey(S)] = all[(all.indexOf(battleView(S)[0]) + 1) % all.length]; save();
+      syncView(); renderBattle();
+    };
     const toggleAuto = () => {
       if (BT.practice) return;
       S.settings.auto = !S.settings.auto; save();
+      // Auto battle has its own camera. Mid-action the switch waits for the next turn (loop), so no attack is cut short.
+      if (BT.waiting) syncView();
       if (S.settings.auto && BT.waiting) {
         BT.waiting = false; BT.pending = null;
         const u = E.byUid(B, B.current), c = E.aiChoose(B, u);
@@ -8317,7 +8490,12 @@
     on('#flee', 'click', () => {
       if (BT.practice) return leavePractice();
       if (BT.spec.type === 'abyssRoom') return retreatAbyss();
-      if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
+      if (BT.enc.ambush) {
+        const B = BT.B; if (!BT.waiting || BT.cutting || B.over) return toast('You can only run on your own turn.');
+        setBattleMenu(false); BT.pending = null;
+        if (!E.tryRun(B, E.byUid(B, B.current))) { BT.waiting = false; toast('🏃 No way out! That cost your turn.'); renderBattle(); BT.timer = setTimeout(loop, actionDelay(1000)); return; }
+        toast('🏃 You got away! They are still waiting on the road.');
+      } else if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); S.battleCheckpoint=null; save(); BT.ended = true; BT = null; enterWorld(true);
     });
     on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
@@ -8352,6 +8530,7 @@
     };
     field.addEventListener('click', e => {
       if (explain(e.target.closest('[data-term]'))) return;
+      const turn = e.target.closest('[data-turn-uid]'); if (turn) return pickUnit(turn.dataset.turnUid); // targets, or scans, that fighter
       const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el);
     });
     field.addEventListener('keydown', e => {
@@ -8360,7 +8539,7 @@
     });
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
-      const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? null;
+      const uid = e.target.closest('.bp[data-uid]')?.dataset.uid ?? e.target.closest('[data-turn-uid]')?.dataset.turnUid ?? null;
       BT?.scene?.hoverUnit?.(uid, 'card');
       const foe = uid && E.byUid(BT.B, uid);
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
@@ -8372,7 +8551,7 @@
     field.addEventListener('pointerover', hoverCard);
     field.addEventListener('pointermove', hoverCard);
     field.addEventListener('pointerout', e => {
-      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
+      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid], [data-turn-uid]')) {
         BT?.scene?.hoverUnit?.(null, 'card');
         if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
@@ -8442,7 +8621,7 @@
     const face = cur || B.units.find(x => x.side === 'party');
     const st = face ? Math.max(0, Math.min(100, face.stamina)) : 0;
     const T = face && traitOf(face.universe);
-    const fab = `<button type="button" class="ah-fab ${face ? face.side : ''}" id="bfab" ${face ? `data-uid="${face.uid}"` : ''} aria-label="Scan ${face ? esc(face.name) : 'fighter'}" title="${face ? esc([face.name, clsName(face.cls), face.subclass, T && T.name].filter(Boolean).join(' · ')) : ''}" style="--st:${st}">${face ? pxIcon(spriteForUnit(face), 48, face.side === 'enemy' ? 'transform:scaleX(-1);' : '') : ''}${face && CLASSES[face.cls] ? `<span class="ah-fab-cls">${CLASSES[face.cls].emoji}</span>` : ''}<span class="ah-fab-st">${face ? fmt(face.stamina) : ''}<small>ST</small></span></button>`;
+    const fab = `<button type="button" class="ah-fab ${face ? face.side : ''}" id="bfab" ${face ? `data-uid="${face.uid}"` : ''} aria-label="Scan ${face ? esc(face.name) : 'fighter'}" title="${face ? esc([face.name, clsName(face.cls), face.subclass, T && T.name].filter(Boolean).join(' · ')) : ''}" style="--st:${st}">${face ? pxIcon(spriteForUnit(face), 48, face.side === 'enemy' ? 'transform:scaleX(-1);' : '') : ''}${face && CLASSES[face.cls] ? `<span class="ah-fab-cls">${clsEm(face.cls)}</span>` : ''}<span class="ah-fab-st">${face ? fmt(face.stamina) : ''}<small>ST</small></span></button>`;
     const blitz = mine && E.actionList(B, cur).find(a => a.action === 'blitz');
     let left;
     if (blitz) {
@@ -8450,13 +8629,13 @@
       const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal. Ends this turn; you start the next one at ${D.FOCUS_RECOVERY} ST.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
       // Blitz spends whatever stamina is left. No price while it can't be used: next to the requirement it read as one.
       const sub = blitz.requiresLevel ? `Unlocks Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : !blitz.enabled ? `Needs ≤ ${D.BLITZ_MAX} ST` : 'Focus now · ends turn';
-      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz${blitz.enabled ? ' <em>All</em>' : ''}</b><small>${sub}</small></button>`;
-    } else left = `<button type="button" class="ah-flank l blitz" disabled><b>💢 Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
+      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>${EM.ability('blitz')} Blitz${blitz.enabled ? ' <em>All</em>' : ''}</b><small>${sub}</small></button>`;
+    } else left = `<button type="button" class="ah-flank l blitz" disabled><b>${EM.ability('blitz')} Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
     const nx = nextActor(B);
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
     const block = mine && E.actionList(B, cur).find(a => a.action === 'block');
     const right = mine
-      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn.${cur.cls === 'TACTICIAN' ? ' Block into Focus to craft Strategy.' : ''}"><b>🛡️ Block <em>${COST.block}</em></b><small>${next}</small></button>`
+      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn.${cur.cls === 'TACTICIAN' ? ' Block into Focus to craft Strategy.' : ''}"><b>${EM.ability('block')} Block <em>${COST.block}</em></b><small>${next}</small></button>`
       : `<button type="button" class="ah-flank r" disabled><b>${B.over ? 'Done' : 'Wait'}</b><small>${next}</small></button>`;
     // Info strip under the FAB: a party fighter's live ATK / DEF / SPD and Focus count.
     // Always one of your fighters: the one acting, else the next one up in the queue, else the first still standing.
@@ -8469,6 +8648,8 @@
     BT.menu = !!open;
     const m = document.getElementById('ah-menu');
     if (m) m.hidden = !BT.menu;
+    const run = BT.enc.ambush && document.querySelector('#flee small'), B = BT.B; // the chance now: it changes with who still stands and with every try
+    if (run) run.textContent = `${runPct(...['party', 'enemy'].map(side => E.alive(B).filter(u => u.side === side)), B.runs || 0)}% · costs a turn`;
     $app.querySelector('.battle')?.classList.toggle('menu-open', BT.menu);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
@@ -8488,7 +8669,7 @@
     }
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
-    const turns = document.getElementById('ah-turns'); if (turns) turns.innerHTML = turnsHtml(B);
+    renderTurns();
     const auto = !!S.settings.auto, speed = S.settings.speed || 1;
     document.getElementById('autochip').hidden = !auto;
     const chip = document.getElementById('spdchip');
@@ -8513,7 +8694,7 @@
   /** The move buttons. A mouse over a foe redraws them too, so the lesson's outline is put back every time. */
   function drawDeck() {
     document.getElementById('actions').innerHTML = actionsHtml(BT.B);
-    renderPracticeHint();
+    renderPracticeHint(); renderFirstTip();
     // Redrawing drops the keyboard's place: give it the next button to press. Godot: grab_focus() on the same button.
     if (!viaKeys || BT.menu || $modal.firstChild || document.activeElement !== document.body) return;
     const next = BT.practice?.pause ? '[data-practice-next]' : !BT.waiting ? null : BT.practice ? '.tutorial-next' : '.ah-move[data-act]:not(:disabled)';
@@ -8548,7 +8729,7 @@
     const update = fresh.filter(l => ['eff', 'dot', 'prot', 'resolve'].includes(l.cls)).at(-1);
     if (update) {
       const ribbon = document.getElementById('battle-status-ribbon');
-      ribbon.textContent = update.text;
+      ribbon.innerHTML = EM.swap(esc(update.text), update.cls);
       ribbon.className = `battle-status-ribbon ${update.cls}`;
       ribbon.hidden = false;
       clearTimeout(BT.statusTimer);
@@ -8560,7 +8741,7 @@
   /** The log panel is a header toggle; it only renders while open. */
   function renderBattleLog() {
     if (!BT || !BT.logOpen) return;
-    document.getElementById('log').innerHTML = BT.B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+    document.getElementById('log').innerHTML = BT.B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${EM.swap(esc(l.text), l.cls)}</div>`).join('');
   }
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
@@ -8901,7 +9082,7 @@
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' · Crown Rifts are now open' : ''}.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
-    for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${ENHANCERS[m.type].tag}.</b> The class can choose it at level 2 and train it at the Dojo.`);
+    for (const m of mastery.unlocked) notes.push(`🏆 <b>${clsEm(m.cls)} ${m.cls} mastered ${ENHANCERS[m.type].tag}.</b> The class can choose it at level 2 and train it at the Dojo.`);
     // A quest fight's closing line goes on the first page of the results, where nobody can miss it.
     const wonRounds = areaFight ? AR.roundsWon(S, spec.mapId, spec.fight) : worldQuest ? WQS.roundsWon(S.quests[spec.id], spec.index) : 0;
     const story = win && areaFight ? areaMore ? areaFight.fight.between[areaFight.number] : areaFight.fight.won : win && worldQuest ? moreRounds ? questFight.between[wonRounds - 1] : questFight.won : null;
@@ -8914,13 +9095,13 @@
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
     for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. Tap the matching move in Party to equip it.`);
     for (const e of affinity) {
-      const el = `${ELEMENTS[e.el].emoji} ${e.el}`;
+      const el = `${elEm(e.el)} ${e.el}`;
       if (e.kind === 'weak') notes.push(`⚠️ ${esc(e.name)} is now weak to ${el} after a critical hit. A Dojo can train it away, or into a resistance.`);
       else if (e.kind === 'immune') notes.push(`🛡️ ${esc(e.name)}'s ${el} resistance became an IMMUNITY!`);
       else if (e.kind === 'choose') notes.push(`✨ ${esc(e.name)} mastered ${el} immunity: choose Repel or Absorb at a Dojo.`);
       else notes.push(`${esc(e.name)} · ${el} ${e.toward} ${fmt(e.n)} / ${fmt(e.need)}`);
     }
-    for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${ENHANCERS[m.type].tag} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
+    for (const m of mastery.progress) notes.push(`${clsEm(m.cls)} ${m.cls} · ${enhEm(m.type)} ${ENHANCERS[m.type].tag} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
     if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
     const rankOrder = [...partyChars(), ...S.roster.filter(c => !S.party.includes(c.id))];
     for (const fighter of rankOrder) {

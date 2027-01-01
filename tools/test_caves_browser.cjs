@@ -20,7 +20,12 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
       const mine = () => page.evaluate(() => { const o = __AVX.objs.find(o => o.ore && o.uid.startsWith('vein:')); __AVX.o.onObject(o, __AVX); const words = (__AVX.dialog?.lines || []).join(' '); for (let i = 0; i < 9 && __AVX.dialog; i++) __AVX.finishDialog(); return { uid: o.uid, ore: o.ore, words, gone: !__AVX.objs.includes(o), gems: caveTest.state().ws.gems }; });
 
       await page.evaluate(([x, y]) => caveTest.start({ map: 'world', x, y: y + 2, dir: 'up' }, false), [x, y]); await settle(); await quiet();
-      assert((await drawn('cv_mouth')) >= 1, 'the way in is drawn'); assert((await drawn('ore_copper')) + (await drawn('ore_iron')) >= 2, 'ore beside it'); await shot('mouth');
+      assert((await drawn('cv_den')) >= 1, 'the way in is drawn'); assert((await drawn('ore_copper')) + (await drawn('ore_iron')) >= 2, 'ore beside it'); await shot('mouth');
+      // one step before it: its name, what level it is, and Enter; the locked vault says so
+      const chip = async (id, dx) => { await page.evaluate(([id, dx]) => { const d = AVWorld.overworld().caveDoors[id]; caveTest.start({ map: 'world', x: d.x + dx, y: d.y + 1, dir: 'up' }, false); }, [id, dx]); await settle(); await quiet(); await page.waitForFunction(id => { const c = document.querySelector('.xplace'); return !c.hidden && c.querySelector('b').textContent === AVWorld.CAVES[id].name; }, id); return page.locator('.xplace').evaluate(c => [c.querySelector('small').textContent, c.querySelector('em').textContent]); };
+      assert.deepEqual(await chip('desert_dunes', 0), ['Cave · Locked', 'Look']); await page.locator('.xplace').click(); assert(await page.evaluate(() => __AVX.dialog?.name === 'Locked Door')); await quiet();
+      const words = await chip('crypt_cave', 1); assert.match(words[0], /^Cave · Lv \d+\+$/); assert.equal(words[1], 'Enter'); await shot('crypt'); await page.locator('.xplace').click(); await page.waitForFunction(() => __AVX.map.id === 'cave:crypt_cave');
+      await page.evaluate(([x, y]) => caveTest.start({ map: 'world', x, y: y + 2, dir: 'up' }, false), [x, y]); await settle(); await quiet();
       const none = await mine(); assert(/ore shows in this rock.*Pickaxe/.test(none.words) && !none.gone, none.words);
 
       await page.evaluate(() => { __AVX.p.mv = null; __AVX.tryMove?.('up'); }); const hold = page.keyboard; await hold.down('ArrowUp');
