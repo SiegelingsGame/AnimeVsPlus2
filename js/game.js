@@ -551,7 +551,9 @@
     const m = r.move;
     return { id, r, m, slot: m ? m.slot : 'passive', el: m ? m.element || m.type : r.e || r.k, ap: m ? m.ap || 0 : r.v || 0, lv: m ? m.armLevel : 0 };
   };
-  const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || ARM_EMOJI[el] || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
+  /** An arm's icon: the emblem for a move slot or protection, an emoji for the rest. HTML. */
+  const armIcon = k => (['BASIC', 'SPECIAL', 'ULTIMATE', 'ENHANCER', 'SHIELD', 'BARRIER', 'PARRY'].includes(k) ? EM.mark(k.toLowerCase()) : '') || ARM_EMOJI[k] || '';
+  const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || armIcon(el) || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
   const armViewState = () => (UI.armView ||= { sort: 'new', els: [], slots: [] });
   // Gear › Arms shows one kind at a time: Moves (Move Arms) or Protections (Shield, Barrier, Parry, Siphon, Ultimax, Mana).
   const armKind = () => (UI.armKind === 'protections' ? 'protections' : 'moves');
@@ -590,7 +592,7 @@
       const n = armView(all.map(a => a.id), v).length;
       panel.innerHTML = `<div class="arm-filter"><h2>Sort &amp; filter</h2>
         <h3>Sort by</h3><div class="af-chips">${ARM_SORTS.map(([k, l]) => chip('sort', k, l, v.sort === k)).join('')}</div>
-        <h3>Attack type</h3><div class="af-chips">${slots.map(k => chip('slots', k, k === 'passive' ? 'Passive' : D.SLOT_LABEL[k], v.slots.includes(k))).join('')}</div>
+        <h3>Attack type</h3><div class="af-chips">${slots.map(k => chip('slots', k, k === 'passive' ? 'Passive' : `${EM.mark(k)} ${D.SLOT_LABEL[k]}`, v.slots.includes(k))).join('')}</div>
         <h3>Element</h3><div class="af-chips">${els.map(k => chip('els', k, armElLabel(k), v.els.includes(k))).join('')}</div>
         <div class="row"><button type="button" class="btn ghost" id="af-reset">Reset</button><span class="spacer"></span>
           <button type="button" class="btn primary" id="af-done" ${n ? '' : 'disabled'}>Show ${n} arm${n === 1 ? '' : 's'}</button></div></div>`;
@@ -645,7 +647,7 @@
     if (isNew) list.push(rec.n);
     return { kind, rec, isNew };
   }
-  const gearLabel = g => `${{ titles: '🎖️ Title', arms: ARM_EMOJI[g.rec.k] + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
+  const gearLabel = g => `${{ titles: EM.mark('title') + ' Title', arms: armIcon(g.rec.k) + ' Arm', pets: EM.mark('summon') + ' Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
 
   // Any [data-open-guide] button opens the Vs Guide on that tab (Character Studio and premade headers).
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-open-guide]'); if (b) { openGuide('vs', b.dataset.openGuide || 'start'); modalOpener = b; } });
@@ -3352,7 +3354,7 @@
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">🧬 <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = ownedArm(g.arm), p = activePet(c); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">${EM.mark('title')} <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? armIcon(a.k) : EM.mark('arm')} <small>Arm</small> ${esc(a?.n || '—')}</span><span class="${p ? '' : 'off'}" title="${esc(petDesc(p))}">${EM.mark('summon')} <small>Summon</small> ${esc(p?.n || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -3388,7 +3390,7 @@
   }
   function slotTag(slot) {
     const color = D.SLOT_COLOR[slot] || 'var(--muted)';
-    return `<span class="slot-tag" style="--slotc:${color}">${D.SLOT_LABEL[slot] || slot}</span>`;
+    return `<span class="slot-tag" style="--slotc:${color}">${EM.mark(slot)}${D.SLOT_LABEL[slot] || slot}</span>`;
   }
   function costTag(slot) {
     const color = D.SLOT_COLOR[slot] || 'var(--st)';
@@ -3462,7 +3464,7 @@
       <div class="gr-head"><h2>📈 Growth</h2><div class="gr-who"><b>${esc(c.name)}</b> · Lv ${c.level}</div><span class="gr-free${free ? ' has' : ''}" title="One point per level (${c.level - 1} earned)"><b>${free}</b> pts</span></div>
       <div class="gr-msg${msg ? '' : ' empty'}">${msg || 'Each point makes its track grow faster than a normal level-up.'}</div>
       <div class="gr-tracks">${G.order.map(k => { const T = G.tracks[k], room = E.growthRoom(c, k); return `<div class="gr-track" title="${esc(T.desc)}">
-        <span class="gr-ico">${T.icon}</span>
+        <span class="gr-ico">${EM.mark(k) || T.icon}</span>
         <div class="gr-info"><b>${T.name} <span class="gr-pts">${g.pts[k]}${T.maxPoints ? `/${T.maxPoints}` : ''}</span></b><span class="gr-eff">${effect[k]}</span></div>
         <div class="gr-add"><button class="btn small" data-grow="${k}|1" ${free && room ? '' : 'disabled'}>+1</button><button class="btn small" data-grow="${k}|5" ${free > 1 && room > 1 ? '' : 'disabled'}>+5</button></div>
       </div>`; }).join('')}</div>
@@ -3474,7 +3476,7 @@
       requestAnimationFrame(() => { const over = m.scrollHeight / m.clientHeight; if (over > 1.01) m.firstElementChild.style.zoom = (1 / over).toFixed(3); });
       const redo = text => { save(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); growthModal(c, text); };
       on('#gr-done', 'click', () => { closeModal(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); }, m);
-      on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
+      on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${EM.mark(k) || G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
       on('[data-plan]', 'click', b => { g.plan = b.dataset.plan; const got = E.autoGrowth(c); redo(`Plan: <b>${G.plans[g.plan].name}</b>${got ? ` · spent ${got} point${got > 1 ? 's' : ''}` : ''}`); }, m);
       on('#gr-respec', 'click', () => {
         if (S.ws.gems < cost) return redo(`Respec costs ${cost} gems. You have ${fmt(S.ws.gems)}.`);
@@ -3810,9 +3812,9 @@
           <div class="gw-main"><b>${esc(c.name)}</b><div class="row" style="gap:4px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div>
           <div class="gw-stats"><span>ATK<b>${st.atk}</b></span><span>DEF<b>${st.def}</b></span><span>SPD<b>${st.spd}</b></span></div></div>
         <div class="gear-tiles">
-          ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
-          ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
-          ${tile('pets', '🧬', 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
+          ${tile('titles', EM.mark('title'), 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
+          ${tile('arms', arm ? armIcon(arm.k) : EM.mark('arm'), 'Arm', arm?.n, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length + S.moveArms.length)}
+          ${tile('pets', EM.mark('summon'), 'Summon', pet?.n, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : pet ? petDesc(pet) : 'Tap to equip a summon.', S.gear.pets.length)}
           ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
           ${D.NEW_TRAITS.on ? tile('newtraits', '🧪', 'Playtest trait', c.testTrait, c.testTrait ? `${TR.NEW_TRAITS[c.testTrait]?.desc} Replaces your universe trait in battle.` : 'Try one of the ten new traits. Free to swap.', null, 'wide') : ''}
@@ -3895,7 +3897,7 @@
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
-            const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
+            const heading = `<div class="arm-name"><b>${en ? en.emoji : armIcon(r.k) || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
               ${en ? `<span class="enh-tag arm-effect" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
@@ -3912,7 +3914,7 @@
                 <button class="btn small ghost arm-dismantle" data-dismantle-arm="${esc(n)}" title="Dismantle for ${essence} Essence" aria-label="Dismantle ${esc(r.n)} for ${essence} Essence">🔨</button>
               </span></div>`;
           }
-          return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b>
+          return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? armIcon(r.k) + ' ' : ''}${esc(r.n)}</b>
             ${r.u ? `<span class="muted small">${esc(D.universeName(r.u))}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
             ${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
             <span class="mv-actions">${equip}
@@ -4132,7 +4134,7 @@
     S.editChar = c.id;
     const choice = c.pendingChoices?.length ? '<div class="panel level-choice" id="hub-level-choice" style="margin-bottom:10px"></div>' : '';
     const back = `<div class="subnav gear-back"><button class="btn chip" data-sub="partyView|detail">◀ ${esc(c.name)}</button></div>`;
-    const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
+    const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${EM.mark(s)} ${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
     const slot = slots.cur;
     const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(90, 110));
     const body = `<div class="panel">${slots.html}
@@ -4433,10 +4435,10 @@
         <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span>${pick ? `<span class="pc-state ${active ? 'on' : ''}">${active ? 'Active' : 'Bench'}</span>` : ''}</div>
         <div class="pc-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
         <div class="pc-hp"><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><span>${fmt(hp)} / ${fmt(st.maxHp)}</span></div>
-        <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
+        <div class="pc-stats"><span class="atk"><i>${EM.mark('atk')}</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>${EM.mark('def')}</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>${EM.mark('spd')}</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
       </div>
       <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
-      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">🧬 ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">${EM.mark('title')} ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? armIcon(arm.k) : EM.mark('arm')} ${esc(arm?.n || 'No arm')}</span><span class="${pet ? '' : 'off'}">${EM.mark('summon')} ${esc(pet?.n || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
       ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
     </article>`;
   }
@@ -6132,7 +6134,7 @@
     modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.quest)}</h2><p class="muted">${esc(exp.map.name)} · Commission</p></div></div>
       <p>${esc(claimed ? 'Commission complete.' : goal.done ? 'Objective complete. Your rewards are ready.' : goal.text)}</p>
       <div class="movelist"><div class="mv">🎖️ <b>${esc(title.n)}</b>${S.gear.titles.includes(title.n) ? ' <span class="tag">Owned</span>' : ''}</div>
-      <div class="mv">🧬 <b>${esc(pet.n)}</b>${S.gear.pets.includes(pet.n) ? ' <span class="tag">Owned</span>' : ''}</div></div>
+      <div class="mv">${EM.mark('summon')} <b>${esc(pet.n)}</b>${S.gear.pets.includes(pet.n) ? ' <span class="tag">Owned</span>' : ''}</div></div>
       <p class="muted small">Rewards go to Gear. A reward you already own is not duplicated.</p>
       <div class="row"><span class="spacer"></span><button class="btn" id="regional-close">Close</button>
       ${!claimed && goal.done ? '<button class="btn primary" id="regional-claim">Claim rewards</button>' : ''}</div>`, panel => {
@@ -6172,7 +6174,7 @@
       <p class="muted">${esc(note)}</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
       <div class="movelist">${goods.map((g, i) => g.move
         ? moveLine(g.move, null, ' <span class="spacer"></span>' + buyBtn(i, g.price, g.move, S.gold < g.price))
-        : `<div class="mv">${ARM_EMOJI[g.a.k] || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
+        : `<div class="mv">${armIcon(g.a.k) || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
           <span class="spacer"></span>${owned(g) ? '<span class="tag">Owned</span>' : buyBtn(i, g.price, null, S.gold < g.price)}</div>`).join('')}</div>
       <div class="row"><span class="spacer"></span><button class="btn" id="regional-leave">Leave</button></div>`, panel => {
       on('#regional-leave', 'click', () => { closeModal(); exp.updateHud(); }, panel);
@@ -7002,7 +7004,7 @@
   // ---------------- Guides ----------------
   // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,
   // ENHANCERS, traits). Godot: one Control scene per tab, filled from the same tables.
-  const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
+  const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${EM.marks(t)}</span>`;
   // GUIDE_FOLD: list tabs (Vs Guide, Codex) render cards as tap-to-expand rows; diagrams (Battle, Engage) stay open.
   let GUIDE_FOLD = false;
   const gCard = (icon, name, when, pills, desc = '') => {
@@ -7016,8 +7018,8 @@
 
   function battleGuideBody() {
     const chip = ([i, n, c]) => `<span><em>${i}</em>${n}<b>${c}</b></span>`;
-    const attacks = [['👊', 'Basic', COST.basic], ['✨', 'Special', COST.special], ['💥', 'Ultimate', COST.ultimate]];
-    const support = [['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block]];
+    const attacks = [[EM.mark('basic'), 'Basic', COST.basic], [EM.mark('special'), 'Special', COST.special], [EM.mark('ultimate'), 'Ultimate', COST.ultimate]];
+    const support = [[EM.mark('enhancer'), 'Enhancer', COST.enhancer], [EM.mark('block'), 'Block', COST.block]];
     const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${[1, 6, 15, 20].includes(n) ? n : ''}</i>`; }).join('');
     return `<div class="bguide">
       ${gSec('👋 In short', gKeep(`<ul class="bg-short">${D.GUIDE_BATTLE_SHORT.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`))}
@@ -7029,7 +7031,7 @@
         ${gCard(EM.ability('focus', 34), tipName('focus', 'Focus'), `auto when no move is usable`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
         ${gCard(EM.ability('blitz', 34), tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
         ${gCard(EM.ability('resolve', 34), tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
-        ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
+        ${gCard(EM.mark('block', 34), tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', gKeep(`
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
@@ -7055,14 +7057,14 @@
     const dot = (r, lbl) => `<circle class="eg-dot" cx="${X(r)}" cy="${Y(mul(r))}" r="4.5"/><text class="eg-dotlbl" x="${X(r) + 6}" y="${Y(mul(r)) - 7}">${lbl} ${f2(mul(r))}</text>`;
     const svg = `<svg class="eg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Engagement curve: damage multiplier rises with your ATK divided by their DEF">
       ${bands.map(zone).join('')}${xt}${yt}<polyline class="eg-line" points="${pts}"/>${dot(0.5, '½')}${dot(1, 'even')}${dot(2, '2×')}
-      <text class="eg-axis" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">your ⚔️ ATK ÷ their 🛡️ DEF</text></svg>`;
+      <text class="eg-axis" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">your ATK ÷ their DEF</text></svg>`;
     const rows = [...bands].reverse().map((b, ri) => {
       const i = bands.indexOf(b), lo = b.from, hi = bands[i + 1] ? bands[i + 1].from : null;
       const sample = hi === null ? Math.max(lo * 1.15, lo + 0.3) : (lo + hi) / 2 || hi / 2, atkW = Math.round(100 * sample / (sample + 1));
       const cond = hi === null ? `ATK ≥ ${lo}× DEF` : lo === 0 ? `ATK < ${hi === 0.5 ? '½' : hi}× DEF` : `${lo === 0.5 ? '½' : lo}–${hi}× DEF`;
       const range = hi === null ? `${f2(mul(lo))} → ${f2(mul(xMax))} max` : `${f2(mul(lo))} → ${f2(mul(hi))}`;
       return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${EM.engagement(b.key) || b.emoji} ${b.name}</span><small>${cond}</small></div>
-        <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div><div class="eg-mult">${range}</div></div>`;
+        <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">${EM.mark('atk')}</i><i class="eg-def">${EM.mark('def')}</i></div><div class="eg-mult">${range}</div></div>`;
     }).join('');
     const ex = (a, d) => f2(E.engagementMult(a, d));
     return `<div class="bguide">
@@ -7072,9 +7074,9 @@
       ${gSec('📈 The engagement curve', gKeep(`${svg}<p class="bg-foot" style="margin-top:4px">Every point of ATK or DEF moves you along the line. It flattens past ${xMax}×.</p>`))}
       ${gSec('⚖️ Bands on the curve', rows)}
       ${gSec('🎯 Every point counts', `
-        <div class="eg-ex"><span>⚔️ 200 vs 🛡️ 200</span><b>${ex(200, 200)}</b></div>
+        <div class="eg-ex"><span>${EM.marks('⚔️ 200 vs 🛡️ 200')}</span><b>${ex(200, 200)}</b></div>
         <div class="eg-ex"><span>🌀 Focus +40 ATK → 240 vs 200</span><b class="up">${ex(240, 200)}</b></div>
-        <div class="eg-ex"><span>🛡️ Foe Blocks → 200 vs 400</span><b class="down">${ex(200, 400)}</b></div>
+        <div class="eg-ex"><span>${EM.mark('block')} Foe Blocks → 200 vs 400</span><b class="down">${ex(200, 400)}</b></div>
         <div class="bg-pills">${gPill('Raise ⚔️: Focus · Blitz · Resolve · ATK enhancers', 'up')}${gPill('Cut their 🛡️: debuff enhancers', 'up')}${gPill('Your 🛡️ shrinks their engagement', 'info')}</div>
         <p class="bg-foot">Attack buttons show your engagement against the targeted foe.</p>`)}
     </div>`;
@@ -7090,7 +7092,7 @@
     if (sub === 'start') {
       intro = 'Two ways to start. Every choice below has its own tab.';
       const step = (n, icon, name, tab, pills, desc) => gCard(icon, name, `step ${n}`, [...pills, tab ? `<button class="bg-pill link" data-vs="${tab}">Open ▸</button>` : ''], desc);
-      const slot = k => `${D.SLOT_LABEL[k] || k} Lv ${D.SLOT_UNLOCK[k]}`;
+      const slot = k => `${EM.mark(k)} ${D.SLOT_LABEL[k] || k} Lv ${D.SLOT_UNLOCK[k]}`;
       cards = gSec('🛠️ Create your Vs Fighter', [
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
@@ -7140,13 +7142,13 @@
       const search = summonQuery.toLowerCase();
       const matches = search ? VS.pets.filter(pet => !DISABLED_UNIVERSES.has(pet.u) && `${pet.n} ${pet.u} ${pet.an} ${pet.ty}`.toLowerCase().includes(search)) : [];
       cards = `<form class="row guide-summon-search"><input name="summon" class="name-input" type="search" maxlength="80" aria-label="Summon name, universe or ability" placeholder="Name, universe or ability" value="${esc(summonQuery)}"><button class="btn" type="submit">Search</button></form>`;
-      if (search) cards += matches.map(pet => gCard('🧬', esc(pet.n), esc(D.universeName(pet.u)), [], esc(petDesc(pet.n === 'Chick' ? E.findPet('Chick') : pet)))).join('') || '<p>No summons match your search.</p>';
+      if (search) cards += matches.map(pet => gCard(EM.mark('summon', 34), esc(pet.n), esc(D.universeName(pet.u)), [], esc(petDesc(pet.n === 'Chick' ? E.findPet('Chick') : pet)))).join('') || '<p>No summons match your search.</p>';
       else cards += gCard('🐥', 'Chick', `Joins at level ${D.RESOLVE_UNLOCK}`, [], `Healing Chirp restores an ally’s HP. At level ${CHICK_RETRAIN_LEVEL}, the Dojo can train Chick to use Peck for ${CHICK_RETRAIN_PRICE} gold.`)
-        + gCard('🧬', 'Summoner class', '', [], 'Start with two summon charges after unlocking summons. Your summons are stronger, and Focus restores both charges.');
+        + gCard(EM.mark('summon', 34), 'Summoner class', '', [], 'Start with two summon charges after unlocking summons. Your summons are stronger, and Focus restores both charges.');
     } else {
       intro = 'Style changes how your attacks look. It does not change damage.';
       cards = Object.entries(FIGHT_STYLES).map(([k, [icon, name, desc]]) => gCard(icon, name, '', [], scanRich(desc(null)))).join('')
-        + gCard('💥', 'Ultimate finisher', '', STYLE_FINISHERS.map(([, l]) => gPill(esc(l))))
+        + gCard(EM.mark('ultimate', 34), 'Ultimate finisher', '', STYLE_FINISHERS.map(([, l]) => gPill(esc(l))))
         + gCard('🌈', 'Aura colour', '', STYLE_AURAS.map(([c, l]) => `<span class="bg-pill"><i class="bg-swatch" style="background:${c || 'conic-gradient(#ff5a36,#3d9bff,#38d47a,#ffcf4a,#ff5a36)'}"></i>${esc(l)}</span>`));
     }
     return `<div class="bguide"><div class="gd-subtabs">${VS_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-vs="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${cards}</div>`;
@@ -7174,7 +7176,7 @@
     } else if (sub === 'bosses') {
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
-      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
+      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${EM.mark(k)} ${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
         + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
@@ -8041,18 +8043,20 @@
   // Godot: each plate is a PanelContainer scene; the deck a GridContainer of Buttons; the dock an HBoxContainer.
   const shortNum = n => { n = Math.max(0, Math.round(n)); return n >= 1e5 ? `${Math.round(n / 1e3)}k` : n >= 1e4 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}k` : fmt(n); };
   const clsName = c => c ? c[0] + c.slice(1).toLowerCase() : '';
+  /** Statuses with an emblem of their own (js/status.js id to emblem key); the rest show their emoji. */
+  const STATUS_MARK = { shield: 'shield', barrier: 'barrier', parry: 'parry', blocking: 'block', focus: 'focus' };
   /** Status icons for a plate: the shared status list plus the per-fighter counters it does not carry. */
   function plateEffects(u) {
-    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
-    if (u.ult != null && u.moves.ultimate) list.unshift({ icon: '🌟', n: E.ultReady(u) ? 'MAX' : `${Math.floor(u.ult)}%`, tone: E.ultReady(u) ? 'buff' : '', label: E.ultReady(u) ? 'Ultimate charged' : `Ultimate ${Math.floor(u.ult)}% charged` });
+    const list = window.AVStatus.list(u).map(s => ({ icon: EM.mark(STATUS_MARK[s.id]) || s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
+    if (u.ult != null && u.moves.ultimate) list.unshift({ icon: EM.mark('ultimate'), n: E.ultReady(u) ? 'MAX' : `${Math.floor(u.ult)}%`, tone: E.ultReady(u) ? 'buff' : '', label: E.ultReady(u) ? 'Ultimate charged' : `Ultimate ${Math.floor(u.ult)}% charged` });
     if (u.sneak > 0) list.unshift({ icon: '🥷', n: u.sneak > 1 ? u.sneak : '', tone: 'buff', label: `Sneak Attack ${u.sneak}` });
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
     return list;
   }
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
-    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
-    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
+    const rows = [['atk', 'ATK', shortNum(u.atk)], ['def', 'DEF', shortNum(u.def)], ['spd', 'SPD', fmt(u.spd)], ['focus', 'Focus', fmt(u.focusCount || 0)]].slice(0, u.side === 'enemy' ? 3 : 4);
+    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${EM.mark(k)}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
   /** Phone held sideways or a widescreen: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px), (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 5/4)');
@@ -8137,12 +8141,12 @@
    *  Tapping it opens the full rule. Godot: the deck's move card scene with a description line. */
   function scanMoveCard(B, u, a) {
     const slot = D.SLOT_LABEL[a.action], m = a.move;
-    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
+    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)}${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
     const { ap, wind, atCap } = E.movePower(B, u, m), en = m.type && ENHANCERS[m.type];
     const does = en ? D.enhancerDoes(m.type, ap) : ELEMENTS[m.element]?.short || '';
-    const cost = a.needsCharge ? `🌟${a.ult.now}%` : a.cost === 0 ? 'Free' : `${a.cost} ST`;
+    const cost = a.needsCharge ? `${EM.mark('ultimate')}${a.ult.now}%` : a.cost === 0 ? 'Free' : `${a.cost} ST`;
     const side = en ? (atCap ? 'MAX' : '') : wind ? `WIND +${fmt(wind)} DMG` : m.element;
-    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
+    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${EM.mark(a.action)}${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
   }
 
   /** The move deck: four move cards plus the tactic pills. Block lives on the dock's right flank. */
@@ -8161,7 +8165,7 @@
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
-      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
+      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)}${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
       const m = a.move;
       const { ap, wind, atCap } = E.movePower(B, u, m);
       const armed = u.arm?.move?.id === m.id && m.armLevel;
@@ -8173,7 +8177,7 @@
         const name = compact ? 'Destruction' : m.name;
         const does = D.enhancerDoes(m.type, ap);
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${EM.mark(a.action)}${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
@@ -8181,7 +8185,7 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0 && !a.needsCharge;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">🌟${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">${EM.mark('ultimate')}${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${EM.mark(a.action)}${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
@@ -8342,7 +8346,7 @@
   // ---- Fighter bubbles: tapping a fighter floats its scan around it in the arena (name, HP, stats, effects, trait,
   // moves), with Full scan opening the big panel. Needs the 3D arena's screenAnchor; the 2D fallback keeps the panel.
   // Godot: a Control layer whose position follows Camera3D.unproject_position every frame.
-  const ORBIT_STATS = [['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['st', '⚡', 'ST']];
+  const ORBIT_STATS = [['atk', EM.mark('atk'), 'ATK'], ['def', EM.mark('def'), 'DEF'], ['spd', EM.mark('spd'), 'SPD'], ['st', '⚡', 'ST']];
   function orbitHtml(u, statuses, trait) {
     const cls = CLASSES[u.cls], el = ELEMENTS[u.element], hpPct = Math.max(0, Math.min(100, u.hp / u.maxHp * 100));
     const bubble = (key, icon, value, label, tone = '') => `<button type="button" class="ao-b ${tone}" data-scan-key="${esc(key)}" aria-label="${esc(label)}"><i>${icon}</i>${value !== '' ? `<b>${esc(value)}</b>` : ''}<small>${esc(label)}</small></button>`;
@@ -8352,7 +8356,7 @@
     if (BT.orbitMoves) { left = moves.filter((_, i) => i % 2 === 0).join(''); right = moves.filter((_, i) => i % 2).join(''); }
     else {
       left = ORBIT_STATS.map(([key, icon, label]) => bubble(key, icon, fmt({ atk: u.atk, def: u.def, spd: u.spd, st: u.stamina }[key]), label, key)).join('');
-      right = shown.map(s => bubble(`status:${s.id}`, s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
+      right = shown.map(s => bubble(`status:${s.id}`, EM.mark(STATUS_MARK[s.id]) || s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
         + (statuses.length > shown.length ? `<button type="button" class="ao-b more" data-orbit="full" aria-label="All active effects"><b>+${statuses.length - shown.length}</b><small>MORE</small></button>` : '')
         + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
     }
@@ -8453,7 +8457,7 @@
       <div class="inspect-meter${u.hp / u.maxHp < 0.3 ? ' low' : ''}"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
-      <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
+      <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${EM.mark(STATUS_MARK[s.id]) || s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
       <div class="inspect-moves"><div>${E.actionList(BT.B, u).filter(a => D.SLOT_ORDER.includes(a.action)).map(a => scanMoveCard(BT.B, u, a)).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
@@ -8823,7 +8827,7 @@
     const t = window.AVCombatTutorial, p = BT.practice, step = t.current(p), card = t.card(p, !BT.waiting, BT.B.units[0]);
     if (card && host.dataset.lesson !== card.key) {
       host.dataset.lesson = card.key;
-      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${esc(card.text)}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
+      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${EM.marks(esc(card.text))}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
     }
     for (const b of document.querySelectorAll('.ahud [data-act]')) {
       b.classList.toggle('tutorial-next', BT.waiting && !p.pause && b.dataset.act === step?.action);
@@ -9423,12 +9427,12 @@
       // The two AP rows are power curves, not one move's AP, so they read as a percentage.
       const cell = ([k, icon, label]) => {
         const up = now[k] - row.before[k], pct = k === 'tech' || k === 'enh';
-        return `<div class="${up > 0 ? 'up' : ''}"><small>${icon} ${label}</small><b>${pct ? `+${Math.round((now[k] / row.before[k] - 1) * 100)}%` : up ? `${fmt(row.before[k])}<i>→</i>${fmt(now[k])}` : fmt(now[k])}</b></div>`;
+        return `<div class="${up > 0 ? 'up' : ''}"><small>${EM.mark(k) || icon} ${label}</small><b>${pct ? `+${Math.round((now[k] / row.before[k] - 1) * 100)}%` : up ? `${fmt(row.before[k])}<i>→</i>${fmt(now[k])}` : fmt(now[k])}</b></div>`;
       };
       return `<article class="result-grow" data-grow-char="${c.id}" style="${elc(c.element)}"><header>${pxIcon(spriteForChar(c), 40)}<div><b>${esc(c.name)}</b><small>${row.levels ? `Lv ${row.beforeLevel} → ${c.level}` : `Lv ${c.level}`}</small></div>
         ${report.canGrow ? `<span class="gr-free${free ? ' has' : ''}"><b>${free}</b> pts</span>` : ''}</header>
         <div class="result-grow-stats">${GROW_STATS.map(cell).join('')}</div>
-        ${report.canGrow && (free || spentHere.get(c.id)?.length) ? `<div class="result-grow-add">${G.order.map(k => `<button type="button" class="btn small" data-result-grow="${k}" ${free && E.growthRoom(c, k) ? '' : 'disabled'} aria-label="Add a point to ${esc(G.tracks[k].name)}" title="${esc(G.tracks[k].desc)}"><i>${G.tracks[k].icon}</i><span>${esc(G.tracks[k].name)}</span><b>${E.growthOf(c).pts[k]}</b></button>`).join('')}</div>
+        ${report.canGrow && (free || spentHere.get(c.id)?.length) ? `<div class="result-grow-add">${G.order.map(k => `<button type="button" class="btn small" data-result-grow="${k}" ${free && E.growthRoom(c, k) ? '' : 'disabled'} aria-label="Add a point to ${esc(G.tracks[k].name)}" title="${esc(G.tracks[k].desc)}"><i>${EM.mark(k) || G.tracks[k].icon}</i><span>${esc(G.tracks[k].name)}</span><b>${E.growthOf(c).pts[k]}</b></button>`).join('')}</div>
         <button type="button" class="btn ghost small" id="result-grow-undo" ${spentHere.get(c.id)?.length ? '' : 'disabled'}>↺ Undo</button>` : ''}</article>`;
     };
     const fightTable = rows => {

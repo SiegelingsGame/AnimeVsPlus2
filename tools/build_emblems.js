@@ -24,12 +24,14 @@ const data = {
   version: 1,
   ink: src.INK,
   // One frame shape per family, so the outline alone says what kind of thing an emblem is.
-  frames: { element: src.COIN.ELEMENT, enhancer: src.COIN.ENHANCER, ability: src.COIN.ABILITY, engagement: src.COIN.ENGAGEMENT },
+  frames: { element: src.COIN.ELEMENT, enhancer: src.COIN.ENHANCER, ability: src.COIN.ABILITY, engagement: src.COIN.ENGAGEMENT, stat: src.COIN.STAT },
   crown: pack(src.CROWN),
   elements: Object.fromEntries(Object.keys(D.ELEMENTS).map(k => [k, { color: D.ELEMENTS[k].color, shapes: pack(src.ELEMENTS[k][1]) }])),
   enhancerGroups: Object.fromEntries(Object.entries(src.GROUPS).map(([g, v]) => [g, v[0]])),
   enhancers: Object.fromEntries(Object.keys(D.ENHANCERS).map(k => [k, { group: groupOf(k), shapes: pack(src.ENHANCERS[k]) }])),
   abilities: Object.fromEntries(Object.entries(src.ABILITIES).map(([name, shapes]) => [abilityKey(name), { name, color: src.ABILITY_COLORS[name], shapes: pack(shapes) }])),
+  // Fighter stats, keyed like the engine's unit fields (atk, def, spd).
+  stats: Object.fromEntries(Object.entries(src.STATS).map(([k, [name, color, shapes]]) => [k, { name, color, shapes: pack(shapes) }])),
   // Engagement bands, keyed like D.ENGAGEMENT.bands (a missing one stops the build).
   engagement: Object.fromEntries(D.ENGAGEMENT.bands.map(b => [b.key, { name: b.name, color: src.ENGAGEMENT[b.key][0], shapes: pack(src.ENGAGEMENT[b.key][1]) }])),
   classes: Object.fromEntries(Object.keys(D.CLASSES).map(c => [c, {

@@ -18,6 +18,19 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Risks: the true name shows after the last fight although the story beat that says it is not built; a recruit with their playtest trait switched off now falls back to the Siegeling creatures' trait, because the world shares their name; a picked Ranger meets a second copy of themselves on their own trail.
 
 **Next time:** build the beat where the name is said; decide whether the three story lines that say Ele change; fix the menu navigation test; give the nine Rangers their own moves.
+## 2027-01-01 · PR #259 · Drawn icons for stats, protections, move slots and Summon
+**Shipped:**
+- ATK, DEF and SPD have drawn icons (sword, shield, winged boot) in a hexagon frame.
+- Parry, Shield, Barrier and Summon are redrawn so they read at chip size.
+- Basic, Special, Ultimate and Enhancer have icons in their move-slot colours.
+- They replace emoji on battle plates, fighter bubbles, Full Scan, party, gear and move lists, growth, level results, guides, Abyss boons and the log.
+**Compatibility:** save v26 unchanged, no migration. Tag `marksmerge1`. `js/emblem_data.js` rebuilt with `stats` and four more abilities. No rule or tuning change.
+**Checks:** `test_emblems.js` (new cases), `simulate.js 1 20`, arcade style, party menu, small phone battle, fighter bubbles, turn order, level result, growth prompt, Abyss shop preview and combat tutorial browser tests pass. `test_universe_select.js` and `test_training_room_browser.cjs` fail on main too. No physical phone test.
+**Reflect:**
+- Looking at 12 px previews first caught the unreadable Parry before it went in.
+- Harder: a label lost a few pixels to its icon on small phones, and main moved 104 commits before the merge.
+- Risk: icons beside text in tight rows on phones narrower than 375 px.
+**Next time:** the move type is not shown on phone battle buttons; a few plain-text spots keep emoji; burn, poison and other statuses still use emoji.
 
 ## 2027-01-01 · PR #228 · Five original worlds, the Bastion, ten traits, and premades from the people you can recruit
 **Shipped:**
