@@ -3281,7 +3281,7 @@
   }
   function slotTag(slot) {
     const color = D.SLOT_COLOR[slot] || 'var(--muted)';
-    return `<span class="slot-tag" style="--slotc:${color}">${EM.mark(slot)} ${D.SLOT_LABEL[slot] || slot}</span>`;
+    return `<span class="slot-tag" style="--slotc:${color}">${EM.mark(slot)}${D.SLOT_LABEL[slot] || slot}</span>`;
   }
   function costTag(slot) {
     const color = D.SLOT_COLOR[slot] || 'var(--st)';
@@ -7729,12 +7729,12 @@
    *  Tapping it opens the full rule. Godot: the deck's move card scene with a description line. */
   function scanMoveCard(B, u, a) {
     const slot = D.SLOT_LABEL[a.action], m = a.move;
-    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)} ${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
+    if (a.locked || !m) return `<div class="scan-move locked"><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)}${slot}</span><span class="ah-name">${a.locked ? '🔒 Locked' : 'Empty'}</span>${a.locked ? `<span class="scan-does">Unlocks at Lv ${D.SLOT_UNLOCK[a.action]}</span>` : ''}</div>`;
     const { ap, wind, atCap } = E.movePower(B, u, m), en = m.type && ENHANCERS[m.type];
     const does = en ? D.enhancerDoes(m.type, ap) : ELEMENTS[m.element]?.short || '';
     const cost = a.needsCharge ? `${EM.mark('ultimate')}${a.ult.now}%` : a.cost === 0 ? 'Free' : `${a.cost} ST`;
     const side = en ? (atCap ? 'MAX' : '') : wind ? `WIND +${fmt(wind)} DMG` : m.element;
-    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${EM.mark(a.action)} ${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
+    return `<button type="button" class="scan-move slot-${a.action} ${en ? 'enh' : ''}" data-scan-key="move:${a.action}" style="${en ? '' : `${elc(m.element)};`}${elementArt(en ? m.type : m.element, en ? m : undefined)}" aria-label="${esc(`${m.name}, ${slot}, ${en ? `${en.tag} enhancer` : m.element}, power ${fmt(ap)}, ${a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}. ${does}`)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost ${a.needsCharge ? 'charge' : a.cost === 0 ? 'free' : ''}">${cost}</span><span class="ah-slot">${EM.mark(a.action)}${slot}${u.arm?.move?.id === m.id && m.armLevel ? ` · Arm Lv ${m.armLevel}` : m.abyssArm ? ' · Arm' : ''}</span><span class="ah-name">${en ? enhEm(m.type) : elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, side, en ? `<span class="enh-tag">${esc(en.tag)}</span>` : '')}<span class="scan-does">${esc(does)}</span></button>`;
   }
 
   /** The move deck: four move cards plus the tactic pills. Block lives on the dock's right flank. */
@@ -7753,7 +7753,7 @@
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
-      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)} ${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
+      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${EM.mark(a.action)}${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
       const m = a.move;
       const { ap, wind, atCap } = E.movePower(B, u, m);
       const armed = u.arm?.move?.id === m.id && m.armLevel;
@@ -7765,7 +7765,7 @@
         const name = compact ? 'Destruction' : m.name;
         const does = D.enhancerDoes(m.type, ap);
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : `${en.tag}: ${D.enhancerWords(m.type, Math.round(ap))}`;
-        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${EM.mark(a.action)} ${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
+        return `<button style="${elementArt(m.type, m)}" class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, ${esc(en.tag)} enhancer, ${esc(does)}, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${EM.mark(a.action)}${slot}${armLabel}</span><span class="ah-name${name.length > 14 ? ' long-enh' : ''}">${name.length > 14 ? '' : enhEm(m.type) + ' '}${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '', `<span class="enh-tag">${esc(en.tag)}</span>`)}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
@@ -7773,7 +7773,7 @@
       const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0 && !a.needsCharge;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">${EM.mark('ultimate')}${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${EM.mark(a.action)} ${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)};${elementArt(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.needsCharge ? `${a.ult.now}% charged` : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : a.needsCharge ? `<span class="ah-cost charge">${EM.mark('ultimate')}${a.ult.now}%</span>` : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${EM.mark(a.action)}${slot}${armLabel}</span><span class="ah-name">${elEm(m.element)} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {

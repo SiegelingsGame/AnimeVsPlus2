@@ -85,7 +85,7 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
   color: var(--slotc); background: color-mix(in srgb, var(--slotc) 18%, transparent);
   border: 1.5px solid color-mix(in srgb, var(--slotc) 70%, #000);
 }
-.slot-tag .emb { height: 14px; margin: -2px 0; vertical-align: -3px; }
+.slot-tag .emb { height: 14px; margin: -2px 3px -2px 0; vertical-align: -3px; }
 /* Four move tabs share one row: on a phone the name and count need all of it, and each row below shows the icon. */
 @media (max-width: 600px) { .subnav.mini .emb { display: none; } }
 
