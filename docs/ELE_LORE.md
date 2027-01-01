@@ -1,5 +1,7 @@
 # Ele: what is built
 
+> **Owner, 2027-01-01: "Keep Ele."** The world is shown as Siegelings; Ele stays as the name of the land in the story lines ("SiegeKnight of Ele", the trail-end line). Settled.
+
 > **Owner, 2027-01-01: the world is named "Siegelings"** ("Worlds should be Siegelings, Magik & Curses, Super City, Sinners, Rifters and …"). Everywhere the player sees the WORLD's name (the Select A World tile, the world tag in the HUD, the map title, the Bastion arch, recruits' world label, the roster's world for Wildlands / Tideglass / Gloamwood, the ending's note about the arch) it now reads **Siegelings**. **"Ele" remains only as the name of the land in the story text** ("Rise, SiegeKnight of Ele", "as far as the trail goes in Ele"), pending the owner's word. Below, read "Ele" as that world. The key is still `anchors`; a save that stored 'Ele' or 'Anchors' on a fighter is repaired on load (`migrate()` in `js/game.js`, no version change).
 
 **Owner, 2027-01-01:** "change anchors to Ele and make it based on siegelings with the squires knights and lords from that lore and game", then "Ele replaces anchors". The two Rangers Amnus and Raiz are now found and freed in Ele. The world keeps its two traits, Bonded and Link Chain.
