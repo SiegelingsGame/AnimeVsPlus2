@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Select A Premade offers the people who can be recruited (AVData.PREMADES, AVEngine.heroFromRecruit): fifty, ten a world,
-// each a whole hero at the premade level with their own moves, trait and look. The old cast stays one value away.
+// Select A Premade offers the people who can be recruited (AVData.PREMADES, AVEngine.heroFromRecruit): sixty, ten a tile (five
+// worlds and the ten Phoenix Rangers on the sixth, shown as Unbound until its own name has been told), each a whole hero at the premade level with their own moves, trait and look. The old cast stays one value away.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'); global.window = global;
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -9,22 +9,34 @@ const D = AVData, E = AVEngine, TR = AVTraits, F = AVFiveWorlds, W = AVWorld, R 
 
 assert.equal(D.PREMADES.source, 'recruits', 'the picker offers the recruits for now');
 const ids = D.premadeRecruits(), worlds = D.PREMADES.worlds;
-assert.equal(ids.length, 50); assert.deepEqual(worlds, ['anchors', 'magik', 'supercity', 'sinners', 'rifters']);
-for (const key of worlds) {
-  const mine = ids.filter(id => R[id].world === key), w = F.worlds.find(x => x.key === key);
+const UB = D.PREMADES.unbound, five = worlds.filter(k => k !== UB.key), rangers = D.premadeWorldIds(UB.key);
+assert.equal(ids.length, 60); assert.deepEqual(worlds, ['anchors', 'magik', 'supercity', 'sinners', 'rifters', 'unbound']); assert.equal(new Set(ids).size, 60);
+assert.deepEqual(ids, worlds.flatMap(D.premadeWorldIds), 'tile by tile'); assert.deepEqual(D.premadeWorldIds('nowhere'), []);
+for (const key of five) {
+  const mine = D.premadeWorldIds(key), w = F.worlds.find(x => x.key === key);
   assert.equal(mine.length, 10, `${key}: ten heroes`); assert(w && w.name, `${key} is a world`); assert(D.PREMADES.colors[key]?.length === 3, `${key} has tile colours`);
   assert.equal(new Set(mine.map(id => E.recruitTrait(id))).size, 2, `${key}: two traits`);
   assert(mine.every(id => R[id].universe === w.name), `${key}: its people belong to ${w.name}`);
 }
 assert(ids.filter(id => R[id].world === 'anchors').every(id => id.startsWith('el_')), 'Siegelings (key anchors) is the el_ people');
-assert(ids.every(id => !R[id].ranger), 'no Rangers');
+assert(ids.filter(id => !rangers.includes(id)).every(id => !R[id].ranger && R[id].world), 'the fifty are no Rangers');
+// ---- the sixth tile: the ten Phoenix Rangers, under a name that is 'Unbound' until the story has told the world's own
+assert.deepEqual(rangers.map(id => R[id].name), ['Amnus', 'Raiz', 'Eralos', 'Telani', 'Mace', 'York', 'Sprocket', 'Cora', 'Lunarion', 'Gog']);
+assert.deepEqual([...rangers].sort(), [...AVEnding.RANGERS].sort(), 'the ten who sit down at the end'); assert(rangers.every(id => R[id].ranger && !R[id].world && R[id].look));
+assert.equal(new Set(rangers.map(id => E.recruitTrait(id))).size, 10, 'each Ranger carries their own world’s trait'); assert(D.PREMADES.colors[UB.key]?.length === 3 && UB.line && UB.self.includes('{name}'));
+{ const crypto = require('node:crypto'), hash = w => crypto.createHash('sha256').update(w).digest('hex');
+  const kept = fs.readFileSync(path.join(__dirname, 'test_bastion.js'), 'utf8').match(/'([0-9a-f]{64})'/)[1]; // the name is only ever compared by hash
+  assert.equal(D.unboundName(false), 'Unbound'); assert.equal(D.unboundName(), 'Unbound'); assert.equal(UB.name, 'Unbound');
+  const told = D.unboundName(true); assert.notEqual(told, 'Unbound'); assert.match(told, /^[A-Z][a-z]+$/); assert.equal(hash(told.toLowerCase()), kept, 'the name the ending keeps');
+  assert.notEqual(hash(UB.name.toLowerCase()), kept);
+  const st = { ws: { keys: {} } }; assert.equal(AVEnding.named(st), false); assert.equal(AVEnding.named(null), false); assert.equal(AVEnding.named({}), false); st.ws.keys['end:won'] = 1; assert.equal(AVEnding.named(st), true, 'told once the ending is won'); }
 for (const old of ['kaede', 'brakk', 'lumi', 'riko', 'vex', 'garrow', 'onimaru', 'seren', 'tessa']) assert(!ids.includes(old), `${old} is not offered`);
-console.log('ok    fifty premade heroes, ten in each of the five worlds, two traits a world');
+console.log('ok    sixty premade heroes: ten in each of the five worlds, two traits a world, and the ten Rangers under a name kept until the end');
 
 E.seed(7);
 for (const id of ids) {
   const def = R[id], gear = { title: 'Starter', arm: 'Stock', pet: null, talisman: null }, h = E.heroFromRecruit(id, { gear });
-  assert.equal(h.name, def.name); assert.equal(h.cls, def.cls); assert.equal(h.element, def.element); assert.equal(h.universe, def.universe);
+  assert.equal(h.name, def.name); assert.equal(h.cls, def.cls); assert.equal(h.element, def.element); assert.equal(h.universe, def.universe || 'Unbound');
   assert.equal(h.isHero, true); assert.equal(h.recruitId, id); assert.equal(h.level, D.PREMADE_LEVEL); assert.equal(h.xp, 0); assert(!h.unboundStarter, `${id} is not an Unbound starter`);
   assert.deepEqual(h.gear, gear); assert(!h.pendingChoices?.length, `${id}: nothing is left to choose`);
   const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
@@ -33,13 +45,14 @@ for (const id of ids) {
   const trait = TR.NEW_TRAITS[h.testTrait]; assert(trait, `${id}: a trait that exists`);
   assert.equal(h.testTrait.replace(/\s+/g, '').toLowerCase(), def.trait.toLowerCase(), `${id}: the right trait`);
   const u = E.makeUnit(h, 'party'); assert.equal(u.universe, h.testTrait, `${id}: the trait works in battle`); assert(u.maxHp > 0);
-  assert.equal(h.sprite, def.sprite);
+  if (def.ranger) assert(!h.sprite || h.sprite.startsWith('sc_'), `${id}: only their class's stand-in under their own look`); else assert.equal(h.sprite, def.sprite);
   const look = E.recruitLook(id);
   if (look) { assert.deepEqual(h.look, look); assert.notEqual(h.look, look, 'a copy, not the table row'); assert.equal(h.spriteMode, 'custom'); } else assert(!h.look);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(h)), 'plain data');
 }
 const ele = ids.filter(id => R[id].world === 'anchors');
 assert.deepEqual(ele.filter(id => R[id].sprite.startsWith('sgp_')).length, 6, 'six of Siegelings wear the owner’s art'); assert(ele.filter(id => !R[id].sprite.startsWith('sgp_')).every(id => E.recruitLook(id)), 'the other four wear their own clothes');
+assert(rangers.every(id => { const h = E.heroFromRecruit(id); return h.look && h.spriteMode === 'custom' && h.look.weapon === R[id].look.weapon; }), 'a Ranger wears their own look and weapon');
 const plain = ids.filter(id => !E.recruitLook(id) && !R[id].sprite.startsWith('sgp_'));
 assert.deepEqual(plain, ['mk_joce', 'mk_marcis', 'rf_zahra', 'rf_rowan', 'rf_bianca'], 'who still wears a stand-in sprite');
 assert.equal(E.heroFromRecruit('nobody'), null);

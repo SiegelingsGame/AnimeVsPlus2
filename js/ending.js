@@ -14,6 +14,9 @@
   const keys = st => st.ws.keys, stage = st => Math.min(STAGES.length, keys(st)['end:stage'] || 0);
   const home = st => RANGERS.every(id => (st.recruited || []).includes(id));
   const won = st => !!keys(st)['end:won'], dark = st => !!keys(st)['end:dark'], due = st => home(st) && !won(st);
+  /** Has this save reached the beat where the sixth world's own name may be shown (AVData.unboundName)? For now that is the last
+   *  built beat, the third fight won; when beat 6 (she says the name) is built, move it there. Safe on a save of any age. */
+  const named = st => !!(st && st.ws && st.ws.keys && st.ws.keys['end:won']);
   const close = st => { keys(st)['end:dark'] = 1; }, advance = st => { keys(st)['end:stage'] = stage(st) + 1; return stage(st); };
   /** Of the people of the five worlds who could have come out (`world` in RECRUITS), how many did. */
   const tally = (st, recruits) => { const all = Object.keys(recruits).filter(id => recruits[id].world); return { all: all.length, out: all.filter(id => (st.recruited || []).includes(id)).length }; };
@@ -75,6 +78,6 @@
   /** The steps to play from, with `n` fights already won: a lost fight is taken up at its own stage. */
   function stepsFrom(n) { let steps = scene.steps; for (let i = 0; i < n; i++) steps = steps.at(-1)[2]; return n ? steps.slice(steps.findIndex(s => s[0] === 'fight' || s[0] === 'enter')) : steps; }
 
-  root.AVEnding = { RANGERS, STAGES, stage, home, won, dark, due, tally, close, advance, finish, offer, again, cold, after, scene, stepsFrom };
+  root.AVEnding = { RANGERS, STAGES, stage, home, won, named, dark, due, tally, close, advance, finish, offer, again, cold, after, scene, stepsFrom };
   if (typeof module !== 'undefined') module.exports = root.AVEnding;
 })(typeof window !== 'undefined' ? window : globalThis);

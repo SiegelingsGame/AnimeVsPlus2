@@ -12,6 +12,10 @@ The owner asked for about ten people in each world who can join you and who are 
 - **From the scripts:** Mira is a telepath, Bianca's rift is stasis, Rowan's is electricity, Zahra made the amplifier.
 - **How it works in the game:** once their step of the trail is done, the person asks to come; say yes and they join like anybody else (bench if the party is full) and no longer stand at home. When the doors go dark the game counts who came out. Rows are `folk` in `js/five_worlds_data.js` plus an entry in `RECRUITS`.
 
+## The Rangers as premade heroes (owner, 2027-01-01)
+
+Select A Premade has a sixth tile for the Unbound world, and its ten heroes are the ten Phoenix Rangers. Each keeps their look, weapon and their own world's trait, so the tile says "The Phoenix Rangers" where the others list two traits. The tile is called **Unbound** until the ending has been won on the device, then it shows the world's own name (which this file, like every other, leaves out). "Won" is kept with the device (`unboundNamed` in the profile record), because the picker opens before a save is loaded; a finished save sets it when the title opens. A Ranger you play as does not join again at the step that frees them: the scene plays as written and one line says nobody new joins.
+
 ## Siegelings (Bonded / Link Chain)
 
 The world was shown as Ele until the owner named it Siegelings (2027-01-01); Ele is the land's name in the story text. Recruit ids keep `el_`.
