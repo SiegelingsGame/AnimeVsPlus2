@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), path = require('node:path'), ROOT = path.join(__dirname, '..');
 global.window = global; for (const f of ['vs_data', 'data']) require(path.join(ROOT, 'js', f + '.js'));
 const EN = require(path.join(ROOT, 'js/ending.js')), D = global.AVData, CLS = Object.keys(D.CLASSES), ELS = Object.keys(D.ELEMENTS);
-assert.deepEqual([...EN.RANGERS].sort(), Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger).sort(), 'the ten at the table are the ten Rangers');
+assert.deepEqual([...EN.RANGERS].sort(), Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger && !D.RECRUITS[id].home).sort(), 'the ten at the table are the ten Rangers who went out'); // Vex, Yohan and Bobo (`home`, 2027-01-01) never left, so the ending does not wait for them
 const st = { recruited: EN.RANGERS.slice(0, 9), ws: { keys: {} } };
 assert(!EN.home(st) && !EN.due(st), 'nine is not ten'); st.recruited.push(EN.RANGERS[9]); assert(EN.due(st) && !EN.dark(st) && EN.stage(st) === 0);
 EN.close(st); assert(EN.dark(st)); assert.equal(EN.finish(st), false, 'not won before the fights');

@@ -2,6 +2,8 @@
  * Reached through the Old Arch in Willowmere. It is only an arch until the hero's cord opens it (PORTAL in js/universe_progression.js):
  * Gorran, the first region's boss, has him in a cage. Beat Gorran and walk Boggrin home. His key, his sister's bangle, was stolen,
  * so he can't open the door; the red cord on the hero's wrist does. He takes the hero in to meet Domminus.
+ * On the road to the cage the hero meets Bobo and Yohan, Boggrin fights beside the hero on the way home, Vex is met in the hall, and at the
+ * promise to go the player decides who leaves with them (`road`, `due`, `company` below; owner, 2027-01-01).
  * Every Ranger's key is something they hold dear. Nobody says yet whose the cord was: that is found out later.
  * XIA IS SEEN BY NOBODY BUT THE HERO. No other line in the game may name her, answer her or notice her, and nothing she says is
  * a lie (tools/test_bastion.js checks the first part). Don't explain her in code that a player can see.
@@ -22,6 +24,97 @@
   const beaten = state => { const r = root.AVData.REGIONS[0]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
   const held = state => !seen(state, 'freed') && !open(state), freeable = state => held(state) && beaten(state), escort = state => seen(state, 'freed') && !open(state),
     inside = state => seen(state, 'freed') && open(state) && !seen(state, 'in') && !seen(state, 'met');
+  /* The road to the cage (owner, 2027-01-01). Nobody fights beside the hero before Boggrin is out. After the second fight Bobo is
+   * found at the boat hut by the lake and walks along; after the third a note turns up that points at the fourth, where Yohan is; he
+   * walks along too. Gorran falls, Boggrin comes out and is the first to fight beside the hero, for the walk home only, and Bobo can be
+   * called as a summon. What has happened: `bastion:bobo`, `bastion:note`, `bastion:yohan`. Every line here is a draft for the owner. */
+  const HUT = { uid: 'boat-hut', name: 'Boat Hut', from: [-4, 2], w: 3, d: 2, theme: 'willowHobb' }; // tiles from the second fight's spot, on the lake shore; x, y and door are set by decorateCamp
+  const YOHAN = { from: [2, 1] }; // where he stands before the fourth fight, from its spot
+  const fought = state => { const r = root.AVData.REGIONS[0]; return state.progress?.[r.id] || 0; };
+  const road = {
+    bobo: { // at the hut, after the second fight
+      meet: ['Hey! HEY. Down here.', 'Bobo. Dragon. Don’t say small.', 'You’re the one knocking bandits about. Good. I’m looking for a smith called Boggrin, and a big grey sulk called Yohan.',
+        'Bandits took the smith. They’ve a camp past the lake. I know the way. You do the hitting.'],
+      late: ['You! You walk fast. Bobo. Dragon. Don’t say small.', 'I’m looking for a smith called Boggrin, and a big grey sulk called Yohan. You’re going my way.'],
+      joined: 'Bobo is walking with you. He doesn’t fight: he points.', waits: ['You’re slow. Camp’s that way.'] },
+    note: { title: 'A note', found: 'A folded note is pinned to a tent pole with a dagger.',
+      text: ['“Gorran has the smith. I am at the grove, north of here. If the lizard is with you, do not bring him. Y.”'],
+      bobo: ['That’s Yohan’s dagger. “Do not bring him.” He’s been dodging me for three weeks.', 'North, then. Bring me.'] },
+    yohan: { // at the fourth fight
+      before: ['Not now. They’re in the trees.'],
+      meet: [['yohan', ['You fight well enough. Yohan. Warden.']], ['bobo', ['Found you! Three weeks! You owe me a boot.']],
+        ['yohan', ['I told you not to bring him.']], ['bobo', ['We’re after the same smith, you sulk.']],
+        ['yohan', ['Boggrin. Yes. Gorran has him caged in the camp up the road. I can’t take the camp alone.', 'I’ll walk with you that far. The lizard keeps his mouth shut.']],
+        ['bobo', ['Dragon.']]],
+      joined: 'Yohan is walking with you. He doesn’t fight yet.' },
+    // at the cage, after Boggrin's own words
+    freed: [['bobo', ['Boggrin! You’re thinner. I’ll tell everybody.']], ['yohan', ['Can you walk?']], ['boggrin', ['I can fight. Give me the front. It’s been a dull month.']],
+      ['bobo', ['And me. You call, I come. I’ll bite what you bite and burn what you burn.']]],
+    fights: 'Boggrin fights beside you until he is home.', full: 'Your party is full, so Boggrin only walks with you. Make room in Party and he will fight.',
+    summon: 'Bobo can be called as a summon: Gear → Summon. You have more than one now, so choose who goes with whom.',
+    home: 'Boggrin is home. He has left your party.',
+  };
+  /** What the road owes next, before Boggrin is out: 'boboWaits' (he is at the hut), 'boboLate' (the hut was passed by, so he catches up),
+   *  'note', 'yohan', or null. A save that is further along hears each missed part once, in order. */
+  function due(state) {
+    if (!held(state)) return null;
+    const n = fought(state), met = who => seen(state, who) || heroIs(state) === who; // a hero who is Bobo or Yohan does not meet himself
+    if (n >= 2 && !met('bobo')) return n >= 3 ? 'boboLate' : 'boboWaits';
+    if (n === 3 && !seen(state, 'note')) return 'note';
+    if (n >= 4 && !met('yohan')) return 'yohan';
+    return null;
+  }
+  /** [speaker, lines] rows without the ones the hero would be saying to themselves. */
+  const spoken = (state, rows) => rows.filter(([who]) => people[who].recruit !== heroIs(state));
+  const walking = state => escort(state) || inside(state); // Boggrin is on the way home
+  /** Who walks behind the party without fighting, in order. Boggrin is not listed: he is in the party, or at its tail (js/game.js). */
+  const followers = state => [seen(state, 'bobo') && held(state) && 'bobo', seen(state, 'yohan') && (held(state) || walking(state)) && 'yohan'].filter(Boolean);
+  const yohanWaits = state => held(state) && fought(state) === 3 && !seen(state, 'yohan') && heroIs(state) !== 'yohan';
+
+  /* Bobo the summon, and who leaves with the hero (owner, 2027-01-01). Boggrin and Domminus stay to hold the rifts. When the hero
+   * promises to go, the player decides once: Yohan comes and Bobo stays a summon, or Bobo walks as a fighter and Yohan stays behind,
+   * because he will not travel with him. Vex comes either way. The decision is `bastion:company` in the save: 'yohan' or 'bobo'. */
+  const heroIs = state => (state.roster || []).find(c => c.id === state.heroId)?.recruitId || null;
+  const company = { key: 'company', pet: { n: 'Bobo', u: universe, an: 'Mixed Breath', p: 0, ty: 'DRACONIC', attack: true, mix: true, d: 'TALES', av: false }, // `mix`: D.SUMMON_MIX
+    ask: ['Boggrin and Domminus hold the rifts. They stay.', 'Vex is coming with you. Yohan won’t walk beside Bobo as one of the party, so only one of those two can come.'],
+    options: {
+      yohan: { label: 'Yohan comes. Bobo stays my summon', joins: ['rg_vex', 'yohan'], summon: true,
+        lines: [['vex', ['Good. I was getting bored of holding a door.']], ['yohan', ['I’ll take the front.']]] },
+      bobo: { label: 'Bobo comes. Yohan stays', joins: ['rg_vex', 'bobo'], summon: false,
+        lines: [['yohan', ['Then I keep the door. I don’t walk with the lizard.']], ['vex', ['He’ll sulk. I’m ready.']]], note: 'Bobo is in your party now, so he is no longer a summon.' } },
+    stays: ['I keep the door. You know why.'], asked: 'Vex is ready when you are.' };
+  if (V && !V.pets.some(a => a.n === company.pet.n)) V.pets.push(company.pet); // owned summons are saved by name and looked up in the table
+  const chosen = state => state.ws.keys['bastion:' + company.key] || null;
+  /** Which of the two the player may pick. A hero who is Yohan can only take Vex (and keeps Bobo as a summon); a hero who is Bobo is already the fighter, so Yohan stays. */
+  const companyOptions = state => chosen(state) ? [] : heroIs(state) === 'yohan' ? ['yohan'] : heroIs(state) === 'bobo' ? ['bobo'] : ['yohan', 'bobo'];
+  /** What a choice brings, without changing anything: who joins (never the hero, never somebody who already has) and whether Bobo is a summon. */
+  function companyPlan(state, choice) {
+    const o = company.options[choice]; if (!o) return null;
+    const me = heroIs(state), has = state.recruited || [];
+    return { choice, joins: o.joins.filter(id => id !== me && !has.includes(id)), summon: o.summon && me !== 'bobo' };
+  }
+  /** Make the decision. Sets the key and the list of owned summons; the caller adds the fighters. Null if it was made before or can't be made. */
+  function applyCompany(state, choice) {
+    if (!companyOptions(state).includes(choice)) return null;
+    const plan = companyPlan(state, choice), pets = state.gear.pets ||= [], name = company.pet.n;
+    state.ws.keys['bastion:' + company.key] = choice;
+    if (plan.summon) { if (!pets.includes(name)) pets.push(name); }
+    else { state.gear.pets = pets.filter(p => p !== name); for (const c of state.roster || []) if (c.gear && (c.gear.pet === name || c.gear.pet?.n === name)) c.gear.pet = null; }
+    return plan;
+  }
+  /** Bobo becomes a summon when Boggrin is out. True if he was added now. Never for a hero who is Bobo, or once he walks as a fighter. */
+  function grantSummon(state) {
+    const pets = state.gear.pets ||= [], name = company.pet.n;
+    if (!seen(state, 'freed') || heroIs(state) === 'bobo' || chosen(state) === 'bobo' || pets.includes(name)) return false;
+    pets.push(name); return true;
+  }
+  /** Who stands in the hall for this save: Vex and Yohan until they are in the party, and never the Ranger the hero is. Yohan is not there while he is on the road with the hero. */
+  function inHall(state, who) {
+    if (who !== 'vex' && who !== 'yohan') return true;
+    const rid = people[who].recruit; if (heroIs(state) === rid || (state.recruited || []).includes(rid)) return false;
+    return who === 'vex' || !followers(state).includes('yohan');
+  }
+
   const rescue = {
     captive: ['Psst. Over here. No, don’t shake the bars, he’ll hear you. Gorran keeps the key on his belt.', 'He wants swords. I’ve made him eleven. Not one of them will hold an edge.'],
     here: 'That was you? Good. Stand clear of the door, it sticks.', away: 'You’re the one who beat Gorran. I’ve been trying to catch you up. The leg’s not built for running.',
@@ -40,7 +133,9 @@
       ['boggrin', ['Gone. I didn’t open the door. That cord did.']],
       ['domminus', ['It only opens for one of us.', '…The owl won’t look at anything else. It’s like it knows you.']],
       ['boggrin', ['You joined us last. Does that cord mean anything to you?']], ['domminus', ['No. Should it?']],
-      ['boggrin', ['I don’t know. That’s what’s bothering me.', 'Have a look round. I’ll get the forge lit.']]],
+      ['boggrin', ['I don’t know. That’s what’s bothering me.', 'And that’s Vex. Don’t let her light anything.']],
+      ['vex', ['Vex. My father is Lucius, a Prince of Hell. I say it first, so nobody has to whisper it.', 'I stayed to mind the hearth. It’s minded. If you’re going anywhere, I want to come.']],
+      ['boggrin', ['Have a look round. I’ll get the forge lit.']]],
   };
   /** Close enough to the arch for the scene there? */
   const atDoor = (mapId, x, y) => mapId === 'town:0' && y >= ARCH.y - 3 && Math.abs(x - ARCH.x - 0.5) < 4;
@@ -62,6 +157,12 @@
       look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'none', torso: 'plate', cape: 'none', hands: 'gloves', legs: 'plate', feet: 'plate', weapon: 'none', colors: { skin: 'olive', eye: 'brown', hair: 'dark_brown', torso: 'steel', hands: 'brown', legs: 'steel', feet: 'steel' } } },
     domminus: { id: 'bastion:domminus', name: 'Domminus', key: 'npc_wizard', x: 25, y: 17, dir: 'left', shop: 'bastion',
       look: { body: 'female', height: 'average', head: 'human', hair: 'wavy', headwear: 'hood', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', headwear: 'purple', torso: 'tan', cape: 'purple', legs: 'brown', feet: 'brown' } } },
+    // Three more Rangers (owner, 2027-01-01). `recruit`: their RECRUITS row. Bobo has no place in the hall: he walks, or is called.
+    vex: { id: 'bastion:vex', name: 'Vex', key: 'npc_wizard', x: 23, y: 15, dir: 'down', part: 'vex', recruit: 'rg_vex', look: root.AVData.RECRUITS.rg_vex.look,
+      lines: ['I’m a fire savant. It means I never had to learn it, and I never learned to stop.', 'Domminus keeps the rifts. I keep the hearth. One of us is bored.'] },
+    yohan: { id: 'bastion:yohan', name: 'Yohan', key: 'npc_guard', x: 12, y: 13, dir: 'right', part: 'yohan', recruit: 'yohan', look: root.AVData.RECRUITS.yohan.look,
+      lines: ['I’m a warden. I hunt what hunts people. Some nights that’s me.', 'Boggrin is home. That’s one.'] },
+    bobo: { id: 'bastion:bobo', name: 'Bobo', key: 'npc_boy', part: 'bobo', recruit: 'bobo', look: root.AVData.RECRUITS.bobo.look },
   };
 
   /** While Boggrin makes the introductions nobody looks at her. After that she is beside the empty chair, until she has spoken. Where the hero stands to meet Domminus: `meetAt`. */
@@ -151,8 +252,11 @@
   /** What to do next, as a goal to follow (js/journal.js). Null until Boggrin is free, and once the hero has promised to go. */
   function goal(state) {
     const at = (o, label, map = id) => [{ map, x: o.x, y: o.y, label }];
+    if (due(state) === 'boboWaits' && HUT.door) return { id: 'bastion', name: 'The boat hut', where: root.AVData.REGIONS[0].name, kind: 'main', ready: true, step: 'Somebody small is waving at you from the boat hut by the lake', targets: at(HUT.door, HUT.name, 'world') };
     if (escort(state)) return { id: 'bastion', name: 'Take Boggrin home', where: 'Willowmere', kind: 'main', ready: true, step: 'Walk him to the Old Arch, at the south end of the street', targets: at(ARCH, 'Old Arch', 'town:0') };
     if (inside(state)) return { id: 'bastion', name: 'Go in with Boggrin', where: name, kind: 'main', ready: true, step: 'There’s somebody he wants you to meet', targets: [...at(meetAt, 'Domminus'), ...at(ARCH, 'Old Arch', 'town:0')] };
+    if (open(state) && seen(state, 'promised') && companyOptions(state).length) { const vex = inHall(state, 'vex'); // the decision is still to make
+      return { id: 'bastion', name: 'Who comes with you', where: name, kind: 'side', ready: true, step: vex ? 'Talk to Vex in the Bastion' : 'Look at the empty chair', targets: vex ? at(people.vex, people.vex.name) : at(CHAIR, 'Empty chair') }; }
     if (!open(state) || seen(state, 'promised')) return null;
     const [step, targets] = seen(state, 'in') ? ['Look at the empty chair', at(CHAIR, 'Empty chair')] : !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
       : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
@@ -184,6 +288,24 @@
   function decorateCamp(m) {
     const [x, y] = m.pois[0].stages.at(-1); CAGE.x = x + CAGE.from[0]; CAGE.y = y + CAGE.from[1];
     m.objs.push({ x: CAGE.x, y: CAGE.y, key: 'f_crate', scale: 1, block: true, model: 'cage', uid: CAGE.uid, act: 'bastion', part: 'cage', name: 'Iron cage' });
+    decorateRoad(m);
+  }
+  /** The boat hut on the lake shore by the second fight, and Yohan's spot by the fourth. Nothing else on the map moves for them. */
+  function decorateRoad(m) {
+    const [sx, sy] = m.pois[0].stages[1], x = sx + HUT.from[0], y = sy + HUT.from[1], at = (a, b) => b * m.w + a;
+    Object.assign(HUT, { x, y, door: { x: x + 1, y: y + HUT.d - 1 } });
+    m.objs = m.objs.filter(o => o.act || o.site || o.uid || o.x < x - 1 || o.x > x + HUT.w || o.y < y || o.y > y + HUT.d + 1); // the shore in front of it is kept clear
+    m.buildings.push({ type: 'owhouse', name: HUT.name, x, y, w: HUT.w, d: HUT.d, door: HUT.door, theme: HUT.theme, wallH: 16, noDoor: true, uid: HUT.uid });
+    if (m.bmask) for (let b = y; b < y + HUT.d; b++) for (let a = x; a < x + HUT.w; a++) m.bmask[at(a, b)] = 1;
+    m.objs.push({ x: x + HUT.w, y: y + HUT.d - 1, key: 'f_barrel', scale: 0.9, block: true }, { x: x - 1, y: y + HUT.d - 1, key: 'f_crate', scale: 0.9, block: true });
+    const [yx, yy] = m.pois[0].stages[3]; Object.assign(YOHAN, { x: yx + YOHAN.from[0], y: yy + YOHAN.from[1] });
+  }
+  /** Bobo in front of the hut, and Yohan by the fourth fight: who stands on the world map for this save, as plain people. */
+  function waiting(state) {
+    const out = [], one = (who, x, y, dir) => { const p = people[who]; out.push({ id: p.id, name: p.name, key: p.key, x, y, home: { x, y }, dir, wander: 0, lines: [], act: 'bastion', part: p.part }); };
+    if (due(state) === 'boboWaits' && HUT.door) one('bobo', HUT.door.x, HUT.door.y + 1, 'down');
+    if (yohanWaits(state) && YOHAN.x != null) one('yohan', YOHAN.x, YOHAN.y, 'left');
+    return out;
   }
   const captive = () => { const { id, name, key } = people.boggrin; return { id, name, key, x: CAGE.x, y: CAGE.y, home: { x: CAGE.x, y: CAGE.y }, wander: 0, lines: rescue.captive.slice() }; };
   let map = null;
@@ -226,10 +348,10 @@
     m.buildings.push({ x: 31, y: 14, w: 3, d: 1, name: 'Old wall', type: 'owhouse', noDoor: true, theme: 'townSanctum', wallH: 22, door: { x: 32, y: 14 }, model: 'wall' });
     put(32, 14, 'none', 1, see('bricks', 'Bricked-up door')); for (const y of [15, 16, 17]) put(33, y, 'none'); // the door, and the wall's low return along the edge
     put(30, 14, 'tp_starlamp', 1.3, { model: 'lantern', light: '#ffd08a' });
-    for (const p of Object.values(people)) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap, brief: p.brief });
+    for (const p of Object.values(people)) if (p.x != null) m.npcs.push({ id: p.id, name: p.name, key: p.key, x: p.x, y: p.y, home: { x: p.x, y: p.y }, dir: p.dir, wander: 0, lines: [], shop: p.shop, offMap: p.offMap, brief: p.brief, ...(p.part && { act: 'bastion', part: p.part }) });
     for (const [key, x, y] of [['w_owl', 24, 16], ['w_fox', 26, 20], ['npc_cat', 23, 18]]) m.npcs.push({ id: `bastion:${key}`, name: '', key, size: key === 'w_owl' ? 0.5 : 0.7, x, y, home: { x, y }, wander: key === 'w_owl' ? 0 : 1, animal: true, lines: [{ w_owl: 'The owl is looking at the empty chair.', w_fox: 'The fox sniffs the cord on your wrist and sits down.', npc_cat: 'The cat is asleep on somebody’s hat.' }[key]] });
     return map = m;
   }
 
-  root.AVBastion = { CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, throughRift, riftLines, archLines, goal, marker, decorateHome, build };
+  root.AVBastion = { HUT, YOHAN, road, due, spoken, fought, walking, followers, yohanWaits, waiting, company, chosen, heroIs, companyOptions, companyPlan, applyCompany, grantSummon, inHall, CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, throughRift, riftLines, archLines, goal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

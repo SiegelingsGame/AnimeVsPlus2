@@ -6342,6 +6342,7 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .ten-group { min-width: 0; min-height: 30px; padding: 3px 11px; display: inline-flex; align-items: center; gap: 5px; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); box-shadow: 0 2px 0 var(--ink); font: 800 12px/1 Inter, sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .ten-group em { font-style: normal; font-weight: 800; opacity: .7; }
 .ten-group.on { background: var(--arc-yellow); }
+.ten-group.ten-label { cursor: default; } /* a tile with more than ten people and no creatures (the thirteen Rangers): its name, and the pager */
 .ten-pager { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 800 12px/1 Inter, sans-serif; color: var(--arc-text); white-space: nowrap; }
 .ten-page { width: 30px; height: 30px; padding: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--arc-pink); color: #fff; box-shadow: 0 2px 0 var(--ink); font: 800 17px/1 Inter, sans-serif; cursor: pointer; touch-action: manipulation; }
 .ten-page:disabled { background: var(--paper-2); color: var(--arc-text); opacity: .45; cursor: default; }

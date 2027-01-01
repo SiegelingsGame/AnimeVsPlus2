@@ -26,20 +26,20 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
 
     // ---- the card and the five worlds
     await open();
-    const card = await page.locator('#premade-path').innerText(); assert.match(card, /6 worlds, 81 heroes\. Start at Lv 5\./);
+    const card = await page.locator('#premade-path').innerText(); assert.match(card, /6 worlds, 84 heroes\. Start at Lv 5\./);
     await page.waitForFunction(() => document.querySelectorAll('#premade-path .trio .pxi').length === 3);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#premade-path .trio .pxi')].map(e => e.dataset.px)), ['sgp_tessa', 'sgp_bob', 'sgp_milo']);
     await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile');
     const tiles = await page.evaluate(() => [...document.querySelectorAll('.world-tile')].map(b => [b.dataset.presetUni, b.querySelector('.uni-name b').textContent, b.querySelector('.uni-name small').textContent, b.querySelector('.uni-count').textContent]));
-    assert.deepEqual(tiles, [['anchors', 'Siegelings', 'Bonded · Link Chain', '31'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10'], ['unbound', 'Unbound', 'The Phoenix Rangers', '10']]);
-    assert.match(await page.locator('.world-lead').innerText(), /^6 worlds, 81 heroes\./);
+    assert.deepEqual(tiles, [['anchors', 'Siegelings', 'Bonded · Link Chain', '31'], ['magik', 'Magik & Curses', 'Crescendo · Phases', '10'], ['supercity', 'Super City', 'Rival · Last Stand', '10'], ['sinners', 'Sinners', 'Final Hour · Counterguard', '10'], ['rifters', 'Rifters', 'Zero Point · Reservoir', '10'], ['unbound', 'Unbound', 'The Phoenix Rangers', '13']]); // 13 since Vex, Yohan and Bobo (2027-01-01)
+    assert.match(await page.locator('.world-lead').innerText(), /^6 worlds, 84 heroes\./);
     assert.equal(await page.locator('#universe-query').count(), 0, 'five worlds need no search');
     await page.waitForFunction(() => [...document.querySelectorAll('.world-tile [data-face] .pxi')].filter(e => /^(cu_|sgp_)/.test(e.dataset.px)).length >= 8).catch(() => {});
     await page.waitForFunction(() => [...document.querySelectorAll('[data-preset-uni="unbound"] [data-face] .pxi')].every(e => /^cu_ranger_/.test(e.dataset.px)), null, { timeout: 40000 });
     await page.waitForTimeout(700); await shot('premade_worlds'); await shot('premade_worlds6');
     { const fit = await page.evaluate(() => { const r = [...document.querySelectorAll('.world-tile')].map(b => b.getBoundingClientRect()); return { cols: new Set(r.map(x => Math.round(x.left))).size, rows: new Set(r.map(x => Math.round(x.top))).size, wide: document.documentElement.scrollWidth - innerWidth, widths: new Set(r.map(x => Math.round(x.width))).size }; });
       assert.deepEqual(fit, { cols: 2, rows: 3, wide: 0, widths: 1 }, 'six tiles fill two columns evenly at 390'); }
-    console.log('ok    the card counts six worlds and eighty-one heroes (Siegelings 31: its ten people and its animated creatures); the first step shows the five worlds with their traits and Unbound with the Phoenix Rangers');
+    console.log('ok    the card counts six worlds and eighty-four heroes (Siegelings 31: its ten people and its animated creatures); the first step shows the five worlds with their traits and Unbound with the Phoenix Rangers');
 
     // ---- Ele's ten, Squire Bob first
     await page.locator('[data-preset-uni="anchors"]').click(); await page.waitForSelector('.premade-recruit');
@@ -96,11 +96,34 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await open(); await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile'); await page.locator('[data-preset-uni="unbound"]').click(); await page.waitForSelector('.premade-recruit');
     assert.equal(await page.locator('.ten-chip').count(), 10); assert.equal(await page.locator('.premade-detail h2').textContent(), 'Amnus'); assert.equal(await page.locator('.ten-chip.on').getAttribute('data-recruit'), 'amnus');
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ten-chip small')].map(e => e.textContent)), ['Amnus', 'Raiz', 'Eralos', 'Telani', 'Mace', 'York', 'Sprocket', 'Cora', 'Lunarion', 'Gog']);
-    assert.match(await page.locator('.premade-crumb').innerText(), /^Unbound · /i); const amnus = await page.locator('.premade-detail').innerText(); assert.match(amnus, /1 \/ 10 · Unbound · LV 5/i);
+    assert.match(await page.locator('.premade-crumb').innerText(), /^Unbound · /i); const amnus = await page.locator('.premade-detail').innerText(); assert.match(amnus, /1 \/ 13 · Unbound · LV 5/i); // thirteen Rangers now, ten chips a page
+    assert.equal(await page.locator('.ten-pager b').innerText(), '1 / 2'); assert.match(await page.locator('.ten-label').innerText(), /The Phoenix Rangers\s*13/);
     for (const word of ['TANK', 'EARTH', 'Bonded', 'His hammer stores anger']) assert(amnus.includes(word), `Amnus's card says ${word}: ${amnus}`);
     await page.waitForFunction(() => [...document.querySelectorAll('.ten-chip .pxi')].every(e => /^cu_ranger_/.test(e.dataset.px)), null, { timeout: 60000 });
     assert.equal(await faceKey('amnus'), 'cu_ranger_amnus', 'in his own look');
     await page.waitForTimeout(2500); await shot('premade_unbound');
+    // ---- the second page: Vex, Yohan and Bobo, each in their own look, with the moves the owner gave them. The screen fits at four sizes.
+    { const fits = () => page.evaluate(() => { const out = [...document.querySelectorAll('.premade-recruit > *, .ten-groups > *, .ten-pager > *, .ten-chip:not(.ten-gap), .studio-footer .btn')].filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5); }).map(el => el.className);
+        const d = document.querySelector('.premade-detail'); return { out, wide: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, clipped: d.scrollHeight - d.clientHeight }; });
+      assert.deepEqual(await fits(), { out: [], wide: 0, tall: 0, clipped: 0 }, 'page one of the Rangers fits at 390');
+      await page.locator('[data-people-page="1"]').click(); await page.waitForFunction(() => document.querySelector('.ten-pager b')?.textContent === '2 / 2');
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ten-chip[data-recruit] small')].map(e => e.textContent)), ['Vex', 'Yohan', 'Bobo']); assert.equal(await page.locator('.ten-chip.ten-gap').count(), 7, 'the grid keeps its shape');
+      assert.equal(await page.locator('.premade-detail h2').textContent(), 'Amnus', 'turning the page does not change who is picked'); assert(await page.locator('[data-people-page="1"]').isDisabled());
+      const want = { rg_vex: ['Vex', ['MAGE', 'FIRE', 'Crescendo', 'Prince of Hell', 'Shadow Flame', 'Fireball', 'Great Fireball']], yohan: ['Yohan', ['MONSTROSITY', 'BLEED', 'Phases', 'blood hunter', 'Great Axe', 'Blood Wolf', 'Wolf Form']], bobo: ['Bobo', ['FIGHTER', 'FIRE', 'Bonded', 'kobold', 'Bite', 'Hot Breath', 'Dragon Roar']] };
+      for (const [id, [name, words]] of Object.entries(want).reverse()) { await page.locator(`[data-recruit="${id}"]`).click(); await page.waitForFunction(n => document.querySelector('.premade-detail h2')?.textContent === n, name);
+        const card = await page.locator('.premade-detail').innerText(); for (const word of words) assert(card.includes(word), `${name}'s card says ${word}: ${card}`); assert.equal(await page.locator('.ten-pager b').innerText(), '2 / 2', 'and stays on the second page'); }
+      assert.match(await page.locator('.premade-detail').innerText(), /11 \/ 13 · Unbound · LV 5/i);
+      await page.waitForFunction(() => [...document.querySelectorAll('.ten-chip[data-recruit] .pxi')].every(e => /^cu_ranger_/.test(e.dataset.px)), null, { timeout: 60000 }); assert.equal(await faceKey('rg_vex'), 'cu_ranger_rg_vex');
+      assert.deepEqual(await fits(), { out: [], wide: 0, tall: 0, clipped: 0 }, 'page two fits at 390'); await page.waitForTimeout(2500); await shot('premade_unbound_13');
+      if (process.env.SEND) await page.screenshot({ path: path.join(process.env.SEND, 'unbound_thirteen.png') });
+      for (const [w, h] of [[320, 568], [667, 375], [1280, 800], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900);
+        for (const dir of ['-1', '1']) { await page.locator(`[data-people-page="${dir}"]`).click(); await page.waitForTimeout(300); const f = await fits(); assert.deepEqual([f.out, f.wide, f.tall], [[], 0, 0], `the Rangers' pages fit at ${w}x${h}: ${JSON.stringify(f)}`); assert.equal(await page.locator('.ten-chip:not(.ten-gap)').count(), dir === '-1' ? 10 : 3); }
+        if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `premade_unbound_13_${w}.png`) }); }
+      if (process.env.SEND) { // the three new sprites, large and side by side
+        await page.evaluate(() => { const box = document.createElement('div'); box.id = 'three-new'; box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f6efdd;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;justify-items:center;padding:20px 6px;font:800 20px Inter,sans-serif;color:#1c1430';
+          for (const id of ['rg_vex', 'yohan', 'bobo']) { const chip = document.querySelector(`[data-recruit="${id}"]`), cell = document.createElement('div'); cell.style.cssText = 'display:grid;justify-items:center;gap:150px'; const art = chip.querySelector('.pxi').cloneNode(true); art.style.zoom = '3.4'; art.style.imageRendering = 'pixelated'; const name = document.createElement('b'); name.textContent = chip.querySelector('small').textContent; cell.append(art, name); box.append(cell); } document.body.append(box); });
+        await page.waitForTimeout(500); await page.screenshot({ path: path.join(process.env.SEND, 'three_new.png') }); await page.evaluate(() => document.getElementById('three-new').remove()); }
+      await page.locator('[data-people-page="-1"]').click(); await page.locator('[data-recruit="amnus"]').click(); await page.waitForFunction(() => document.querySelector('.premade-detail h2')?.textContent === 'Amnus'); }
     await page.locator('#premade-more').click(); await page.waitForSelector('.premade-page'); assert.match((await page.locator('.premade-page').innerText()).toLowerCase(), /unbound · lv 5/); await page.locator('#close-premade-detail').click();
     await page.locator('#go').click(); await page.waitForSelector('#world-host'); await page.waitForFunction(() => window.__AVX && !__AVX.arriving);
     hero = await page.evaluate(() => pmTest.hero()); assert.deepEqual([hero.name, hero.recruitId, hero.trait, hero.level], ['Amnus', 'amnus', 'Bonded', 5]);
@@ -111,7 +134,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     s = await page.evaluate(() => JSON.parse(JSON.stringify(pmTest.state()))); assert.deepEqual(s.recruited, ['amnus']); assert.equal(s.roster.filter(c => c.recruitId === 'amnus').length, 1, 'Amnus is not there twice'); assert.equal(s.roster.length, 1);
     await page.evaluate(() => pmTest.join('raiz')); await page.waitForTimeout(800); s = await page.evaluate(() => JSON.parse(JSON.stringify(pmTest.state())));
     assert.deepEqual(s.recruited, ['amnus', 'raiz'], 'another Ranger still joins'); assert.equal(s.roster.length, 2);
-    console.log('ok    Unbound shows the ten Rangers; Amnus starts as the hero in his own look and does not join himself');
+    console.log('ok    Unbound shows the thirteen Rangers on two pages (Vex, Yohan and Bobo on the second, fitting at 320x568, 667x375, 1280x800 and 390x844); Amnus starts as the hero in his own look and does not join himself');
 
     // ---- Siegelings also offers its creatures: the cards with an animated sheet, as a second group after the ten people
     await open(); await page.locator('#premade-path').click(); await page.waitForSelector('.world-tile'); await page.locator('[data-preset-uni="anchors"]').click(); await page.waitForSelector('.premade-recruit');

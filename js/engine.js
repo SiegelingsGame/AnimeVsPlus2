@@ -636,7 +636,8 @@
     const { basic, special } = u.tr?.phaseMoves || u.moves;
     return [basic, special].filter(m => m?.element && m.element !== 'DRACONIC');
   };
-  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m) * (u.tr?.power || 1));
+  // `m.share`: a summon's mixed hit (D.SUMMON_MIX) carries only part of the two moves' power
+  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m) * (u.tr?.power || 1) * (m.share == null ? 1 : m.share));
 
   // =====================================================================
   //  Earned affinities (created characters). Thresholds and prices in D.AFFINITY.
@@ -808,6 +809,7 @@
     }
     if (pet) {
       u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: !!pet.attack };
+      if (pet.mix) u.summon.mix = true; // strikes with the caller's Basic and Special fused (D.SUMMON_MIX)
       refreshSummon(u);
     }
   }
@@ -1717,6 +1719,11 @@
       u.moves.enhancer = { name: `${s.name}'s ${s.ability}`, type: s.type, ap: Math.round(ENHANCERS[s.type].ap(u.level) * 0.6 * boost) };
       enhance(B, u, t || (side === 'all' ? u : foesOf(B, u)[0]));
       u.moves.enhancer = saved; u.stamina = st;
+    } else if (s.mix) { // the caller's own Basic and Special in one fused hit, at D.SUMMON_MIX.share of their power (a Summoner's boost applies)
+      if (!t || t.dead || t.side === u.side) t = foesOf(B, u)[0];
+      if (!t) return;
+      log(B, `🧬 ${u.name} summons ${s.name}!`, 'summon');
+      strike(B, u, t, { name: s.ability, element: 'DRACONIC', slot: 'summon', share: D.SUMMON_MIX.share * boost }, 0, { slot: 'summon', staminaBefore: u.stamina, summon: true });
     } else {
       if (!t || t.dead || t.side === u.side) t = foesOf(B, u)[0];
       if (!t) return;
@@ -1984,9 +1991,10 @@
       const fused = name => sources.some(source => source.element === name);
       let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
       if (fused('RANGED')) { u.counters.rangedAcc = (u.counters.rangedAcc || 0) + 1; roll += Math.floor(u.counters.rangedAcc / 3); }
-      const cursed = u.tr.cursed; if (cursed) u.tr.cursed = false;
-      const forced = o.forceCrit || cursed || u.critStrikes > 0;
-      if (u.critStrikes > 0) u.critStrikes--;
+      // a summon's mixed hit (o.summon) leaves the caller's curse and stored Critical Strikes for their own attacks, as any summon does
+      const cursed = u.tr.cursed && !o.summon; if (cursed) u.tr.cursed = false;
+      const forced = o.forceCrit || cursed || (!o.summon && u.critStrikes > 0);
+      if (!o.summon && u.critStrikes > 0) u.critStrikes--;
       if (titleHas(u, 'SHARPSHOOTER') && roll <= 1) roll = 2;
       let crit = forced || roll >= 20 || (fused('ENERGY') && roll >= 16);
       const saved = !crit && roll <= 1 && fused('WIND');   // Wind turned a miss into a hit
@@ -2007,8 +2015,9 @@
       const dealt = applyDamage(B, u, t, damage, crit ? 'crit' : 'dmg');
       if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
       hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
-      for (const source of sources) elementEffect(B, u, t, source, source.ap, o);
-      for (const source of sources) {
+      const share = m.share == null ? 1 : m.share;
+      for (const source of sources) elementEffect(B, u, t, source, Math.round(source.ap * share), o);
+      if (!o.summon) for (const source of sources) { // Time's brace and Reckless's price belong to the caller's own attacks
         if (source?.element === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`, 'eff'); }
         if (source?.element === 'RECKLESS' && !u.dead) {
           recklessCost(B, u, source.ap);
