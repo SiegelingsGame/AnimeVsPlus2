@@ -4,6 +4,7 @@ Implementation:
 - js/engine.js: a Summoner with a summon of their own calls it instead of the class familiar. A `moves` row may name only some slots.
 Verification:
 - `test_premade_recruits.js` (new checks: ten classes, Coil Blast, Balgura), five_worlds, ending, bastion, original_ip, new_traits, original_roster, `simulate.js 1 20` pass.
+- Follow-up the same day (owner's move list): Gog is the Fighter (fire, water, earth), so Mace is the Tactician (draft). Eralos Dagger / Bow / Shadow Dagger; York blood, sword, blood + Wither; Amnus physical, earth, Core Hammer (spirit, stored as ENERGY); Raiz psychic and life; Telani sword, wind, electric; Mace life and nature + Growth; Sprocket's ultimate Shadow Fury (dark). A move row with a null name is generated in that element.
 Notes for next change: Rangers who already joined in a save keep their old class; only new joins and premades use the new one.
 
 Latest request (2027-01-01, a sixth tile: Unbound, with the Phoenix Rangers)

@@ -283,6 +283,8 @@
   function cardMove(ch, slot, level) {
     const cm = ch.cardMoves && ch.cardMoves[slot];
     if (!cm) return null;
+    if (cm[0] == null) // only the element (or enhancer type) is set in data: the name is generated until the owner gives one
+      return slot === 'enhancer' ? generateEnhancer(D.ENHANCERS[cm[1]] ? cm[1] : 'ATK', level, ch.moves, null) : generateAttackMove(slot, cm[2], level, ch.moves, ch.universe, ch.cls);
     if (slot === 'enhancer') { const type = D.ENHANCERS[cm[1]] ? cm[1] : 'ATK'; return { id: newId('m'), slot, name: cm[0], type, ap: ENHANCERS[type].ap(level), learnedAt: level, signature: true }; }
     const t = Math.min(10, Math.max(1, D.tierForLevel(level)));
     const med = VS().medians.ap[SLOT_IDX[slot]];
@@ -420,7 +422,7 @@
   /** Card characters also learn moves in their signature moves' elements. */
   function moveElementFor(ch) {
     if (!ch.cardMoves || chance(0.5)) return ch.element;
-    const el = pick([ch.cardMoves.basic[2], ch.cardMoves.special[2], ch.cardMoves.ultimate[2]]);
+    const el = pick(['basic', 'special', 'ultimate'].map(k => ch.cardMoves[k] ? ch.cardMoves[k][2] : ch.element)); // a slot the row leaves out counts as their own element
     return D.ELEMENTS[el] && el !== 'DRACONIC' ? el : ch.element;
   }
 

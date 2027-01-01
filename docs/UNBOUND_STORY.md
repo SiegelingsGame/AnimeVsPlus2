@@ -30,13 +30,13 @@ This keeps the prologue, the letter, the red cord, the second chair and the reun
 
 ## The Rangers
 
-Class is the closest fit among the game's ten. Owner, 2027-01-01: each of the ten playable Rangers holds a different class (Mace is the Fighter, draft). The last column is the trace she left on each of them.
+Class is the closest fit among the game's ten. Owner, 2027-01-01: each of the ten playable Rangers holds a different class (Mace is the Tactician, draft). The last column is the trace she left on each of them.
 
 | Ranger | Who they are | Class | What they can't explain |
 |---|---|---|---|
 | **Lunarion** | Serpent king and captain. Taken from his family at eleven and held for nine years. His wife Hala died taking a spear meant for him, and that woke his power. Wants a world where nobody needs a devil's bargain. | Summoner (dark; basic Coil Blast; calls the Balgura) | He plans every fight for one more sword than he has. |
 | **Cora Faendal** | A vampire duke's unwanted twin, and a knight anyway. Hates being rescued. | Ranger | She knows a way of drawing a bow that no teacher of hers uses. |
-| **No Beard Gog** | A quiet monk who feels footsteps through the ground. Reborn from an older hero. Trusts only what can be proved. | Tactician (draft) | Counts the party's footsteps and always expects one more. |
+| **No Beard Gog** | A quiet monk who feels footsteps through the ground. Reborn from an older hero. Trusts only what can be proved. | Fighter (elemental monk: fire, water, earth) | Counts the party's footsteps and always expects one more. |
 | **Amnus Brawnbelt** | Loud, kind survivor of Keen, a city lost on his birthday. His hammer stores anger. | Tank | He pours one ale too many and won't let anyone drink it. |
 | **Raiz** | Raised as a spy by a cult that called itself an orphanage. Refused to hurt a captive and was thrown out. Wants to be a real adventurer. | Healer | He remembers being told "you're one of us" but not who said it. |
 | **York Ooz** | A hunter who lost a village to werewolves, and has worn so many faces that his own is slipping away. | Mage (draft) | Sometimes wakes up wearing the face of a woman nobody knows. |

@@ -42,7 +42,9 @@ for (const id of ids) {
   const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
   assert(moves.every(m => m && m.name && D.ELEMENTS[m.element] && m.ap > 0), `${id}: three moves`); assert(h.moves.find(m => m.id === h.equipped.enhancer), `${id}: an enhancer`);
   // A row may name only some of its moves (Lunarion has only his basic so far); the rest are generated.
-  if (def.moves) ['basic', 'special', 'ultimate'].forEach((slot, i) => { if (def.moves[slot]) assert.equal(moves[i].name, def.moves[slot][0], `${id}: their own ${slot}`); });
+  if (def.moves) ['basic', 'special', 'ultimate'].forEach((slot, i) => { const own = def.moves[slot]; if (!own) return;
+    if (own[0]) assert.equal(moves[i].name, own[0], `${id}: their own ${slot}`); // a null name is generated; its element still holds
+    assert.equal(moves[i].element, own[2], `${id}: the ${slot} is ${own[2]}`); });
   const trait = TR.NEW_TRAITS[h.testTrait]; assert(trait, `${id}: a trait that exists`);
   assert.equal(h.testTrait.replace(/\s+/g, '').toLowerCase(), def.trait.toLowerCase(), `${id}: the right trait`);
   const u = E.makeUnit(h, 'party'); assert.equal(u.universe, h.testTrait, `${id}: the trait works in battle`); assert(u.maxHp > 0);
@@ -70,6 +72,11 @@ assert(D.START_CARDS.premade.line.includes('worlds') && D.START_CARDS.premade.tr
 { const rangers = Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger);
   assert.equal(new Set(rangers.map(id => D.RECRUITS[id].cls)).size, 10, 'each Ranger has a class nobody else has');
   assert.equal(D.RECRUITS.sprocket.cls, 'MONSTROSITY');
+  assert.equal(D.RECRUITS.gog.cls, 'FIGHTER');
+  for (const id of rangers) E.heroFromRecruit(id, { level: 40 }); // rows that name only some moves still level up
+  const el = (id, slot) => E.heroFromRecruit(id, {}).moves.find(m => m.slot === slot);
+  assert.equal(el('sprocket', 'ultimate').name, 'Shadow Fury'); assert.equal(el('eralos', 'ultimate').name, 'Shadow Dagger'); assert.equal(el('amnus', 'ultimate').name, 'Core Hammer');
+  assert.equal(el('york', 'enhancer').type, 'WITHER'); assert.equal(el('mace', 'enhancer').type, 'GROWTH');
   const lun = E.heroFromRecruit('lunarion', {}); assert.equal(lun.cls, 'SUMMONER'); assert.equal(lun.element, 'DARK');
   const basic = lun.moves.find(m => m.slot === 'basic'); assert.equal(basic.name, 'Coil Blast'); assert.equal(basic.element, 'DARK');
   const me = E.makeUnit(lun, 'party', { gear: lun.gear }); assert.equal(me.summon && me.summon.name, 'Balgura', 'he calls the Balgura, not the class familiar'); }
