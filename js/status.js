@@ -41,6 +41,11 @@
     if (u.sleepHits % 2) add('drowsy', '💤', 'Drowsy 1/2', 'The next SLEEP hit from any attacker adds a Rest.', 'debuff', 1);
     if (u.focusCount > 0) add('focus', '🌀', `Focus ${u.focusCount}`, u.focusGains ? `${gainDetail(u.focusGains, `Across ${u.focusCount} Focus uses`)} Focus count powers Resolve and some universe traits.` : 'Focus count powers Resolve and some universe traits.', 'counter', u.focusCount, u.focusGains ? `♥${signed(u.focusGains.healed)} ⚔${signed(u.focusGains.atk)} 🛡${signed(u.focusGains.def)}` : null);
     if (tr.store > 0) add('store', '💥', `Stored AP ${fmt(tr.store)}`, 'Trait power stored for the next Resolve.', 'counter', tr.store);
+    if (tr.clock > 0) add('clock', '🕛', `Clock ${tr.clock}`, 'Final Hour: normal foes fall when this reaches zero. Your turns and Blocks move it.', 'counter', tr.clock);
+    if (tr.combo > 0) add('combo', '⚔️', `Combo ${tr.combo}`, 'Phases: keep switching attacks to raise damage. Repeating one or Focusing resets it.', 'counter', tr.combo);
+    if (tr.guards > 0) add('guards', '🛡️', `Guards ${tr.guards}`, 'Counterguard: each Block made raises ATK and DEF on Resolve.', 'counter', tr.guards);
+    if (tr.untouchable) add('untouchable', '⭕', 'Untouchable', 'Nothing can hit this fighter until their next turn.', 'buff');
+    if (tr.copyOf) add('copy', '👤', 'Copy', 'Deals reduced damage and fades when its stamina runs out.', 'counter');
     if (tr.cells > 0) add('cells', '🌳', `Cells ${fmt(tr.cells)}`, 'Hashirama Cells store avoided damage and heal on Resolve.', 'counter', tr.cells);
     if (tr.offering > 0) add('offering', '🪚', `Offering ${fmt(tr.offering)}`, 'Devil Contract power accumulated from attacks.', 'counter', tr.offering);
     if (tr.contract > 0) add('contract', '😈', `Contract ${fmt(tr.contract)}`, 'Devil Contract bonus built from offerings.', 'counter', tr.contract);

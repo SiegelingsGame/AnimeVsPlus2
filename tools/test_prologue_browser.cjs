@@ -29,7 +29,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
   try {
     if (!ONLY || ONLY === 'film') for (const [w, h] of [[390, 844], [844, 390]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH)) { // each part of the story, on a phone both ways up
       const page = await open(w, h);
-      for (const [from, list] of [[4300, [4500]], [11200, [11700]], [16900, [17600]], [26900, [27300]], [30200, [30600]], [42200, [42700]], [47600, [48000]]]) {
+      for (const [from, list] of [[4300, [4500]], [14000, [14500]], [19300, [19800]], [22700, [23100]], [27800, [28300]], [34000, [34500]], [37600, [38000]], [40500, [40800]], [43000, [43400]], [48400, [48800]], [52600, [53000]], [58600, [59000]]]) {
         await page.evaluate(async start => {
           const app = document.querySelector('#app'); app.replaceChildren(); window.AVFilm.run.now = null; window.testFilm?.close();
           const kin = AVPrologue.family(null), [sister, child] = await Promise.all([AVLpcCustom.register('t_sister', kin.sister), AVLpcCustom.register('t_child', kin.child)]);

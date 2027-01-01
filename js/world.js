@@ -637,7 +637,7 @@
   function prepare() {
     if (OVERWORLD) return true;
     building ||= buildOverworld();
-    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; } } catch (error) { building = null; throw error; }
+    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; root.AVBastion?.decorateCamp(OVERWORLD); } } catch (error) { building = null; throw error; }
     return !!OVERWORLD;
   }
   function* buildOverworld() {
@@ -1678,6 +1678,7 @@
     m.biomeAt = () => biome;
     m.region = ri;
     m.exitNorth = true;
+    m.southRoad = [10, 21]; // the main street runs on past the Old Arch, out of reach; no trees between these columns there
     const rnd = mulberry(900 + ri);
     m.tiles.fill(K.GROUND);
     for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor(rnd() * 4);
@@ -1689,12 +1690,13 @@
     paint(12, 11, 21, 17);          // fountain plaza
     paint(2, 18, 31, 20);           // lower avenue
     paint(2, 25, 31, 27);           // back lane
+    paint(15, 28, 16, P.PORTAL.y);  // and out through the Old Arch in the last row (js/bastion.js)
     // Keep a two-tile opening at the town's exit.
     const border = OW_DECO[biome].trees;
     const gateLane = x => x === 15 || x === 16, east = m.w - 1, south = m.h - 1;
     for (let x = 0; x < m.w; x++) if (!gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
     for (let y = 2; y < m.h; y++) for (const x of [0, east]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < east; x++) m.objs.push({ x, y: south, key: 'wm_bush', scale: 1, block: true }); // a hedge, low enough to see the back lane over
+    for (let x = 1; x < east; x++) if (x < P.PORTAL.x - 5 || x > P.PORTAL.x + 6) m.objs.push({ x, y: south, key: 'wm_bush', scale: 1, block: true }); // a hedge, low enough to see the back lane over; the Old Arch and its walls stand in the middle of it
     m.openSouth = 5;
     for (const x of [15, 16]) m.warps[key(x, 0)] = { to: 'world', town: ri };
     // buildings: each has its own look, and a flagstone path (ROAD) from the street up to its doorstep
@@ -1720,10 +1722,6 @@
     // the square
     prop(15, 13, 't_fountain', true, 2, readable('landmark')); prop(16, 13, 'none', true, 1, readable('landmark'));
     prop(8, 14, 'wm_bench'); prop(24, 14, 'wm_bench'); prop(24, 15, 'wm_crates');
-    const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift', light: '#b47bff', dx: 0.5 });
-    prop(portal.x + 1, portal.y, 'none', true, 1, { uid: portal.uid, act: 'universePortal', name: 'Universe Rift' }); // the swirl covers both lanes of the street
-    set(m, portal.returnX, portal.returnY, K.PLAZA);
     // street lamps, with bunting strung over the main street between two pairs of them
     for (const [x, y] of [[14, 7], [18, 7], [11, 17], [22, 17], [1, 9], [32, 9], [1, 19], [32, 19], [13, 21], [18, 21]]) prop(x, y, 't_lamp');
     prop(16, 7, 'wm_bunting_4', false); prop(15, 21, 'wm_bunting_5', false, 1, { dx: 0.5 });
@@ -1758,6 +1756,7 @@
     }
     addTownsfolk(m, ri, [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18]], [[11, 26], [13, 24], [19, 25], [10, 15], [21, 7]], { x: 18, y: 2 });
     addWaystone(m, { x: 11, y: 12, arrive: [12, 12] });
+    root.AVBastion?.decorateHome(m, key);
     m.spawn = { x: 15, y: 2 };
     addQuestGivers(m);
     townCache[ri] = m;
@@ -2080,6 +2079,8 @@
     if (room && Rooms.SECRETS[room]) return (roomCache[room] ??= Rooms.build(room, { K, makeMap, set, idx, key, lights: LIGHT_KEYS }));
     if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
     if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
+    if (id === root.AVBastion?.id) return root.AVBastion.build({ K, makeMap, set });
+    if (root.AVFiveWorlds?.parse(id)) return root.AVFiveWorlds.build(id, { K, BLOCKING, makeMap, get, set, key, idx }) || overworld(); // beyond the Bastion's arches
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });

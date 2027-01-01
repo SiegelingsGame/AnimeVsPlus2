@@ -189,11 +189,14 @@ X.bank(profile, active);
 assert.equal(other.gems, 0);
 for (const index of [0,1,2]) {
   const r = X.newRun(99);
-  const base = E.charStats(r.choices[index]);
+  // The roots multiply the starter's own stat multiplier (+12% HP, +32% DEF), so the expected number is worked out from
+  // that multiplier, not from the already rounded stat: rounding twice is off by one for some fighters.
+  const choice = JSON.parse(JSON.stringify(r.choices[index])), m = choice.statMul || {};
+  const base = E.charStats(choice), want = E.charStats({ ...choice, statMul: { ...m, hp: (m.hp || 1) * 1.12, def: (m.def || 1) * 1.32 } });
   X.begin(r, index, JSON.parse(JSON.stringify(profile)));
   const stats = E.charStats(r.fighters[0]);
-  assert.equal(stats.maxHp, Math.round(base.maxHp * 1.12));
-  assert.equal(stats.def, Math.round(base.def * 1.32));
+  assert.equal(stats.maxHp, want.maxHp);
+  assert.equal(stats.def, want.def);
   assert.equal(r.gold, A.startGold + 25);
   assert.deepEqual(E.charStats(X.newRun(99).choices[index]), base);
 }

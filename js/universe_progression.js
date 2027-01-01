@@ -6,9 +6,8 @@
   const BOSS_LEVEL = 10;
   const EQUIP_LEVEL = 20;
   const ESSENCE_COST = 40;
-  // At the foot of Willowmere's main street, the last thing in town (the owner's choice, Dec 29). It stands across both lanes:
-  // js/world.js blocks the tile east of it too. Coming back from a universe, the party stands just north of it.
-  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 27, returnX: 15, returnY: 26 };
+  // In Willowmere: inside the Old Arch, where the main street leaves town (js/bastion.js). It is two tiles wide, and you come back out on the street.
+  const PORTAL = { uid: 'willowmere-universe-portal', x: 15, y: 28, wide: 2, returnX: 15, returnY: 27 };
   // Floor levels follow the party: a run snapshots the highest fighter level when it starts (run.level).
   //   floor level = clamp(level + offset + step × perFloor, min + step, cap)
   // `level` is the fighter level that opens the mode (and the floor base for old runs without run.level).
@@ -47,6 +46,9 @@
     'YuYu Hakusho': 'highlands', '7ds': 'meadow', 'Attack On Titan': 'meadow', Bleach: 'rift', Digimon: 'rift',
   };
   const cards = new Map(V.cards.map(card => [card.n, card]));
+  // The boss is called what its card is called now: `dn`, the chapter boss, once js/engine.js has applied the original
+  // roster (it loads first in the page). `card` stays the id.
+  const bossName = (card, fallback) => cards.get(card)?.dn || fallback;
   const unique = list => [...new Set(list)];
 
   function towerRoster(names, size) {
@@ -60,9 +62,9 @@
       || V.bosses.find(boss => boss.u === meta.n);
     const extra = EXTRA_BOSSES[meta.n];
     const boss = established
-      ? { name: established.n, card: cards.has(established.card) ? established.card : established.n, domain: established.desc[0], intro: established.desc[2] || established.desc[1], tactics: established.tac,
+      ? { name: bossName(cards.has(established.card) ? established.card : established.n, established.n), card: cards.has(established.card) ? established.card : established.n, domain: established.desc[0], intro: established.desc[2] || established.desc[1], tactics: established.tac,
         gear: { title: established.title, arm: established.arm, pet: established.pet } }
-      : extra && { name: extra[0], card: extra[0], domain: extra[1], intro: extra[3] || '', tactics: extra[2] };
+      : extra && { name: bossName(extra[0], extra[0]), card: extra[0], domain: extra[1], intro: extra[3] || '', tactics: extra[2] };
     if (!boss || !cards.has(boss.card)) return null;
     const same = V.cards.filter(card => card.u === meta.n && card.n !== boss.card && card.d !== 'SKIN' && card.d !== 'BOSS');
     const names = new Set(same.map(card => card.n));
@@ -118,42 +120,40 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
-  /* The cinematic that plays, wherever the hero is, once they reach PORTAL_LEVEL (drawn by js/portal_cinematic.js).
+  /* The cinematic that plays at the Old Arch, when the hero's red cord turns out to be a Ranger's key (js/bastion.js; drawn by js/portal_cinematic.js).
    * Times in ms, places in tiles of `map`. crowd: [name or 'hero', x, y, delay]. captions: [from, until, speaker, words].
+   * cord: when it lights up on the hero's wrist; thread: when it reaches for the arch. aside: at that cut, who stands somewhere else.
    * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
    * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
   const PORTAL_SCENE = {
-    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Rift', sub: 'The way is open', away: 'It stands open in Willowmere',
-    energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
-    // The town gathers north of the rift and to its sides, so the camera (south of it) sees every face over the swirl.
-    crowd: [['Pip', 14, 26, 0], ['Guard Holt', 13, 26, 300], ['Old Wren', 12, 25, 500], ['Farmer Bram', 12, 27, 200], ['Scout Tessa', 18, 26, 400], ['Broker Elwin', 19, 27, 900],
-      ['Maren', 11, 26, 600], ['Spiritkeeper Neri', 19, 25, 700], ['Quartermaster Reed', 13, 25, 800], ['hero', 17, 27, 0]],
+    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'The Old Arch', sub: 'The way to the Bastion is open',
+    cord: [2600, 5000], thread: [5600, 9400], energy: [4200, 7600], stir: 4300, walk: 5, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
+    aside: { at: 6500, Boggrin: [19, 27], hero: [18, 27] },
+    crowd: [['Boggrin', 15, 27, 0], ['Pip', 14, 26, 200], ['Guard Holt', 13, 27, 300], ['Old Wren', 12, 25, 500], ['Farmer Bram', 11, 27, 200], ['Scout Tessa', 14, 27, 400], ['Broker Elwin', 20, 27, 900],
+      ['Maren', 18, 26, 600], ['Spiritkeeper Neri', 19, 26, 700], ['Quartermaster Reed', 12, 27, 800], ['hero', 16, 27, 0]],
     shots: [
       [0, 3000, [-6, 8.5, 15], [-3.5, 6, 12], [0, 0.4, 0], [0, 0.9, 0], 38],
-      [3000, 6500, [3.8, 2.4, 8.4], [2.4, 1.9, 7], [0, 1, 0], [0, 1.2, 0], 36],
+      [3000, 6500, [0.7, 1.3, 3.8], [0.35, 1.05, 2.7], [0.1, 0.85, -1], [0.2, 0.75, -1], 36],
       [6500, 9600, [-0.3, 1.6, 7.8], [0.3, 1.3, 6.6], [0, 1.1, 0], [0, 1.5, 0], 36],
       [9600, 13000, [0.6, 1.1, 7.6], [0, 1.7, 6], [0, 1.7, 0], [0, 1.75, 0], 38],
-      [13000, 15800, [0, 1.9, 5.8], [-0.6, 2.6, 7.2], [0, 1.5, 0], [0, 1.1, 0], 38],
+      [13000, 15800, [0, 1.9, 6.4], [-0.6, 2.6, 7.8], [0, 1.9, 0], [0, 1.6, 0], 38],
       [15800, 19400, [-1.6, 4.4, 8.6], [-3.4, 7.2, 12.6], [0, 1.1, 0], [0, 0.8, 0], 38]],
-    captions: [[500, 2900, '', 'Willowmere'], [3300, 6000, 'Pip', 'The air is glowing! Come and look!'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
-      [10300, 12800, 'Old Wren', 'That’s no storm. The sky is tearing open.'], [15400, 18900, 'Guard Holt', 'It’s a door. And it waited until somebody was strong enough to use it.']],
-    sounds: [[1600, 'summon'], [3900, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
+    captions: [[500, 2900, '', 'Willowmere'], [3400, 6300, 'Boggrin', 'Your wrist. That cord’s lit up.'], [6800, 9300, 'Guard Holt', 'The ground is moving. Stand back, all of you!'],
+      [10300, 12800, 'Boggrin', 'It only opens for a Ranger’s key.'], [15400, 18900, 'Boggrin', 'Where did you get that cord?']],
+    sounds: [[2700, 'heal'], [4300, 'summon'], [6500, 'rumble'], [7200, 'rumble'], [7900, 'rumble'], [8700, 'rumble'], [9600, 'thunder'], [10400, 'rumble'], [11200, 'thunder'], [12000, 'rumble'],
       [13100, 'whoosh'], [13300, 'thunder'], [14100, 'levelup']],
   };
-  /** What the spot looks like `t` ms in, each 0 to 1: gathering `energy`, the `quake`, the `rift` in space, the `portal` it leaves,
+  /** What the spot looks like `t` ms in, each 0 to 1: the `cord` lighting up and its `thread` reaching the arch, gathering `energy`, the `quake`, the `rift` in space, the `portal` it leaves,
    *  how `dark` the sky is. `burst` counts up from 0 when the rift gives way: the blast is over at 1. */
   function riftAt(t) {
     const S = PORTAL_SCENE, part = ([from, to]) => Math.max(0, Math.min(1, (t - from) / (to - from))), portal = part(S.portal), rift = part(S.rift);
-    return { energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
+    return { cord: part(S.cord) * (1 - 0.7 * portal), thread: part(S.thread) * (1 - portal), energy: part(S.energy) * (1 - portal), quake: part(S.quake) * (1 - 0.35 * rift) * (1 - portal), rift, portal,
       dark: Math.max(part([S.energy[1] - 2500, S.rift[0]]), 0) * (1 - 0.6 * part([S.portal[0], S.portal[1] + 2000])), burst: Math.max(0, t - S.portal[0]) / 900 };
   }
-  /** The portal stands in the town once its cinematic has begun. */
-  const portalFormed = state => portalOpen(state) && !!state.ws?.keys?.[PORTAL_SCENE.key];
-  /** Willowmere's portal is not there at all until the hero reaches PORTAL_LEVEL. `state` is the save. */
-  function portalOpen(state) {
-    const hero = state.roster?.find(c => c.id === state.heroId);
-    return !hero || hero.level >= PORTAL_LEVEL; // rule tests use saves without a hero
-  }
+  /** The portal stands in Willowmere once the hero's cord has opened it. `state` is the save. */
+  const portalFormed = state => !!state.ws?.keys?.[PORTAL_SCENE.key];
+  /** Can anybody go through yet? Rule tests use saves without a hero, and those can. */
+  const portalOpen = state => !state.roster?.some(c => c.id === state.heroId) || portalFormed(state);
   function canEnter(progress, universe, kind, level) {
     const mode = MODES[kind], entry = byName.get(universe);
     if (!mode || !entry?.towers[kind]?.length) return false;

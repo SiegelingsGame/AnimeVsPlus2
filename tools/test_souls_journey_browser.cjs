@@ -24,7 +24,7 @@ const out = path.join(root,'output');
           start() {
             E.seed(10);
             S = newState(E.createCharacter({name:'Ash Scout',cls:'FIGHTER',element:'FIRE',isHero:true}));
-            S.roster[0].level=25; S.gold=1200; S.settings.viewMode='2d'; S.settings.cutscenes='off';
+            S.roster[0].level=25; S.ws.keys[P.PORTAL_SCENE.key]=1; /* the Universe Rift opens by rescue now, not by level */ S.gold=1200; S.settings.viewMode='2d'; S.settings.cutscenes='off';
             enterWorld(true); universePortal(soulsExplorer);
           },
           hush() { for (const s of AVSoulsJourney.keys) S.ws.keys['scene-intro:'+AJ.id(s)]=1; },
@@ -58,7 +58,7 @@ const out = path.join(root,'output');
             const saved=load();
             closeModal(); enterWorld(true);
             const mission=AVSoulsJourney.scenario('souls_'+key)?.mission;
-            return {world:saved.world,gone:saved.ws.gone,foe:enc.enemies[0].name,done:!!mission&&MS.isDone(saved.ws.keys,mission)};
+            return {world:saved.world,gone:saved.ws.gone,foe:enc.enemies[0].card||enc.enemies[0].name,/* the card id: the shown name is the original roster's */done:!!mission&&MS.isDone(saved.ws.keys,mission)};
           },
           walkField() {
             const f = Object.values(soulsExplorer.map.fieldEncounters)[0];
@@ -181,7 +181,10 @@ const out = path.join(root,'output');
       assert(await page.evaluate(()=>soulsExplorer.v3.active),'Cemetery draws in 3D');
       await page.screenshot({path:path.join(out,'souls-cemetery-'+slug+'.png')});
       await page.evaluate(()=>{soulsTest.enter('stormveil');soulsTest.startBoss();});
-      await page.getByText('Godrick the Grafted',{exact:false}).first().waitFor();
+      // The battle shows the card under the name the roster gives it now.
+      const godrick=await page.evaluate(()=>AVEngine.cardName('Godrick the Grafted'));
+      assert.ok(godrick,'the Stormveil boss has a shown name');
+      await page.getByText(godrick,{exact:false}).locator('visible=true').first().waitFor();
       assert.deepEqual(errors,[]);
       await page.close();
       console.log(device+': portal, scene arrival, boss-last and clear-to-advance, ambush persistence, phantom invasion, Yharnam, atlas, rune gates, checkpoint, rematch and 3D passed.');

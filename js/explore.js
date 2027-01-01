@@ -9,6 +9,7 @@
   const K = W.K;
   const META = root.AVSprites;
   const T = 16, DP = 12, E = 8; // tile width, tile depth on screen, elevation step
+  const isRift = o => o.act === 'universePortal' || o.part === 'arch' && !!o.uid; // a way between worlds: the Universe Rift, or the one in the Old Arch
   const MINIMAP_MS = 100; // the corner map's redraw interval while walking
 
   // ---------------------------------------------------------------- sprites
@@ -87,6 +88,8 @@
   PAL.steppe = { ...PAL.meadow, tint: 'rgba(255,214,130,0.08)' };
   PAL.moor = { ...PAL.crypt, dark: 0.28, tint: 'rgba(150,150,170,0.09)' };
   PAL.beach = { ...PAL.coast, tint: 'rgba(255,238,190,0.07)' };
+  // the five worlds
+  Object.assign(PAL, { jungle: PAL.meadow, shade: PAL.grove, city: PAL.storm, park: PAL.grove, hex: PAL.rift, wild: PAL.ember, cinder: PAL.volcanic, bonefield: PAL.ruins, glass: PAL.frost, glitch: PAL.storm, vault: PAL.ruins, drift: PAL.rift });
   PAL.hueco = { ...PAL.rift, dark: 0.22, tint: 'rgba(119,149,200,0.11)', water: ['#132139', '#1a2840', '#141b30'] };
   // What it costs a town's name to cover a small pin, which then has to step aside. Pins that are not listed are never covered.
   const SMALL_PINS = { ruin: 30, house: 30, tower: 30, cave: 45, shop: 45, inn: 45 };
@@ -152,11 +155,11 @@
   }
   function floorTex(style, v) {
     return tex(`floor|${style}|${v}`, (g, rnd) => {
-      const P = FLOORS[style];
+      const P = FLOORS[style] || FLOORS[style === 'planks' || style === 'parquet' ? 'wood' : 'stone'];
       dither(g, rnd, P, T, DP, [0.7, 0.9, 0.97]);
       g.fillStyle = 'rgba(0,0,0,.22)';
-      if (style === 'wood') { g.fillRect(0, 3, T, 1); g.fillRect(0, 7, T, 1); g.fillRect(0, 11, T, 1); g.fillRect((v * 5) % 16, 0, 1, 3); g.fillRect((v * 5 + 8) % 16, 4, 1, 3); }
-      else if (style === 'stone') { g.fillRect(0, 0, T, 1); g.fillRect(0, 6, T, 1); g.fillRect(v % 2 ? 8 : 0, 0, 1, 6); g.fillRect(v % 2 ? 0 : 8, 6, 1, 6); }
+      if (style === 'wood' || style === 'planks' || style === 'parquet') { g.fillRect(0, 3, T, 1); g.fillRect(0, 7, T, 1); g.fillRect(0, 11, T, 1); g.fillRect((v * 5) % 16, 0, 1, 3); g.fillRect((v * 5 + 8) % 16, 4, 1, 3); }
+      else if (style !== 'tatami') { g.fillRect(0, 0, T, 1); g.fillRect(0, 6, T, 1); g.fillRect(v % 2 ? 8 : 0, 0, 1, 6); g.fillRect(v % 2 ? 0 : 8, 6, 1, 6); }
       else { g.fillStyle = 'rgba(60,40,10,.35)'; g.fillRect(0, 0, T, 1); g.fillRect(0, 0, 1, DP); }
     });
   }
@@ -633,7 +636,7 @@
         return !(ob.uid && this.o.isGone && this.o.isGone(ob.uid));
       });
       this.siteMarkers = null; this.services = m.objs.filter(o => SERVICE_ACTS.has(o.act)); // asked for on every frame, so not looked up among all things
-      this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
+      this.portal = this.objs.find(isRift);
       this.waystone = this.objs.find(o => o.act === 'waystone');
       this.placeMarkers = this.objs.filter(o => o.act === 'savePoint')
         .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));
@@ -1172,7 +1175,7 @@
           if (place) { badge.classList.add('is-place'); if (town?.ruin === 'house') badge.classList.add('is-minor'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind) && town?.ruin !== 'house')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && (m.five ? kind !== 'house' || mode === 'local' : !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind) && town?.ruin !== 'house'))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -1183,7 +1186,7 @@
         };
         if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name, v.id);
         if (m.mapSites) {
-          for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
+          for (const { x, y, kind, icon, name } of m.mapSites) if (kind !== 'house' || mode === 'local') addPoi(x, y, kind, icon, name); // a town's own doors only when the map is close enough to tell them apart: from further out they pile up on the town
         } else if (mode === 'world') {
           m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
         } else if (mode === 'region') {
@@ -1228,7 +1231,7 @@
         if (mode === 'local') {
           if (!sheetScale) for (const o of this.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
           for (const n of this.npcs) {
-            if (n.encounter) continue;
+            if (n.encounter || n.offMap) continue;
             const quest = this.o.questNpcMark?.(n);
             mark(n.x, n.y, n.shop ? '#ffd05d' : '#71e7ff', quest ? 2 : 1);
           }
@@ -1357,9 +1360,9 @@
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
         const themed = !['route', 'ladder', 'name'].includes(kind);
-        const lift = kind === 'name' ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : marker.secret ? (this.viewMode === 'first' ? 1.35 : 2) : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
-        const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
-          x: (x * T + 8 - this.cam.x) * ratio,
+        const lift = marker.lift != null ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : marker.secret ? (this.viewMode === 'first' ? 1.35 : 2) : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const pos = this.v3?.active ? this.v3.projectMarker(x + (marker.dx || 0), y, lift) : {
+          x: ((x + (marker.dx || 0)) * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
         };
         if (!pos || pos.x < 12 || pos.x > width - 12 || pos.y < 5 || pos.y > height) continue;
@@ -1586,8 +1589,8 @@
     ladderInReach(l) { return Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1 || l === this.secretAhead();
     }
     nearbyPortal() {
-      const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
-      return [this.portal, this.waystone].find(beside) || (beside(this.portalSide) ? this.portal : null); // Willowmere's rift covers two tiles
+      const beside = o => { if (!o) return false; const x = Math.max(o.x, Math.min(o.x + (o.wide || 1) - 1, this.p.x)); return Math.abs(x - this.p.x) + Math.abs(o.y - this.p.y) === 1; };
+      return [this.portal, this.waystone].find(beside) || null;
     }
     /** The village whose gate the player stands at, one step before it, or null. */
     nearbyVillage() { return (this.map.villages || []).find(v => Math.abs(v.entry[0] - this.p.x) <= 1 && this.p.y === v.entry[1] + 1) || null; }
@@ -1618,7 +1621,7 @@
         : { kind: 'search', icon: '?', name: 'Something is odd', note: clue(ladder), verb: 'Inspect', at: ladder };
       if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
       if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
-      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Rift', note: 'To other worlds' }), verb: 'Use', at: portal };
+      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: portal.uid && portal.name || 'Universe Rift', note: portal.note || 'To other worlds' }), verb: 'Use', at: portal };
       if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
       const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];
@@ -1749,7 +1752,7 @@
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
         const lines = this.o.linesFor ? this.o.linesFor(n) : n.lines.slice();
-        if (n.animal || !n.name) this.say(n.name, lines); else this.converse(n, lines);
+        if (n.animal || !n.name || n.brief) this.say(n.name, lines); else this.converse(n, lines);
         return;
       }
       if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
@@ -2011,6 +2014,12 @@
       if (!moved && !this.path.length && !this.paused && !this.dialog && !this.switchingView) this.arrived();
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
+    /** Straight after arriving everybody stands on one tile. Fan them out to the side, for a scene in which a follower speaks. */
+    spreadFollowers() {
+      if (this.trail.length > 3) return;
+      const { x, y } = this.p, side = [1, -1].find(d => !this.blocked(x + d, y)); if (!side) return;
+      this.trail = [{ x, y }, { x: x + side, y }, { x: x + side, y: y - 4 }]; this.placeFollowers();
+    }
     placeFollowers() {
       const p = this.p;
       // the walking party can shrink or grow (a fighter faints or is revived) without a map change
@@ -2044,7 +2053,8 @@
       if (this.wildWarningMs && m.triggers?.[k]?.type === 'stage') {
         this.wildWarningMs = 0; this.encounter(); return;
       }
-      if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
+      const way = m.warps[k]; // one with a `uid` opens with the object of that name
+      if (way && !(way.uid && this.o.isGone?.(way.uid))) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(way); return; }
       this.updateGoal();
       const tr = m.triggers && m.triggers[k];
       if (!this.wildWarningMs && this.o.onApproach?.(this)) { this.path = []; this.marching = null; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.o.onMove(this.state()); return; }
@@ -2427,7 +2437,8 @@
       } else if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
       } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
-      if (land && t === K.PLAZA) landArt.wear(g, m, x, y, sx, top);
+      const own = t === K.PLAZA && m.pave?.[W.idx(m, x, y)]; if (own) root.AVFiveArt.pave(g, sx, top, own, (x * 7 + y * 13) % 5, T, DP);
+      if (land && t === K.PLAZA && !own) landArt.wear(g, m, x, y, sx, top);
       if (land && t !== K.CLIFF) landArt.crag(g, m, x, y, sx, sy, E);   // rock beside the tile reaches over its line
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
@@ -3018,16 +3029,14 @@
     /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. Returns the 3D mesh it stood up, if any. */
     syncObj(uid) {
       const gone = this.o.isGone(uid); let mesh = null;
-      for (const o of this.map.objs.filter(o => o.uid === uid)) { // Willowmere's rift is two objects
+      for (const o of this.map.objs.filter(o => o.uid === uid)) { // one name can stand for several objects
         const here = this.objs.includes(o); if (gone !== here) continue;
         if (gone) { this.removeObj(o); continue; }
         this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
         const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
         mesh = this.v3?.addObject(o) || mesh;
       }
-      if (uid === this.portal?.uid || this.map.objs.some(o => o.uid === uid && o.act === 'universePortal')) {
-        this.portal = this.objs.find(o => o.act === 'universePortal'); this.portalSide = this.objs.find(o => o.act === 'universePortal' && o !== this.portal);
-      }
+      if (uid === this.portal?.uid || this.map.objs.some(o => o.uid === uid && isRift(o))) this.portal = this.objs.find(isRift);
       return mesh;
     }
     sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }

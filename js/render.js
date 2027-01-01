@@ -277,7 +277,7 @@
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const BGRID = 11, CLIFF = 44;
   // Staggered formations (grid coords may be fractional): leader in the middle, one behind, one in front.
-  const PARTY_SLOTS = [[1.75, 8.75], [0.5, 5.5], [5, 9]];
+  const PARTY_SLOTS = [[1.75, 8.75], [0.5, 5.5], [5, 9], [0.5, 9.5]]; // fourth: a trait's temporary copy
   const ENEMY_SLOTS = [[8.75, 1.75], [5.5, 0.5], [9, 5]];
   const NEED = [430, 262]; // internal px the arena needs; extra space becomes scenery
   const SND = { basic: 'swing', special: 'swing', ultimate: 'swing', block: 'block', blitz: 'blitz', resolve: 'resolve', focus: 'focus', summon: 'summon' };
@@ -467,7 +467,7 @@
       this.pos = new Map();
       const party = this.B.units.filter(u => u.side === 'party');
       const foes = this.B.units.filter(u => u.side === 'enemy');
-      party.forEach((u, i) => { const [x, y] = PARTY_SLOTS[i % 3]; this.pos.set(u.uid, this.iso(x, y)); });
+      party.forEach((u, i) => { const [x, y] = PARTY_SLOTS[i % PARTY_SLOTS.length]; this.pos.set(u.uid, this.iso(x, y)); });
       foes.forEach((u, i) => { const [x, y] = ENEMY_SLOTS[i % 3]; this.pos.set(u.uid, this.iso(x, y)); });
     }
     scaleOf(u) { return (u.isBoss ? 4 : 3) * (root.AVCustom?.bulkOf(this.o.spriteFor(u)) || 1); }
@@ -492,6 +492,7 @@
     consume() {
       const B = this.B;
       const now = performance.now();
+      if (B.units.length !== this.pos.size) this.place();
       let impactAt = now;
       let announced = false;
       const outcomes = new Map();

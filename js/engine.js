@@ -38,7 +38,28 @@
   /** XP one beaten foe is worth. */
   const foeXp = (level, boss) => (30 + level * 22) * (boss ? 3 : 1);
 
-  const VS = () => root.AVVS || null;
+  // ---- Original roster (docs/ORIGINAL_WORLDS.md, docs/ORIGINAL_ROSTER_SWITCH.md) ----
+  // js/original_roster_data.js gives every borrowed card an original name and move names. They are laid over AVVS.cards
+  // once, here, the first time the cards are read. A card's `n` and `u` stay as they were: they are its id, and saves,
+  // sprites, missions, Abyss floors and traits all look cards up by them. What a player reads is `dn` (name), `dw` (world),
+  // `dch` (chapter) and the move names; `om` keeps the old move names so saves can be moved across. No stat is touched.
+  const ROSTER_SLOTS = ['basic', 'special', 'ultimate', 'enhancer'];
+  function applyOriginalRoster() {
+    const v = root.AVVS, R = root.AVOriginalRoster;
+    if (!v || !R || v.originalRoster === R.v) return !!(v && v.originalRoster);
+    for (const c of v.cards) {
+      const r = R.cards[c.n + '|' + c.u];
+      if (!r || c.dn) continue;
+      c.dn = r[0]; c.om = [c.m[0][0], c.m[1][0], c.m[2][0], c.e ? c.e[0] : null];
+      for (let i = 0; i < 3; i++) c.m[i][0] = r[i + 1];
+      if (c.e && r[4]) c.e[0] = r[4];
+      const w = R.worlds[c.u]; if (w) { c.dw = w[0]; c.dch = w[1]; }
+    }
+    v.originalRoster = R.v;
+    return true;
+  }
+  const VS = () => { if (root.AVOriginalRoster) applyOriginalRoster(); return root.AVVS || null; };
+  applyOriginalRoster(); // in the browser the data is already loaded, so code that reads AVVS.cards directly sees the names too
   const KIND = { basic: 'BASIC', special: 'SPECIAL', ultimate: 'ULTIMATE' };
   let armIdx = null;
   /** Arms grouped by "KIND|ELEMENT" (attack arms are the game's move pool). */
@@ -135,16 +156,46 @@
     return Math.max(20, Math.round(slotBase + (m.ap || 0) * apMul));
   }
 
-  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
+  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null, moves = null }) {
     const unboundStarter = isHero && !card;
     if (unboundStarter) universe = 'Unbound';
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null }, growth: { pts: { atk: 0, def: 0, spd: 0, tech: 0, enh: 0 }, plan: D.GROWTH.defaultPlan } };
     if (unboundStarter) ch.unboundStarter = true;
     if (card) applyCardTemplate(ch, card);
+    else if (moves) ch.cardMoves = { basic: moves.basic, special: moves.special, ultimate: moves.ultimate, enhancer: moves.enhancer || null }; // a recruit's own signature moves (RECRUITS[id].moves): [name, AP or null, element]
     else ch.affinity = newAffinity(); // created characters earn their affinities in play
     learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe, ch.cls), true);
-    ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
+    ch._preferredEnhancer = enhancer || (ch.cardMoves && ch.cardMoves.enhancer ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
+    return ch;
+  }
+
+  /** A recruit's own clothes, if they wear any: RECRUITS[id].look, or their world's `dressed` row (js/five_worlds_data.js). Plain data or null. */
+  function recruitLook(id) {
+    const def = D.RECRUITS[id]; if (!def) return null;
+    const worlds = (root.AVFiveWorldData && root.AVFiveWorldData.worlds) || [], w = def.world && worlds.find(x => x.key === def.world);
+    return def.look || (w && w.dressed && w.dressed[def.name]) || null;
+  }
+  /** A recruit's trait as AVTraits names it: RECRUITS rows hold the tuning key ('linkChain'), the trait table its name ('Link Chain'). Null if there is none. */
+  function recruitTrait(id) {
+    const key = D.RECRUITS[id] && D.RECRUITS[id].trait, all = (root.AVTraits && root.AVTraits.NEW_TRAITS) || {};
+    return (key && Object.keys(all).find(name => name.replace(/\s+/g, '').toLowerCase() === key.toLowerCase())) || null;
+  }
+  /**
+   * A recruit as the player's hero (Select A Premade, AVData.PREMADES.source 'recruits'): built like a recruit who joins
+   * (own class, element, signature moves, sprite and clothes), at o.level (default PREMADE_LEVEL) with o.gear. `recruitId` stays,
+   * so their look, partner summon and story resolve. The trait is stored under its AVTraits name, so it works in battle.
+   */
+  function heroFromRecruit(id, o = {}) {
+    const def = D.RECRUITS[id]; if (!def) return null;
+    // not `isHero` while it is built: that is the Unbound starter's path (no world, move trees from level 1)
+    const ch = createCharacter({ name: o.name || def.name, cls: def.cls, element: def.element, level: o.level || D.PREMADE_LEVEL, recruitId: id,
+      universe: def.universe || 'Unbound', gear: o.gear || null, moves: def.moves || null });
+    ch.isHero = true;
+    const trait = recruitTrait(id), look = recruitLook(id);
+    if (trait) ch.testTrait = trait;
+    if (def.sprite) ch.sprite = def.sprite;
+    if (look) { ch.look = JSON.parse(JSON.stringify(look)); ch.spriteMode = 'custom'; }
     return ch;
   }
 
@@ -156,10 +207,35 @@
     if (!VS() || !name) return null;
     if (name in cardCache) return cardCache[name];
     const cs = VS().cards, low = name.toLowerCase().trim();
-    const c = cs.find(x => x.n === name) || cs.find(x => x.n.toLowerCase() === low)
+    const c = cs.find(x => x.n === name) || cs.find(x => x.dn === name) || cs.find(x => x.n.toLowerCase() === low)
       || cs.find(x => x.n.toLowerCase().startsWith(low + ' ')) || cs.find(x => x.n.toLowerCase().endsWith(' ' + low))
       || cs.find(x => x.n.toLowerCase().includes(low)) || null;
     return (cardCache[name] = c);
+  }
+  /** A card by its id: its old name, and its old universe when two cards share a name. */
+  function cardById(name, universe) {
+    if (!VS() || !name) return null;
+    const cs = VS().cards;
+    return (universe && cs.find(x => x.n === name && x.u === universe)) || cs.find(x => x.n === name) || null;
+  }
+  /** The name a player reads for a card (or a card id): the original one when the roster is loaded. */
+  function cardName(card, universe) {
+    const c = typeof card === 'string' ? cardById(card, universe) : card;
+    return c ? c.dn || c.n : (typeof card === 'string' ? card : '');
+  }
+  // Universe keys read as chapters through D.universeName (js/data.js).
+  const universeLabel = u => D.universeName(u);
+  /** Save migration: a fighter or battle unit made from a card takes the card's original name and move names.
+   *  A name the player typed is kept. Moves are matched by slot and old name, so taught and generated moves stay. */
+  function adoptOriginalNames(ch) {
+    const card = ch && ch.card && cardById(ch.card, ch.universe);
+    if (!card || !card.dn || !card.om) return false;
+    const now = i => (i === 3 ? card.e && card.e[0] : card.m[i][0]);
+    if (ch.name === card.n) ch.name = card.dn;
+    if (ch.cardMoves) ROSTER_SLOTS.forEach((slot, i) => { const cm = ch.cardMoves[slot]; if (cm && cm[0] === card.om[i] && now(i)) cm[0] = now(i); });
+    const list = Array.isArray(ch.moves) ? ch.moves : Object.values(ch.moves || {});
+    for (const m of list) { const i = m ? ROSTER_SLOTS.indexOf(m.slot) : -1; if (i >= 0 && m.signature && m.name === card.om[i] && now(i)) m.name = now(i); }
+    return true;
   }
   /** Abyss-only gear (D.ABYSS.relics): the name's prefix is its quality, so the record is rebuilt from the table. */
   function abyssRelic(kind, name) {
@@ -210,13 +286,13 @@
     if (slot === 'enhancer') { const type = D.ENHANCERS[cm[1]] ? cm[1] : 'ATK'; return { id: newId('m'), slot, name: cm[0], type, ap: ENHANCERS[type].ap(level), learnedAt: level, signature: true }; }
     const t = Math.min(10, Math.max(1, D.tierForLevel(level)));
     const med = VS().medians.ap[SLOT_IDX[slot]];
-    const ratio = clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25);
+    const ratio = cm[1] ? clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25) : 1; // no AP given: the slot's standard power
     const el = cm[2] === 'DRACONIC' && slot !== 'ultimate' ? 'FIRE' : cm[2];
     return { id: newId('m'), slot, name: cm[0], element: el, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, signature: true };
   }
   /** A new persistent character modeled on a database card. */
   function charFromCard(card, o = {}) {
-    return createCharacter({ name: o.name || card.n, cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
+    return createCharacter({ name: o.name || cardName(card), cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
   }
 
   function learnMove(ch, move, autoEquip) {
@@ -540,7 +616,7 @@
     const { basic, special } = u.tr?.phaseMoves || u.moves;
     return [basic, special].filter(m => m?.element && m.element !== 'DRACONIC');
   };
-  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m));
+  const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m) * (u.tr?.power || 1));
 
   // =====================================================================
   //  Earned affinities (created characters). Thresholds and prices in D.AFFINITY.
@@ -619,7 +695,8 @@
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0, mended: 0, summons: 0 }, // healed: HP this fighter got back; mended: HP it gave, to anyone
-      universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
+      // a playtest trait (AVTraits.NEW_TRAITS) takes the universe trait's place for this battle only
+      universe: (root.AVTraits?.NEW_TRAITS[src.testTrait] && src.testTrait) || src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
       unboundStarter: src.unboundStarter === true,
       title: null, arm: null, summon: null, summonUses: 0, blitzCount: 0, dmgCheck: null,
     };
@@ -639,8 +716,8 @@
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
     applyGear(u, opts.gear || src.gear, src, opts.abyssArms);
-    if (side === 'party' && u.cls === 'SUMMONER' && !u.summon && !opts.noInnateSummon) {
-      const pet = starterSummon(u);
+    if (side === 'party' && !u.summon && !opts.noInnateSummon) { // a Summoner's familiar, or a recruit's own summon (RECRUITS[id].summon)
+      const pet = starterSummon(u.cls === 'SUMMONER' ? u : src);
       if (pet) {
         u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u, attack: true, innate: true };
         refreshSummon(u);
@@ -649,8 +726,10 @@
     return u;
   }
 
-  /** Innate elemental familiar for Summoners when no other summon is equipped. Always deals elemental damage of its type. */
+  /** The summon a fighter has when none is equipped: a recruit's own (data), else a Summoner's elemental familiar. Always deals elemental damage of its type. */
   function starterSummon(src) {
+    const own = src && src.recruitId && D.RECRUITS[src.recruitId] && D.RECRUITS[src.recruitId].summon;
+    if (own) return { ...own, u: src.universe || 'Unbound', attack: true, innate: true };
     if (!src || src.cls !== 'SUMMONER') return null;
     const F = D.SUMMONER_FAMILIAR;
     if (!F) return null;
@@ -768,7 +847,9 @@
     return u;
   }
   function makeCardUnit(card, level, opts = {}) {
-    const ch = { name: opts.name || card.n, level, isBoss: !!opts.isBoss };
+    // A template's own name is kept, unless it is only this card's old name or a short form of it ("Madara").
+    const alias = opts.name && card.dn && (opts.name === card.n || findCard(opts.name) === card);
+    const ch = { name: (!alias && opts.name) || cardName(card), level, isBoss: !!opts.isBoss };
     applyCardTemplate(ch, card);
     const moves = {};
     for (const slot of ['basic', 'special', 'ultimate', 'enhancer']) {
@@ -794,13 +875,33 @@
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
     summon: (B, u, t, free) => doSummon(B, u, t, free),
     summonUnlocked, refreshSummon,
+    /** Cast the strongest attack the fighter has unlocked, for free. */
+    castBest: (B, u, t) => {
+      const slot = ['ultimate', 'special', 'basic'].find(s => u.moves[s]?.element && !moveAction(u, s).locked), m = u.moves[slot];
+      if (!m || !t || t.dead) return;
+      anim(B, { type: slot, actor: u.uid, target: t.uid, element: m.element, comboElements: m.element === 'DRACONIC' ? draconicSources(u).map(x => x.element) : null, side: 'enemy', name: m.name });
+      strike(B, u, t, m, attackPower(B, u, m), { slot, staminaBefore: u.stamina, follow: true });
+    },
+    /** Add a temporary copy of `u` to its side: it has no Focus, Blitz, Resolve or summon, and fades once it can't pay for a move.
+     *  It carries no charId, so nothing that happens to it is saved to the real fighter. */
+    copy: (B, u, o) => {
+      const c = JSON.parse(JSON.stringify(u));
+      Object.assign(c, { uid: newId('u'), charId: null, grow: null, arm: null, summon: null, summonUses: 0, name: `${u.name}'s copy`, universe: 'Copy',
+        hp: o.hp, maxHp: o.hp, baseMaxHp: o.hp, stamina: o.stamina, resolved: true, shield: 0, barrier: 0, parry: 0, mechanics: [], isBoss: false,
+        burn: 0, poison: 0, rot: 0, rest: 0, lightStored: 0, frozen: false, stunned: false, recover: false, intimidate: null,
+        tr: { copyOf: u.uid, power: o.power, base: { ...u.tr.base } }, stats: { dealt: 0, taken: 0, healed: 0, summons: 0 } });
+      B.units.push(c);
+      B.initiative[c.uid] = B.initiative[u.uid];
+      anim(B, { type: 'join', actor: c.uid, from: u.uid });
+      return c;
+    },
     rand, randInt, chance, pick, // the only randomness traits may use (seedable)
   };
   function hook(B, name, u, x) {
     if (!root.AVTraits || u.dead && name !== 'death') return x;
     return root.AVTraits.run(B, name, u, x, H);
   }
-  const trait = u => (root.AVTraits && root.AVTraits.TRAITS[u.universe]) || null;
+  const trait = u => (root.AVTraits && root.AVTraits.get(u.universe)) || null;
   const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
 
   /** Stat multipliers for a foe `gap` levels above (+) or below (-) the party, from D.LEVEL_GAP. */
@@ -932,7 +1033,7 @@
       u.tr.base = { atk: u.atk, def: u.def };
       const T = trait(u);
       if (T && !u.dead) {
-        log(B, `✴️ ${u.name} · ${u.universe} trait: ${T.name}`, 'trait');
+        log(B, `✴️ ${u.name} · ${T.name === u.universe ? 'trait' : `${universeLabel(u.universe)} trait`}: ${T.name}`, 'trait');
         anim(B, { type: 'trait', actor: u.uid, name: T.name, delay: traitIntro++ * 350 });
       }
       hook(B, 'battleStart', u);
@@ -1075,6 +1176,7 @@
   }
 
   function startOfTurn(B, u) {
+    if (u.tr.copyOf && needsFocus(u)) { log(B, `⭕ ${u.name} fades away.`, 'eff'); H.kill(B, u); return true; }
     if (u.blocking) { u.def = Math.max(25, Math.round(u.def / u.blocking)); u.blocking = 0; }
     if (hook(B, 'turnStart', u) === 'skip' || u.dead) return true;
     if (u.tr.exposed) u.tr.exposed--;
@@ -1252,8 +1354,10 @@
     return true;
   }
 
+  /** A trait copy hits for a share of the damage. */
+  const damageShare = u => u.tr?.power || 1;
   function dealRaw(B, src, t, amount, kind) {
-    const damage = Math.round(amount);
+    const damage = Math.round(amount * (src && src !== t ? damageShare(src) : 1));
     if (src && src !== t && substituted(B, t, damage)) return 0;
     return applyDamage(B, src, t, damage, kind);
   }
@@ -1352,6 +1456,7 @@
   function actionList(B, u) {
     const list = D.SLOT_ORDER.map(slot => moveAction(u, slot));
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
+    if (u.tr?.copyOf) return list; // a trait copy only spends the stamina it was given
     // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
     const levelOk = focusMovesUnlocked(u);
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
@@ -1561,7 +1666,8 @@
     u.lastTurnAction = action;
     if (action !== 'block') u.blockDisabled = false;
     checkEnd(B);
-    return { ok: true, armTrained };
+    const keepTurn = action === 'resolve' && !!trait(u)?.resolveKeepsTurn && !B.over && !u.dead;
+    return { ok: true, armTrained, ...(keepTurn && { keepTurn }) };
   }
 
   // ---------------- Summons (pets) ----------------
@@ -1933,7 +2039,7 @@
     if (t.blocking && titleHas(t, 'ENHANCED GUARD')) dmg *= 0.5;
     const r1 = hook(B, 'dmgOut', u, { dmg, el, crit, t, staminaBefore: o.staminaBefore, slot: o.slot });
     if (typeof r1 === 'number') dmg = r1;
-    dmg = Math.round(dmg);
+    dmg = Math.round(dmg * damageShare(u));
 
     // --- affinities ---
     let tag = '';
@@ -2252,6 +2358,7 @@
     if (el === 'WIND') dmg += windOf(B, u);
     if (affinity === 'weak') dmg *= 1.6;
     if (affinity === 'resist') dmg *= 0.45;
+    dmg *= damageShare(u);
     if (t.parry > 0 && !pierce.parry) dmg *= 0.75;
     if (t.shield > 0 && !pierce.shield) dmg = Math.max(0, dmg - t.shield);
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) dmg *= 2;
@@ -2571,7 +2678,7 @@
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, heroFromRecruit, recruitLook, recruitTrait, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, engagementAgainst, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

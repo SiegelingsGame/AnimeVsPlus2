@@ -1,3 +1,147 @@
+Latest request (2027-01-01, Select A Premade offers the people who can be recruited)
+- **Implementation** — `AVData.PREMADES` (`source: 'recruits' | 'cards'`) decides who Select A Premade lists. Now: five world tiles with their two traits, then a world's ten in their own looks (Siegeling people sprites or their `dressed` clothes), with class, element, trait, kind, blurb, moves and the 3D preview. `AVEngine.heroFromRecruit` builds the hero at level 5; the id goes into `S.recruited` so they and their partner do not stand in their world. The start card, title chips, How to Play tiles and the guide count five worlds and fifty heroes. The old cast and its picker are untouched behind `'cards'`.
+- **Checks** — New `tools/test_premade_recruits.js` and `tools/test_premade_recruits_browser.cjs` (Squire Bob, Bubba Hogweed). The tests about the old universe wall switch to `'cards'`; `test_premade_start_browser` and `test_arcade_style_browser` cover the new list.
+- **Open** — Scenes where the hero is also the speaker play as written. Recruits who join still store the trait key, which the battle does not know (see `docs/AI_MEMORY.md`). Five people have no clothes of their own yet. Not pushed.
+- **Godot impact** — Data and one pure engine function; the two picker screens are web UI to rebuild as scenes.
+
+Earlier (2027-01-01, Super City's cast)
+Latest request (2027-01-01, Super City's cast: kinds, players and villains)
+- **Implementation** — The owner's ten kinds are a data table and a label on every Super City recruit and villain, shown when somebody asks to join, when they join, in the guide, on register screens in the villains' scenes and on the Accord screen. Bubba Hogweed, Zinova Yazara and Croe can be recruited in place of Dot, Gus and Stoker Uri. Bubba's film references have new names. New side fights off the trail (`level.foes`): the Rougarou, Jenny Toxic and John Order (only with Croe). General Gaslighter has his uniform and bowl helmet. Six townsfolk say there are more villains than heroes. Dressed foes wear their look in battle.
+- **Checks** — Node: `test_five_worlds` (new Super City block), `test_ending`, `test_bastion`, `test_original_ip`, `test_lpc_kit`, `simulate.js 1 20`. Browser: five-worlds, freed-join and ending at 390 and 1280, arcade style.
+- **Open** — Nearly everything is a draft, listed with the questions in `docs/SUPERCITY_LORE.md`. The moves are names only; their written effects are not rules. Fights are not tuned. Not pushed.
+- **Godot impact** — Data, scenes and pure rules; one small web glue function (`fiveFoe`).
+
+Earlier (2027-01-01, Ele replaces Anchors)
+Latest request (2027-01-01, Ele replaces Anchors)
+- **Ele art (2027-01-01)** — Ele's Knights, Squires, Raiders, Medic Maddi and nine townsfolk now use the owner's Siegelings sprites (`sgp_*`); four Legendaries fight and stand at their temples, eight more are still figures in Sanctuary City; the Ele map names all 13 places.
+- **Implementation** — The first world is now **Ele**, built on the owner's Siegelings (`docs/SIEGELINGS_LORE.md`, `docs/ELE_LORE.md`). Sanctuary City with the Arena, the fountain and three shops; the Wildlands with Crossgate Stop, Cinder Rest, Frostpine, Windrow, Tinker Wagons and Mirror Lake; the Lands Emberfall, Frostveil, Zephyr Reach and Rootwild. Six scenes with five fights: Lady Pyla, Sir Airek, Akhar's raiders in the Frozen Gullet (Amnus joins), Tweeg, and Raidlord Akhar at the Toll Camp (Raiz joins). Ten new recruits `el_*`; five have a partner Siegeling beside them in the world and in battle. Everything of Anchors a player could see is gone. The code key stays `anchors`.
+- **Checks** — Node: `test_five_worlds` (new Ele block), `test_ending`, `test_bastion`, `test_original_ip`, `test_lpc_kit`, `test_siegelings`, `test_original_roster`, `simulate.js 1 20`. Browser: five-worlds, freed-join, ending, arcade style.
+- **Open** — Everything not in the Siegelings digest is a draft, listed in `docs/ELE_LORE.md` with ten questions for the owner. Fights are not tuned. Five Siegelings are not placed. The old cast's three chapters were renamed (names only). Not pushed.
+- **Godot impact** — Data, scenes and a pure seeded map builder; about 20 new prop models to export.
+
+Earlier (2026-12-31, the owner's Rifters heroes and places)
+Latest request (2027-01-01, main merged into the rebuild branch, locally)
+- **Implementation** — `origin/main` (`957d37b`) is merged into the rebuild branch on the local branch `merge-main-into-rebuild`; 13 files conflicted and both sides are kept. The Old Arch film keeps the branch's story (Boggrin, the cord, `watchDoor`) and takes main's way of playing it: in the open Willowmere, with Boggrin added as a guest, instead of a second town. Save stays v26. Every file that differs from both parents has a new cache tag (`mergemain1`, `portal_cinematic.js` `mergemain2`).
+- **Checks** — Node tests 82 of 83 (`test_universe_select.js` fails on main too), `simulate.js 1 20`, both roster `--check` tools, `test_original_ip.js`. All 128 browser tests ran one at a time: 115 pass, 13 fail. Eleven of the 13 fail on main as well, `test_wave_browser.cjs` is a timing test that fails on main 2 runs in 3, and `test_battle_dressing_browser.cjs` fails because of the merge (next line). Details in `docs/MERGE_READINESS.md`.
+- **Open** — main's battle locations build every ordinary battle map, so the branch's `js/battle_dressing.js` is loaded but never used and its test fails. Main's notes say to drop it; it was left in for the owner to decide. Nothing is pushed or deployed.
+- **Godot impact** — no rule or save change. The film borrowing the open town is presentation (`docs/GODOT_PORT.md`).
+- **Notes for next change** — main's level-6 trigger (`watchPortal`) is gone; the film starts only from `openDoor`. `syncObj` handles every object of a `uid` and returns the last mesh.
+
+Latest request (2026-12-31, the owner's Rifters heroes and places)
+- **Implementation** — Gale City gains the Hero Association (square and lobby) and the Exam Grounds. Quick Step, Toyo, Soyo, Ivey Oak and Bonnet Man can be recruited, in place of Lilo, Hero Fan, Lorenzo, Senior and Mr. Hayes, who stay as townsfolk. Astra Vorren, Dana Rollins, Candace Clark and Luke Parsons can be talked to. Bailey wears her sheet's look and wakes her neon rift with Zahra's amplifier at the Dock Gate.
+- **Checks** — `test_five_worlds`, `test_ending`, `simulate.js 1 20`, ending and five-worlds browser tests at 390.
+- **Open** — every new line is a draft; the van and training robots are not built; not pushed.
+
+Latest request (2026-12-31, Rifters from the owner's scripts)
+- **Implementation** — Rifters is rebuilt as the owner's Gale City, where a rift is a person's power: Sue Avenue with Van Lilo's, Gale High, Gatefield, Hayes Row, Dr. Gir's Facility, the New Site and the Dock Gate, on a bay with road bridges in place of floating islands. Five trail scenes with four fights; Eralos joins in the Storm Drains and Telani at the Dock Gate. `docs/RIFTERS_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
+- **Remaining issues** — Kept local at the owner's request. Buildings reuse older house styles. Fights are not tuned.
+- **Godot impact** — Data and scenes; the map generator turns the old void into water.
+
+Earlier (2026-12-31, Super City from the owner's lore)
+- **Implementation** — Super City is rebuilt as the owner's world: everybody has a power and there aren't enough heroes. Districts are Haven, Pinnacle, Fringe, Lower Districts, Nexus and Forge. Five trail scenes with four fights: Mira Vox, General Gaslighter, Mace at the Pit (joins), the Cold Room, York as the hero Vigil on floor 120 (joins). `docs/SUPERCITY_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280.
+- **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.
+- **Godot impact** — Data and scenes only.
+
+Earlier (2026-12-31, Magik & Curses from the owner's lore)
+- **Implementation** — Magik & Curses is rebuilt as the owner's world: Londra in Albrynn with the Aeternum Chronolock and Chronos Spire Academy, Veris, Lucrocose, the Crown Coliseum, Blackscale, Fangspire, Thirtyfield and the Scar. Six trail scenes with five fights; Sprocket joins at the Coliseum and Cora at the Scar. `docs/MAGIK_LORE.md` is the digest.
+- **Checks** — test_five_worlds, freed-join browser test at 390 and 1280 (Sprocket, then Cora).
+- **Remaining issues** — Kept local at the owner's request. Fights are not tuned. Rangers' looks are guesses.
+- **Godot impact** — Data and scenes only, plus three props as part lists.
+
+Earlier (2026-12-31, the ten days count down; Shabach can be met)
+- **Implementation** — In Sinners the brand's ten days are a real countdown: a day is 220 tiles walked in Celesto or a night's rest, the day shows under the party and on the Day Wheel, and after the last day judgment comes as a fight that grows each time and buys one more day. Shabach wanders Gloria in his own clothes and strolls through the last scene.
+- **Checks** — test_five_worlds (clock rules), freed-join browser test at 390 and 1280 (day chip, judgment, Shabach).
+- **Remaining issues** — Kept local at the owner's request. The pace (220) and judgment's strength are first guesses.
+- **Godot impact** — The clock is data plus three pure functions; the day chip is presentation.
+
+Earlier (2026-12-30, Sinners becomes the owner's world Celesto)
+- **Implementation** — Sinners is rebuilt as the owner's world Celesto (`docs/SINNERS_LORE.md`): dark lands at the rim, the spire of Gloria and the Day Wheel in the middle, nine renamed places, three underways, six scenes with four fights. You are branded on arrival; Lunarion joins in the Quiet Rows and Gog at the Day Wheel. The seven Sinners chapters are renamed to match.
+- **Checks** — test_five_worlds, test_bastion, build_original_roster --check, freed-join browser test at 390 and 1280 (now plays both worlds).
+- **Remaining issues** — Kept local at the owner's request. The ten days don't count down. Rangers' looks are guesses. Three trails have no scenes. Fight difficulty not tuned.
+- **Godot impact** — Places, people, steps, scenes and the two Rangers are data; the spire, the Tenets stone and two pavings are web-only models and pictures.
+
+Earlier (2026-12-30, the five worlds as levels; Anchors first)
+- **Implementation** — Whoever is freed joins the party, one at a time (Amnus, then Raiz), in their own clothes and with Anchors' two traits. Every world has a trail of five or six steps with barred caves, walled places, a lever and a ward in each cave, and a paid ending. Anchors' steps are scenes with five fights and its two Rangers at the end; its villages got gates, stalls and benches. New lands have their own weather.
+- **Verification** — `tools/test_five_worlds.js` plays all 28 steps by flood fill; `tools/test_five_worlds_browser.cjs` plays the mark, the lever and the Mother Gorun fight on phone and desktop.
+- **Remaining issues** — Kept local at the owner's request. The other four trails have no scenes or fights. Fight difficulty not tuned.
+- **The ending, first pass** — `js/ending.js`: with all ten Rangers home, the empty chair in the Bastion starts the council, the five doors go dark for good, and three fights follow. Not yet: each world's own recruits being saved or lost, the wider roster, the sister's part.
+- **Notes for next change** — Add a world's scenes to `js/five_scenes.js` under `<world>:<step>`; nothing else is needed for them to play.
+- **Godot impact** — Steps, scenes and rules are data and pure functions; only the new prop models are web-only.
+
+Earlier (2026-12-30, maps for the five worlds)
+- **Implementation** — A large map for each original world with its own caves and rooms: 64 maps. Super City is a night city of skyscrapers with a metro, lifts, traffic and a train. The Bastion's arches lead there after the promise at the empty chair.
+- **Verification** — `tools/test_five_worlds.js`, `tools/test_five_worlds_browser.cjs` (phone and desktop) and pictures of places in every world. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request. No Rangers, chapters or fights in these worlds yet.
+- **Notes for next change** — Every chapter has a place in `js/five_worlds_data.js` (`chapter`), so its fights and quests can be put there.
+- **Godot impact** — Data and generator carry over; paving, buildings, skyline and traffic must be redone.
+
+Earlier request (2026-12-30, countryside and sky)
+- **Implementation** — A sky over every town and the open world, and farmland, a brook, a windmill, animals and wooded hills south of Willowmere's Old Arch. Scenery only.
+- **Verification** — `tools/test_outskirts.js`, `tools/test_sky_browser.cjs` and pictures of six towns and views. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request. Portal journey maps still have a plain sky colour.
+- **Notes for next change** — Add a town's land in `AVOutskirts.LAND`.
+- **Godot impact** — The dome shader and scenery drawing must be redone; the layout data and its rule carry over.
+
+Earlier request (2026-12-30, onto the new Willowmere)
+- **Implementation** — Merged `main` (rebuilt Willowmere, battle cameras, caves, town talk) into the story branch. The Old Arch, its towers and walls replace the middle of the hedge below the back lane. The arrival, the portal film, the reunion walk and Gorran's cage moved to fit. The overworld and towns are `main`'s.
+- **Verification** — All Node tests except `test_universe_select.js`, which fails on `main` too, and the simulator. Browser results are with the owner. No physical phone test.
+- **Remaining issues** — Kept local at the owner's request: not pushed.
+- **Notes for next change** — `PORTAL` is (15,28); its neighbours follow from it.
+- **Godot impact** — None beyond both branches' own notes.
+
+Earlier request (2026-12-30, the cord is the key)
+- **Implementation** — Boggrin's key, his sister's bangle, was stolen, so he can't open the Old Arch. The hero's red cord glows, a thread of light reaches the arch, the ground shakes, the villagers gather and the portal opens. Boggrin knows the cord and stops, troubled, then takes the hero in to Domminus, the newest Ranger. The film no longer lets the hero drift off to the right.
+- **Verification** — `test_portal_scene_browser.cjs` has a new part, `ONLY=meet`. Other results are in the pull request. No physical phone test.
+- **Remaining issues** — Who has the bangle isn't decided. The branch conflicts with the rebuilt Willowmere on `main`.
+- **Notes for next change** — Lines are in `rescue` in `js/bastion.js`, film times in `PORTAL_SCENE`.
+- **Godot impact** — Lines and times are data; the port draws the cord's glow and thread. See [the port notes](docs/GODOT_PORT.md).
+
+Earlier request (2026-12-30, the opening film and act one)
+- **Implementation** — Players were confused by the opening. The film now says what is coming, and the sister jumps into the portal to stop it. The fight, Focus, Resolve and the summoning circle happen inside, in a new set. Outside, the child feels three tugs, the cord breaks, and the monster comes through. The hero walks into Willowmere under the Old Arch, which has two ruined towers now. Gorran holds Boggrin in a cage beside his camp; once freed he walks with the party and opens the Old Arch. That replaces level 6 as the way to the Bastion.
+- **Verification** — `test_prologue`, `test_bastion`, `test_unbound`, `test_universe_portal` and their browser tests were updated for this; `test_portal_scene_browser.cjs` now plays the cage, the walk and the door. Results are in the pull request. No physical phone test.
+- **Remaining issues** — The owner left the captive open between Boggrin and Domminus; Boggrin is built. People are still sprites.
+- **Notes for next change** — Rules and words are in `js/bastion.js` (`held`, `freeable`, `escort`, `rescue`). Changing `SCENE.inside` moves both camera cuts of the film.
+- **Godot impact** — Rules are pure. The port rebuilds the inside of the portal, the cage and the towers as scenes. See [the port notes](docs/GODOT_PORT.md).
+
+Earlier request (2026-12-30, the portal opens in the Bastion's arch)
+- **Implementation** — The owner asked for the portal to appear at the Bastion's door, which is how you enter, with the door at the end of Willowmere's long south street and looking like a regular arch until then. Willowmere is 4 rows longer (32×30). The street runs through the Old Arch in the last row and on out of sight; nobody can get behind it. At level 6 the film plays around the arch and the portal opens inside it. Walking through leads to the Bastion, and the picker for the 27 current universes moved in there. All seven portals of the new places now look like the film's tear: a ragged glowing edge, star layers with depth, motes, small bolts and floating stones. Also restored Willowmere's cobblestones in 3D, which the realistic Bastion change had switched off by mistake.
+- **Verification** — `test_bastion.js`, the towns, unbound, world quests, reunion, prologue, campaign beats, map memory, region services, geography, areas and universe portal rules tests, the simulator, and browser tests for the Bastion, the portal film, the portal lock and the arcade style. `test_map_reveal`, `test_towns` and `test_world_quests_browser.cjs` (they expect save v23) and `test_place_chip_browser.cjs` (times out) fail the same way on the previous commit.
+- **Godot impact** — position, crowd and warps are data; the tear and the fade of the arch are listed in `docs/GODOT_PORT.md`. No save bump: old positions are moved to open ground when needed.
+- **Notes for next change** — the Bastion now opens with the portal (level 6), not with the letter. Reaching an old universe takes one more step than before.
+
+Latest request (2026-12-30, realistic 3D Bastion)
+- **Implementation** — The owner asked to stop designing 2D views and make the Bastion's 3D assets more realistic, like the table and chairs. `js/bastion_models.js` replaces every flat picture in the hall with a detailed model, and adds a flagstone floor on a rock island, animated rifts, flames and softer light. Willowmere's Old Arch is an ivy-covered stone arch.
+- **Verification** — `test_bastion.js`, `test_bastion_browser.cjs` (now fails if anything in the hall is a flat picture), the reunion and arcade style browser tests.
+- **Godot impact** — new presentation work, listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — people and animals are still pixel sprites. A frame draws in 115 ms in the software browser, against 142 ms for Willowmere; not measured on a real phone. Only metal, glass and pottery use the reflective material, because it doubled the cost elsewhere.
+
+Latest request (2026-12-30, build the Bastion)
+- **Implementation** — The owner approved building the Bastion beside the current universes. An Old Arch in Willowmere opens after the sister's letter and leads to a new map with Xia, Boggrin's protections, Domminus's ability arms, the empty chair and five closed rifts. Words, goods and rules are in `js/bastion.js`; the regional arms shop and the Bastion share one counter (`armsCounter`).
+- **Verification** — `test_bastion.js` and `test_bastion_browser.cjs` (new: phone, desktop, 2D), the Unbound, reunion, prologue, towns, geography, areas and region services rules tests, the simulator, and the Unbound, arcade style and shop arms browser tests. `test_region_services_browser.cjs` fails here and on the previous commit because it expects save v23; it passes without that check.
+- **Godot impact** — pure rules and data; the people's dressing is listed in `docs/GODOT_PORT.md`. No save bump.
+- **Notes for next change** — next is Shadowfoot in Anchors with Amnus and Raiz, once the owner says so. Stock should grow with each pair brought home.
+
+Latest request (2026-12-30, the Rangers and the forgotten sister)
+- **Implementation** — The owner put the Phoenix Rangers in the Unbound story with their backstories, and made the hero's sister the Ranger they forgot. Two Rangers guard the Bastion and ten are missing in the five worlds, two in each. Xia, who greets the hero, died long ago and nobody else ever reacts to her. Outline: `docs/UNBOUND_STORY.md`. No game changes.
+
+Latest request (2026-12-30, plan for five original worlds)
+- **Implementation** — The owner chose five original worlds plus Unbound and approved the trait pairs. They want the whole foundation kept, so each of the 27 rift universes becomes a chapter and each fighter is reworked in place. `tools/build_original_roster.js` writes the new identity of all 1,655 borrowed fighters to `docs/original_roster.csv`. The owner rejected the first names and chose Anchors, Magik & Curses, Super City, Sinners and Rifters, so the chapters were regrouped and every fighter renamed to match. Plan: `docs/ORIGINAL_WORLDS.md`. The game does not load any of it yet.
+
+Latest request (2026-12-30, ten original traits to playtest)
+- **Implementation** — The owner is replacing the universe traits with ten original ones and wants to play them first. Crescendo, Counterguard, Bonded, Reservoir, Phases, Rival, Zero Point, Last Stand, Final Hour and Link Chain are equipped in Gear and replace the universe trait in battle only. Zero Point's Resolve moves its stamina into a 1 HP copy at 50% damage, a temporary fourth fighter.
+- **Verification** — `test_new_traits.js` and `test_new_traits_browser.cjs` (new), the simulator, all rules tests (only `test_universe_select.js` fails, as before), and the arcade style, battle format, dressing, reward recovery, tactician, stat pops, turn order and combat tutorial browser tests.
+- **Godot impact** — pure rules and data; units can now join mid-battle (`join` anim), listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — two auto-playing Healers can fight forever when one wears Zero Point. Reservoir has no cap (`cap: 0`). Trait effects borrow existing sheets.
+
+Latest request (2026-12-30, fuller battle scenes)
+- **Implementation** — The owner found the 3D battle scenes empty and wants scenery, not a larger party. `js/battle_dressing.js` adds worn ground, ground cover, set pieces and animals to all 15 biomes plus towns and castles. Pieces across the camera's line fade.
+- **Verification** — `test_battle_dressing_browser.cjs` (new, 17 scenes), arcade style, battle format, reward recovery and the simulator pass. `test_mobile_stability_browser.cjs` fails at line 207 here and on the unchanged base.
+- **Godot impact** — new presentation work, listed in `docs/GODOT_PORT.md`.
+- **Notes for next change** — not yet measured on a real phone; low-end devices already get 45% of the ground cover.
+
+Earlier request (2026-12-30, hidden rooms found in first person)
 Latest request (2027-01-01, poison and rot fade on Focus, rot goes off on Blitz and Block)
 - **Implementation** — `stackHarm` and `stackTick` in `js/engine.js` handle Poison and Rot together: full on an attack or Blitz, `blockShare` (at least `blockMin`) on a Block. `focus()` leaves `focusKeep` of each stack, rounded down; the Blitz path returns before that. Numbers in `STACK_ELEMENTS` (`js/data.js`).
 - **Verification** — new cases in `tools/test_ai.js`; `test_rule_text.js`; `simulate.js 1 20`. No browser play-through.
@@ -157,61 +301,61 @@ Latest request (2026-12-30, hidden rooms found in first person)
 - **Godot impact** — table and rooms are pure; the opening furniture and the first-person light are listed in `docs/GODOT_PORT.md`.
 Notes for next change: never rename a secret's id; saves know them by it.
 
-Latest request (2026-12-30, caves and ore in the open world)
+Earlier request (2026-12-30, caves and ore in the open world)
 - **Implementation** — A player bought a pickaxe and found nothing to mine: the open world had six ore rocks, and cave doors had no picture in 3D. `js/world_caves.js` adds 20 keyless caves and the ore spots, `js/cave_props.js` the looks, `MINING` in `js/data.js` the yields. Old caves and rocks use the same looks. Save version unchanged.
 - **Verification** — `tools/test_caves.js` (doors, ore and exits all reachable, no path closed) and `tools/test_caves_browser.cjs` (enter, mine, rest, map; phone and desktop sizes in headless Chromium). No physical phone test.
 - **Godot impact** — rules and tables are pure; the `rock` shape and glow parts need a mesh builder, in `docs/GODOT_PORT.md`.
 Notes for next change: cave and ore coordinates are save data; add new ones, never move old ones.
 
-Latest request (2026-12-30, retreating from an Abyss fight)
+Earlier request (2026-12-30, retreating from an Abyss fight)
 - **Implementation** — Retreat always called `enterWorld()`, so an Abyss party landed in the open world with saving still off. `retreatAbyss()` in `js/game.js` now puts the adventure state back and `AVAbyssView.retreat()` saves the run and shows its room. Wounds and a spent revive Pact carry over; a fight already lost can't be escaped.
 - **Verification** — `tools/test_abyss_retreat_browser.cjs` (room and crossing fights; fails on the old code).
 - **Godot impact** — none.
 Notes for next change: during an Abyss fight `S` is a borrowed party; every exit must restore `abyssHold.adventure`.
 
-Latest request (2026-12-30, story-battle places and the Road Ambush)
+Earlier request (2026-12-30, story-battle places and the Road Ambush)
 - **Implementation** — The 30 story battles stand at built places instead of icons (`js/quest_places.js`, placed by `standSites` in `js/world.js`, sizes in `PLACE_SIZE`): in the 3D world, the 2D fallback, on the map sheet and in the goal's pin. The Road Ambush springs three tiles out (`springAmbush` in `js/game.js`, `spring` step in `js/scene_player.js`, scene `stage:0:0`). Plants in front of a place step aside. "You are here" no longer covers the goal. In front of anything to enter, the 3D camera leans in (`entranceAhead`, `leanIn`, `WORLD_HUD.placeCamera`).
 - **Verification** — `tools/test_quest_places.js` (every ring reachable, no icons left) and `tools/test_quest_places_browser.cjs` (the ambush on a phone and a desktop size, pictures). No physical phone test.
 - **Notes for next change** — placing them must stay fast: `test_world_geography.js` has a time limit, so look objects up by tile. Cave doors and villages still use icons.
 
-Latest request (2026-12-30, Rimehold)
+Earlier request (2026-12-30, Rimehold)
 - **Implementation** — Rimehold got the same treatment as Willowmere and Sunscar: layout in `js/town_layouts.js` (32 by 28, lake kept under the lamp quest's marks), props and map model in `js/rimehold_props.js`, log lodges through `cottage.log`, firs and drifts round the town (`surround: 'drifts'`), `TOWN_SITES[2]` (its `built` block also clears tall grass), a drawn place on the map, examine texts, and talks for eight people. Old Sefu's goat from Sunscar lives here.
 - **Fix for every town** — the ground sheet under a town showed through the streets as thin stripes; it is now pushed back with a polygon offset.
 - **Notes for next change** — title stills of a town come from `tools/capture_title_still.cjs <0-5>`; bump `?v=` in `css/style.css`.
 
-Latest request (2026-12-30, Sunscar)
+Earlier request (2026-12-30, Sunscar)
 - **Implementation** — The owner asked for Willowmere's treatment in the other named places, Sunscar next. Layout in `js/town_layouts.js` (32 by 28), props and map model in `js/sunscar_props.js`, clay houses through `cottage.adobe` (`adobeRoof`), dunes and palms round the town (`surround`, `addDunes`), `TOWN_SITES[1]`, a drawn place on the map, and talks for eight people. `questNpc` now opens a written talk for people without a quest too.
 - **Verification** — `tools/test_willowmere.js` holds both towns to the same rules; `tools/test_willowmere_browser.cjs` talks to Old Sefu. No physical phone test.
 - **Notes for next change** — Take title stills again with `node tools/capture_title_still.cjs <town>` after changing a town. The checklist for the next town is in `docs/AI_MEMORY.md` under Named places.
 
-Latest request (2026-12-30, battle cameras: Classic, Vs and Action)
+Earlier request (2026-12-30, battle cameras: Classic, Vs and Action)
 - **Implementation** — The owner wanted fighters to move around the 3D map without changing the rules, then a toggle of three cameras that works on every battle map, with Vs as the default. `js/battle_motion.js` wraps `Battle3D` and reads `view`; changing it mid-fight rebuilds the scene (`cycleView` in `js/game.js`). `js/battle_city.js` is the street for `look: 'city'` maps. Wide screens use the sideways-phone HUD column with larger cards. Enemy cards show ATK, DEF and SPD.
 - **Verification** — `tools/test_battle_views_browser.cjs` (every map, three cameras, a boss and a Summoner) and `tools/test_battle_motion_browser.cjs` (same log with and without movement, SPD pace, Blitz, HUD at seven sizes), on headless Chromium. No physical phone test.
 - **Godot impact** — display only; three camera rigs and two HUD layouts to redo, in `docs/GODOT_PORT.md`.
 Notes for next change: in `js/battle3d.js` use `clock()`, not `performance.now()`; `SIDEWAYS` in `js/game.js` must match the side-column media query in `css/battle-hud.css`; run the views test after adding a battle map.
 
-Latest request (2026-12-30, Willowmere, the map and battle results)
+Earlier request (2026-12-30, Willowmere, the map and battle results)
 - **Implementation** — The owner asked for battle prototypes, then a lived-in Willowmere, a clearer map and a quick move. Rules are in `js/engine.js` with numbers in `BATTLE_RULES`; the town is `town(0)` in `js/world.js` with `js/willow_props.js` and `addCottage`; talks are `js/town_talk.js`; the pointer and `march` are in `js/explore.js`.
 - **Verification** — `tools/test_battle_rules.js`, `tools/test_willowmere.js`, their browser tests, every `tools/test_*.js` and `simulate.js 1 20`. No physical phone test.
 - **Notes for next change** — Quest sites in Willowmere are fixed points: move houses round them. `test_world_map_browser.cjs` times the map opening, so run it alone. `test_place_chip_browser.cjs` times out without this work too.
 
-Latest request (2026-12-29, player feedback: landscape, browser bars, cutscene bars)
+Earlier request (2026-12-29, player feedback: landscape, browser bars, cutscene bars)
 - **Implementation** — A player found black bars odd in the first cutscene on a phone held sideways, lost much of the screen to Chrome's bars, and was never asked to add the game as an app. Films (`.cine-bar`) and story scenes drop their bars on landscape screens up to 600 px tall. Up to 370 px tall the HUD packs tighter: party plates in a row, a smaller map, smaller thumb buttons. `AVInstallGuide.nudge()` shows a chip on entering the world while the browser's bars take 40 px or more: Install app (Android's prompt), Full screen (Fullscreen API) or How (the sheet), until closed three times. The install sheet gets a sideways layout.
 - **Verification** — before/after pictures at 844×390, 740×320 and 390×844, with Android and iPhone browser agents and a screen bigger than the page, on GitHub's headless Chromium; the landing, menu and arcade browser tests. No physical phone test, and iOS can't run the install prompt by code.
 - **Godot impact** — web only; noted in `docs/GODOT_PORT.md`.
 
-Latest request (2026-12-29, player feedback: talking to people)
+Earlier request (2026-12-29, player feedback: talking to people)
 - **Implementation** — Players asked for easier talks that keep going until they leave. A conversation now ends in a reply menu (`WORLD_HUD.talk`: Tell me more, Where is…?, Say that again, Goodbye) and returns to it after every answer (`converse` in `js/explore.js`); quest givers' plain replies end there too. **A** talks to the nearest person within 1.6 tiles even when the hero faces away, people hold still while the hero is near, and a tapped person who moves is followed.
 - **Verification** — `tools/test_towns_browser.cjs` checks the menu, a direction answer and Goodbye; the browser tests that read people to the end close the menu. Run on GitHub's headless Chromium. No physical phone test.
 - **Godot impact** — a reply-menu loop in the dialogue box; noted in `docs/GODOT_PORT.md`.
 
-Latest request (2026-12-29, player feedback: cramped towns and getting stuck)
+Earlier request (2026-12-29, player feedback: cramped towns and getting stuck)
 - **Implementation** — A player found the towns cramped, bumped into things and got shut in. The 3D camera stands 1.3 times further back and a little higher in towns (`WORLD_HUD.townCamera`). Willowmere's random scatter no longer adds trees inside town and keeps clear of streets, doors and other props (one pocket by the west wall opens up). People who are walked into step aside, or let the player squeeze past if boxed in (`makeWay`); wandering people never stop in one-tile lanes or on doorsteps (`narrowAt`); tap-to-walk routes can go through people. Benches are a 3D model (`models.t_bench`), in towns, portal maps and the overworld.
 - **Universe Rift moved** — The owner asked for Willowmere's rift to be the last thing in town: it now stands across both lanes at the foot of the main street (row 24), its cutscene crowd gathers north of it, the party comes back just north of it, and it goes see-through while the party stands behind it. The hay bale by the mailbox, a spot players got stuck in, is gone.
 - **Verification** — `tools/test_towns.js` and the other Node tests; browser tests and before/after pictures on GitHub's headless Chromium. No physical phone test.
 - **Godot impact** — camera offset factor and NPC push rules, noted in `docs/GODOT_PORT.md`.
 
-Latest request (2026-12-30, named sprites: One Punch Man, Souls and Demon Slayer)
+Earlier request (2026-12-30, named sprites: One Punch Man, Souls and Demon Slayer)
 - **Implementation** — The owner asked for One Punch Man, Souls and Demon Slayer next. `tools/named_looks.js` adds all 62 One Punch Man and 121 Souls cards and the 26 Demon Slayer cards without art; 16 beasts reuse the drawn dragon, wolf and worm in new palettes (`VARIANTS` in `tools/named_beasts.js`). The One Punch Man campaign and every Souls scene use the cards' own sprites (the Elden Beast keeps the Star Eater).
 - **Verification** — `build_named_sprites.js --check`, the earlier 269 sheets unchanged, the One Punch Man and Souls tests (updated to expect card sprites), `test_world_quests.js` (fixture regenerated for the One Punch Man and Souls maps only), every `tools/test_*.js` and `simulate.js 1 20`; browser tests on GitHub's headless Chromium. No physical phone test.
 ## 2026-12-29 — Abyss progression and FAB checkout

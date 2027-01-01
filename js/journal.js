@@ -80,20 +80,22 @@
       // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
       return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), root.AVUnbound?.goal(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
+    const first5 = root.AVFiveWorlds?.goals(state, here) || []; // in one of the five worlds, its own places come first
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
     // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.
     const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
     const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
     const sister = root.AVUnbound?.goal(state);
-    return [mainGoal(state), sister, ...open].filter(Boolean);
+    const bastion = root.AVBastion?.goal(state), first = bastion?.kind === 'main'; // Boggrin is waiting to be walked home
+    return [first && bastion, ...first5, mainGoal(state), sister, !first && bastion, ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
    *  The choice is kept for later, and still wins here if it was made here (`followIn`, see follow()). */
   function followed(state, here) {
     const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
-    if (!local) return chosen || list[0] || null;
+    if (!local) return chosen || (root.AVFiveWorlds?.parse(here?.map) && list.find(g => g.id.startsWith('five:'))) || list[0] || null;
     const inside = g => g.targets.some(t => universe(t) === local);
     // with one postmark found, the cord leads back out toward the next; a world without one still shows its own road first
     const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.isPostmark(local);
@@ -111,6 +113,8 @@
   /** Where a map sits on the overworld, or null if it isn't part of it (portal worlds). */
   function worldSpot(mapId) {
     const W = root.AVWorld, [kind, id, , x, y] = mapId.split(':');
+    if (kind === 'bastion') return worldSpot('town:0'); // through the Old Arch (js/bastion.js)
+    if (kind === 'five') return worldSpot('town:0');
     if (kind === 'town') { const [tx, ty] = W.overworld().pois[+id].town; return { x: tx, y: ty }; }
     if (kind === 'village') { const [vx, vy] = W.VILLAGES.find(v => v.id === id).entry; return { x: vx, y: vy }; }
     if (kind === 'secret') return worldSpot(root.AVSecretRooms.SECRETS[id].host);
@@ -143,8 +147,18 @@
     const beyond = goal.targets.every(universe);
     if (beyond) {
       const P = root.AVUniverseProgression.PORTAL;
-      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Rift to ${goal.where}`, via: 'exit' }] };
+      goal = { ...goal, targets: [here.map === root.AVBastion?.id ? { map: here.map, ...root.AVBastion.RIFT, label: `Rift to ${goal.where}`, via: 'exit' } : { map: 'town:0', x: P.x, y: P.y, label: 'Old Arch', via: 'exit' }] };
     }
+    // the Bastion and Willowmere are joined by the Old Arch
+    const five = root.AVFiveWorlds?.parse(here.map);
+    if (five) {
+      const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null })); if (near.length) return nearest(near, here);
+      if (!five.kind) return nearest([{ x: five.world.spawn[0], y: five.world.spawn[1] + 3, label: 'Arch to the Bastion', via: 'exit' }], here);
+      const near5 = Object.keys(m.warps).map(k => k.split(',').map(Number)).sort((a, b) => Math.hypot(a[0] - here.x, a[1] - here.y) - Math.hypot(b[0] - here.x, b[1] - here.y))[0], out = near5 && { x: near5[0], y: near5[1] }; return out && nearest([{ ...out, label: `Leave ${m.name}`, via: 'exit' }], here);
+    }
+    const BA = root.AVBastion, arch = BA && (here.map === BA.id && !goal.targets.some(t => t.map === BA.id) ? { x: BA.ARRIVE.x, y: 27, label: 'Way home' }
+      : here.map === 'town:0' && goal.targets.every(t => t.map === BA.id) ? { x: BA.ARCH.x, y: BA.ARCH.y, label: 'Old Arch' } : null);
+    if (arch) return nearest([{ ...arch, via: 'exit' }], here);
     if (!(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
     const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null }));
     const spots = near.length ? near : here.map === 'world'

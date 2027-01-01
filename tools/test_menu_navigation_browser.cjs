@@ -21,6 +21,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.route('**/js/game.js*', async r => {
       const res = await r.fetch(), src = await res.text();
       const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.menuQa = { seed() { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); save(); S = null; }, title: () => titleScreen(), saved: () => load().settings, world: () => !!document.querySelector('.xw:not(.demo)') };
+        AVData.PREMADES.source = 'cards'; // the universe wall, its search and its dice belong to the old cast's picker
         AVIntro.play = done => done(); titleScreen();\n})();`);
       assert.notEqual(body, src); return r.fulfill({ response: res, body });
     });
@@ -180,13 +181,16 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('#done').click(); await on('.lp-menu');
     await page.locator('[data-m="settings"]').click(); assert.equal(await tile('speed').getAttribute('data-value'), '4', 'the choice is still there');
   });
-  await visit('universes: search by shown or saved name, clear, scroll and the dice', {}, async (page, at, on) => {
+  await visit('universes: search by shown name or world, clear, scroll and the dice', {}, async (page, at, on) => {
     await page.locator('[data-m="new"]').click(); await page.locator('#premade-path').click(); await on('.uni-tile');
     const names = () => page.locator('.uni-tile').evaluateAll(els => els.map(e => e.dataset.presetUni));
     const all = await names(); assert.ok(all.length >= 30);
     assert.deepEqual(await page.evaluate(() => Object.values(AVData.UNIVERSE_SELECT).map(r => r.sprite).filter(k => !AVRender.has(k))), [], 'every world has its picture');
     const q = page.locator('#universe-query');
-    for (const word of ['pokémon', 'pokemon', 'seven', '7ds']) { await q.fill(word); assert.equal((await names()).length, 1, word); }
+    // The original roster: a universe is found by its chapter name or its world, and no longer by its borrowed name.
+    for (const word of ['wildlands', 'WILDLANDS', 'thirtyfield', 'unbound']) { await q.fill(word); assert.equal((await names()).length, 1, word); }
+    await q.fill('ele'); assert.deepEqual((await names()).sort(), ['Naruto', 'One Piece', 'Pokemon'], 'a world finds its chapters');
+    for (const word of ['pokemon', '7ds']) { await q.fill(word); assert.equal((await names()).length, 0, word); }
     await q.fill('zzz'); assert.match(await page.locator('.uni-none').textContent(), /No world by that name/);
     await page.locator('#uni-clear').click(); assert.equal((await names()).length, all.length);
     const last = page.locator('.uni-tile').last(); await last.scrollIntoViewIfNeeded();

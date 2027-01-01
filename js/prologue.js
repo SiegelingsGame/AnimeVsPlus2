@@ -1,5 +1,6 @@
 /* ANIME VS+ — the prologue of a new game: "The last night" (pure data and rules, no drawing).
- * The player's big sister, the strongest fighter in their world, is summoned away the moment before she wins.
+ * Something is coming for their universe. The player's big sister jumps into the portal to stop it and is winning when a summoning circle
+ * takes her. Outside, the child feels three tugs, the cord breaks, and the thing comes through.
  * Their universe ends, and years later they walk into Willowmere. The story comes from The Unbound (PR #135).
  * js/prologue_cinematic.js draws it. Godot: this table drives an AnimationPlayer; the map is a small TileMap scene. */
 (function (root) {
@@ -9,44 +10,56 @@
   const SCENE = {
     key: 'beat:unbound:origin', title: 'The last night', map: MAP, at: [15.5, 13], child: [13.9, 13.15], color: '#ff5a8f',
     tear: [1.2, 5.4, -7], // where the sky opens: right, up, away
-    // each part grows from 0 to 1 between its two times
-    parts: { tear: [9000, 11400], loom: [10600, 13800], fall: [16700, 17300], focus: [19000, 20600], resolve: [21900, 23600], rise: [23000, 23900], charge: [24800, 27800],
-      circle: [28000, 29600], taken: [33900, 35400], ruin: [39000, 45600], stars: [45600, 50200] },
-    blows: [[13300, 1], [14400, 1], [15500, 1], [16700, 0]], // when a blow lands; 1: she cuts it down
+    window: [-5.2, 2.1, -3.4], // inside the portal: the way she came in, with home on the other side
+    // each part grows from 0 to 1 between its two times. From `inside[0]` to `inside[1]` we are in the portal with her; the rest is outside, with the child.
+    inside: [20500, 38900],
+    parts: { tear: [9000, 11400], loom: [11800, 14600], leap: [18900, 20500], fall: [25300, 25900], focus: [27400, 29000], resolve: [30200, 31900], rise: [31300, 32200], charge: [32900, 35300],
+      circle: [35500, 37000], taken: [37200, 42600], snap: [42700, 43600], emerge: [46300, 49400], ruin: [49800, 56400], stars: [56400, 61000] },
+    blows: [[22200, 1], [23200, 1], [24200, 1], [25300, 0]], // when a blow lands; 1: she cuts it down
     calm: [6000, 6700], // two tugs in the quiet: I'm here
-    tugs: [31700, 32500, 33300], // three: come get me
-    end: 50600,
+    tugs: [39700, 40700, 41700], // three, from the other end: come get me
+    end: 61400,
     captions: [[600, 3000, '', 'The last night'],
       [3400, 6000, 'Your sister', '“Two tugs on the cord means I’m here.”'], [6300, 8800, 'Your sister', '“Three means come get me.”'],
-      [9600, 12400, null, 'You were eight when the sky split open.'],
-      [12900, 16300, null, 'Your sister was the strongest fighter in your world. She stood in front of you.'],
-      [19200, 21500, 'Your sister', '“Breathe. Find your Focus.”'], [21900, 24300, 'Your sister', '“And hold on to your Resolve!”'],
-      [24800, 27800, null, 'She got up. For one beautiful second, you knew you were going to win.'],
-      [28500, 31000, 'Your sister', '“A summoning circle? No. Not now!”'], [31500, 34400, null, 'You pulled the cord. One. Two. Three.'],
-      [35700, 38700, null, 'The loose end fell into your hand.'], [39800, 44800, null, 'Without her, there was nobody left to hold up the sky.'],
-      [46200, 50100, null, 'That was the last night of your universe. You were the only one who made it out.']],
-    sounds: [[6000, 'blip'], [6700, 'blip'], [9000, 'thunder'], [9700, 'rumble'], [10600, 'thunder'], [11600, 'rumble'], [12600, 'rumble'], [13300, 'crit'], [14400, 'crit'], [15500, 'crit'], [16700, 'thunder'], [16800, 'ko'],
-      [19000, 'focus'], [21900, 'resolve'], [23500, 'whoosh'], [24900, 'focus'], [26800, 'thunder'], [28000, 'summon'], [28900, 'summon'], [29800, 'summon'], [31700, 'blip'], [32500, 'blip'], [33300, 'blip'], [33900, 'summon'], [35300, 'whoosh'],
-      [39000, 'rumble'], [40000, 'rumble'], [41000, 'thunder'], [42000, 'rumble'], [43000, 'rumble'], [44000, 'thunder'], [44800, 'rumble']],
-    music: [[0, 'home'], [9000, 'boss'], [28000, 'abyss'], [35400, 'cave']],
+      [9400, 11900, null, 'You were eight when the sky split open.'],
+      [12100, 15100, null, 'Something on the other side was coming for your whole universe.'],
+      [15400, 18600, 'Your sister', '“Hold the cord. I’m going in there to stop it.”'],
+      [21000, 24600, null, 'She jumped into the portal and fought it on the other side.'],
+      [27400, 29700, 'Your sister', '“Breathe. Find your Focus.”'], [30000, 32500, 'Your sister', '“And hold on to your Resolve!”'],
+      [32800, 35400, null, 'She got back up. She was winning.'],
+      [35700, 38700, 'Your sister', '“A summoning circle? No. Not now!”'], [39100, 42300, null, 'Three tugs on the cord. Come get me.'],
+      [42900, 45900, null, 'Then the cord broke. Somebody had pulled her into another world.'],
+      [46400, 49600, null, 'With her gone, nothing was left to stop it coming through.'], [50400, 55600, null, 'It tore your universe apart.'],
+      [57000, 60900, null, 'That was the last night of your universe. You were the only one who made it out.']],
+    sounds: [[6000, 'blip'], [6700, 'blip'], [9000, 'thunder'], [9700, 'rumble'], [11800, 'rumble'], [12600, 'thunder'], [13600, 'rumble'], [18900, 'whoosh'], [20300, 'summon'],
+      [22200, 'crit'], [23200, 'crit'], [24200, 'crit'], [25300, 'thunder'], [25400, 'ko'], [27400, 'focus'], [30200, 'resolve'], [31800, 'whoosh'], [33000, 'focus'], [34400, 'thunder'],
+      [35500, 'summon'], [36400, 'summon'], [37300, 'summon'], [39700, 'blip'], [40700, 'blip'], [41700, 'blip'], [42700, 'whoosh'], [42800, 'thunder'], [46300, 'rumble'], [47200, 'thunder'], [48100, 'rumble'], [49000, 'rumble'],
+      [49800, 'rumble'], [50800, 'rumble'], [51800, 'thunder'], [52800, 'rumble'], [53800, 'rumble'], [54800, 'thunder'], [55600, 'rumble']],
+    music: [[0, 'home'], [9000, 'boss'], [35500, 'abyss'], [43000, 'cave'], [46300, 'boss']],
     // [from, until, camera from, camera to, look from, look to, field of view]
     shots: [
       [0, 3200, [-5, 7.5, 15], [-2.5, 4.4, 11], [-0.4, 1, 0], [-0.6, 1, 0], 38],
       [3200, 6200, [-0.2, 1.5, 5.6], [-0.4, 1.35, 4.9], [-0.7, 0.75, 0], [-0.75, 0.75, 0], 36],
       [6200, 9000, [-1.4, 1.25, 4.6], [-1.1, 1.15, 4.1], [-0.85, 0.7, 0], [-0.8, 0.7, 0], 34],
-      [9000, 13000, [-1.2, 1, 7.6], [-0.6, 0.9, 7.6], [0, 1.6, -1], [0.6, 3.1, -7], 46],
-      [13000, 16700, [-0.6, 1.5, 7.2], [-0.2, 1.9, 8.2], [0.3, 2.3, -2], [0.3, 2.5, -2], 46],
-      [16700, 21700, [1.5, 1, 4.6], [1, 0.85, 3.7], [0.1, 0.75, 0], [0.05, 0.65, 0], 36],
-      [21700, 24600, [0.5, 0.8, 4.6], [0.2, 1, 6.2], [0, 0.9, 0], [0.1, 1.5, -1], 40],
-      [24600, 28000, [-2.2, 1.2, 7], [-1.2, 1, 6.6], [0.1, 1.4, -2], [0.3, 1.9, -3], 46],
-      [28000, 31300, [1.4, 5.4, 5.4], [0.7, 4.4, 5], [-0.2, 0.3, 0], [-0.3, 0.4, 0], 38],
-      [31300, 34600, [-0.7, 1.2, 5.6], [-0.75, 1.15, 4.8], [-0.75, 0.9, 0], [-0.75, 0.95, 0], 36],
-      [34600, 39000, [-1.2, 1.4, 5.4], [-1.5, 1.05, 3.8], [-1.2, 0.8, 0], [-1.5, 0.6, 0], 36],
-      [39000, 45600, [-1.4, 1.8, 7], [-3, 12, 21], [-1, 1.6, -1], [0.4, 3.2, -4], 46]],
+      [9000, 11800, [-1.2, 1, 7.6], [-0.6, 0.9, 7.6], [0, 1.6, -1], [0.6, 3.1, -7], 46],
+      [11800, 15300, [-0.6, 0.9, 7.2], [0.4, 1.6, 3.4], [0.6, 3.6, -7], [1.1, 4.8, -7], 44],
+      [15300, 18700, [0.4, 1.3, 5.4], [0.1, 1.15, 4.7], [-0.7, 0.85, 0], [-0.65, 0.85, 0], 38],
+      [18700, 20500, [-2.6, 1.3, 6.4], [-1.6, 1.6, 5], [0.1, 1.6, -2], [0.9, 3.6, -7], 46],
+      // inside
+      [20500, 25300, [-3.6, 1.9, 8.4], [-1, 1.5, 7.4], [-0.6, 2.2, -2], [0.4, 2.5, -2], 48],
+      [25300, 29900, [1.5, 1, 4.6], [1, 0.85, 3.7], [0.1, 0.75, 0], [0.05, 0.65, 0], 36],
+      [29900, 32700, [0.5, 0.8, 4.6], [0.2, 1, 6.2], [0, 0.9, 0], [0.1, 1.5, -1], 40],
+      [32700, 35500, [-2.2, 1.2, 7], [-1.2, 1, 6.6], [0.1, 1.4, -2], [0.3, 2.1, -3], 46],
+      [35500, 38900, [1.8, 4.6, 6], [2.2, 2.3, 7], [-0.2, 0.4, 0], [-1.3, 1.3, -1], 42],
+      // outside again: the child, the cord and the portal
+      [38900, 42700, [-4.6, 1.5, 3.4], [-4.2, 1.4, 3], [-0.2, 1.5, -2.2], [-0.4, 1.45, -2.2], 46],
+      [42700, 46200, [-0.4, 1.3, 4.4], [-0.9, 1, 3.4], [-1.4, 0.7, 0], [-1.5, 0.55, 0], 36],
+      [46200, 49800, [-3, 1, 6.6], [-2.6, 0.8, 7.4], [0.3, 2.6, -5], [0.6, 3.5, -5], 48],
+      [49800, 56400, [-1.4, 1.8, 7], [-3, 12, 21], [-1, 1.6, -1], [0.4, 3.2, -4], 46]],
     // The last part plays in the real Willowmere, so nothing has to load between the story and the first step.
-    // `camera` and `look` are where the shot starts, in tiles from arrival.to.
-    arrival: { map: 'town:0', from: [15, 24], to: [15, 20], meet: { name: 'Guard Holt', at: [15, 18] }, // who is standing in the road
-      later: 'Years later', place: 'Willowmere', black: 2300, pan: 5200, camera: [0.6, 6.2, 11.5], look: [0.4, 1.2, -6] },
+    // They come in under the Old Arch and its ruined towers. `camera` and `look` are where the shot starts, in tiles from arrival.to.
+    arrival: { map: 'town:0', from: [15, 28], to: [15, 20], meet: { name: 'Guard Holt', at: [15, 18] }, // who is standing in the road
+      later: 'Years later', place: 'Willowmere', black: 2300, pan: 6600, camera: [0.5, 1.5, 15.2], look: [0.5, 1.75, 8] },
   };
   /** The big sister takes after the player: same skin and hair colour. `look` is the hero's own (js/lpc_custom.js), or nothing. */
   function family(look) {
@@ -56,16 +69,18 @@
       child: { body: look?.body || 'male', head: look?.head || 'human', hair: look?.hair || 'messy', torso: 'shirt', legs: 'shorts', feet: 'shoes', weapon: 'wand', colors: { ...face, torso: 'yellow', legs: 'navy', feet: 'brown' } },
     };
   }
-  /** What is happening `t` ms in: every part from 0 to 1, plus the ground's shaking, how far she is down, and the last blow and tug. */
+  /** What is happening `t` ms in: every part from 0 to 1, plus the ground's shaking, how far she is down, the last blow and tug, and
+   *  `inside`: 1 while we are in the portal with her. `held` is the cord still running from wrist to wrist. */
   function at(t) {
     const S = SCENE, f = {};
     for (const [name, [from, to]] of Object.entries(S.parts)) f[name] = Math.max(0, Math.min(1, (t - from) / (to - from)));
     const since = list => { const last = list.findLast(v => t >= v); return last == null ? Infinity : t - last; };
     const blow = since(S.blows.map(b => b[0])), tug = Math.min(since(S.calm), since(S.tugs));
+    f.inside = t >= S.inside[0] && t < S.inside[1] ? 1 : 0; f.held = f.snap ? 0 : 1;
     f.down = f.fall * (1 - f.rise);
     f.hit = blow < 500 ? 1 - blow / 500 : 0; f.tug = tug < 420 ? 1 - tug / 420 : 0;
-    f.dark = Math.max(f.tear, 0);
-    f.quake = Math.max(f.tear * (1 - f.loom) * 0.8, f.hit, f.charge > 0 && f.circle < 1 ? f.charge * 0.25 : 0, f.ruin * 1.2, f.taken > 0 && f.taken < 1 ? 0.7 : 0);
+    f.dark = f.tear;
+    f.quake = Math.max(f.tear * (1 - f.loom) * 0.8, f.hit, f.charge > 0 && f.circle < 1 ? f.charge * 0.25 : 0, f.snap > 0 && f.snap < 1 ? 0.8 : 0, f.emerge * (1 - f.ruin) * 0.7, f.ruin * 1.2);
     return f;
   }
   /** Only a new game sees it, once. Marked before it plays, so a reload in the middle never brings it back. */

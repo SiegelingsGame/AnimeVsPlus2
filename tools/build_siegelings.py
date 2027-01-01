@@ -5,12 +5,20 @@ Usage:  python3 tools/build_siegelings.py <path to a SiegelingTCG checkout>
 
 Reads   cards/siegling-overrides.json, cards/moves-pool.json and static/img/sprites/<id>/<id>-<pose>.webp
 Writes  assets/siegelings/<id>.png   one filtered sheet per Siegeling (rows = states, columns = frames)
+        assets/siegelings/stills.png one cell per creature that has a single picture
         js/siegeling_data.js         plain data: cards (AVVS card shape), sprite sheet metadata, tuning source notes
 
 The sprite filter (the "paper cut-out -> arcade" look) runs here, at build time, so the web build and the Godot
 port import the very same sheets: crop to a shared box, scale to fit a 48 px cell, drop the baked drop shadow,
 quantize to a small palette, binarize alpha and add a 1 px ink outline.
-Only Sieglings that ship pose strips (idle/walk/attack/hurt/cheer) are built; the rest join as art arrives.
+Three kinds of creature come out of it:
+  sprites (pose strips)   a full sheet: idle, walk, attack, hurt, cheer are all the owner's frames
+  sprites (walk only)     the four Legendaries with a walk sheet (static/img/sprites/legendaries/<id>-walk.webp + walk.json):
+                          idle, attack, hurt and pose are made from the walk frames and the data lists `real: ['walk']`
+  stills                  one frame each in assets/siegelings/stills.png, flagged `still`: the temple Legendaries that only
+                          have a "paper" image, and every other card whose only art is static/img/siegelings/<id>.webp.
+                          A still is a figure to look at (statue, portrait, board), never a fighter, and gets no card.
+Names the canon digest flags as coinciding with other properties (docs/SIEGELINGS_LORE.md, section 8) are left out.
 Requires Pillow.
 """
 import json
@@ -49,6 +57,20 @@ TIER = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 4, 'LEGENDARY': 5}
 # Sieglings whose TCG folder holds pose strips. (Glacia, Pyla, Ser Airek and Squire Bob are knights/NPCs with 8-direction overworld sheets and no Siegeling card.)
 SPRITE_IDS = ['draco', 'dracoil', 'raydile', 'solgator', 'cacty', 'jackedty', 'cactyjackedty', 'generoot', 'floraknight',
               'breezee', 'hurricrane', 'gagglestand', 'chilldoe', 'frostag', 'fawny', 'sundile', 'squirebud']
+# Legendaries with a walk sheet and nothing else. They stand taller than the rest (`bulk`, read by the renderers).
+WALK_ONLY = ['pylord', 'gymstone', 'glaciemperor', 'aerovane']
+LEGEND_BULK = 1.6
+# Temple Legendaries with one "paper" picture: id -> (file stem in sprites/legendaries, name, Land). `new-siegli` is the
+# Electric Legendary, named Zeel in the campaign's region notes.
+PAPER = {'conchious': ('conchious', 'Conchious', 'Tideglass'), 'siegebot': ('siegebot', 'Siegebot', 'Ironhold'), 'zeel': ('new-siegli', 'Zeel', 'Stormspire'),
+         'toxsleaf': ('toxsleaf', 'Toxsleaf', 'Venomfen'), 'patience': ('patience', 'Patience', 'Dawnhaven'), 'penitence': ('penitence', 'Penitence', 'Gloamwood'),
+         'gos': ('gos', 'Gos', 'Dreamfold'), 'mors': ('mors', 'Mors', 'Hollow March')}
+# Not brought in: the digest's section 8 lists these names as coinciding with other properties.
+BORROWED_SOUNDING = ['blinky', 'lumina', 'echo', 'kilokong', 'lichking']
+# card id -> picture file stem in static/img/siegelings when they differ
+STILL_FILE = {'cactyjackedty': 'cactyjacked-ty', 'bleetsrike': 'bleetstrike'}
+STILL_CELL, STILL_FIT = 64, 58
+STILL_COLS = 12
 # card id -> sprite folder when they differ
 FOLDER = {'jackedty': 'jackedty', 'cactyjackedty': 'cactyjackedty'}
 
@@ -82,8 +104,14 @@ def outline(img):
     return img
 
 
-def build_sheet(folder, sid):
-    """Return (sheet image, {state: frame count}) or None when the creature has no pose strips."""
+def lean(frame, dx, shear):
+    """A made-up frame: the drawing slid `dx` px and tipped `shear` px at the head."""
+    w, h = frame.size
+    return frame.transform((w, h), Image.Transform.AFFINE, (1, shear / h, -dx - shear, 0, 1, 0), Image.Resampling.BICUBIC)
+
+
+def strip_frames(folder):
+    """{state: frames} from a creature's pose strips, or None when it has none."""
     strips = {}
     for state, (pose, _, _) in STATES.items():
         p = folder / f'{folder.name}-{pose}.webp'
@@ -92,6 +120,13 @@ def build_sheet(folder, sid):
         strips[state] = split_strip(p)
     fw = gcd_all([s.width for s in strips.values()])
     fh = next(iter(strips.values())).height
+    if all(s.width == fw for s in strips.values()):
+        # every strip is the same width (Squire Bud), so the widths say nothing: count the drawings in the idle strip
+        solid = strips['idle'].getchannel('A').point(lambda v: 255 if v >= 170 else 0).resize((fw, 1), Image.Resampling.BOX)
+        cols = [x for x in range(fw) if solid.getpixel((x, 0))]
+        runs = 1 + sum(1 for a, b in zip(cols, cols[1:]) if b - a > fw // 40)
+        if runs > 1 and fw % runs == 0:
+            fw //= runs
     frames = {}
     for state, strip in strips.items():
         n = strip.width // fw
@@ -99,6 +134,30 @@ def build_sheet(folder, sid):
         keep = STATES[state][1]
         idx = list(range(n)) if n <= keep else [round(i * (n - 1) / (keep - 1)) for i in range(keep)]
         frames[state] = [all_frames[i] for i in idx]
+    return frames
+
+
+def walk_frames(path, meta):
+    """{state: frames} for a creature with a walk sheet only. The walk is the owner's; the rest is made from it:
+    idle is two quiet walk frames, attack leans in, hurt tips back, pose is the walk again."""
+    strip = Image.open(path).convert('RGBA')
+    w, n = meta['w'], meta['frames']
+    pad = w // 4                                     # room to lean without leaving the frame
+    def cut(i):
+        f = Image.new('RGBA', (w + 2 * pad, strip.height), (0, 0, 0, 0))
+        f.paste(clean(strip.crop((i * w, 0, i * w + w, strip.height))), (pad, 0))
+        return f
+    every = [cut(i) for i in range(n)]
+    pick = lambda k: [every[round(i * (n - 1) / (k - 1))] for i in range(k)]
+    m = n // 2
+    return {'idle': [every[0], every[1]], 'walk': pick(STATES['walk'][1]),
+            'attack': [lean(every[0], -w * 0.03, -w * 0.04), lean(every[m], w * 0.06, w * 0.07), lean(every[m], w * 0.12, w * 0.1), lean(every[0], w * 0.03, w * 0.03)],
+            'hurt': [lean(every[0], -w * 0.06, -w * 0.08), lean(every[0], -w * 0.03, -w * 0.04)],
+            'pose': pick(STATES['pose'][1])}
+
+
+def build_sheet(frames):
+    """(sheet image, {state: frame count}) for {state: frames}."""
     # one crop box and one scale for every frame so motion keeps its proportions. The scale follows the body (idle,
     # walk, hurt); wide attack effects may overflow the cell instead of shrinking the creature.
     box = lambda fs: [f.getbbox() for f in fs if f.getbbox()]
@@ -138,6 +197,47 @@ def build_sheet(folder, sid):
     return sheet, counts
 
 
+def still_cell(path):
+    """One picture, cut out and filtered like a sheet frame."""
+    f = clean(Image.open(path).convert('RGBA'))
+    f = f.crop(f.getbbox())
+    k = min(STILL_FIT / f.height, STILL_FIT / f.width)
+    small = f.resize((max(1, round(f.width * k)), max(1, round(f.height * k))), Image.Resampling.LANCZOS)
+    alpha = small.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+    q = small.convert('RGB').quantize(colors=COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGBA')
+    q.putalpha(alpha)
+    cell = Image.new('RGBA', (STILL_CELL, STILL_CELL), (0, 0, 0, 0))
+    cell.alpha_composite(q, ((STILL_CELL - q.width) // 2, STILL_CELL - 3 - q.height))
+    return outline(cell)
+
+
+def build_stills(res, cards, have):
+    """({id: {name, col, row, ...}}, {id: why it was left out}) and assets/siegelings/stills.png."""
+    art = res / 'static/img/siegelings'
+    todo = [(sid, res / 'static/img/sprites/legendaries' / f'{stem}-paper.webp', {'name': name, 'land': land, 'legendary': True}) for sid, (stem, name, land) in PAPER.items()]
+    left_out = {}
+    for sid, c in cards.items():
+        if sid in have or sid in PAPER:
+            continue
+        p = art / f'{STILL_FILE.get(sid, sid)}.webp'
+        if sid in BORROWED_SOUNDING:
+            left_out[sid] = 'name flagged in the digest'
+        elif p.exists():
+            todo.append((sid, p, {'name': c['name'], 'element': ELEMENT_MAP.get(c['element'], c['element']), **({'legendary': True} if c['rarity'] == 'LEGENDARY' else {})}))
+    named = {STILL_FILE.get(sid, sid) for sid in cards} | {stem for stem, _, _ in PAPER.values()}
+    for p in sorted(art.glob('*.webp')):
+        if p.stem not in named:
+            left_out[p.stem] = 'a picture with no card, so no name to go by'
+    todo = [t for t in todo if t[1].exists()]
+    sheet = Image.new('RGBA', (STILL_CELL * STILL_COLS, STILL_CELL * math.ceil(len(todo) / STILL_COLS)), (0, 0, 0, 0))
+    out = {}
+    for i, (sid, p, info) in enumerate(todo):
+        sheet.alpha_composite(still_cell(p), ((i % STILL_COLS) * STILL_CELL, (i // STILL_COLS) * STILL_CELL))
+        out[sid] = {**info, 'col': i % STILL_COLS, 'row': i // STILL_COLS}
+    sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT_SHEETS / 'stills.png', optimize=True)
+    return out, left_out
+
+
 def move_ap(med, slot, tier, value, slot_values):
     base = med['ap'][slot][str(tier)]
     if not value or not slot_values:
@@ -167,17 +267,20 @@ def main():
         ranked.append(dmg)
     slot_vals = [[d[min(i, len(d) - 1)] for d in ranked if d] for i in range(3)]
 
-    for sid in SPRITE_IDS:
+    legend = res / 'static/img/sprites/legendaries'
+    walk_meta = json.load(open(legend / 'walk.json')) if (legend / 'walk.json').exists() else {}
+    for sid in SPRITE_IDS + WALK_ONLY:
         c = cards.get(sid)
         folder = res / 'static/img/sprites' / FOLDER.get(sid, sid)
-        if not c or not folder.exists():
-            print('skip', sid, '(no card or folder)')
+        walk_only = sid in WALK_ONLY
+        if not c or not (sid in walk_meta if walk_only else folder.exists()):
+            print('skip', sid, '(no card or art)')
             continue
-        result = build_sheet(folder, sid)
-        if not result:
+        frames = walk_frames(legend / f'{sid}-walk.webp', walk_meta[sid]) if walk_only else strip_frames(folder)
+        if not frames:
             print('skip', sid, '(no pose strips)')
             continue
-        sheet, counts = result
+        sheet, counts = build_sheet(frames)
         sheet.save(OUT_SHEETS / f'{sid}.png', optimize=True)
         el = ELEMENT_MAP[c['element']]
         tier = TIER[c['rarity']]
@@ -214,14 +317,19 @@ def main():
             'from': c.get('evolvesFromName'),
         })
         sprites[sid] = {'name': c['name'], 'cell': CELL, 'feet': FEET, 'sheet': f'assets/siegelings/{sid}.png',
-                        'states': {s: {'row': r, 'frames': counts[s], 'ms': STATES[s][2]} for r, s in enumerate(STATES)}}
+                        'states': {s: {'row': r, 'frames': counts[s], 'ms': 420 if walk_only and s == 'idle' else STATES[s][2]} for r, s in enumerate(STATES)}}
+        if walk_only:
+            sprites[sid].update({'real': ['walk'], 'bulk': LEGEND_BULK, 'legendary': True})
         print(f"{c['name']:14} {c['element']:9}->{el:8} {cls:11} tier {tier}  " + ' / '.join(m[0] for m in out_moves))
+
+    stills, left_out = build_stills(res, cards, set(sprites))
 
     header = '/* Generated by tools/build_siegelings.py from the Siegelings TCG card data. Do not edit by hand.\n' \
              ' * Plain data: cards use the AVVS card shape; sprites describe the filtered sheets in assets/siegelings/. */\n'
-    body = {'universe': 'Siegelings', 'elementMap': ELEMENT_MAP, 'cards': built, 'sprites': sprites}
+    body = {'universe': 'Siegelings', 'elementMap': ELEMENT_MAP, 'cards': built, 'sprites': sprites,
+            'stills': {'sheet': 'assets/siegelings/stills.png', 'cell': STILL_CELL, 'feet': STILL_CELL - 3, 'at': stills}, 'leftOut': left_out}
     OUT_DATA.write_text(header + '(typeof window !== "undefined" ? window : globalThis).AVSiegelingData = ' + json.dumps(body, separators=(',', ':'), ensure_ascii=False) + ';\n')
-    print(f'wrote {len(built)} Sieglings')
+    print(f'wrote {len(built)} Sieglings with sheets and {len(stills)} stills; left out: ' + ', '.join(f'{k} ({v})' for k, v in left_out.items()))
 
 
 if __name__ == '__main__':

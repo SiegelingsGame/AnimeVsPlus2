@@ -59,7 +59,12 @@ const path = require('node:path');
   await page.screenshot({ path: file });
   await choose('PHYSICAL');
   await panel.waitFor({ state: 'detached' });
-  if (!await page.getByText('Brawler', { exact: false }).count()) throw Error('Brawler subclass is missing');
+  // The fighter's own page names the subclass. (This used to look for "Brawler" anywhere on the page, and only found it in the
+  // toast for the enhancer "Brawler's Rage", which a new fighter is offered first about half the time.)
+  await page.locator('[data-sub="partyView|detail"]').click();
+  const badge = page.locator('.pbadge.sub b');
+  await badge.waitFor();
+  if ((await badge.textContent()).trim() !== 'Brawler') throw Error(`Brawler subclass is missing: ${await badge.textContent()}`);
   await level(600); // Lv 5+
   await panel.locator('h3', { hasText: 'Choose your specialty' }).waitFor();
   choices = await options();

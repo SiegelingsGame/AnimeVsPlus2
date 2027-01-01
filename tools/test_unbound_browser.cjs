@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The sister's story in play: Guard Holt on the road, the letter, the walking lesson after them, the cord at level 6, a postmark, the answer, and older saves.
+// The sister's story in play: Guard Holt on the road, the letter, the walking lesson after them, the cord once the rift is open, a postmark, the answer, and older saves.
 // SHOTS=<dir> keeps pictures. ONLY=start|lesson|later (and WIDTH=390|844 for later) runs one part (they can run side by side).
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -46,7 +46,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await page.waitForFunction(([x, y]) => __AVX.p.x === x && __AVX.p.y === y + 1 && !__AVX.p.mv, post); await page.evaluate(() => { __AVX.p.dir = 'up'; }); await page.waitForTimeout(400); await page.shot('mailbox');
       await page.locator('.xa, .xact, [data-a]').first().tap().catch(() => {}); if (!await page.locator('.letter').count()) await page.keyboard.press('Space');
       await page.waitForSelector('.letter'); await page.waitForTimeout(500); await page.shot('letter'); assert(await page.fits('.letter'), 'the letter fits'); assert(await page.evaluate(() => document.activeElement.matches('.letter-keep')));
-      await page.keyboard.press('Escape'); await page.speech(); assert.match((await page.says()).lines[1], /level 6/); await page.waitForTimeout(1500); await page.shot('plan'); await page.read();
+      await page.keyboard.press('Escape'); await page.speech(); assert.match((await page.says()).lines[1], /smith who swears he has a door/); await page.waitForTimeout(1500); await page.shot('plan'); await page.read();
       assert.doesNotMatch(await page.goal(), /sister/i, 'then the main story'); assert((await page.keys())['beat:unbound:letter']);
       await page.waitForFunction(() => { const n = __AVX.npcs.find(n => n.name === 'Guard Holt'); return Math.abs(n.x - n.home.x) + Math.abs(n.y - n.home.y) <= 2 && !n.path?.length; }, null, { timeout: 90000 });
       await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForFunction(() => window.__AVX); await page.waitForTimeout(2500); assert.equal(await page.says(), null, 'nothing repeats on Continue');
@@ -74,9 +74,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }, enc = buildEncounter(spec), B = E.newBattle(partyChars().map(c => E.makeUnit(c, 'party')), enc.enemies); B.units[0].focusGains = {}; B.winner = 'party'; B.over = true; BT = { B, spec, enc }; endBattle(); } }`);
       const box = () => page.evaluate(() => { const o = __AVX.map.objs.find(o => o.examine === '0:mailbox'); __AVX.interact({ x: o.x, y: o.y }); });
       const K = Object.fromEntries(['origin', 'letter'].map(p => [`beat:unbound:${p}`, 1])), old = { 'beat:arrive:0': 1 };
-      // level 6 with the letter read and the rift there: the cord pulls once, and leads to a landmark's clue
+      // the letter read and the rift there: the cord pulls once, and leads to a landmark's clue
       await page.evaluate(o => ubTest.start(o), { level: 6, keys: { ...old, ...K, [await page.evaluate(() => AVUniverseProgression.PORTAL_SCENE.key)]: 1 } });
-      await page.speech(); assert.match((await page.says()).lines[0], /Universe Rift/); await page.waitForTimeout(1500); await page.shot('cord'); await page.read(); assert.match(await page.goal(), /sister/i);
+      await page.speech(); assert.match((await page.says()).lines[0], /Old Arch/); await page.waitForTimeout(1500); await page.shot('cord'); await page.read(); assert.match(await page.goal(), /sister/i);
       for (const u of ['Naruto', 'Demon Slayer', 'Solo Leveling', 'Souls']) {
         const at = await page.evaluate(u => { const l = AVWorldQuests.byUniverse.get(u).landmark; ubTest.go(l.map, l.x, l.y + 1); return [l.x, l.y]; }, u);
         await page.waitForFunction(() => window.__AVX && !__AVX.switchingView); await page.waitForTimeout(1100); if (await page.says()) await page.read();
