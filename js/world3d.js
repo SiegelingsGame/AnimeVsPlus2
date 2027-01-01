@@ -2351,7 +2351,7 @@
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
         if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
-        const bulk = root.AVWildBulk?.(key) || 1;
+        const bulk = (root.AVWildBulk?.(key) || 1) * (root.AVCustom?.species?.(key)?.world || 1); // a species may stand taller than its cell (the owner's people and Legendaries, js/siegeling_people.js)
         const mesh = this.addCutout(key, 0, 0, 1.25 * bulk, false, null);
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * bulk, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));

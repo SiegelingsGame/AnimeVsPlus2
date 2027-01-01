@@ -6250,7 +6250,7 @@
   }
   /** The first time in one of the five worlds or its caves, a line about it. */
   function arriveInFive(m, exp) {
-    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => (n.folk || n.partnerOf) && (S.recruited.includes(n.folk || n.partnerOf) || n.late && !FW.did(S, at.world, n.late)))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
+    const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => (n.folk || n.partnerOf) && S.recruited.includes(n.folk || n.partnerOf) || n.late && !FW.did(S, at.world, n.late))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
     if (at) for (const n of exp.npcs.filter(n => n.foe && FW.foe(S, at.world, n.foe)?.status === 'done' && FW.foe(S, at.world, n.foe).leaves)) exp.removeObj(n); // nor a villain who was beaten and left
     if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.

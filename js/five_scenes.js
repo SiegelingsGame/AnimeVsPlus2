@@ -19,8 +19,8 @@
     // ================================================================ Ele: the trail of Amnus and Raiz (the world's key and scene ids are still `anchors`)
     // Ele is the owner's Siegelings world (docs/SIEGELINGS_LORE.md). Ranks, the Charter, the four Knights and their voices, the squires and Raidlord Akhar are the
     // owner's. How the two Rangers came to be held here (Akhar's raid on the Old South Road) is the game's own draft: docs/ELE_LORE.md.
-    // Four steps are the four Sigils: horn Fire, bell Wind, mask Ice, twin Earth. The creatures in the fights are the Siegelings (sg_<id>, js/siegeling_sprites.js).
-    'anchors:mark': { cast: { bob: ['npc_boy', 'Squire Bob'], pip: ['npc_child', 'Pip Fernwhistle'] }, steps: [
+    // Four steps are the four Sigils: horn Fire, bell Wind, mask Ice, twin Earth. The creatures in the fights are the Siegelings (sg_<id>, js/siegeling_sprites.js); the Knights, Bob, Pip and the raiders are the owner's own people (sgp_<key>, js/siegeling_people.js).
+    'anchors:mark': { cast: { bob: ['sgp_bob', 'Squire Bob'], pip: ['sgp_road_courier', 'Pip Fernwhistle'] }, steps: [
       note('A red feather, pinned under a stone by the fountain. The cord on your wrist goes tight.'),
       enter('bob'), say('bob', 'Careful. That one is not mine to sweep up. The big one put it there. He said it waits for somebody with red on them.'),
       say('bob', '…You have red on you.'),
@@ -36,7 +36,7 @@
       say('bob', 'Take these. I would come, but somebody has to clean the Arena steps.'),
       gift('potion', 2), leave('bob', 'pip'),
     ] },
-    'anchors:horn': { rise: 1, boss: true, cast: { pyla: ['npc_captain', 'Lady Pyla'], sol: ['sg_solgator', 'Solgator'], dra: ['sg_dracoil', 'Dracoil'] }, steps: [
+    'anchors:horn': { rise: 1, boss: true, cast: { pyla: ['sgp_pyla', 'Lady Pyla'], sol: ['sg_solgator', 'Solgator'], dra: ['sg_dracoil', 'Dracoil'] }, steps: [
       note('The Fire Sigil burns on the altar. Somebody in copper armour is leaning on the altar, eating an apple.'),
       enter('pyla'), say('pyla', 'Emberfall answers to fire. You walk like someone who wants a fight.'),
       ask('pyla', 'Your big friend stood in front of a cage cart for six Siegelings he had never met. So why are you here?',
@@ -51,7 +51,7 @@
         note('West, on the high ridge, the gate of the Skyspire swings open.'), gift('herb', 1),
       ]),
     ] },
-    'anchors:bell': { rise: 2, boss: true, cast: { airek: ['npc_guard', 'Sir Airek'], hur: ['sg_hurricrane', 'Hurricrane'], gag: ['sg_gagglestand', 'Gagglestand'] }, steps: [
+    'anchors:bell': { rise: 2, boss: true, cast: { airek: ['sgp_airek', 'Sir Airek'], hur: ['sg_hurricrane', 'Hurricrane'], gag: ['sg_gagglestand', 'Gagglestand'] }, steps: [
       note('A storm bell on a frame, at the top of a stair with no roof. The wind here has a direction and an opinion.'),
       enter('airek'), say('airek', 'The winds of Zephyr Reach keep watch. State your business, traveller.'),
       ask('airek', 'Well?',
@@ -66,7 +66,7 @@
         note('He rings the storm bell once. Far to the north, a wall of ice across a cave mouth comes down.'), gift('potion', 2),
       ]),
     ] },
-    'anchors:mask': { rise: 3, joins: 'amnus', cast: { cap: ['en_Bandit King Gorran', 'Raid Captain'], a: ['en_Hill Bandit', 'Raider'], b: ['en_Bandit Archer', 'Raider'], amnus: ['npc_captain', 'Amnus'], glacia: ['npc_oldwoman', 'Glacia'], fawny: ['sg_fawny', 'Fawny'] }, steps: [
+    'anchors:mask': { rise: 3, joins: 'amnus', cast: { cap: ['sgp_raider', 'Raid Captain'], a: ['sgp_raider', 'Raider'], b: ['sgp_raider', 'Raider'], amnus: ['npc_captain', 'Amnus'], glacia: ['sgp_glacia', 'Glacia'], fawny: ['sg_fawny', 'Fawny'] }, steps: [
       note('Cages on a frame over black water, chained one to the next. In the biggest sits somebody very large, with a hammer across his knees, singing.'),
       note('Small shapes in the other cages are pressed against the bars on his side. Nobody has taken the hammer. Nobody could lift it.'),
       jolt('zip'), spring('a'), enter('b', 'cap'),
@@ -90,7 +90,7 @@
         note('That is three Sigils. South-east, the door of the Rootheart Temple rolls back. Somebody inside is laughing.'), gift('herb', 1),
       ]),
     ] },
-    'anchors:twin': { rise: 4, cast: { tweeg: ['npc_farmer', 'Tweeg'], gen: ['sg_generoot', 'Generoot'], flo: ['sg_floraknight', 'Flora Knight'], amnus: ['npc_captain', 'Amnus'] }, steps: [
+    'anchors:twin': { rise: 4, cast: { tweeg: ['sgp_tweeg', 'Tweeg'], gen: ['sg_generoot', 'Generoot'], flo: ['sg_floraknight', 'Flora Knight'], amnus: ['npc_captain', 'Amnus'] }, steps: [
       note('The Earth Sigil sits in a knot of roots. Somebody in goggles is sitting on the knot, sharing a snack with it.'),
       enter('tweeg'), say('tweeg', 'Rootwild grows on those who dig in! Also on those who stand still too long. Check your boots.'),
       aside('amnus', 'I like him. He’s loud. Is he loud? I’ve been in a cave.'),

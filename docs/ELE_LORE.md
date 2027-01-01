@@ -78,12 +78,28 @@ A partner stands beside its person in the world and leaves with them. In battle 
 
 ## Where the Siegelings appear
 
-All 17 are still fighters and partners as before (`js/siegeling_data.js`). In Ele:
+There are 21 fighters (`js/siegeling_data.js`): the 17 from before and four Legendaries. In Ele:
 
 - **Beside their people:** Cacty (Bob), Sundile (Tessa), Fawny (Milo), Breezee (Nia), Squire Bud (Kellan), Flora Knight (Tweeg).
 - **In the fights:** Solgator and Dracoil (Pyla), Hurricrane and Gagglestand (Airek), Generoot and Flora Knight (Tweeg), Dracoil and CactyJackedty in chains (Akhar).
 - **In a scene:** a Fawny walks out of the cages in the Frozen Gullet.
-- **Not placed yet:** Draco, Raydile, Jackedty, Chilldoe, Frostag.
+- **In the towns:** Draco and Raydile in Emberfall, Chilldoe and Frostag in Frostveil, Jacked'ty in Rootwild, Gagglestand in Zephyr Reach. Lady Pyla's Solgator and Sir Airek's Hurricrane stand beside them.
+- **Legendaries at their temples, after that Land's step:** Pylord (Cinder Temple, after `horn`), Aerovane (the Skyspire, after `bell`), Glaciemperor (Frostveil, after `mask`), Gymstone (Rootwild's temple, after `twin`). Only their walk strips are the owner's frames; idle, attack, hurt and pose are made from them (`real: ['walk']` in the data).
+- **Still figures on the board of Lands in Sanctuary City:** Conchious, Siegebot, Zeel, Toxsleaf, Patience, Voidmaw, Cosmic Oracle, Mors. They have one picture each, so they do not walk or fight.
+
+## Whose art is whose
+
+| Who | Art |
+| --- | --- |
+| Squire Bob, Squires Tessa, Kellan, Milo, Nia | Owner's sprites (`squire-bob`, `tessa`, `kellan`, `milo`, `nia`), in the world, in scenes and in fights |
+| Lady Pyla, Glacia, Sir Airek, Tweeg | Owner's sprites (`pyla`, `glacia`, `ser-airek` under the key `airek`, `tweeg`) |
+| Raiders, Raid Captain | Owner's `raider` (one picture for both) |
+| Medic Maddi | Owner's `medic-maddi` stall, in Sanctuary City; she rests the party |
+| Gate Guard, Pip Fernwhistle, Forge Keeper, Lantern Seller, Vane Hand, Moss Gardener, Trail Scout, Old Ferryman, Hill Shepherd | Owner's `challengers/*` used as townsfolk. The names are ours, not the owner's |
+| Raidlord Akhar, Mira, Smith Rowan, Scout Iona, Warden Hobb, Tilda Tinker, Linnet Gale, Bram Cinderrest, Nilla Frostpine | Still LPC kit looks (`anchors.dressed`): the owner has no sprite for them |
+| Registrar, Innkeeper, Bell Hand, Lantern Keeper, Ridge Keeper, Seed Keeper | Still stock townsfolk sprites |
+
+Sheets are built by `tools/build_siegeling_people.py` into `assets/siegelings/people/` with the keys `sgp_<key>`. The owner's `portrait.webp` and `dialogue.webp` files are not imported: portraits are cut from the sprite. Left out on purpose: Blinky, Lumina, Echo, Kilokong and Lichking (names flagged in the Siegelings digest), and 35 pictures that have no card and so no name (`leftOut` in `js/siegeling_data.js`).
 
 ## Drafts, not owner canon
 

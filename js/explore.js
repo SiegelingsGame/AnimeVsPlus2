@@ -1175,7 +1175,7 @@
           if (place) { badge.classList.add('is-place'); if (town?.ruin === 'house') badge.classList.add('is-minor'); Object.assign(art.style, { backgroundImage: `url(${place.url})`, backgroundPosition: '0 0', backgroundSize: '100% 100%' }); }
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind) && town?.ruin !== 'house')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && (m.five ? kind !== 'house' || mode === 'local' : !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode !== 'world' || mode === 'local' && LOCAL_NAMES.has(kind) && town?.ruin !== 'house'))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -1186,7 +1186,7 @@
         };
         if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name, v.id);
         if (m.mapSites) {
-          for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
+          for (const { x, y, kind, icon, name } of m.mapSites) if (kind !== 'house' || mode === 'local') addPoi(x, y, kind, icon, name); // a town's own doors only when the map is close enough to tell them apart: from further out they pile up on the town
         } else if (mode === 'world') {
           m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', ri));
         } else if (mode === 'region') {
