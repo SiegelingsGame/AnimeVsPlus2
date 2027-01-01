@@ -106,7 +106,7 @@
         note('Four bells ring, one from each Land. South-west, the palisade of the Toll Camp shakes and comes open.'), gift('potion', 2),
       ]),
     ] },
-    'anchors:end': { rise: 5, boss: true, joins: 'raiz', cast: { akhar: ['npc_captain', 'Raidlord Akhar'], d1: ['sg_dracoil', 'Chained Dracoil'], d2: ['sg_cactyjackedty', 'Chained CactyJackedty'], amnus: ['npc_captain', 'Amnus'], raiz: ['npc_scholar', 'Raiz'] }, steps: [
+    'anchors:end': { rise: 5, boss: true, joins: 'raiz', cast: { akhar: ['npc_captain', 'Raidlord Akhar'], pyla: ['sgp_pyla', 'Lady Pyla'], airek: ['sgp_airek', 'Sir Airek'], glacia: ['sgp_glacia', 'Glacia'], tweeg: ['sgp_tweeg', 'Tweeg'], d1: ['sg_dracoil', 'Chained Dracoil'], d2: ['sg_cactyjackedty', 'Chained CactyJackedty'], amnus: ['npc_captain', 'Amnus'], raiz: ['npc_scholar', 'Raiz'] }, steps: [
       note('A black banner over a table. A man sits at the table with a ledger, writing. He does not look up.'),
       enter('akhar'), say('akhar', 'Every road has a toll. One came to my camp before you, very quietly, to take back what I had collected. I collected him.'),
       aside('amnus', 'RAIZ! You in there? Knock if you’re being sensible!'),
@@ -117,8 +117,11 @@
       jolt('thud'), enter('d1', 'd2'), note('Two Siegelings come out from behind the tent, on chains. They do not want to be here.'),
       fight([['akhar', 'TACTICIAN', 'DARK'], ['d1', 'MAGE', 'FIRE'], ['d2', 'TANK', 'EARTH']], [
         note('The chains come off. Neither of them goes back to him.'),
-        say('akhar', 'So. The toll is refused. I will write that down.'),
-        note('He shuts the ledger, leaves the banner where it stands, and walks off into the Badlands. He does not look beaten. He looks like a man doing sums.'),
+        note('Akhar is on his knees in the dust. The ledger has fallen open beside him. He is beaten.'),
+        say('akhar', 'So. The toll is refused. Somebody should write that down. It will not be me.'),
+        enter('pyla', 'airek', 'glacia', 'tweeg'), note('Four Knights come over the ridge together. They have not stood on one road in years.'),
+        say('pyla', 'That’s him down, then. We’ll take him to the Arena. The Charter can have a word.'),
+        say('airek', 'The banner comes down with him. Every road he taxed is open as of this hour.'),
         note('The biggest cage has been unlocked the whole time. Someone is standing just inside, who had already picked the lock.'),
         enter('raiz'), say('raiz', 'I could have left an hour ago.'),
         note('He looks at your wrist, and stops.'),
@@ -130,7 +133,12 @@
           ['You’re one of us.', [note('He goes completely still.'), say('raiz', 'Somebody told me that once. Those words. It was her. That’s all I have, but it was her.')]]),
         aside('amnus', 'He’s crying. He’ll say it’s the dust.'),
         say('raiz', 'The others went on in pairs, through the other rifts. One of them may still have the name. I’d like to come and ask.'),
-        note('The cord pulls once, gently, then rests. This is as far as the trail goes in Ele for now.'), gift('herb', 2),
+        say('tweeg', 'Right. Four Sigils, one Raidlord, and two of us still owe a knighting this year. I say we spend one.'),
+        say('glacia', 'Kneel.'),
+        note('You kneel in the dust of the Toll Camp. Four blades touch your shoulder, one after another: fire, wind, ice, earth.'),
+        say('airek', 'By the Sanctuary Charter. Stewardship. Consent. Sanctuary. Rise, SiegeKnight of Ele.'),
+        say('pyla', 'Don’t let it go to your head. You still walk everywhere.'),
+        note('You are a SiegeKnight. The cord pulls once, gently, then rests. This is as far as the trail goes in Ele for now.'), gift('herb', 2),
       ]),
     ] },
 

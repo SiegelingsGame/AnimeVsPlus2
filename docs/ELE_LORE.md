@@ -108,9 +108,9 @@ Everything here was invented or decided for this build. Change any of it.
 **Story**
 - How the Rangers came to be held: Akhar's raiders hit the Old South Road. Amnus stood in front of a cage cart and was taken with it to the Frozen Gullet. Raiz went after Akhar alone and was caught at the Toll Camp.
 - The raid made the four Knights shut their gates. "Carry all four Sigils and the four realms stand with you against Akhar" is said to be in the Charter. The digest has Sigils only as the way a squire is knighted.
-- The hero wins each Sigil and is **not** knighted. Nothing says what the hero's rank is.
+- **Owner, 2027-01-01: "Defeat akhar and become knighted."** Akhar is beaten at the Toll Camp and the four Knights take him to the Arena; then they knight the hero there and then ("Rise, SiegeKnight of Ele"). That all four Knights do it together, and the words, are drafts.
 - Glacia does not fight you. She held the raiders in the Gullet for nine days and gives the Ice Sigil once you clear them out.
-- Akhar: the look (black hood and cloak, maroon cape, curved sword), the voice (a dry toll collector with a ledger), the title "Raidlord", "the Toll Camp", "the Badlands", and his walking away unbeaten. The digest gives him only "Shadow SiegeLord", taxing roads and taking Siegelings as toll.
+- Akhar: the look (black hood and cloak, maroon cape, curved sword), the voice (a dry toll collector with a ledger), the title "Raidlord", "the Toll Camp", "the Badlands" (He no longer walks away unbeaten: the owner settled that he is defeated.) The digest gives him only "Shadow SiegeLord", taxing roads and taking Siegelings as toll.
 - The Raid Captain and the Raiders.
 - A Fawny "choosing" in the Gullet (who it chooses is left open).
 
