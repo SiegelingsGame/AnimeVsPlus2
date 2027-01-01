@@ -5,6 +5,22 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2027-01-01 · PR #261 · Rangers' classes and moves, Siegelings as heroes, and act one with Bobo, Yohan and Vex
+**Shipped:**
+- The ten Rangers each hold a different class, with moves from the owner's list (Lunarion is a Summoner who calls the Balgura; Sprocket is the Monstrosity).
+- The Siegelings world offers its 21 animated Siegelings as heroes beside its ten people.
+- Act one: no recruit at the Boar Den; Bobo at the boat hut, a note, Yohan at fight 4; Boggrin fights beside you on the walk home; Bobo becomes a summon that mixes your Basic and Special.
+- In the Bastion you meet Vex, and after the promise you choose: Yohan comes and Bobo stays a summon, or Bobo comes and Yohan stays. Vex joins either way.
+
+**Compatibility:** save v26, no new step; saves partway through the rescue pick up the new beats. Rangers already in a save keep their old class. Data tables touched: `RECRUITS`, `PREMADES`, `SUMMON_MIX`, the first region's stages. Fights were not retuned.
+**Checks:** rule tests pass; premade, start, arcade style and Bastion browser tests pass. `test_bastion_browser.cjs` at 390 timed out once in six runs beside other tests. See the PR for the pre-check.
+**Reflect:**
+- Went well: the owner's outline fitted the existing escort, choice and summon systems.
+- Harder: thirteen Rangers cannot hold ten different classes, so three are shared.
+- Risks: many drafts (lines, classes, traits, move names, looks); older Talk cards still say Yohan, Vex and Bobo died; a fighter still calls one summon per battle.
+
+**Next time:** the owner's names for unnamed moves; a wolf form for Yohan; better sprites for the three; reconcile the Talk cards and the table of twelve; fix the menu navigation test.
+
 ## 2027-01-01 · PR #260 · Six premade worlds, Siegelings by name, and traits that work for everyone who joins
 **Shipped:**
 - Select A Premade has six tiles and sixty heroes. The first world is shown as Siegelings; the sixth is Unbound, with the ten Phoenix Rangers.
