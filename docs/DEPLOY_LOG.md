@@ -5,7 +5,7 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
-## 2027-01-01 · PR #NNN · Six premade worlds, Siegelings by name, and traits that work for everyone who joins
+## 2027-01-01 · PR #260 · Six premade worlds, Siegelings by name, and traits that work for everyone who joins
 **Shipped:**
 - Select A Premade has six tiles and sixty heroes. The first world is shown as Siegelings; the sixth is Unbound, with the ten Phoenix Rangers.
 - The Unbound tile shows the world's true name once the ending has been won on that device.
