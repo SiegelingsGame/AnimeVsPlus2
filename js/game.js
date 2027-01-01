@@ -952,6 +952,8 @@
       for (const pet of st.cardSummons || []) { const card = E.cardById(pet.fromCard, pet.u), i = card?.om ? card.om.indexOf(pet.an) : -1; if (i >= 0 && i < 3) pet.an = card.m[i][0]; }
       st.v = 26;
     }
+    // Recruits and Rangers who joined before this fix hold their trait's tuning key ('linkChain'), which the battle does not know. No save version change.
+    for (const c of st.roster) if (c.recruitId && c.testTrait && !TR.NEW_TRAITS[c.testTrait]) { const t = E.recruitTrait(c.recruitId); if (t) c.testTrait = t; else delete c.testTrait; }
     // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
     for (const c of st.roster) if (c.card && c.spd > D.BATTLE_RULES.track.maxSpeed) c.spd = E.findCard(c.card)?.spd ?? c.spd;
     const cp = st.battleCheckpoint;
@@ -8879,7 +8881,7 @@
     ch.classTier = D.tierForLevel(ch.level);
     const look = def.look || def.world && FW.worlds.find(w => w.key === def.world)?.dressed?.[def.name]; // somebody of the five worlds who wears their own clothes keeps them
     if (look) { ch.look = JSON.parse(JSON.stringify(look)); ch.spriteMode = 'custom'; }
-    if (def.trait) ch.testTrait = def.trait;
+    { const trait = E.recruitTrait(id); if (trait) ch.testTrait = trait; } // the trait's name, as the battle reads it; the row holds the tuning key
     if (def.sprite) ch.sprite = def.sprite; // somebody of the five worlds keeps the look they stood in
     S.roster.push(ch);
     S.recruited.push(id);
