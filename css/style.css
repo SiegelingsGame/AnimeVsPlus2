@@ -6312,3 +6312,24 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .abyss-stock-row.q-abyssal { --q: #ff4fa7; }
 .abyss-stock-row.is-relic .abyss-stock-top small { background: var(--q); }
 .abyss-stock-row.is-relic .abyss-stock-top { flex-wrap: wrap; row-gap: 3px; }
+
+/* Select A Premade from the people who can be recruited (AVData.PREMADES.source 'recruits'): five world tiles, then a world's ten. */
+.premade-worlds .arc-head { position: static !important; }
+.world-lead { margin: 0 auto; padding: 6px 14px; width: fit-content; max-width: calc(100% - 24px); border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--arc-text); box-shadow: 0 4px 0 var(--ink); font: 800 13px/1.25 Inter, sans-serif; text-align: center; }
+.uni-grid.world-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; max-width: 900px; }
+.world-tile { height: 176px; }
+.world-tile .uni-art { gap: 2px; }
+.world-tile .uni-name { min-height: 52px; }
+.world-tile .uni-name b { font-size: 24px; }
+.world-tile .uni-name small { font-size: 11px; line-height: 1.15; text-wrap: balance; }
+.premade-face { display: inline-grid; place-items: center; flex: none; }
+.premade-recruit .premade-detail p { -webkit-line-clamp: 3; }
+.premade-recruit .premade-tags .premade-trait-tag { background: var(--arc-yellow); }
+.premade-ten { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px 6px; }
+.ten-chip { min-width: 0; min-height: 64px; padding: 3px 2px 2px; display: grid; justify-items: center; align-content: center; gap: 1px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--arc-text); box-shadow: 0 3px 0 var(--ink); cursor: pointer; touch-action: manipulation; transition: transform .07s, box-shadow .07s; }
+.ten-chip small { max-width: 100%; min-height: 21px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-align: center; font: 800 9.5px/1.1 Inter, sans-serif; }
+.ten-chip.on { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink), 0 0 0 3px var(--arc-pink); }
+.ten-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.ten-chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); z-index: 2; }
+@media (max-height: 700px) { .ten-chip { min-height: 40px; } .ten-chip small { display: none; } .premade-recruit .premade-detail p { -webkit-line-clamp: 2; } }
+@media (orientation: landscape) and (max-height: 560px) { .premade-ten { gap: 4px; } .ten-chip .pxi { zoom: .8; } }

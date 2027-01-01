@@ -113,6 +113,11 @@
   // Level at which each move slot unlocks.
   // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 opens the Tales and universe bosses.
   const PREMADE_LEVEL = 5;
+  // Who "Select A Premade" offers. source 'recruits': the people of the five worlds who can be recruited (RECRUITS rows whose
+  // `world` is listed here and who are not Rangers), ten a world. source 'cards': the old cast (AVVS.cards), as before.
+  // `colors` paint a world's tile: [dark, main, glow]. Godot: one Resource; the picker scene reads `source`.
+  const PREMADES = { source: 'recruits', worlds: ['anchors', 'magik', 'supercity', 'sinners', 'rifters'],
+    colors: { anchors: ['#173a2a', '#2f9e62', '#ffe066'], magik: ['#2a0f4a', '#6a3fd6', '#ff4fa7'], supercity: ['#0f2a4a', '#2f7fd6', '#7be0ff'], sinners: ['#3a1410', '#b5482a', '#ffb347'], rifters: ['#10303a', '#1f9aa8', '#9dff6a'] } };
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
   const MOVE_ARMS = {
@@ -870,6 +875,8 @@
       look: { body: 'male', build: 'buff', height: 'average', head: 'young', hair: 'natural', headwear: 'none', torso: 'gi', cape: 'none', hands: 'bracers', legs: 'pantaloons', feet: 'shoes', weapon: 'staff', colors: { skin: 'brown', eye: 'red', hair: 'blonde', torso: 'orange', hands: 'white', legs: 'black', feet: 'navy' } } },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
+  /** The recruits "Select A Premade" offers, in table order: ids of the people of PREMADES.worlds who are not Rangers. */
+  const premadeRecruits = () => Object.keys(RECRUITS).filter(id => !RECRUITS[id].ranger && PREMADES.worlds.includes(RECRUITS[id].world));
 
   // ---------- Guide › Codex (help text for the world side) ----------
   // How to Play → Start: the one-page pitch for brand-new players. It sells the fun and how simple it is; the rules
@@ -886,6 +893,9 @@
       { icon: '✴️', name: 'Steal powers', desc: 'Beat a universe boss and take its power.' },
       { icon: '🐉', name: '{summons}+ summons', desc: 'Call in allies in the middle of a fight.' },
     ],
+    // While Select A Premade offers the recruits (PREMADES.source 'recruits'), these stand in for the tiles at the same place. {heroes} {worlds} are counted.
+    recruitTiles: [{ icon: '🃏', name: '{heroes} premade heroes', desc: 'Pick one, or build your own.' }, { icon: '🌌', name: '{worlds} worlds', desc: 'Each world has its own people and two traits.' }],
+    premadeRecruits: 'Pick a world, then one of its ten people. Their class, element, moves and trait are already set. They start at level 5.',
     tryIt: 'Practice fight', // the Battle Tutorial, from here too
     cta: 'Let’s go!',
     more: 'Want the details?',
@@ -1548,6 +1558,7 @@
     // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
     gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
+    chipsRecruits: ['🌌 {universes} worlds', '🥊 {fighters} heroes', '🗺️ {regions} regions'], // the same line while Select A Premade offers the recruits (PREMADES.source)
     menu: [
       { id: 'adventure', icon: '✦', label: 'Adventure', small: 'Create a fighter' },
       { id: 'abyss', icon: '🕳️', label: 'Abyss', small: 'Start a random run' },
@@ -1626,6 +1637,8 @@
     premade: { kicker: 'Tier {tier} · {universe}', cls: 'Class', trait: 'Universe trait', noTrait: 'No unique battle trait.', moves: 'Moves', affinities: 'Affinities', level: 'Lv {n}', cost: '{n} ST',
       slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
       aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
+    // Select A Premade when it offers the people who can be recruited (PREMADES.source 'recruits').
+    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Each world has two traits.', pick: 'Choose one of the ten of {world}', kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
     rule: { more: 'Details' },
     subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
@@ -1636,7 +1649,9 @@
     create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
     // Three premade fighters, left, middle (in front), right. Picked by looking at the frames: each is a whole standing
     // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
-    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
+    // `cards` holds the words and the three faces for PREMADES.source 'cards' (the old cast); the top level is for 'recruits'.
+    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} worlds, {fighters} heroes. Start at Lv {level}.', trio: [{ key: 'sgp_tessa', size: 64 }, { key: 'sgp_bob', size: 64 }, { key: 'sgp_milo', size: 64 }],
+      cards: { line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] } },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
     // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
     lounge: {
@@ -2190,7 +2205,7 @@
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
+    baseStats, moveAP, RECRUITS, PREMADES, premadeRecruits, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

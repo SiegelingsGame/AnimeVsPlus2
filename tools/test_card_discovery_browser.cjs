@@ -36,7 +36,7 @@ const check = (ok, message) => { if (!ok) problems.push(message); };
     const openPicker = async () => {
       await page.goto(URL, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__testFind);
-      await page.evaluate(() => { window.AVIntro = null; });
+      await page.evaluate(() => { window.AVIntro = null; AVData.PREMADES.source = 'cards'; }); // this test is about the old cast's picker: AVData.PREMADES.source 'cards'
       await page.click('[data-m="new"]'); await page.click('#premade-path');
       await page.waitForSelector('[data-preset-uni="Chainsawman"]');
       // the count is a pill and the rest a small line on the tile now, so read the whole sentence from its label

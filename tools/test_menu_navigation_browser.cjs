@@ -21,6 +21,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.route('**/js/game.js*', async r => {
       const res = await r.fetch(), src = await res.text();
       const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.menuQa = { seed() { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); save(); S = null; }, title: () => titleScreen(), saved: () => load().settings, world: () => !!document.querySelector('.xw:not(.demo)') };
+        AVData.PREMADES.source = 'cards'; // the universe wall, its search and its dice belong to the old cast's picker
         AVIntro.play = done => done(); titleScreen();\n})();`);
       assert.notEqual(body, src); return r.fulfill({ response: res, body });
     });

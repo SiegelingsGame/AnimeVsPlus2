@@ -170,6 +170,35 @@
     return ch;
   }
 
+  /** A recruit's own clothes, if they wear any: RECRUITS[id].look, or their world's `dressed` row (js/five_worlds_data.js). Plain data or null. */
+  function recruitLook(id) {
+    const def = D.RECRUITS[id]; if (!def) return null;
+    const worlds = (root.AVFiveWorldData && root.AVFiveWorldData.worlds) || [], w = def.world && worlds.find(x => x.key === def.world);
+    return def.look || (w && w.dressed && w.dressed[def.name]) || null;
+  }
+  /** A recruit's trait as AVTraits names it: RECRUITS rows hold the tuning key ('linkChain'), the trait table its name ('Link Chain'). Null if there is none. */
+  function recruitTrait(id) {
+    const key = D.RECRUITS[id] && D.RECRUITS[id].trait, all = (root.AVTraits && root.AVTraits.NEW_TRAITS) || {};
+    return (key && Object.keys(all).find(name => name.replace(/\s+/g, '').toLowerCase() === key.toLowerCase())) || null;
+  }
+  /**
+   * A recruit as the player's hero (Select A Premade, AVData.PREMADES.source 'recruits'): built like a recruit who joins
+   * (own class, element, signature moves, sprite and clothes), at o.level (default PREMADE_LEVEL) with o.gear. `recruitId` stays,
+   * so their look, partner summon and story resolve. The trait is stored under its AVTraits name, so it works in battle.
+   */
+  function heroFromRecruit(id, o = {}) {
+    const def = D.RECRUITS[id]; if (!def) return null;
+    // not `isHero` while it is built: that is the Unbound starter's path (no world, move trees from level 1)
+    const ch = createCharacter({ name: o.name || def.name, cls: def.cls, element: def.element, level: o.level || D.PREMADE_LEVEL, recruitId: id,
+      universe: def.universe || 'Unbound', gear: o.gear || null, moves: def.moves || null });
+    ch.isHero = true;
+    const trait = recruitTrait(id), look = recruitLook(id);
+    if (trait) ch.testTrait = trait;
+    if (def.sprite) ch.sprite = def.sprite;
+    if (look) { ch.look = JSON.parse(JSON.stringify(look)); ch.spriteMode = 'custom'; }
+    return ch;
+  }
+
   // ---------------- Cards (ANIME VS+ database presets) ----------------
   const SLOT_IDX = { basic: 0, special: 1, ultimate: 2 };
   const cardCache = {};
@@ -2649,7 +2678,7 @@
     xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, earlyBattleScale, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, unspendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, heroFromRecruit, recruitLook, recruitTrait, applyCardTemplate, cardElement, findCard, cardById, cardName, universeLabel, applyOriginalRoster, adoptOriginalNames, findArm, abyssArmMove, findTitle, findPet, starterSummon, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     penetration, newBattle, nextTurn, roundOrder, turnForecast, turnTimeline, ultReady, runChance, rollRun, tryRun, act, actionList, movePower, strategyProtection, engagementAgainst, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, digivolutionCountdown, summonLevelUnlocked, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

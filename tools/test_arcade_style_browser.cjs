@@ -68,7 +68,8 @@ async function phoneScreens(browser, errors) {
   page.setDefaultTimeout(30000); page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
   await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForSelector('[data-m="new"]', { timeout: 60000 });
-  await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
+  // the typing screen is reached from the old cast's universe search: AVData.PREMADES.source 'cards'
+  await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; AVData.PREMADES.source = 'cards'; });
   await page.tap('[data-m="new"]'); await page.tap('#premade-path');
 
   await page.tap('#universe-query'); await page.waitForSelector('.text-entry-overlay');
@@ -170,10 +171,23 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'settings', '[data-setting="speed"]', { paper: true, ink: true, shadow: true });
     await expect(page, 'settings', '#done', { fill: YELLOW, ink: true, shadow: true });
     await page.click('#done'); await page.click('#premade-path');
+    // Select A Premade offers the people who can be recruited: five world tiles, then a world's ten
+    await expect(page, 'worlds', '.world-tile', { ink: true, shadow: true });
+    await expect(page, 'worlds', '.world-lead', { paper: true, ink: true, shadow: true });
+    if (await page.locator('.world-tile').count() !== 5) problems.push('worlds: not five world tiles');
+    await page.click('.world-tile'); await page.waitForSelector('.premade-recruit .ten-chip');
+    await expect(page, 'world heroes', '.premade-recruit .studio-detail', { paper: true, ink: true, shadow: true });
+    await expect(page, 'world heroes', '.ten-chip:not(.on)', { paper: true, ink: true, shadow: true });
+    await expect(page, 'world heroes', '.ten-chip.on', { fill: YELLOW, ink: true, shadow: true });
+    await expect(page, 'world heroes', '.premade-recruit .studio-footer .btn.primary', { fill: PINK, ink: true, shadow: true });
+    (await unreadable(page, '.premade-recruit .studio-detail')).forEach(t => problems.push(`world heroes: ${t}`));
+    await page.click('#back'); await page.waitForSelector('.world-tile'); await page.click('#back');
+    // the old cast's picker is one value away (AVData.PREMADES.source 'cards') and keeps its look
+    await page.evaluate(() => { AVData.PREMADES.source = 'cards'; }); await page.click('#premade-path');
     await expect(page, 'universes', '.uni-tile', { ink: true, shadow: true });
     await expect(page, 'universes', '.arc-input', { paper: true, ink: true });
     await expect(page, 'universes', '#uni-random', { fill: YELLOW, ink: true, shadow: true });
-    await page.click('#back'); await page.click('#create-path');
+    await page.click('#back'); await page.evaluate(() => { AVData.PREMADES.source = 'recruits'; }); await page.click('#create-path');
     await expect(page, 'look', '#look-class', { paper: true, ink: true, shadow: true });
     await expect(page, 'look', '#look-custom', { paper: true, ink: true, shadow: true });
     await page.click('#look-class');

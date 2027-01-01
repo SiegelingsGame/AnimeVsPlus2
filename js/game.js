@@ -1215,7 +1215,7 @@
         </header>
         ${firstBoot ? `<div class="lp-gate" role="status"><span class="lp-gate-pill"><i class="lp-gate-dot" aria-hidden="true"></i><b>${esc(T.gate?.label || T.still.waiting)}</b><span class="lp-gate-bar" aria-hidden="true"><i></i></span></span></div>` : ''}
         <div class="lp-band">
-          <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
+          <ul class="lp-chips">${(premadeFromRecruits() ? T.chipsRecruits : T.chips).map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
             ${T.menu.filter(m => (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['adventure', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id === 'adventure' ? (hero ? 'cont' : 'new') : m.id}" ${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
@@ -1281,7 +1281,12 @@
 
   /** The fighters on Select A Premade: playable, not a boss or a skin, from a universe that is switched on. */
   const premadeCards = () => VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u));
+  /** Select A Premade offers the people who can be recruited (AVData.PREMADES.source), not the old cast. Read each time: tests switch it. */
+  const premadeFromRecruits = () => D.PREMADES.source === 'recruits';
+  /** The words and faces of the Select A Premade card, for whichever list is on. */
+  const premadeStartCard = () => premadeFromRecruits() ? D.START_CARDS.premade : { ...D.START_CARDS.premade, ...D.START_CARDS.premade.cards };
   const rosterCounts = () => {
+    if (premadeFromRecruits()) return { universes: D.PREMADES.worlds.length, fighters: D.premadeRecruits().length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
     const cards = premadeCards();
     return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
   };
@@ -1407,7 +1412,7 @@
     document.documentElement.dataset.homeTown = homeTown(existing);
     const snapshot = returning && existing ? migrate(existing) : null;
     const primary = snapshot ? {...C.create, title:'Continue', line:'Resume your adventure', art:[{key:spriteForChar(snapshot.roster.find(c=>c.id===snapshot.party[0]) || snapshot.roster[0]),size:52}]} : C.create;
-    const secondary = snapshot ? {...C.premade, title:'New Game', line:'Choose a new fighter'} : C.premade;
+    const premadeCard = premadeStartCard(), secondary = snapshot ? {...premadeCard, title:'New Game', line:'Choose a new fighter'} : premadeCard;
     const cardsHtml = `<div class="fighter-cards">
       ${pathCard('create-path', 'custom-path', primary, 0)}
       ${pathCard('premade-path', 'premade-path', secondary, 1, counts)}
@@ -2905,14 +2910,17 @@
     }
     function start(tutorial) {
       AU.sfx('start');
-      const name = st.name.trim() || (st.mode === 'card' ? cardName(st.card) : 'Hero');
-      const hero = st.mode === 'card'
+      const recruit = st.mode === 'card' && premadeFromRecruits() ? st.recruit : null;
+      const name = st.name.trim() || (recruit ? D.RECRUITS[recruit].name : st.mode === 'card' ? cardName(st.card) : 'Hero');
+      const hero = recruit ? heroOf(recruit) : st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, universe: st.universe, gear: { ...STARTER_GEAR } });
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       if (st.mode === 'card') hero.classTier = D.tierForLevel(hero.level);
-      S = newState(hero); S.tutorial = tutorial; unlockChick(S); save();
+      S = newState(hero); S.tutorial = tutorial;
+      if (hero.recruitId) S.recruited.push(hero.recruitId); // already with you: nobody stands in their world waiting to be asked, and their partner is not left there alone
+      unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else beginAdventure(false);
@@ -2927,14 +2935,14 @@
       st.card = list[(index + delta + list.length) % list.length];
       keepingFocus(renderPremade);
     }
-    function mountPremadePreview(c) {
+    function mountPremadePreview(c, o = {}) {
       const canvas = document.getElementById('premade-arena');
       if (!canvas || !R.Battle3D?.supported()) return;
-      const hero = { uid: 'premade-hero', side: 'party', name: cardName(c), hp: 2100, maxHp: 2100, stamina: 100, spd: c.spd, dead: false, barrier: 0, shield: 0, parry: 0, cls: c.c, strategy: 0, tr: {}, counters: {} };
+      const hero = { uid: 'premade-hero', side: 'party', name: o.name || cardName(c), hp: 2100, maxHp: 2100, stamina: 100, spd: c.spd, dead: false, barrier: 0, shield: 0, parry: 0, cls: c.c, strategy: 0, tr: {}, counters: {} };
       const foe = { uid: 'premade-foe', side: 'enemy', name: 'Training Dummy', hp: 1800, maxHp: 1800, stamina: 100, dead: false, barrier: 0, shield: 0, parry: 0, tr: {}, counters: {} };
       const summon = c.c === 'SUMMONER' ? { uid: 'premade-summon', side: 'party', name: 'Summon', hp: 800, maxHp: 800, stamina: 100, dead: false, barrier: 0, shield: 0, parry: 0, tr: {}, counters: {} } : null;
       const battle = { units: summon ? [hero, summon, foe] : [hero, foe], events: [], anims: [], current: null, over: false };
-      const sprite = spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c });
+      const sprite = o.sprite || spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), ownElement = o.element || E.cardElement(c);
       try {
         const scene = new R.Battle3D(canvas, battle, { biome: 'outskirts', preview: true, spriteFor: u => u === summon ? 'en_Moss Sprite' : u.side === 'party' ? sprite : 'en_Hill Bandit' });
         if (summon) { const v = scene.units.get(summon.uid); v.home.set(-1.3, 0, -1.8); v.g.position.copy(v.home); }
@@ -2944,7 +2952,7 @@
         const actions = c.m.map((m, i) => ({ kind: 'attack', name: m[0], element: ELEMENTS[m[2]] ? m[2] : 'PHYSICAL', label: ['BASIC', 'SPECIAL', 'ULTIMATE'][i] || 'ATTACK', detail: `${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${ELEMENTS[m[2]] ? m[2] : 'PHYSICAL'} · unlocks Lv ${D.SLOT_UNLOCK[['basic', 'special', 'ultimate'][i]] || 1}` }));
         actions.push({ kind: 'enhancer', name: c.e[0], label: 'ENHANCER', detail: `${D.enhancerTag(c.e[1])} · ${ENHANCERS[c.e[1]]?.desc || 'Enhancer ability'}` });
         actions.push({ kind: 'class', name: c.c, label: 'CLASS', detail: CLASSES[c.c].desc });
-        if (traitOf(c.u)) actions.push({ kind: 'trait', name: traitOf(c.u).name, label: 'UNIVERSE TRAIT', detail: traitOf(c.u).desc });
+        if (traitOf(c.u)) actions.push({ kind: 'trait', name: traitOf(c.u).name, label: o.traitLabel || 'UNIVERSE TRAIT', detail: traitOf(c.u).desc });
         let phase = 0;
         const badge = document.getElementById('premade-preview-phase'), caption = document.getElementById('premade-preview-action'), detail = document.getElementById('premade-current-detail');
         const delayed = new Set();
@@ -2954,7 +2962,7 @@
           if (scene._dead) return;
           const now = performance.now(), a = actions[phase++ % actions.length];
           badge.textContent = `${a.label} · ${phase % actions.length || actions.length} / ${actions.length}`;
-          caption.textContent = a.name; detail.textContent = a.detail;
+          caption.textContent = a.name; if (detail) detail.textContent = a.detail;
           hero.shield = hero.barrier = hero.parry = 0; hero.strategy = 0; hero.resolved = false; hero.frozen = false;
           if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE', comboElements: a.element === 'DRACONIC' ? [c.m[0][2], c.m[1][2]] : null }); return; }
           if (a.kind === 'enhancer') {
@@ -2975,7 +2983,7 @@
               if (c.c === 'HEALER') later(1250, () => { scene.fxSheet(scene.evFx('heal'), { at: hero.uid, t0: performance.now() }); caption.textContent = 'Stored damage becomes healing'; });
             } else if (c.c === 'SUMMONER' && summon) { scene.fxSheet(scene.evFx('summon'), { at: summon.uid, t0: now }); strike('ENERGY', now, summon.uid); }
             else if (['SWORDSMAN', 'MONSTROSITY'].includes(c.c)) { hero.resolved = true; scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now }); strike(c.c === 'SWORDSMAN' ? 'SWORD' : 'PHYSICAL', now + 350, hero.uid, { double: c.c === 'MONSTROSITY', ultimate: true }); }
-            else strike(E.cardElement(c), now);
+            else strike(ownElement, now);
             return;
           }
           scene.fxSheet(scene.traitFx({ universe: c.u }) || scene.evFx(traitOf(c.u)?.resolve ? 'resolve' : traitOf(c.u)?.block ? 'block' : 'focus'), { at: hero.uid, t0: now + 240 });
@@ -3036,8 +3044,80 @@
       }
       arrive('[data-first]', seat && back);
     }
+    // ---- Select A Premade from the people who can be recruited (AVData.PREMADES.source 'recruits') ----
+    // Godot: two scenes filled from AVData.PREMADES, AVData.RECRUITS and the worlds' `dressed` looks; the hero is AVEngine.heroFromRecruit.
+    const worldOf = key => FW.worlds.find(w => w.key === key);
+    const worldIds = key => D.premadeRecruits().filter(id => D.RECRUITS[id].world === key);
+    const heroes = {}; // built once each, so the moves on the screen are the moves you start with
+    const heroOf = id => heroes[id] || (heroes[id] = E.heroFromRecruit(id, { level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } }));
+    const worldTraits = key => [...new Set(worldIds(key).map(id => E.recruitTrait(id)).filter(Boolean))];
+    const equippedMove = (ch, slot) => ch.moves.find(m => m.id === ch.equipped[slot]);
+    /** The sprite somebody wears in their world and in battle. Their own clothes are dressed on first use; until then (or if that fails) it is their stand-in, and the page is patched when the clothes are ready. */
+    function recruitFace(id) {
+      const def = D.RECRUITS[id], d = fiveClothes(worldOf(def.world), def.name);
+      if (d && !d.key && !(d.asked || (d.asked = new Set())).has(st)) {
+        d.asked.add(st);
+        d.done.then(() => {
+          if (!d.key || !document.querySelector('.premade-universe, .premade-studio') || !premadeFromRecruits()) return;
+          for (const el of document.querySelectorAll(`[data-face="${CSS.escape(id)}"]`)) el.innerHTML = pxIcon(d.key, +el.dataset.size);
+          if (st.presetStage === 'fighter' && st.recruit === id) { setView(null); mountRecruitPreview(id); }
+        });
+      }
+      return d?.key || (def.sprite && R.has(def.sprite) ? def.sprite : 'cls_' + def.cls);
+    }
+    const face = (id, size) => `<span class="premade-face" data-face="${esc(id)}" data-size="${size}">${pxIcon(recruitFace(id), size)}</span>`;
+    function mountRecruitPreview(id) {
+      const ch = heroOf(id), enh = equippedMove(ch, 'enhancer');
+      const card = { n: ch.name, u: ch.testTrait || ch.universe, c: ch.cls, spd: E.charStats(ch).spd, level: ch.level,
+        m: ['basic', 'special', 'ultimate'].map(slot => equippedMove(ch, slot)).filter(Boolean).map(m => [m.name, m.ap, m.element]), e: [enh?.name || 'Enhancer', enh?.type || 'ATK'] };
+      mountPremadePreview(card, { name: ch.name, sprite: recruitFace(id), element: ch.element, traitLabel: 'TRAIT' });
+    }
+    /** Select A World: the five worlds, each with its two traits. */
+    function renderWorlds(from) {
+      const W = D.MENU_PANELS.premadeRecruits;
+      const tile = (key, i) => {
+        const w = worldOf(key), ids = worldIds(key), traits = worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
+        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${ids.length} heroes. Traits: ${esc(traits.join(' and '))}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
+          <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${ids.length}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
+      };
+      const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
+      $app.innerHTML = `<main class="setup-shell premade-universe premade-worlds">
+        ${arcHead('Back', esc(W.worlds), '<button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button>')}
+        <p class="world-lead">${esc(W.lead.replace('{worlds}', D.PREMADES.worlds.length).replace('{heroes}', D.premadeRecruits().length))}</p>
+        <div class="uni-wall"><div class="uni-grid world-grid">${D.PREMADES.worlds.filter(worldOf).map(tile).join('')}</div></div></main>`;
+      on('[data-preset-uni]', 'click', b => choose(b.dataset.presetUni));
+      on('#back', 'click', leave);
+      const back = from && `[data-preset-uni="${CSS.escape(from)}"]`;
+      arrive('[data-first]', back && document.querySelector(back) && back);
+    }
+    /** One of a world's ten: the battle preview in their own look, who they are, and the other nine to tap. */
+    function renderRecruit() {
+      const W = D.MENU_PANELS.premadeRecruits, ids = worldIds(st.world);
+      if (!ids.includes(st.recruit)) st.recruit = ids[0];
+      const id = st.recruit, def = D.RECRUITS[id], ch = heroOf(id), w = worldOf(st.world), T = traitOf(ch.testTrait), kind = recruitKind(def), index = ids.indexOf(id);
+      const slots = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, equippedMove(ch, slot)]).filter(([, m]) => m);
+      $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio premade-recruit" style="--studio-accent:${ELEMENTS[ch.element].color}">
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>${esc(W.hero)}</h1><p class="premade-crumb">${esc(w.name)} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
+        <section class="studio-preview" aria-label="Premade hero battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(slots[0][1].name)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${face(id, 38)}</span><div><small>${index + 1} / ${ids.length} · ${esc(w.name)} · LV ${ch.level}</small><h2>${esc(ch.name)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div>
+          <div class="premade-tags">${clsTag(ch.cls)} ${elTag(ch.element)}${kind ? ` <span class="tag" title="${esc(kind.text)}">${esc(W.kind)}: ${esc(kind.name)}</span>` : ''}${T ? ` <span class="tag premade-trait-tag" title="${esc(T.desc)}">✴️ ${esc(T.name)}</span>` : ''}</div>
+          <p id="premade-blurb">${esc(def.blurb)}</p>
+          <div class="premade-moves">${slots.map(([slot, m]) => `<span title="${esc(m.name)}">${esc(D.MENU_PANELS.premade.slots[slot])} · ${esc(m.name)}</span>`).join('')}</div></section>
+        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}"><div class="premade-ten">${ids.map(x => `<button type="button" class="ten-chip${x === id ? ' on' : ''}" id="ten-${esc(x)}" data-recruit="${esc(x)}" aria-pressed="${x === id}" aria-label="${esc(D.RECRUITS[x].name)}, ${esc(className(D.RECRUITS[x].cls))}">${face(x, 36)}<small>${esc(D.RECRUITS[x].name)}</small></button>`).join('')}</div></section>
+        <footer class="studio-footer studio-final">${lastStepButtons()}</footer>
+      </main>`;
+      mountRecruitPreview(id);
+      on('[data-recruit]', 'click', b => { if (b.dataset.recruit === st.recruit) return; st.recruit = b.dataset.recruit; AU.sfx('click'); keepingFocus(renderPremade); });
+      on('#premade-more', 'click', b => {
+        menuPanel(`${recruitPage(id, ch, recruitFace(id))}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal);
+      });
+      on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.world); });
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
+    }
     function renderPremade(from) {
       setView(null);
+      if (premadeFromRecruits()) return st.presetStage === 'universe' ? renderWorlds(from) : renderRecruit();
       if (st.presetStage === 'universe') return renderWall(from);
       const list = premadeRoster();
       if (!list.includes(st.card) && list.length) st.card = list[0];
@@ -6182,9 +6262,15 @@
   }
   /** People of the five worlds who wear their own clothes (`dressed` in js/five_worlds_data.js). */
   const fiveDressed = new Map();
+  /** One person's clothes, dressed once per session: { key, done }. `key` is their sprite once `done` settles, null if it failed. Undefined if they wear none. */
+  function fiveClothes(w, name) {
+    const look = w.dressed?.[name]; let d = fiveDressed.get(name);
+    if (!d && look) { d = { key: null }; fiveDressed.set(name, d); d.done = Promise.resolve(window.AVLpcCustom?.register(`five_${w.key}_${name.toLowerCase()}`, look, { label: name })).then(key => { d.key = key || null; }).catch(() => {}); }
+    return d;
+  }
   function fiveDress(w) {
     const wear = () => { for (const n of [...(VIEW?.npcs || []), ...(VIEW?.map?.npcs || [])]) { const d = fiveDressed.get(n.name); if (d?.key && FW.parse(VIEW.map.id)) n.key = d.key; } };
-    for (const [name, look] of Object.entries(w.dressed || {})) if (!fiveDressed.has(name)) { const d = { key: null }; fiveDressed.set(name, d); Promise.resolve(window.AVLpcCustom?.register(`five_${w.key}_${name.toLowerCase()}`, look, { label: name })).then(key => { d.key = key || null; wear(); }).catch(() => {}); }
+    for (const name of Object.keys(w.dressed || {})) { const fresh = !fiveDressed.get(name)?.key; const d = fiveClothes(w, name); if (fresh) d.done.then(wear); } // the premade picker may have dressed somebody first
     wear();
   }
   /** A step of a world's trail, a lever or a shut gate. A step with a scene (js/five_scenes.js) is acted out, and counts once the scene, or its fight, is over. */
@@ -6841,6 +6927,25 @@
     };
     show(element);
   }
+  /** A premade hero who is one of the recruits, on their full sheet: who they are, stats, class, trait, kind and moves. */
+  function recruitPage(id, ch, sprite) {
+    const T = D.MENU_PANELS.premade, W = D.MENU_PANELS.premadeRecruits, def = D.RECRUITS[id], world = FW.worlds.find(w => w.key === def.world), trait = traitOf(ch.testTrait), kind = recruitKind(def), stats = E.charStats(ch);
+    const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
+    const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
+    const moves = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, ch.moves.find(m => m.id === ch.equipped[slot])]).filter(([, m]) => m).map(([slot, m]) => {
+      if (slot === 'enhancer') { const en = ENHANCERS[m.type]; return en ? `<article class="spec-card enh">${enhEm(m.type, 44)}<div>${when(slot)}<h4>${esc(m.name)}</h4><span class="tag">${esc(en.tag)}</span><p>${esc(D.enhancerWords(m.type, en.ap(1)))}</p></div></article>` : ''; }
+      const el = ELEMENTS[m.element] ? m.element : 'PHYSICAL';
+      return `<article class="spec-card" style="${elc(el)}">${elEm(el, 44)}<div>${when(slot)}<h4>${esc(m.name)}</h4>${elTag(el)}${elRule(el)}</div></article>`; });
+    return `<div class="subclass-page premade-page" style="${elc(ch.element)}">
+      <header class="subclass-head">${clsEm(ch.cls, 88)}<div><small>${esc(W.kicker.replace('{world}', world.name).replace('{level}', ch.level))}</small><h2>${esc(ch.name)}</h2><span class="premade-page-tags">${clsTag(ch.cls)}${elTag(ch.element)}</span></div>${pxIcon(sprite, 72)}</header>
+      <div class="premade-stats">${Object.entries(T.stats).map(([key, label]) => `<span><small>${esc(label)}</small><b>${fmt(stats[key])}</b></span>`).join('')}</div>
+      ${stage(W.about, `<p>${esc(def.blurb)}</p>`)}
+      ${stage(T.cls, `<p class="subclass-move">${clsEm(ch.cls)} <b>${esc(className(ch.cls))}</b></p><p>${esc(CLASSES[ch.cls].desc)}</p>`)}
+      ${stage(W.trait, `<p class="subclass-move">${EM.ability('trait')} <b>${esc(trait?.name || world.name)}</b></p><p>${esc(trait?.desc || T.noTrait)}</p>`)}
+      ${kind ? stage(W.kind, `<p class="subclass-move"><b>${esc(kind.name)}</b></p><p>${esc(kind.text)}</p>`) : ''}
+      ${stage(T.moves, `<div class="spec-cards">${moves.join('')}</div>`)}
+    </div>`;
+  }
   /** A premade fighter's full sheet: class crest and sprite, stats, class perk, universe trait, moves and affinities. */
   function premadePage(c, sprite, stats, trait) {
     const T = D.MENU_PANELS.premade, element = E.cardElement(c);
@@ -6980,7 +7085,7 @@
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
         step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss from level ${P.PORTAL_LEVEL}. Free Boggrin from Gorran and take him to the Old Arch to open the way there.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
-      ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
+      ].join('')) + gSec('🃏 Or pick a premade', premadeFromRecruits() ? gCard('📚', 'Premade heroes', '', [gPill('fixed class, element & moves'), gPill('their world’s trait', 'info')], D.GUIDE_START.premadeRecruits) : gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
@@ -7016,7 +7121,7 @@
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
         gCard('🔗', 'Notch Link', 'each living ally · max ' + K.maxLinks, [gPill(`+${Math.round(K.linkDmg * 100)}% damage per Link`, 'up'), gPill(`−${Math.round(K.linkGuard * 100)}% damage taken per Link`, 'up')], 'Siegelings fight best together, like linked cards on the TCG board.'),
         gCard('⛓️', 'Reaction Chain', 'switch elements', [gPill(`+${Math.round(K.reaction * 100)}% on a Reaction`, 'up'), gPill(`Shield every ${K.shieldEvery}rd Reaction`, 'up'), gPill('Resolve: Links → AP', 'info')], 'A hit is a Reaction when its element differs from your side’s last Siegeling hit, so mix elements across the party.'),
-        gCard('🧿', 'From the TCG', `${window.AVSiegelings.ids.length} fighters`, [gPill('Shadow → Dark', 'info'), gPill('Undead → Death', 'info'), gPill('Metal → Sword', 'info')], 'Every Siegeling has 3 moves. Other elements keep their names. Pick them in Select A Premade.'),
+        gCard('🧿', 'From the TCG', `${window.AVSiegelings.ids.length} fighters`, [gPill('Shadow → Dark', 'info'), gPill('Undead → Death', 'info'), gPill('Metal → Sword', 'info')], `Every Siegeling has 3 moves. Other elements keep their names.${premadeFromRecruits() ? '' : ' Pick them in Select A Premade.'}`),
       ].join('')))(D.SIEGELING) : '') + gSec('✴️ All traits', Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, D.universeName(u)), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(T.blitzKeepsFocus ? [gPill('💢 Blitz compatible', 'up')] : typeof T.focus === 'function' ? [gPill('💢 Blitz skips its Focus effect', 'down')] : [])], scanRich(T.desc))).join(''));
     } else if (sub === 'summon') {
       intro = `Summons unlock at level ${D.RESOLVE_UNLOCK}. Resolve activates your summon, and Focus restores its charges.`;
@@ -7071,10 +7176,10 @@
     const G = D.GUIDE_START;
     const playable = premadeCards(); // the same fighters the start cards count
     const floor100 = n => n >= 100 ? (Math.floor(n / 100) * 100).toLocaleString('en-US') : String(n);
-    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length) };
-    const fill = t => t.replace(/\{(fighters|universes|summons)\}/g, (_, k) => counts[k]);
+    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length), heroes: String(D.premadeRecruits().length), worlds: String(D.PREMADES.worlds.length) };
+    const fill = t => t.replace(/\{(fighters|universes|summons|heroes|worlds)\}/g, (_, k) => counts[k]);
     const steps = G.steps.map(([icon, name], i) => `${i ? '<span class="start-arrow" aria-hidden="true">➜</span>' : ''}<span class="start-step"><i aria-hidden="true">${icon}</i>${esc(name)}</span>`).join('');
-    const tiles = G.tiles.map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');
+    const tiles = G.tiles.map((t, i) => (premadeFromRecruits() && G.recruitTiles[i]) || t).map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');
     return `<div class="bguide gd-start"><h3 class="start-headline">${esc(G.headline)}</h3><div class="start-steps">${steps}</div><div class="start-grid">${tiles}</div>
       <div class="start-outro"><div class="start-buttons">${$app.querySelector('.battle') ? '' : `<button class="start-try" id="start-try">${esc(G.tryIt)}</button>`}<button class="start-go" id="start-go">${esc(G.cta)}</button></div><span>${esc(G.more)} <button class="start-link" data-gtab="battle">⚔️ Battle</button> <button class="start-link" data-gtab="vs">📘 Vs Guide</button></span></div></div>`;
   }

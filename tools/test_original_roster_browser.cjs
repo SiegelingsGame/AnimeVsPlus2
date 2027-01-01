@@ -13,7 +13,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), errors = [];
     page.setDefaultTimeout(30000); page.on('pageerror', e => { console.error(e.message); errors.push(e.message); });
-    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1')); page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { if (window.AVData) AVData.PREMADES.source = 'cards'; }); }); // this test is about the old cast's picker: AVData.PREMADES.source 'cards'
     const shot = async n => { if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }); } };
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')));
     const open = async () => { await page.goto(URL, { waitUntil: 'load' }); await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; }); };
