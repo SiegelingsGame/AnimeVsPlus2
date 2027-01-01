@@ -40,7 +40,9 @@ module.exports = {
     { id: 'giant', label: 'Giant', grow: [37, 41, 44, 49, 51, 53, 55, 57] },
   ],
   // skin colours LPC has no palette for, as six-step ramps from outline to highlight
-  extra: { body: { steel: ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'], gold: ['#2b1a0c', '#7a4a12', '#ad761f', '#d9a637', '#f2cf65', '#fdf0b5'], crimson: ['#22090f', '#641422', '#8f2230', '#b93a3c', '#dc5f52', '#f39a80'] } },
+  extra: { body: { steel: ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'], gold: ['#2b1a0c', '#7a4a12', '#ad761f', '#d9a637', '#f2cf65', '#fdf0b5'], crimson: ['#22090f', '#641422', '#8f2230', '#b93a3c', '#dc5f52', '#f39a80'] },
+    // hair and cloth colours LPC has no palette for (the owner's Rifters art: lime, deep purple, neon pink)
+    hair: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], deep_purple: ['#0C0614', '#1D0F30', '#2E1A4A', '#45276A', '#5E3A8C', '#8058B0'] }, cloth: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], hot_pink: ['#2A0718', '#7A1246', '#B81E6A', '#E83A90', '#FF6FB4', '#FFB0D6'] } },
   // Each option: [sheet definition basename, ...]; '' = none. Basenames resolve anywhere under sheet_definitions.
   parts: {
     // the bare body every look starts from (skin colour)
@@ -245,8 +247,8 @@ module.exports = {
   swatches: {
     body: ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown', 'black', 'green', 'blue', 'lavender', 'zombie_green', 'pale_green', 'fur_white', 'fur_grey', 'fur_tan', 'fur_brown', 'steel', 'gold', 'crimson'],
     eye: ['blue', 'brown', 'green', 'gray', 'orange', 'purple', 'red', 'yellow'],
-    hair: ['black', 'dark_brown', 'chestnut', 'ginger', 'redhead', 'blonde', 'platinum', 'white', 'gray', 'blue', 'green', 'pink', 'purple', 'violet'],
-    cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan'],
+    hair: ['black', 'dark_brown', 'chestnut', 'ginger', 'redhead', 'blonde', 'platinum', 'white', 'gray', 'blue', 'green', 'pink', 'purple', 'violet', 'lime', 'deep_purple'],
+    cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan', 'lime', 'hot_pink'],
     metal: ['steel', 'iron', 'bronze', 'brass', 'copper', 'gold', 'silver', 'ceramic'],
   },
   /* How a two-weapon set is held; the grip picks the attack. `idle` and `order` list frames of the attack sheet (the stance,
