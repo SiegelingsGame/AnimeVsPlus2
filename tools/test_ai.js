@@ -132,7 +132,7 @@ check('no Blitz before the first Focus', {}, {}, (B, u, t) => { u.stamina = 15; 
 check('Swordsman resolves at once (Crit Strikes)', { cls: 'SWORDSMAN' }, {}, (B, u, t) => {
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999;
 }, { action: 'resolve' });
-check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { action: 'block', why: 'poisoned' });
+check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.poison = 500; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { action: 'block', why: 'poisoned' });
 // Poison ticks on a Blitz as well as on an attack.
 {
   const r = duel({}, {}, (B, u, t) => { u.focusCount = 1; u.stamina = 15; u.hp = 400; u.poison = 90; t.hp = 99999; });
@@ -145,6 +145,15 @@ check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.pois
   if (!ok) fails++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} a Blitz sets poison off, and can knock the blitzer out`);
 }
+// A Block sets off half the poison, and never less than D.STACK_ELEMENTS.POISON.blockMin.
+{
+  const blocked = (poison, hp) => { const r = duel({}, {}, (B, u, t) => { u.hp = hp; u.poison = poison; t.hp = 99999; }); E.act(r.B, r.u, 'block'); return r.u; };
+  const half = blocked(90, 400), floor = blocked(6, 400), clean = blocked(0, 400), out = blocked(90, 40);
+  const ok = half.hp === 355 && floor.hp === 390 && clean.hp === 400 && out.dead;
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} a Block sets off half the poison, at least 10, and none without poison`);
+}
+check('attacks when even a Block would set off fatal poison', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { why: 'special' });
 // Enemies don't get to dodge their poison: it never wears off, so holding back would stall the battle for ever.
 {
   const poisoned = (stamina, focused) => {

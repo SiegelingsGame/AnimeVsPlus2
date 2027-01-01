@@ -1606,6 +1606,7 @@
       if (u.blockFocus) log(B, `♟️ ${u.name} will craft a Strategy Point when they enter Focus.`, 'eff');
     }
     hook(B, 'block', u);
+    poisonTick(B, u, 'blocking', 'block');
   }
 
   function strategyProtection(tier) {
@@ -1756,10 +1757,17 @@
     return power;
   }
 
-  /** Poison hurts its carrier each time they attack or Blitz (`doing` names which, for the log). */
-  function poisonTick(B, u, doing) {
+  /** What `u`'s poison deals when they act: the whole stack on an attack or Blitz; on a Block a share of it with a floor
+   *  (D.STACK_ELEMENTS.POISON blockShare / blockMin). 0 when not poisoned. */
+  function poisonHarm(u, action) {
+    if (!(u.poison > 0)) return 0;
+    const P = D.STACK_ELEMENTS.POISON;
+    return action === 'block' ? Math.max(P.blockMin, Math.round(u.poison * P.blockShare)) : Math.round(u.poison);
+  }
+  /** Poison hurts its carrier each time they attack, Blitz or Block (`doing` names which, for the log). */
+  function poisonTick(B, u, doing, action) {
     if (!(u.poison > 0) || u.dead) return;
-    const p = Math.round(u.poison);
+    const p = poisonHarm(u, action);
     dealRaw(B, null, u, p, '🧪 poison');
     log(B, `🧪 ${u.name} takes ${fmt(p)} poison damage while ${doing}.`, 'dot');
   }
@@ -1995,7 +2003,7 @@
     t[S.key] = after;
     if (added > 0) {
       ev(B, t, added, S.key);
-      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack or Blitz.`
+      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack or Blitz, and half when they Block.`
         : `🩻 ${t.name}'s rot builds to ${fmt(Math.round(after))} — they take it every time they attack.`, 'eff');
     }
     return added;
@@ -2374,7 +2382,9 @@
   function aiChoose(B, u) {
     const A = D.AI;
     const acts = actionList(B, u);
-    const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
+    // Poison goes off on an attack or Blitz (all of it) and on a Block (part of it): never Blitz or Block into a fatal tick.
+    const selfHarm = poisonHarm(u), fatal = a => (a === 'blitz' || a === 'block') && poisonHarm(u, a) >= u.hp;
+    const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled && !fatal(a); };
     const foes = foesOf(B, u);
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
     const hpPct = u.hp / u.maxHp;
@@ -2439,10 +2449,10 @@
     }
     const bossAllIn = me.bloodlust || me.enraged || me.revive && u.isBoss;
 
-    // 4. Poison would kill you if you attack: the player's side (A.poisonHoldSides) protects or buffs instead.
-    //    Enemies attack anyway and go down to it: poison never wears off, so holding back would stall the battle for ever.
-    const selfHarm = u.poison || 0; // rot only lowers max HP, so it can't kill
-    const attackSafe = selfHarm < u.hp || !A.poisonHoldSides.includes(u.side);
+    // 4. Poison would kill you if you attack: the player's side (A.poisonHoldSides) blocks or buffs instead, while a
+    //    Block's smaller tick is survivable. Enemies attack anyway and go down to it: poison never wears off, so holding
+    //    back would stall the battle for ever. (Rot only lowers max HP, so it can't kill.)
+    const attackSafe = selfHarm < u.hp || !A.poisonHoldSides.includes(u.side) || !can('block');
     // 5. Finish a foe with the cheapest attack that kills.
     if (attackSafe) for (const sl of attacks) {
       const kill = foes.find(f => hit(f, sl) >= f.hp);
@@ -2492,7 +2502,7 @@
 
     // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus now: it ends this turn but, unlike
     // falling below 10 ST (auto Focus spends the next turn), you come back at Focus stamina and act.
-    if (can('blitz') && u.stamina < COST.enhancer && !u.recover && selfHarm < u.hp) return choose('blitz', null, 'blitz:lowStamina'); // poison ticks on a Blitz
+    if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
 
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
     //    With 20–29 stamina a basic leaves 10+, so you strike again instead of focusing alongside them.
@@ -2531,7 +2541,7 @@
 
     // 9. Enhancer: only when its rule says this is the right moment.
     if (plans.length) return choose(plans[0].action, plans[0].plan, plans[0].why);
-    if (!attackSafe) return choose('block', null, 'poisoned'); // never Blitz: poison ticks on it too
+    if (!attackSafe) return choose('block', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
     const saving = ultArmed(u) && u.stamina >= A.ultStamina;
@@ -2542,7 +2552,7 @@
     if (slots.length && can('block') && u.lastTurnAction !== 'block') return choose('block', null, 'learned:noOpening');
     const support = acts.find(a => a.enabled && a.move?.type);
     if (support) return choose(support.action, support.target === 'ally' || support.target === 'all' ? u : target, 'enh:' + support.move.type);
-    if (can('blitz') && selfHarm < u.hp) return choose('blitz', null, 'blitz');
+    if (can('blitz')) return choose('blitz', null, 'blitz');
     return choose('block', null, 'fallback');
   }
 

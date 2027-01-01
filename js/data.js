@@ -294,7 +294,7 @@
     LIGHT:    { emoji: '🌕', color: '#fff2a8', short: 'Raises ATK. Stored Light bursts when the target Focuses.', desc: 'Raises your ATK.\n40% of the damage is stored on the target as Light. When the target Focuses, the stored Light hits it all at once.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
     DARK:     { emoji: '🌑', color: '#5b4b8a', short: 'Penetrates all protections. Drains stamina.', desc: 'Penetrates Shields, Barriers and Parries.\nDrains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
     ROT:      { emoji: '🩻', color: '#9a8a4a', short: 'Rots the target. Rot eats away its max HP.', desc: 'The hit itself deals no damage. It adds Rot instead, and penetrates Shields and Parries.\nEach hit adds Rot: 45% of the hit, up to 25% of the target\'s max HP.\nEach time the target attacks, its max HP drops by the Rot stored. Current HP only drops if it is above the new max.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
-    POISON:   { emoji: '🧪', color: '#7bd148', short: 'Poisons the target. Hurts it when it attacks or Blitzes.', desc: 'The hit itself deals no damage. It adds Poison instead, and penetrates Shields and Parries.\nEach hit adds Poison: 60% of the hit, up to 30% of the target\'s max HP.\nPoison hurts the target each time it attacks or Blitzes.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
+    POISON:   { emoji: '🧪', color: '#7bd148', short: 'Poisons the target. Hurts it when it attacks or Blitzes.', desc: 'The hit itself deals no damage. It adds Poison instead, and penetrates Shields and Parries.\nEach hit adds Poison: 60% of the hit, up to 30% of the target\'s max HP.\nPoison hurts the target each time it attacks or Blitzes.\nBlocking sets off half of it, and never less than 10.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
     RANGED:   { emoji: '🏹', color: '#c2b280', short: 'Ranged Specials and Ultimates hit harder. Gains accuracy.', desc: 'Ranged Specials and Ultimates deal 1.4× damage. Ranged Basics do not.\nEvery 3rd Ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
     GUN:      { emoji: '🔫', color: '#9aa5b1', short: 'Penetrates Shields. Can strike twice.', desc: 'Penetrates Shields.\n40% chance to strike twice. A double strike also lowers the target\'s DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
     NATURE:   { emoji: '🌿', color: '#4caf50', short: 'Saps ATK and DEF. Heals you.', desc: 'Lowers the target\'s ATK and DEF.\nHeals you and raises your max HP by 35% of the damage.', weak: ['FIRE', 'POISON'], resist: ['WATER', 'EARTH'] },
@@ -611,9 +611,10 @@
   // ---------- Battle AI tuning (used by aiChoose in js/engine.js) ----------
   // Thresholds for the rule-based AI, which picks moves the way the Discord bot did.
   // Poison and Rot deal no direct damage: a hit adds this share of the damage it would have dealt (Mages more) to a
-  // stack on the target, capped at cap × max HP, and the target takes the whole stack every time they attack (poison: or Blitz).
+  // stack on the target, capped at cap × max HP, and the target takes the whole stack every time they attack.
+  // Poison also goes off in full on a Blitz, and on a Block for blockShare of the stack (never less than blockMin).
   const STACK_ELEMENTS = {
-    POISON: { key: 'poison', mult: 0.6, mageMult: 0.8, cap: 0.3 },
+    POISON: { key: 'poison', mult: 0.6, mageMult: 0.8, cap: 0.3, blockShare: 0.5, blockMin: 10 },
     ROT: { key: 'rot', mult: 0.45, mageMult: 0.6, cap: 0.25 },
   };
 
@@ -678,8 +679,8 @@
     weakTarget: 40,          // target bonus when one of your attacks hits a weakness
     blockedTarget: 40,       // target penalty when the foe is known to block all your attacks (B.intel)
     bloodlustHeal: 0.35,     // Bloodlust heals the boss for this share of its damage, so blocking it is worth more
-    poisonHoldSides: ['party'], // sides whose AI holds back an attack that its own poison would make fatal. Poison never
-                             // wears off, so an enemy that held back stalled for ever (and a Poison-only party could not finish it)
+    poisonHoldSides: ['party'], // sides whose AI blocks (half the poison) rather than make an attack its own poison would make
+                             // fatal. Enemies attack anyway: poison never wears off, and holding back used to stall the battle
   };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 
