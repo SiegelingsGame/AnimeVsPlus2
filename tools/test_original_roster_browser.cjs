@@ -46,12 +46,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.waitForFunction(() => AVWorld.ready(), null, { timeout: 60000 });
     await page.locator('#go').click(); await page.waitForSelector('#world-host');
     let s = await saved(); const hero = s.roster[0];
-    assert.equal(s.v, 26); assert.equal(hero.name, studio.shown.dn); assert.equal(hero.card, studio.shown.n); assert.equal(hero.universe, 'Naruto');
+    assert.equal(s.v, 27); /* was 26: v27 (2027-01-02) made the five worlds the main story */ assert.equal(hero.name, studio.shown.dn); assert.equal(hero.card, studio.shown.n); assert.equal(hero.universe, 'Naruto');
     const sig = hero.moves.filter(m => m.signature).map(m => m.name);
     assert.ok(sig.length >= 3 && sig.every(n => [...studio.shown.m, studio.shown.e].includes(n)), 'the hero\'s signature moves are the original ones');
     const unit = await page.evaluate(h => { const u = AVEngine.makeUnit(h, 'party'); return { name: u.name, moves: Object.values(u.moves).filter(Boolean).map(m => m.name) }; }, hero);
     assert.equal(unit.name, studio.shown.dn);
-    console.log('ok    a new premade hero is saved at v26 under the original name and moves, with its card id unchanged');
+    console.log('ok    a new premade hero is saved at v27 under the original name and moves, with its card id unchanged');
 
     // An old save: the same hero as v25 wrote it, with the borrowed names.
     await page.evaluate(({ shown }) => {
@@ -66,7 +66,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('[data-m="cont"]').click();
     await page.locator('#create-path').click(); // the Continue card
     await page.waitForSelector('#world-host');
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).v === 26);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).v === 27); // the newest version; the v26 step still does the renaming
     s = await saved();
     assert.equal(s.roster[0].name, studio.shown.dn, 'the old save\'s hero has the original name');
     assert.equal(s.roster[0].card, studio.shown.n); assert.equal(s.roster[0].id, hero.id);
@@ -79,7 +79,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     const menu = await page.evaluate(() => document.body.innerText);
     await shot('roster-party');
     assert.ok(menu.includes(studio.shown.dn) && !menu.includes(studio.shown.n), 'the party menu shows the original name');
-    console.log('ok    a v25 save with borrowed names is moved to v26 on Continue, and the party menu shows the new name');
+    console.log('ok    a v25 save with borrowed names is moved through v26 to v27 on Continue, and the party menu shows the new name');
     assert.deepEqual(errors, []); console.log('Original roster browser check passed.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

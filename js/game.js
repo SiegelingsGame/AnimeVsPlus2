@@ -770,7 +770,7 @@
 
   function newState(hero) {
     return {
-      v: 26, battleCheckpoint: null, pendingPokemonCapture: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 27, battleCheckpoint: null, pendingPokemonCapture: null, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -961,6 +961,9 @@
       for (const pet of st.cardSummons || []) { const card = E.cardById(pet.fromCard, pet.u), i = card?.om ? card.om.indexOf(pet.an) : -1; if (i >= 0 && i < 3) pet.an = card.m[i][0]; }
       st.v = 26;
     }
+    // v27: with the rift open the five worlds are the main story (js/journal.js). The cord's pull used to make the search for the sister
+    // the followed goal by itself, which sent the chip to the older universes: hand it back to the story once. Picking the search again still works.
+    if (st.v < 27) { if (st.follow === UB.id && P.portalFormed(st)) st.follow = st.followIn = null; st.v = 27; }
     // Recruits and Rangers who joined before this fix hold their trait's tuning key ('linkChain'), which the battle does not know. No save version change.
     for (const c of st.roster) if (c.recruitId && c.testTrait && !TR.NEW_TRAITS[c.testTrait]) { const t = E.recruitTrait(c.recruitId); if (t) c.testTrait = t; else delete c.testTrait; }
     // Mitsuri Kanroji's card once had SPD 770 (a typo for 77), and fighters keep a copy. No save version change.
@@ -4594,15 +4597,15 @@
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     if (WQS.universeOf(map.id)) return [];
     const local = willowmereMarkers(map);
-    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, ...BA.marker(S, map.id) ? [] : [{ ...BA.archSign, kind: 'side' }]];
-    if (map.id === BA.id) return [...local, { ...BA.RIFT, lift: 2.7, kind: 'side', label: 'Universe Rift' }];
+    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, ...BA.marker(S, map.id) ? [] : [{ ...BA.archSign, kind: BA.portals(S) ? 'main' : 'side' }]]; // the arch is the way to the main story while the five worlds are
+    if (map.id === BA.id) { const next = BA.portals(S)?.targets[0]; return [...local, ...next?.map === map.id && !BA.marker(S, map.id) ? [{ x: next.x, y: next.y, lift: 2.7, kind: 'main', label: next.label }] : [], { ...BA.RIFT, lift: 2.7, kind: 'side', label: 'Universe Rift' }]; }
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
     if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
     const add = (x, y, kind, label) => markers.push({ x, y, kind, label });
     if (story) {
       const stages = map.pois[story.ri].stages;
-      if (story.next !== story.boss) add(...stages[story.next], 'main', story.region.stages[story.next].name);
+      if (story.next !== story.boss) add(...stages[story.next], P.portalFormed(S) ? 'side' : 'main', story.region.stages[story.next].name); // with the rift open the regions are optional (js/journal.js)
       add(...stages[story.boss], 'boss', story.region.stages[story.boss].name);
     }
     map.sideQuests.forEach((quest, ri) => {
@@ -5013,18 +5016,21 @@
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests, storyMet())));
     const trail = UB.journal(S);
     const scenes = Beats.scenes(S);
-    const main = [
-      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
+    // With the rift open the five worlds are the main quest; the six regions and the search go under their own heading (D.GOAL_TIERS).
+    const five = BA.portalsJournal(S), T = D.GOAL_TIERS, was = five ? T.optional : T.main;
+    const older = [
+      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: five ? `${T.optional} · your story` : 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
         body: `${trail.trail ? `<p class="cord-trail">🧵 She’s remembered in <b>${trail.trail.total}</b> worlds past the rift. You’ve found <b>${trail.trail.found}</b>.</p>` : ''}<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
           <div class="cord-again">${scenes.map(b => `<button class="btn" data-memory="${b.id}">${esc(b.title)}</button>`).join('')}${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
-      story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
+      story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: was, state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
         body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
-        : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
-      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'The Bastion, through Willowmere’s Old Arch', state: 'active', progress: 'Explore',
-        status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
+        : questRow('main', { icon: '🏆', name: 'Every region cleared', where: was, state: 'done', status: 'You have beaten every region boss.' }),
+      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: T.rift.name, where: T.rift.where, state: 'active', progress: T.rift.progress, status: esc(T.rift.status) }),
     ].filter(Boolean);
+    const main = five ? [questRow(BA.PORTALS.id, { icon: five.icon, name: five.name, where: T.main, state: five.done ? 'done' : 'active', progress: five.progress, status: esc(five.status),
+      body: `<ul class="world-rows">${five.rows.map(r => `<li><b>${r.done ? '✓ ' : ''}${esc(r.name)}</b> ${esc(r.line)}</li>`).join('')}</ul>` })] : older;
     for (const a of Arcs.list(S).filter(a => a.started)) main.push(questRow('personal:' + a.id, {
       icon: '✦', name: a.title, where: a.name, state: a.done ? 'done' : 'active',
       status: esc(a.done ? a.postgame || (a.response === null && UB.seen(S, 'campaign:chair') ? 'Aurelion made an offer. Talk before you go.' : a.lines[0]) : a.objective),
@@ -5052,7 +5058,7 @@
     const rank = { ready: 0, active: 1, new: 2, done: 3 };
     const sorted = rows => rows.map(h => [rank[(h.match(/qx-(\w+)"/) || [])[1]] ?? 1, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
-    t.innerHTML = section('⚔️ Main quest', main, '')
+    t.innerHTML = section('⚔️ Main quest', main, '') + (five ? section(T.section, older, '') : '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
       + section('🎖️ Class deeds', Object.keys(D.CLASSES).filter(cls => CD.count(S, cls) || partyChars().some(c => c.cls === cls)).map(cls => {
         const n = CD.count(S, cls), next = CD.next(S, cls);
@@ -5088,11 +5094,11 @@
       const on = goal.id === current?.id, way = J.route(goal, here, S);
       return `<button type="button" class="goal-row${on ? ' on' : ''}" data-goal="${esc(goal.id)}" aria-pressed="${on}">
         <i class="goal-ico goal-${goal.kind}${goal.ready ? ' goal-ready' : ''}" aria-hidden="true">${goal.ready ? '?' : GOAL_ICONS[goal.kind]}</i>
-        <span><b>${esc(goal.name)}</b><small>${goal.kind === 'side' ? '' : 'Main story · '}${esc(goal.where)}</small><em>${esc(goal.step)}</em></span>
+        <span><b>${esc(goal.name)}</b><small>${D.GOAL_TIERS[J.tier(goal)] ? D.GOAL_TIERS[J.tier(goal)] + ' · ' : ''}${esc(goal.where)}</small><em>${esc(goal.step)}</em></span>
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : UB.why(S) + TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : current?.id === BA.PORTALS.id ? BA.PORTALS.why : beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : UB.why(S) + TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
@@ -5314,7 +5320,7 @@
   /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
   function cordPulls(exp) {
     if (!UB.pullDue(S) || BA.inside(S) || exp.map.id === BA.id || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
-    UB.remember(S, 'pull'); if (!S.follow) J.follow(S, UB.id, exp.state()); save(); exp.updateGoal();
+    UB.remember(S, 'pull'); save(); exp.updateGoal(); // the search is optional now: the cord pulls, but the followed goal stays the five worlds
     exp.say('Red cord', UB.pull, null, null, { skip: true });
   }
   /** The hero's sister as a sprite, dressed once per session. `[sister, child]` are the prologue's own pair. */

@@ -55,7 +55,8 @@ const back = J.route(J.followed(s, home), home, s); assert.deepEqual([back.x, ba
 assert.deepEqual(s.quests, {}, 'reading a clue never touches that world’s quest');
 for (const part of Object.keys(U.reply)) {
   const done = JSON.parse(JSON.stringify(s)); U.remember(done, part);
-  assert.equal(U.answer(done), part); assert.equal(U.goal(done), null); assert.equal(J.followed(done, home).id, 'main'); assert.equal(U.marker(done, 'town:0'), null); assert.match(U.journal(done).status, /answered/);
+  // was 'main': since 2027-01-02 the six regions are optional once the rift is open, and go by their own id (this test loads no Bastion, so they are all that is left)
+  assert.equal(U.answer(done), part); assert.equal(U.goal(done), null); assert.equal(J.followed(done, home).id, J.REGIONS_ID); assert.equal(J.tier(J.followed(done, home)), 'optional'); assert.equal(U.marker(done, 'town:0'), null); assert.match(U.journal(done).status, /answered/);
 }
 
 // The tutorial's own fight does all three things. Each memory comes once, and only to somebody who was there.

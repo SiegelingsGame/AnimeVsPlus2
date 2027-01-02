@@ -75,7 +75,7 @@ const hook = `
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 26); // Legacy arms must survive later migrations, including the Capture receipt.
+    assert.equal(saved.v, 27); // (was 26 until the five worlds became the main story, 2027-01-02) Legacy arms must survive later migrations, including the Capture receipt.
     assert.equal(saved.pendingPokemonCapture, null);
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);

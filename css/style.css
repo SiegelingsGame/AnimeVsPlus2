@@ -4856,6 +4856,10 @@ body:has(.menu-panel, .modal.theatre) .arc-clear { visibility: hidden; }
 .cord-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .cord-notes li { padding-left: 10px; border-left: 3px solid #e0304f; font-size: 14px; line-height: 1.45; }
 .cord-notes b { display: block; }
+/* the five worlds in the Quests tab: one line each, ink bar instead of the red cord */
+.world-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.world-rows li { padding-left: 10px; border-left: 3px solid var(--ink); font-size: 14px; line-height: 1.45; }
+.world-rows b { display: block; }
 .cord-trail { margin: 0 0 10px; }
 .cord-again { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-height: 500px) { .modal.letter-modal { width: min(620px, 100%); } .letter { padding: 20px 20px 12px; } .letter h2 { font-size: 38px; margin-bottom: 4px; } .letter p { font-size: 14px; line-height: 1.4; margin-bottom: 6px; } .letter > b { margin: 0 0 8px; font-size: 14px; } .letter .btn { min-height: 44px; } .letter-marks { grid-template-columns: repeat(4, 30px); top: 24px; } }

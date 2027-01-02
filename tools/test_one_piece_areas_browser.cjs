@@ -115,7 +115,7 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         for (let n = 0; n < 6 && !await page.evaluate(m => AVMissions.isDone(areaTest.state().ws.keys, m), mission); n++) { await round(true); await page.waitForTimeout(300); if (!await page.evaluate(() => areaTest.battle()) && !await page.locator('.modal').count() && await thing(`o.fight === '${key}'`)) await page.evaluate(({ x, y }) => __AVX.interact({ x, y }), post); }
         await settled(`${A}pennywharf`); assert.ok(!await thing(`o.fight === '${key}'`), 'the post is done here');
         // ---- a save from before the areas
-        await page.evaluate(old => areaTest.load(old), OLD); await settled(OLD.world.map); assert.deepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y, areaTest.state().v]), [OLD.world.x, OLD.world.y, 26], 'an old save stands where it stood');
+        await page.evaluate(old => areaTest.load(old), OLD); await settled(OLD.world.map); assert.deepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y, areaTest.state().v]), [OLD.world.x, OLD.world.y, 27 /* was 26 before 2027-01-02: v27 made the five worlds the main story */], 'an old save stands where it stood');
       }
 
       if (part === 'last') {
