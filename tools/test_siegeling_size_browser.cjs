@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
-const FIGHTS = { evolutions: [['draco', 'dracoil', 'sgp_bob'], ['breezee', 'gagglestand', 'hurricrane']], legendaries: [['pylord', 'gymstone', 'glaciemperor'], ['aerovane', 'draco', 'sgp_bob']] };
+const FIGHTS = { evolutions: [['draco', 'dracoil', 'sgp_bob'], ['breezee', 'gagglestand', 'hurricrane']], mixed: [['draco', 'sgp_bob', 'dracoil'], ['pylord', 'solgator', 'sundile']], legendaries: [['pylord', 'gymstone', 'glaciemperor'], ['aerovane', 'draco', 'sgp_bob']] };
 const ROW = ['sg_draco', 'sg_dracoil', 'sg_sundile', 'sg_raydile', 'sg_solgator', 'sg_breezee', 'sg_hurricrane', 'sgp_bob', 'sg_pylord', 'sg_glaciemperor', 'sg_aerovane'];
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

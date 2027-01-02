@@ -41,7 +41,7 @@ for (const [id, sp] of legends) { assert.deepStrictEqual(sp.real, ['walk'], `${i
     assert(tall(line[0]) < tall(line[1]) && tall(line[1]) < tall(line[2]), line.join(' < '));
   const legend = ids.filter(id => all[id].rarity === 'LEGENDARY'), rest = ids.filter(id => all[id].rarity !== 'LEGENDARY');
   assert(legend.length >= 12 && Math.min(...legend.map(tall)) > Math.max(...rest.map(tall)), 'every Legendary stands over everything else');
-  assert(Math.min(...legend.map(tall)) >= 1.44 - 1e-9 && tall('draco') < 1, 'a Legendary towers over a squire; a Common does not reach one');
+  assert(Math.min(...legend.map(tall)) >= 2.3 && tall('draco') < 1, 'a Legendary is more than twice the height of a squire; a Common does not reach one');
 }
 assert(fs.existsSync(path.join(root, S.stills.sheet)), 'the stills sheet is in the repo');
 for (const [id, st] of Object.entries(S.stills.at)) { assert(!S.sprites[id] && !S.cards.some(c => c.id === id), `${id} is a still, so it is not a fighter`); assert(st.name && st.col >= 0 && st.row >= 0, `${id} has a name and a cell`); }

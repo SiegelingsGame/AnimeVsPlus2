@@ -470,7 +470,7 @@
   // Figures on the board of twelve Lands in Sanctuary City: the Legendary of each Land that is not built. The owner's card data is followed where it has a picture (Conchious, Voidmaw, Cosmic Oracle);
   // where the card Legendary has none, the figure is the one the campaign's temple list names (Siegebot, Zeel, Mors), and Venomfen and Dawnhaven have only that list (Toxsleaf, Patience).
   anchors.figures = [['Tideglass', 'conchious', 'Conchious'], ['Ironhold', 'siegebot', 'Siegebot'], ['Stormspire', 'zeel', 'Zeel'], ['Venomfen', 'toxsleaf', 'Toxsleaf'], ['Dawnhaven', 'patience', 'Patience'], ['Gloamwood', 'voidmaw', 'Voidmaw'], ['Dreamfold', 'cosmicoracle', 'Cosmic Oracle'], ['Hollow March', 'mors', 'Mors']];
-  anchors.people.push(...anchors.figures.map(([land, id, name], n) => ['sanctuary', 7 + n % 4 * 2, 7 + (n / 4 | 0) * 2, name, 'sg_' + id, [`A carved figure on the board: ${name}, the Legendary of ${land}.`, 'That road doesn’t start here.'], null, { wander: 0, size: 0.45, figure: true }]));
+  anchors.people.push(...anchors.figures.map(([land, id, name], n) => ['sanctuary', 7 + n % 4 * 2, 7 + (n / 4 | 0) * 2, name, 'sg_' + id, [`A carved figure on the board: ${name}, the Legendary of ${land}.`, 'That road doesn’t start here.'], null, { wander: 0, size: 0.28, figure: true }]));
   for (const w of [anchors, magik, supercity, sinners, rifters]) w.level = LEVELS[w.key];
   root.AVFiveWorldData = { worlds: [anchors, magik, supercity, sinners, rifters] };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorldData;
