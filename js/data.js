@@ -913,14 +913,14 @@
     // Five more (owner, 2027-01-02). Boggrin and Domminus hold the rifts in the story, so nobody meets them on the road as fighters except
     // Boggrin on the walk home from Gorran's camp (boggrinFights, js/game.js: never kept). Soren, Aradia and Aero are heroes only, so far:
     // the story does not bring them in. Elements, Domminus's, Aradia's and Aero's classes, Boggrin's Manifest and Zephyr are the owner's;
-    // Soren's class, the traits and the other names are drafts.
+    // so is Soren's (Mage); the traits and the other names are drafts.
     boggrin: { name: 'Boggrin', cls: 'TANK', element: 'FIRE', ranger: true, home: true, trait: 'reservoir', blurb: 'A devout smith with a steel leg of his own making. What he can picture, he can Manifest: a shield, a wall, a hammer of light.',
       moves: { basic: ['Dawn Hammer', null, 'LIGHT'], special: ['Shield Shove', null, 'PHYSICAL'], ultimate: ['Azure Flame', null, 'FIRE'], enhancer: ['Manifest', 'CREATION'] },
       look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'none', headwear: 'none', torso: 'plate', cape: 'none', hands: 'gloves', legs: 'plate', feet: 'plate', weapon: 'knight', colors: { skin: 'olive', eye: 'brown', hair: 'dark_brown', torso: 'steel', hands: 'brown', legs: 'steel', feet: 'steel' } } },
     domminus: { name: 'Domminus', cls: 'MAGE', element: 'DEATH', ranger: true, home: true, trait: 'finalHour', blurb: 'A curious, reckless witch who talks to animals and holds back a hunger. Where you come from isn’t who you are.',
       moves: { basic: ['Bramble Hex', null, 'NATURE'], special: ['Raven’s Toll', null, 'DEATH'], ultimate: ['The Hunger', null, 'DEATH'] },
       look: { body: 'female', build: 'average', height: 'average', head: 'human', hair: 'wavy', headwear: 'hood', torso: 'robe', cape: 'tattered', hands: 'none', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', headwear: 'purple', torso: 'tan', cape: 'purple', legs: 'brown', feet: 'brown' } } },
-    soren: { name: 'Soren', cls: 'ASSASSIN', element: 'LIGHT', ranger: true, home: true, trait: 'zeroPoint', blurb: 'Son of Cera, and the winged brother of darkness who chose the light.',
+    soren: { name: 'Soren', cls: 'MAGE', element: 'LIGHT', ranger: true, home: true, trait: 'zeroPoint', blurb: 'Son of Cera, and the winged brother of darkness who chose the light.',
       moves: { basic: ['Black Feather', null, 'DARK'], special: ['Skyfall', null, 'WIND'], ultimate: ['The Light I Chose', null, 'LIGHT'] }, // his special is flown: wings in the look make wind a dive (js/attack_styles.js WINGED)
       look: { body: 'male', build: 'lean', height: 'tall', head: 'human', hair: 'messy', headwear: 'none', torso: 'coat', cape: 'wings', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'light', eye: 'red', hair: 'black', torso: 'black', cape: 'black', hands: 'black', legs: 'black', feet: 'black' } } },
     aradia: { name: 'Aradia', cls: 'TANK', element: 'NATURE', ranger: true, home: true, trait: 'counterguard', blurb: 'A pink druid, part nymph and part devil, who knows every flower by name. She has picked a great many of them for Eralos, and given him none.',
@@ -931,7 +931,7 @@
       summon: { n: 'Zephyr', an: 'Gale Pounce', p: 110, ty: 'RANGED' }, // the wolf beside him, when no other summon is equipped
       look: { body: 'male', build: 'lean', height: 'average', head: 'elf', hair: 'longmessy', headwear: 'none', torso: 'leather', cape: 'cape', hands: 'bracers', legs: 'pants', feet: 'boots', weapon: 'bow', colors: { skin: 'brown', eye: 'yellow', hair: 'white', torso: 'forest', cape: 'forest', hands: 'brown', legs: 'brown', feet: 'brown' } } },
     // A bonus hero (owner, 2027-01-02): on the Unbound tile after the Rangers, and not one of them (`bonus`). Nobody meets him in the story yet.
-    // Water, the trident and who he is are the owner's; class, trait and move names are drafts.
+    // Water, the trident and who he is are the owner's; so is his class (Tactician); trait and move names are drafts.
     velnos: { name: 'Velnos Morze', cls: 'TACTICIAN', element: 'WATER', bonus: true, trait: 'linkChain', blurb: 'A Corussi knight of the sea, born to the phalanx. Captain of the Sapphire Reign, a great privateer of the island nation of Seelin.',
       moves: { basic: ['Trident Drive', null, 'WATER'], special: ['Breaking Phalanx', null, 'WATER'], ultimate: ['The Sapphire Reign', null, 'WATER'] },
       look: { body: 'male', build: 'buff', height: 'tall', head: 'elf', hair: 'coral', headwear: 'none', torso: 'plate', cape: 'none', hands: 'bracers', legs: 'plate', feet: 'plate', weapon: 'coraltrident', colors: { skin: 'deep_blue', eye: 'orange', hair: 'orange', torso: 'sapphire', hands: 'orange', legs: 'sapphire', feet: 'sapphire' } } },

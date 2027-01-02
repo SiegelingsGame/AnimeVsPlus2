@@ -113,7 +113,7 @@ assert(D.START_CARDS.premade.line.includes('worlds') && D.START_CARDS.premade.tr
     // the owner's list of 2027-01-02
     assert.deepEqual(['basic', 'special', 'ultimate'].map(s => [mv('sprocket', s).name, mv('sprocket', s).element]), [['Furious Combo', 'PHYSICAL'], ['Shadow Punch', 'DARK'], ['Battle Arena Blitz', 'RECKLESS']]);
     assert.equal(mv('lunarion', 'ultimate').element, 'DEATH'); assert.equal(D.RECRUITS.lunarion.look.weapon, 'greatsword'); assert.equal(D.RECRUITS.cora.look.weapon, 'oakblade');
-    const want = { domminus: ['MAGE', ['NATURE', 'DEATH', 'DEATH']], soren: [null, ['DARK', 'WIND', 'LIGHT']], aero: ['SUMMONER', ['RANGED', 'RANGED', 'RANGED']], boggrin: ['TANK', ['LIGHT', 'PHYSICAL', 'FIRE']], aradia: ['TANK', null], velnos: [null, ['WATER', 'WATER', 'WATER']] };
+    const want = { domminus: ['MAGE', ['NATURE', 'DEATH', 'DEATH']], soren: ['MAGE', ['DARK', 'WIND', 'LIGHT']], aero: ['SUMMONER', ['RANGED', 'RANGED', 'RANGED']], boggrin: ['TANK', ['LIGHT', 'PHYSICAL', 'FIRE']], aradia: ['TANK', null], velnos: ['TACTICIAN', ['WATER', 'WATER', 'WATER']] };
     for (const [id, [cls, three]] of Object.entries(want)) { const h = E.heroFromRecruit(id, {}); assert(h.look && h.spriteMode === 'custom' && h.testTrait, id); if (cls) assert.equal(h.cls, cls, id); if (three) assert.deepEqual(els(id), three, id); E.heroFromRecruit(id, { level: 40 }); }
     assert(els('aradia').every(e => e === 'NATURE' || e === 'LIFE') && els('aradia').includes('LIFE'), 'Aradia: nature and life'); assert.equal(D.RECRUITS.rg_vex.cls, 'MAGE');
     { const b = mv('boggrin', 'enhancer'); assert.equal(b.name, 'Manifest'); assert.equal(b.type, 'CREATION'); }

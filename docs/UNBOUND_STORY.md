@@ -59,7 +59,7 @@ Later the same day the owner added Vex, Yohan and Bobo. With thirteen (eighteen 
 | **Vex** | Daughter of Lucius, a Prince of Hell. A fire savant. Stayed at the Bastion to mind the hearth. | Mage (draft; fire, with a darkness basic) | Not written yet. |
 | **Yohan** | A blood hunter and warden, half elf and half vampire, with a wolf in him. Went out after Boggrin by himself. | Monstrosity (owner; Blood Wolf, Great Axe, Wolf Form: bleed, physical, bleed) | Not written yet. |
 | **Bobo** | A stunted kobold who says he is a dragon. Went looking for Yohan and Boggrin. | Fighter (draft; physical, fire, Draconic ultimate) | Not written yet. |
-| **Soren** | Son of Cera. The winged brother of darkness who chose light. | Assassin (draft; darkness, wind, light) | Not written yet. |
+| **Soren** | Son of Cera. The winged brother of darkness who chose light. | Mage (owner; darkness, wind, light) | Not written yet. |
 | **Aradia** | A pink nymph devil and druid who loves flowers, and Eralos. | Tank (owner; nature and life) | Not written yet. |
 | **Aero** | A changeling ranger who runs with, and as, the wolf Zephyr. | Summoner (owner; all ranged) | Not written yet. |
 
