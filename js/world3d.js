@@ -2351,12 +2351,13 @@
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
         if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
-        const bulk = (root.AVWildBulk?.(key) || 1) * (root.AVCustom?.species?.(key)?.world || 1); // a species may stand taller than its cell (the owner's people and Legendaries, js/siegeling_people.js)
-        const mesh = this.addCutout(key, 0, 0, 1.25 * bulk, false, null);
+        const bulk = (root.AVWildBulk?.(key) || 1) * (root.AVCustom?.species?.(key)?.world || 1); // a species may stand taller than its cell (the owner's people and Siegelings: js/siegeling_people.js, js/siegeling_sprites.js)
+        const pic = root.AVCustom?.pictureOf?.(key) || { quad: 1, foot: 0 };
+        const mesh = this.addCutout(key, 0, 0, 1.25 * bulk * pic.quad, false, null);
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32 * bulk, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
         shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
-        a = { key, mesh, shadow, frameKey: key, flip: false, lpc: LPC_ID(key) }; this.actors.set(id, a);
+        a = { key, mesh, shadow, frameKey: key, flip: false, lpc: LPC_ID(key), feetDrop: 1.25 * bulk * pic.quad * pic.foot }; this.actors.set(id, a);
       }
       a.seen = true;
       return a;
@@ -2673,7 +2674,7 @@
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         const dance = ex.dancePose(n);
         this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
-        if (n.size) { const a = this.actors.get('npc' + n.id); if (!a.sized) { a.sized = true; a.mesh.scale.multiplyScalar(n.size); } } // smaller than its picture
+        if (n.size) { const a = this.actors.get('npc' + n.id); if (!a.sized) { a.sized = true; a.mesh.scale.multiplyScalar(n.size); a.shadow.scale.multiplyScalar(n.size); a.feetDrop = (a.feetDrop || 0) * n.size; } } // smaller than its picture
         if (n.ghost) { const m = this.actors.get('npc' + n.id).mesh; m.castShadow = false; m.material.opacity = 0.72 + 0.08 * Math.sin(t / 420); m.material.emissiveIntensity = 0.5; m.material.emissive.set('#9fdcff'); } // a memory. Godot: modulate + emission
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;

@@ -810,7 +810,8 @@
           const gunOut = active && mStyle && mStyle.prop === 'gun' && motion.kind === 'cast';
           const lpcId = gunOut && mStyle.holster && root.AVLpc && root.AVLpc.resolve(baseKey);
           const aim = lpcId && root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), mStyle.guns, lpcProgress, lpcId);
-          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: aim ? aim.clip : lpcClip, progress: aim ? aim.progress : lpcProgress, time: t });
+          const pic = root.AVCustom?.pictureOf(baseKey) || { quad: 1, foot: 0 }; // a Siegeling's picture may be larger than its body
+          sprite(g, artKey, o.x, o.y - bob + 16 * sc * pic.quad * pic.foot, sc * pic.quad, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: aim ? aim.clip : lpcClip, progress: aim ? aim.progress : lpcProgress, time: t });
           const pistol = gunOut && root.AVAttackStyle.projectile('gun');
           if (pistol) {
             const face = u.side === 'enemy' ? -1 : 1, s = 9 * sc, k = Math.min(1, lpcProgress / 0.16) * (lpcProgress > 0.86 ? (1 - lpcProgress) / 0.14 : 1);

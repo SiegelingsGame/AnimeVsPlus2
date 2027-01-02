@@ -12,7 +12,11 @@
   const FOCUS_RECOVERY = 90;    // stamina after focusing
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
-  const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10 };
+  const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10,
+    // How tall a Siegeling stands, the Siegelings game's own rule (its js/siege-sprites.js heightVsSquire): a Common is `common` of Squire Bob's height,
+    // times the larger of its rarity and its evolution stage, and a round body gives up some height for its width (`typical` / its fill, kept in `body`).
+    // Ours to add: a Legendary never gives any up, and an evolution stands at least `grow` times as tall as the form it came from. `squire` is Bob's own height in stand sizes (1 = an ordinary foe's picture), `stand` the share of a picture an ordinary body fills.
+    size: { common: 0.72, rarity: { COMMON: 1, UNCOMMON: 1.25, RARE: 1.5, EPIC: 1.75, LEGENDARY: 2 }, stage: [1, 1.25, 1.5], typical: 0.7, body: [0.8, 1.1], grow: 1.1, squire: 1.207, stand: 0.875 } };
   // The ten original traits being playtested beside the universe traits (rules: NEW_TRAITS in js/traits.js).
   // on: offer them in Gear. Flat numbers (ap, bank, link) are multiplied by the fighter's tier and level scale where noted.
   const NEW_TRAITS = {

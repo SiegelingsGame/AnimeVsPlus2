@@ -453,12 +453,12 @@
     ['mirrorlake', 3, 2, 'Old Ferryman', 'sgp_retired_ferryman', ['No ferry on Mirror Lake. I just like an oar in my hand.', 'Tideglass had ferries. That road doesn’t start here.']],
     ['crossgate', -3, 3, 'Hill Shepherd', 'sgp_hill_shepherd', ['Crook’s for the hills, not for you. Mind the road.']],
     ['emberfall', 2, 1, 'Lady Pyla', 'sgp_pyla', ['Emberfall answers to fire, Squire. You walk like someone who wants a fight.', 'Not here. The Cinder Temple, north-east. Fire does not like cowards.'], null, { wander: 0 }],
-    ['emberfall', 3, 1, 'Pyla’s Solgator', 'sg_solgator', ['Solgator lies across the warm stones like it owns them. It does.'], null, { wander: 0 }],
+    ['emberfall', 4, 1, 'Pyla’s Solgator', 'sg_solgator', ['Solgator lies across the warm stones like it owns them. It does.'], null, { wander: 0 }],
     ['emberfall', -3, 2, 'Draco', 'sg_draco', ['A Draco, curled up by a brazier. It snorts one spark at you and goes back to sleep.']],
     ['emberfall', -2, 6, 'Raydile', 'sg_raydile', ['A Raydile sunning itself on the foundry steps. Nobody in Emberfall walks round it. They step over.']],
     ['den', -3, 2, 'Pylord', 'sg_pylord', ['Pylord, the Legendary of Emberfall. The altar flame leans toward it.', 'It looks at the Sigil you carry, and lets you stand there.'], null, { wander: 0, late: 'horn' }],
     ['zephyr', 2, 1, 'Sir Airek', 'sgp_airek', ['The winds of Zephyr Reach keep watch. State your business, traveller.', 'The Skyspire is north. I will be there before you. Wipe your boots.'], null, { wander: 0 }],
-    ['zephyr', 3, 1, 'Airek’s Hurricrane', 'sg_hurricrane', ['Hurricrane stands on one leg with its eyes shut. Every vane in town points at it.'], null, { wander: 0 }],
+    ['zephyr', 4, 1, 'Airek’s Hurricrane', 'sg_hurricrane', ['Hurricrane stands on one leg with its eyes shut. Every vane in town points at it.'], null, { wander: 0 }],
     ['zephyr', -3, 2, 'Gagglestand', 'sg_gagglestand', ['A Gagglestand marches up the lane and back. It seems to be on duty.']],
     ['skyspire', -3, 2, 'Aerovane', 'sg_aerovane', ['Aerovane, sovereign of all skies. The storm bell hums when it breathes.', 'It turns one eye on you, then back to the weather.'], null, { wander: 0, late: 'bell' }],
     ['frostveil', 2, 2, 'Chilldoe', 'sg_chilldoe', ['A Chilldoe, nosing at a lantern. Its breath frosts the glass.']],
@@ -470,7 +470,7 @@
   // Figures on the board of twelve Lands in Sanctuary City: the Legendary of each Land that is not built. The owner's card data is followed where it has a picture (Conchious, Voidmaw, Cosmic Oracle);
   // where the card Legendary has none, the figure is the one the campaign's temple list names (Siegebot, Zeel, Mors), and Venomfen and Dawnhaven have only that list (Toxsleaf, Patience).
   anchors.figures = [['Tideglass', 'conchious', 'Conchious'], ['Ironhold', 'siegebot', 'Siegebot'], ['Stormspire', 'zeel', 'Zeel'], ['Venomfen', 'toxsleaf', 'Toxsleaf'], ['Dawnhaven', 'patience', 'Patience'], ['Gloamwood', 'voidmaw', 'Voidmaw'], ['Dreamfold', 'cosmicoracle', 'Cosmic Oracle'], ['Hollow March', 'mors', 'Mors']];
-  anchors.people.push(...anchors.figures.map(([land, id, name], n) => ['sanctuary', 7 + n % 4 * 2, 7 + (n / 4 | 0) * 2, name, 'sg_' + id, [`A carved figure on the board: ${name}, the Legendary of ${land}.`, 'That road doesn’t start here.'], null, { wander: 0, size: 0.7, figure: true }]));
+  anchors.people.push(...anchors.figures.map(([land, id, name], n) => ['sanctuary', 7 + n % 4 * 2, 7 + (n / 4 | 0) * 2, name, 'sg_' + id, [`A carved figure on the board: ${name}, the Legendary of ${land}.`, 'That road doesn’t start here.'], null, { wander: 0, size: 0.45, figure: true }]));
   for (const w of [anchors, magik, supercity, sinners, rifters]) w.level = LEVELS[w.key];
   root.AVFiveWorldData = { worlds: [anchors, magik, supercity, sinners, rifters] };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorldData;
