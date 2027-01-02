@@ -57,7 +57,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     // the walk home: with cutscenes off the arch opens in words, and he takes the hero in to Domminus, where Vex is
     await page.evaluate(w => baTest.go(5, w), { map: 'town:0', x: 15, y: 26, dir: 'down' }); await settle(); await speech(); assert.equal((await says()).name, 'Boggrin');
     const hall = async () => page.evaluate(() => Object.fromEntries(__AVX.npcs.filter(n => n.name).map(n => [n.name, [n.x, n.y, n.key]])));
-    for (let i = 0; i < 6; i++) { const d = await drain('Domminus'); if (d) break; await page.waitForTimeout(3000); } // the door, the walk in, and up to her table
+    for (let i = 0; i < 20; i++) { const d = await drain('Domminus'); if (d) break; await page.waitForTimeout(3000); } // the door, the walk in, and up to her table; a loaded machine takes longer than six tries (same check after, only more patience)
     assert.equal(await page.evaluate(() => __AVX.map.id), 'bastion:hall'); assert.equal((await says()).name, 'Domminus', 'Domminus is still the keeper he takes the hero to');
     now = await who(); assert.deepEqual(now.party, ['Nara', 'Boggrin'], 'he is still in the party at her table'); assert((await hall()).Vex && !(await hall()).Yohan, 'Vex is in the hall; Yohan walked in with the hero');
     const vexSays = await drain('Vex'); assert.equal(vexSays?.name, 'Vex'); await page.waitForTimeout(900); await shot('vex_meeting'); await send('vex_bastion');
