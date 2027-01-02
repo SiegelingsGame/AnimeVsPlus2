@@ -189,11 +189,17 @@
 
   /** Quick move: the free tile next to the followed goal, { map, x, y, dir }, or null when no open road leads there from `here`.
    *  It only skips the walking: a shut gate still has to be opened, and it stops beside a fight or a door, never on it.
-   *  closed(trigger): is this gate shut? · gone(object): is this thing not there in this save? Main world only. */
-  function quickSpot(goal, here, state, { closed = () => true, gone = () => false } = {}) {
+   *  closed(trigger): is this gate shut? · gone(object): is this thing not there in this save?
+   *  Outside the main world (portal universes, the five worlds, the Bastion) it goes one map at a time, to where `route` points:
+   *  `leg` is set, and `enter` when that spot is a door to walk through. Ask again on the other side with the same goal;
+   *  `seen` lists the maps already walked through, so that it never turns back. */
+  function quickSpot(goal, here, state, { closed = () => true, gone = () => false, seen = [] } = {}) {
     const W = root.AVWorld;
-    if (!goal || universe(here)) return null;
-    if (goal.targets.every(universe)) { const P = root.AVUniverseProgression.PORTAL; goal = { targets: [{ map: 'town:0', x: P.x, y: P.y }] }; }
+    if (!goal) return null;
+    const BA = root.AVBastion, far5 = root.AVFiveWorlds?.parse(here.map);
+    const local = !!universe(here) || !!far5 || here.map === BA?.id;
+    if (!local && BA && goal.targets.every(t => t.map === BA.id)) goal = { targets: [{ map: 'town:0', x: BA.ARCH.x, y: BA.ARCH.y }] };
+    if (!local && goal.targets.every(universe)) { const P = root.AVUniverseProgression.PORTAL; goal = { targets: [{ map: 'town:0', x: P.x, y: P.y }] }; }
     /** Every tile that can be walked to from (x, y), as steps from it (0 = not reached). */
     const flood = (m, x, y) => {
       const n = m.w * m.h, shut = new Uint8Array(n), steps = new Uint32Array(n), at = (a, b) => b * m.w + a;
@@ -214,6 +220,19 @@
       }
       return best;
     };
+    if (local) {
+      const m = W.getMap(here.map); let way = route(goal, here, state); if (!way) return null;
+      // an arrow that points at a cave's mouth means what is inside it
+      const inner = Object.entries(m.warps || {}).find(([k, w]) => { const [x, y] = k.split(',').map(Number); return w.to !== here.map && goal.targets.some(t => t.map === w.to) && Math.hypot(x - way.x, y - way.y) <= 4; });
+      if (inner) { const [x, y] = inner[0].split(',').map(Number); way = { ...way, x, y }; }
+      const steps = flood(m, here.x, here.y), door = m.warps?.[`${way.x},${way.y}`];
+      if (door && seen.includes(door.to)) return null;
+      if (door && !gone(door)) {
+        const from = [[0, 1, 'up'], [0, -1, 'down'], [1, 0, 'left'], [-1, 0, 'right']].find(([dx, dy]) => { const x = way.x + dx, y = way.y + dy; return x >= 0 && y >= 0 && x < m.w && y < m.h && steps[y * m.w + x]; });
+        return from ? { map: here.map, x: way.x, y: way.y, dir: from[2], leg: true, enter: true } : null;
+      }
+      const spot = beside(here.map, m, steps, way); return spot && { ...spot, leg: true };
+    }
     const m = W.getMap(here.map), list = goal.targets.filter(t => t.map === here.map), far = t => Math.hypot(t.x - here.x, t.y - here.y);
     if (list.length) { const steps = flood(m, here.x, here.y); for (const t of [...list].sort((a, b) => far(a) - far(b))) { const spot = beside(here.map, m, steps, t); if (spot) return spot; } return null; }
     // another map: out of this one, along the open world, and in at the gate
