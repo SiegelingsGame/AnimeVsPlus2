@@ -198,7 +198,7 @@ The in-game looks in `js/data.js` (`RECRUITS`) and `js/bastion.js` follow the ow
 | Mace | Big, tanned, black hair and beard, white open vest. Fights with fists and gauntlets. |
 | York | Elf, blue skin, dark blue hair, dark hooded cloak. Carries a blood sword that is bonded to him. |
 | Sprocket | Goblin, green skin, red bandana and torn red scarf, blue overalls, red boots, gold bands. Fights with fists and gauntlets. |
-| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots. Three weapons, one per move: a druid sword (basic, Nature), the blessed gold blade (special, Bleed) and the Moonweaver bow (ultimate, Dark). |
+| Cora | Elf, tan skin, short white hair, red eyes, red headband and armour, black skirt, red boots. Three weapons, one per move: the Burning Bush Blade (basic, Fire), the blessed gold blade (special, Bleed) and the Moonweaver bow (ultimate, Dark). |
 | Lunarion | Elf, green scaled skin, long white braid, black cloak with a white fur collar, serpent staff. His default summon is the Balgura. |
 | Gog | Dark skin, short blond curls, red eyes, orange robe over black, blue sash, wrapped arms, a staff. No beard. |
 | Boggrin | Dwarf, bald, long dark braided beard, plate armour with gold trim, sword and shield. |
