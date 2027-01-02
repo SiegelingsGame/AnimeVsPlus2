@@ -943,13 +943,13 @@
    *  strongest damaging move, with power from D.WIN_SPIN. Returns a plain pet record. */
   function cardSummon(cardName, level) {
     const card = findCard(cardName); if (!card) return null;
-    const own = findPet(card.n + ' Bud') || findPet(card.n);
+    const W = D.WIN_SPIN, U = W.universes[card.u] || {}, name = card.n + (U.suffix ?? ' Bud');
+    const own = findPet(name) || findPet(card.n);
     if (own) return own;
-    const W = D.WIN_SPIN;
     const moves = card.m.filter(m => D.ELEMENTS[m[2]] && !D.STACK_ELEMENTS[m[2]]);
     const move = moves.sort((a, b) => b[1] - a[1])[0] || card.m[0];
     const ty = D.ELEMENTS[move[2]] ? move[2] : cardElement(card);
-    return { n: card.n + ' Bud', u: card.u, an: move[0], p: Math.min(W.summonMax, Math.round(W.summonBase + W.summonPerLevel * (level || 1))),
+    return { n: name, u: card.u, an: move[0], p: Math.min(W.summonMax, Math.round(W.summonBase + W.summonPerLevel * (level || 1) + (U.perTier || 0) * (card.t - 1))),
       ty, d: 'TALES', av: true, fromCard: card.n, attack: true };
   }
   /** Win spin: roll the reel for a defeated zone card. owned = already a fighter (rerolls 'fighter' to 'summon'),

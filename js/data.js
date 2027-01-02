@@ -100,10 +100,11 @@
   // areaBand: expansion-area foes stop rising this many levels above their authored level. Set it to null to switch the band off.
   const ZONE_SCALE = { areaCatchUpGap: 2, areaCatchUpRate: 1.5, offset: -1, bossOffset: 2, cap: 100, areaBand: { foe: 8, boss: 10 } };
   // Win spin: beating a card that doubles as a summon in its own zone (wild Pokémon, Digital World Digimon) spins a reel.
+  // 'siegeling' is a wild Siegeling in the world of that name (js/five_worlds_data.js, `anchors.wild`).
   // weights pick the outcome with the seeded RNG; a card you already own as a fighter rerolls 'fighter' to 'summon'.
   // Summons for cards without one in VS.pets are built from the card: power = summonBase + summonPerLevel × foe level.
   const WIN_SPIN = {
-    zones: ['pokemon', 'digital'],
+    zones: ['pokemon', 'digital', 'siegeling'],
     outcomes: [
       { key: 'none', label: 'No capture', icon: '💨', weight: 45 },
       { key: 'fighter', label: 'Joins as fighter', icon: '⚔️', weight: 25 },
@@ -111,6 +112,16 @@
     ],
     bossBonus: { fighter: 15, summon: 10 },   // extra weight when the foe was a zone boss
     summonBase: 40, summonPerLevel: 1.5, summonMax: 300,
+    // A universe whose summons keep the creature's own name (no suffix), and are stronger the rarer the card: perTier × (card tier − 1).
+    universes: { Siegelings: { suffix: '', perTier: 20 } },
+    // What the screens say, by zone; anything a zone leaves out is the default's. `labels` renames an outcome.
+    words: {
+      default: { stage: 'Capture', ready: 'Ready to spin', prompt: 'Spin for a chance to recruit this Pokémon.', skip: 'Skip capture', skipped: 'Capture skipped', left: 'You left this Pokémon in the wild.',
+        away: '{name} got away. Win again for another spin.', fighter: '{name} joins as a fighter', summon: '{name} joins as a summon', fresh: 'Win to spin the reel: it may join as a fighter or a summon.', again: 'Already caught. Win again for XP or a summon spin.' },
+      siegeling: { stage: 'Bond', prompt: 'You held your ground, and it is looking you over. Spin to see if it chooses you.', skip: 'Let it go', skipped: 'You let it go', left: 'It looks back once, then goes on with its day.',
+        away: '{name} isn’t ready to choose. Win again for another spin.', fighter: '{name} chooses you, and joins as a companion', summon: '{name} chooses you, and joins as a summon', fresh: 'Win, and it may choose you: as a companion who fights beside you, or as a summon.',
+        again: 'One of these already travels with you. Win again, and another may join the other way.', full: 'One of these fights beside you and another answers your call. Win for XP.', labels: { none: 'Not this time', fighter: 'Joins as companion' } },
+    },
   };
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
@@ -1625,7 +1636,7 @@
       chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
       key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
       examine: 'Look', village: 'Enter', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
-      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight',
+      region_service_door: 'Enter', enter: 'Enter', secret_prize: 'Take', waystone: 'Travel', universePortal: 'Travel', bastion: 'Look', rival: 'Fight', anime_journey_battle: 'Fight', siegeling_wild: 'Fight',
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.

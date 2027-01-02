@@ -985,7 +985,7 @@
   // battle canvas height in pixels from the Graphics setting (AVData.GRAPHICS)
   const battleRenderHeight = () => { const G = D.GRAPHICS; return (G.presets[S && S.settings && S.settings.graphics] || G.presets.sharp).battleHeight; };
   const partyChars = () => S.party.map(char).filter(Boolean);
-  const isCaught = card => !!S.pokemonCaught[card];
+  const isCaught = card => !!S.pokemonCaught[card] || !!FW.bonds(S, FW.parse(S.world?.map || '')?.world)?.got.has(card);
   const pokemonBadge = () => S?.pokemonTrainers?.[PK.gym.id] ? PK.gym.badge : null;
   const riftSeals = () => CF.camps.filter(camp => S.crystalfront.seals[camp.id]).length;
   function riftStatus() {
@@ -5633,6 +5633,7 @@
       lessonOn, canQuickMove: here => !lessonOn() && !!J.followed(S, here),
       onQuickMove: exp => quickMove(exp, J.followed(S, exp.state())),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
+      bondLine: id => FW.bondLine(S, id),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
       onFieldEncounter: (f, exp) => {
@@ -6042,6 +6043,8 @@
         return exp.say(o.name, ['Your party is fully rested.']);
       case 'pokemon_wild':
         return preBattle({ type: 'pokemon', ri: 0, biome: exp.map.biomeAt(o.x, o.y), ...o.encounter });
+      case 'siegeling_wild':
+        return preBattle({ type: 'siegeling', map: exp.map.id, ri: 0, biome: exp.map.biomeAt(o.x, o.y), ...o.encounter });
       case 'pokemon_trainer':
         return preBattle({ type: 'pokemonTrainer', trainer: o.trainer, ri: 0, biome: exp.map.biome });
       case 'coins': return done('', [`🪙 You found some coins! ${grantGold(R2(5, 20))}.`]);
@@ -7603,6 +7606,10 @@
       const foe = E.makeEnemy({ card: spec.card }, level, { gear: { title: null, arm: null, pet: null } });
       return { title: `Wild ${foe.name}`, enemies: [foe], level, flee: true };
     }
+    if (spec.type === 'siegeling') { // a wild one (js/five_worlds_data.js, `wild`); a Legendary is a boss
+      const { bond } = FW.parse(spec.map).world, level = zoneLv(spec.level, spec.boss), foe = E.makeEnemy({ card: spec.card }, level, { isBoss: !!spec.boss, hpMult: bond[spec.boss ? 'bossHp' : 'hp'], gear: { title: null, arm: null, pet: null } });
+      return { title: `Wild ${foe.name}`, enemies: [foe], level, boss: !!spec.boss, flee: true };
+    }
     if (spec.type === 'pokemonTrainer') {
       const { name, cards, level: baseLevel } = PK.trainers[spec.trainer];
       const gym = spec.trainer === PK.gym.id, level = zoneLv(baseLevel, gym);
@@ -7835,7 +7842,7 @@
       <button type="button" class="abyss-flank r go is-fight" id="go"><b>Battle ▸</b></button>
     </nav>` : '';
     modal(`<div class="prebattle-body"${abyssPreview ? ' id="abyss-fight-details"' : ''}><div><h2>${esc(enc.title)}</h2>
-      ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
+      ${CAPTURES.includes(spec.type) ? `<p>${esc(spinWords(spec.type)[!isCaught(spec.card) ? 'fresh' : spinOwned(spec.card).both && spinWords(spec.type).full ? 'full' : 'again'])}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
@@ -9090,6 +9097,9 @@
       S.roster.forEach(c => { c.hp = null; });
       if (spec.type === 'pokemon' || spec.type === 'pokemonTrainer') {
         S.world = { map: PK.id, x: pokemonClinic.x, y: pokemonClinic.y + 1, dir: 'up' };
+      } else if (spec.type === 'siegeling') {
+        const w = FW.parse(spec.map).world, map = FW.idOf(w, 'in', w.bed.room);
+        S.world = { map, ...WD.getMap(map).spawn };
       } else if (spec.type === 'crystalfront') {
         S.world = { map: CF.id, ...CF.home };
       } else if (spec.type === 'wallMariaTitan') {
@@ -9277,8 +9287,8 @@
     const personalNotes = Arcs.battle(S, B.units, win);
     queueBeats(beforeBeats);
     if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
-    // Keep the rolled Pokémon result with the settled battle so reload cannot roll or award it again.
-    const pokemonCapture = win && spec.type === 'pokemon' ? winSpin(spec, enc) : null;
+    // Keep the rolled result (a wild Pokémon or Siegeling) with the settled battle so reload cannot roll or award it again.
+    const pokemonCapture = win && CAPTURES.includes(spec.type) ? winSpin(spec, enc) : null;
     if (pokemonCapture) S.pendingPokemonCapture = pokemonCapture;
     const checkpoint = save();
     if (!checkpoint) toast('Could not save the battle. Check available storage before leaving.');
@@ -9307,7 +9317,7 @@
     const notes = personalNotes.map(esc);
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
-      wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
+      wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name, siegeling: FW.parse(spec.map || '')?.world.bed?.name,
       animeJourney: journey && (journey.areaMap ? journey.name : AJ.scenes.get(AJ.id(journey.campaign.start)).name),
       willowmere: worldQuest && WQS.recovery(worldQuest.universe).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
@@ -9406,7 +9416,7 @@
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, fighters: fightRows(B), canGrow: true, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.victory(S, B.units) : story || memories.at(-1), storyNote,
-      spin: spec.type === 'pokemon' ? pokemonCapture : win ? winSpin(spec, enc) : null,
+      spin: CAPTURES.includes(spec.type) ? pokemonCapture : win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
         : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(() => { if (conscious().length) preBattle(nextRound); }); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
@@ -9479,6 +9489,15 @@
     return () => cancelAnimationFrame(frame);
   }
 
+  /** Zones whose result has its own page, and is kept in the save until it is taken (S.pendingPokemonCapture). */
+  const CAPTURES = ['pokemon', 'siegeling'];
+  const spinWords = zone => ({ ...D.WIN_SPIN.words.default, ...D.WIN_SPIN.words[zone] });
+  const spinLabel = (zone, outcome) => spinWords(zone).labels?.[outcome.key] || outcome.label;
+  const spinSay = (zone, key, name) => spinWords(zone)[key].replace('{name}', name);
+  /** Which ways a card is already owned. */
+  function spinOwned(card, summon = E.cardSummon(card, 1)) {
+    const fighter = S.roster.some(c => c.card === card), pet = !!summon && S.gear.pets.includes(summon.n); return { fighter, pet, both: fighter && pet };
+  }
   /** Win spin (D.WIN_SPIN): beating a card in its own zone (wild Pokémon, Digital World Digimon) spins a reel:
    *  no capture, join the team as a fighter, or join as a summon. The outcome is rolled now with the seeded RNG;
    *  the reel only animates to it. Skipped when the card is already owned both ways. */
@@ -9487,7 +9506,7 @@
     const foe = enc.enemies[0], card = spec.type === 'digital' ? DW.fights[spec.fight]?.card : spec.card;
     if (!foe || !card || !E.findCard(card)) return null;
     const summon = E.cardSummon(card, foe.level);
-    const owned = S.roster.some(c => c.card === card), hasSummon = !!summon && S.gear.pets.includes(summon.n);
+    const { fighter: owned, pet: hasSummon } = spinOwned(card, summon);
     if (owned && hasSummon) return null;
     const roll = E.rollWinSpin({ boss: !!enc.boss, owned, hasSummon: hasSummon || !summon });
     return { foe, card, summon, zone: spec.type, ...roll, done: false, status: '' };
@@ -9496,18 +9515,19 @@
     if (spin.done) return spin.status;
     spin.done = true;
     const { foe, card } = spin;
+    if (spin.zone === 'siegeling' && spin.key !== 'none') FW.bond(S, FW.worlds.find(w => w.wild), card);
     if (spin.key === 'fighter') {
       const fighter = E.charFromCard(E.findCard(card), { level: foe.level }); fighter.classTier = D.tierForLevel(fighter.level);
       S.roster.push(fighter);
       if (S.party.length < MAX_PARTY) S.party.push(fighter.id);
       if (spin.zone === 'pokemon') S.pokemonCaught[card] = fighter.id;
-      spin.status = `${fighter.name} joins as a fighter · ${S.party.includes(fighter.id) ? 'active party' : 'reserves'}`;
+      spin.status = `${spinSay(spin.zone, 'fighter', fighter.name)} · ${S.party.includes(fighter.id) ? 'active party' : 'reserves'}`;
     } else if (spin.key === 'summon') {
       if (spin.summon.fromCard && !S.cardSummons.some(pet => pet.n === spin.summon.n)) { S.cardSummons.push({ ...spin.summon }); E.registerPets([spin.summon]); }
       grantGear('pets', spin.summon.n);
       if (spin.zone === 'pokemon') S.pokemonCaught[card] ||= 'summon';
-      spin.status = `${spin.summon.n} joins as a summon · ${spin.summon.an}, power ${spin.summon.p}`;
-    } else spin.status = `${foe.name} got away. Win again for another spin.`;
+      spin.status = `${spinSay(spin.zone, 'summon', spin.summon.n)} · ${spin.summon.an}, power ${spin.summon.p}`;
+    } else spin.status = spinSay(spin.zone, 'away', foe.name);
     save();
     AU.sfx(spin.key === 'none' ? 'miss' : 'item');
     return spin.status;
@@ -9534,10 +9554,10 @@
   function captureReveal(spin, animate = false) {
     const outcome = spin.declined ? 'declined' : spin.done ? spin.key : 'ready';
     const entry = D.WIN_SPIN.outcomes.find(result => result.key === outcome);
-    const label = entry?.label || (spin.declined ? 'Capture skipped' : 'Ready to spin');
+    const words = spinWords(spin.zone), label = entry ? spinLabel(spin.zone, entry) : spin.declined ? words.skipped : words.ready;
     return `<div class="capture-showcase" data-outcome="${outcome}"${animate ? ' data-reveal' : ''}>
       <div class="capture-art" aria-hidden="true">${pxIcon(spriteForUnit(spin.foe), 78)}${entry ? `<span class="capture-emblem">${entry.icon}</span>` : ''}</div>
-      <div class="capture-copy"><b>${esc(label)}</b><p>${esc(spin.status || 'Spin for a chance to recruit this Pokémon.')}</p></div>
+      <div class="capture-copy"><b>${esc(label)}</b><p>${esc(spin.status || words.prompt)}</p></div>
     </div>`;
   }
 
@@ -9546,7 +9566,7 @@
     if (BT?.scene && VIEW === BT.scene) { setView(null); BT.scene = null; }
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
-    const capture = report.spin?.zone === 'pokemon' ? report.spin : null;
+    const capture = CAPTURES.includes(report.spin?.zone) ? report.spin : null, words = spinWords(report.spin?.zone);
     const stages = report.captureOnly ? ['Capture'] : ['Battle results', ...(capture ? ['Capture'] : []), 'Party XP',
       ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
     const learned = [];
@@ -9593,15 +9613,15 @@
         panel.dataset.resultPage = stage;
         const index = stages.indexOf(stage);
         m.querySelector('.result-steps').innerHTML = stages.map((label, i) =>
-          `<li class="${i < index ? 'is-complete' : ''}" ${i === index ? 'aria-current="step"' : ''}><span>${i + 1}</span>${label}</li>`).join('');
+          `<li class="${i < index ? 'is-complete' : ''}" ${i === index ? 'aria-current="step"' : ''}><span>${i + 1}</span>${label === 'Capture' ? esc(words.stage) : label}</li>`).join('');
         const reward = stage === 'Level rewards' ? report.levelRewards[rewardIndex] : null;
         const advancesToSummary = reward ? rewardIndex + 1 === report.levelRewards.length : index === stages.length - 2;
         const nextText = advancesToSummary ? 'Summary' : 'Next';
         footer.innerHTML = stage === 'Capture'
-          ? `<button type="button" class="btn ghost" id="capture-skip" ${capture.done || capture.declined ? 'hidden' : ''}>Skip capture</button><button type="button" class="btn primary" id="result-next" ${capture.done || capture.declined ? '' : 'disabled'}>${report.captureOnly ? 'Continue adventure' : 'Next: Party XP'}</button>`
+          ? `<button type="button" class="btn ghost" id="capture-skip" ${capture.done || capture.declined ? 'hidden' : ''}>${esc(words.skip)}</button><button type="button" class="btn primary" id="result-next" ${capture.done || capture.declined ? '' : 'disabled'}>${report.captureOnly ? 'Continue adventure' : 'Next: Party XP'}</button>`
           : stage === 'Summary'
           ? `${report.openMenu ? `<button class="btn" id="menu2">${esc(report.menuLabel)}</button>` : ''}<button class="btn primary" id="x">${esc(report.continueLabel)}</button>`
-          : `${stage === 'Party XP' ? '<button class="btn ghost" id="result-back">Back</button>' : ''}${reward?.slot ? '<button class="btn primary" id="confirm-path"></button>' : `<button class="btn primary" id="result-next">${stage === 'Battle results' && capture ? 'Next: Capture' : nextText}</button>`}`;
+          : `${stage === 'Party XP' ? '<button class="btn ghost" id="result-back">Back</button>' : ''}${reward?.slot ? '<button class="btn primary" id="confirm-path"></button>' : `<button class="btn primary" id="result-next">${stage === 'Battle results' && capture ? `Next: ${esc(words.stage)}` : nextText}</button>`}`;
         const canSkip = !report.captureOnly && !reward?.slot && !['Capture', 'Summary'].includes(stage);
         if (canSkip) footer.insertAdjacentHTML('afterbegin', '<button type="button" class="btn ghost" id="result-skip">Skip</button>');
         const nextReward = () => {
@@ -9615,7 +9635,7 @@
             ${report.lost ? `<div class="result-story" id="result-lost"><p>${esc(report.lost)}</p></div>` : ''}${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
             ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
               <div class="ws-body"><b>Win spin · ${esc(spin.foe.name)} Lv ${spin.foe.level}</b>
-                <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(o.label)}</span>`).join('')}</div>
+                <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(spinLabel(spin.zone, o))}</span>`).join('')}</div>
                 <small id="spin-status" aria-live="polite">${spin.status || 'Spin to see if it joins your team.'}</small></div>
               <button type="button" class="btn primary" id="win-spin" ${spin.done ? 'disabled' : ''}>${spin.done ? 'Spun ✓' : 'Spin!'}</button>
             </article>` : ''}
@@ -9627,11 +9647,11 @@
             ${report.mvp ? `<article class="result-mvp">${pxIcon(spriteForUnit(report.mvp), 61)}<div><small>Most damage</small><h3>${esc(report.mvp.name)}</h3><p>${fmt(report.mvp.stats.dealt)} damage dealt</p></div></article>` : ''}`;
         } else if (stage === 'Capture') {
           const settled = capture.done || capture.declined;
-          panel.innerHTML = `${heading('Capture', `${capture.foe.name} · Lv ${capture.foe.level}`)}
+          panel.innerHTML = `${heading(words.stage, `${capture.foe.name} · Lv ${capture.foe.level}`)}
             <div class="capture-reveal" aria-live="polite" aria-atomic="true">${captureReveal(capture)}</div>
             <div class="capture-controls" ${settled ? 'hidden' : ''}>
               <div class="ws-reel" role="list" aria-label="Possible outcomes">${D.WIN_SPIN.outcomes.map(result =>
-                `<span class="ws-slot ws-${result.key}" role="listitem">${result.icon} ${esc(result.label)}</span>`).join('')}</div>
+                `<span class="ws-slot ws-${result.key}" role="listitem">${result.icon} ${esc(spinLabel(capture.zone, result))}</span>`).join('')}</div>
               <button type="button" class="btn primary" id="capture-spin">Spin!</button>
             </div>`;
           const next = footer.querySelector('#result-next'), skip = footer.querySelector('#capture-skip');
@@ -9651,7 +9671,7 @@
           on('#capture-skip', 'click', () => {
             if (capture.done || capture.declined) return;
             capture.declined = true;
-            capture.status = 'You left this Pokémon in the wild.';
+            capture.status = words.left;
             save();
             reveal(false);
           }, footer);

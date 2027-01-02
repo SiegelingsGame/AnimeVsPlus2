@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// Serve the repo with python3 -m http.server 8765 first. Winning over wild Siegelings: walk up to one, fight it, spin, and it joins as a companion or as a summon; the count,
+// the goal and the map know; a reload in the middle of the spin loses nothing; a loss wakes the party in the world's own bed; a Legendary waits for its Sigil. SHOTS=<dir>, WIDTH=390|1280.
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.SHOTS;
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  try { await Promise.all([[390, 844], [1280, 800]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH).map(async ([width, height]) => {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 }), errors = [];
+    page.setDefaultTimeout(60000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errors.push(m.text()));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    const hook = `window.fwTest = { start(keys, at, view) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 6 })); S.settings.cutscenes = 'off'; if (view) { AVData.WORLD_HUD.flatView = true; S.settings.viewMode = view; } Object.assign(S.ws.keys, keys); S.world = at; save(); enterWorld(true); }, state: () => S, goal: () => J.followed(S, VIEW.state())?.name, step: () => J.followed(S, VIEW.state())?.step, hp: v => { const c = partyChars()[0]; if (v) c.hp = v; return c.hp; }, battle: () => BT && !BT.B.over ? { title: BT.enc.title, boss: BT.enc.enemies[0].isBoss, foes: BT.enc.enemies.map(e => [e.name, e.sprite, e.level]) } : null, target: () => J.followed(S, VIEW.state()).targets[0], look: name => summonSpriteFor({ summon: { name, type: 'EARTH' } }), win(who = 'party') { BT.B.winner = who; BT.B.over = true; endBattle(); } }`;
+    await page.route('**/js/game.js*', r => { const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8'), body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `${hook}; titleScreen();\n})();`); assert.notEqual(body, src); return r.fulfill({ contentType: 'text/javascript', body }); });
+    await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.AVFiveWorlds && document.querySelector('[data-m="new"]'));
+    const shot = n => SHOTS ? page.screenshot({ path: path.join(SHOTS, `bond_${width}_${n}.png`) }) : null, home = 'five:anchors', KEYS = { 'beat:arrive:0': 1, 'beat:unbound:origin': 1, 'beat:rift': 1, 'bastion:in': 1, 'bastion:met': 1, 'bastion:boggrin': 1, 'bastion:domminus': 1, 'bastion:promised': 1, 'five:intro:five:anchors': 1, 'five:intro:five:anchors:cave:den': 1 };
+    const stand = (id, tag, keys = {}) => page.evaluate(([id, tag, keys]) => { const n = AVWorld.getMap(id).npcs.find(n => n.id === 'five:anchors:wild:' + tag); fwTest.start(keys, { map: id, x: n.home.x, y: n.home.y + 1, dir: 'up' }); }, [id, tag, { ...KEYS, ...keys }]);
+    const ready = id => page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.arriving && !__AVX.dialog && !document.querySelector('.battle-results'), id);
+    const loc = () => page.evaluate(() => document.querySelector('.xloc').textContent), put = key => page.evaluate(k => { AVEngine.rollWinSpin = () => ({ index: AVData.WIN_SPIN.outcomes.findIndex(o => o.key === k), key: k }); }, key);
+    const meet = async tag => { for (let i = 0; i < 20 && !(await page.$('.prebattle')); i++) { await page.evaluate(tag => { const n = __AVX.npcs.find(n => n.id === 'five:anchors:wild:' + tag), p = __AVX.p; n.mv = null; p.mv = null; __AVX.path = []; p.x = p.px = n.x; p.y = p.py = n.y + 1; __AVX.interact({ x: n.x, y: n.y }); }, tag); await page.waitForTimeout(250); } await page.waitForSelector('.prebattle'); return page.textContent('.prebattle'); };
+    const fight = async () => { await page.click('.prebattle #go'); await page.waitForFunction(() => fwTest.battle()); };
+    const toSpin = async () => { await page.evaluate(() => fwTest.win()); await page.waitForSelector('.battle-results'); await page.waitForFunction(() => { const b = document.querySelector('#result-next'); if (document.querySelector('#capture-spin')) return true; b?.click(); return false; }, null, { polling: 150 }); };
+    const spin = async () => { await page.click('#capture-spin'); await page.waitForSelector('.capture-showcase[data-reveal]'); return page.textContent('.capture-showcase'); };
+    const out = async id => { await page.waitForFunction(() => { document.querySelector('.battle-results .btn.primary:last-of-type:not([disabled])')?.click(); return !document.querySelector('.battle-results'); }, null, { polling: 150 }); await ready(id); };
+
+    // the goal's arrow walks there
+    await page.evaluate(k => fwTest.start(k, { ...AVFiveWorlds.arrival('anchors'), map: 'five:anchors' }), KEYS); await ready(home); const from = await page.evaluate(() => [__AVX.p.x, __AVX.p.y]);
+    await page.waitForTimeout(800); await shot('arrive'); await page.click('.xgoal-go'); await page.waitForFunction(([x, y]) => { const t = fwTest.target(); return !__AVX.path.length && !__AVX.p.mv && Math.hypot(__AVX.p.x - x, __AVX.p.y - y) > 4 && Math.hypot(__AVX.p.x - t.x, __AVX.p.y - t.y) < 4; }, from).catch(async e => { throw Error('no quick move: ' + await page.evaluate(() => JSON.stringify([__AVX.p.x, __AVX.p.y])) + e.message); });
+    await page.waitForTimeout(500); await page.evaluate(() => __AVX.toggleMap(true)); await page.waitForTimeout(700); assert.match(await page.textContent('.xmap-key'), /Wild Siegeling.*Travels with you/); await shot('map');
+    await stand(home, 'squirebud:0'); await ready(home); assert.match(await loc(), /0 of 21 Siegelings with you/); assert.equal(await page.evaluate(() => fwTest.goal()), 'Bond with Siegelings', 'the world is about them'); await page.waitForTimeout(1500); await shot('wild');
+    let text = await meet('squirebud:0'); assert.match(text, /Wild Squire Bud/); assert.match(text, /it may choose you: as a companion .* or as a summon/); await shot('panel');
+    await fight(); await page.waitForTimeout(1500); await shot('fight'); await put('fighter'); await toSpin(); text = await page.textContent('.battle-results'); assert.match(text, /Bond/); assert.match(text, /Joins as companion/); assert.match(text, /Not this time/); assert(!/Pok|Capture/.test(text), 'its own words'); await shot('spin');
+    assert.match(await spin(), /Squire Bud chooses you, and joins as a companion · active party/); await shot('joined'); await out(home);
+    assert.deepEqual(await page.evaluate(() => { const S = fwTest.state(), c = S.roster.at(-1); return [S.roster.length, c.card, c.universe, S.party.includes(c.id), S.pendingPokemonCapture, Object.keys(S.pokemonCaught).length]; }), [2, 'Squire Bud', 'Siegelings', true, null, 0], 'it fights beside you'); assert.match(await loc(), /1 of 21/);
+    text = await meet('squirebud:0'); assert.match(text, /already travels with you/); await fight(); await put('summon'); await toSpin();
+    // the page is closed before the spin: the result is kept
+    await page.reload(); await page.click('[data-m="cont"]'); await page.click('#create-path'); await page.waitForSelector('#capture-spin'); assert.match(await spin(), /joins as a summon · .* power \d+/); await out(home);
+    assert.deepEqual(await page.evaluate(() => { const S = fwTest.state(); return [S.gear.pets.includes('Squire Bud'), S.cardSummons.length, AVEngine.findPet('Squire Bud').fromCard]; }), [true, 1, 'Squire Bud']); assert.match(await meet('squirebud:0'), /Win for XP/, 'nothing left to spin for');
+    assert.equal(await page.evaluate(() => fwTest.look('Squire Bud')), 'sg_squirebud', 'and it is drawn as itself when called'); await fight();
+    await page.evaluate(() => fwTest.win()); await page.waitForSelector('.battle-results'); assert(!(await page.textContent('.battle-results')).includes('Next: Bond')); await out(home);
+    // it does not always work, and a loss wakes the party in Sanctuary City
+    await stand(home, 'draco:0'); await ready(home); await meet('draco:0'); await fight(); await put('none'); await toSpin(); assert.match(await spin(), /Not this time.*Draco isn’t ready to choose/); await out(home); assert.match(await loc(), /0 of 21/);
+    await meet('draco:0'); await fight(); await page.evaluate(() => fwTest.win('enemy')); await page.waitForSelector('.battle-results'); assert.match(await page.textContent('.battle-results'), /Defeat/); await out('five:anchors:in:sunleaf');
+    // a Legendary is at its temple once the Sigil is won, and is a boss
+    await stand('five:anchors:cave:den', 'pylord:0'); await ready('five:anchors:cave:den'); const there = () => page.evaluate(() => __AVX.npcs.some(n => n.name === 'Pylord')); assert(!(await there()), 'not before');
+    await stand('five:anchors:cave:den', 'pylord:0', { 'five:anchors:did:mark': 1, 'five:anchors:did:lever:den': 1, 'five:anchors:did:horn': 1 }); await ready('five:anchors:cave:den'); assert(await there()); await page.waitForTimeout(1200); await shot('legend');
+    await meet('pylord:0'); await fight(); assert(await page.evaluate(() => fwTest.battle().boss)); await page.waitForTimeout(1500); await shot('legend_fight'); await put('summon'); await toSpin(); assert.match(await spin(), /Pylord chooses you, and joins as a summon/); await out('five:anchors:cave:den');
+    assert.deepEqual(errors, []); await page.close(); console.log('ok   ', width, 'wild Siegelings: met, fought, won over both ways, kept through a reload, lost to, and a Legendary');
+  })); } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

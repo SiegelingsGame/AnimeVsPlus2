@@ -80,6 +80,12 @@ Amnus's and Raiz's own lines about the cord, the laughing, the blank paper and "
 
 A partner stands beside its person in the world and leaves with them. In battle it is the recruit's `summon` when no Siegeling is equipped.
 
+## Winning over wild Siegelings
+
+**Owner, 2027-01-02:** "And The world portal be all about catching them. The old Pokemon mechanic. Fight and they may join as a summon or companion."
+
+Every Siegeling that can fight stands wild somewhere (`anchors.wild`): plain ones from level 5 round the Wildlands, Uncommon ones from 8, Rare from 10, Epic from 14, each in its own Land, and the four Legendaries from 18 at their temples after that Land's Sigil. Levels rise with the party. Win the fight and it may **choose you** as a companion or a summon; the wording keeps the Charter's rule that a Siegeling is never made to serve. This is the world's first goal, and the Rangers' trail is the second. Drafts: the levels, the places, and every line of wording (`WIN_SPIN.words.siegeling` in `js/data.js`).
+
 ## Where the Siegelings appear
 
 There are 21 fighters (`js/siegeling_data.js`): the 17 from before and four Legendaries. In Ele:
@@ -87,8 +93,8 @@ There are 21 fighters (`js/siegeling_data.js`): the 17 from before and four Lege
 - **Beside their people:** Cacty (Bob), Sundile (Tessa), Fawny (Milo), Breezee (Nia), Squire Bud (Kellan), Flora Knight (Tweeg).
 - **In the fights:** Solgator and Dracoil (Pyla), Hurricrane and Gagglestand (Airek), Generoot and Flora Knight (Tweeg), Dracoil and CactyJackedty in chains (Akhar).
 - **In a scene:** a Fawny walks out of the cages in the Frozen Gullet.
-- **In the towns:** Draco and Raydile in Emberfall, Chilldoe and Frostag in Frostveil, Jacked'ty in Rootwild, Gagglestand in Zephyr Reach. Lady Pyla's Solgator and Sir Airek's Hurricrane stand beside them.
-- **Legendaries at their temples, after that Land's step:** Pylord (Cinder Temple, after `horn`), Aerovane (the Skyspire, after `bell`), Glaciemperor (Frostveil, after `mask`), Gymstone (Rootwild's temple, after `twin`). Only their walk strips are the owner's frames; idle, attack, hurt and pose are made from them (`real: ['walk']` in the data).
+- **In the towns:** Lady Pyla's Solgator and Sir Airek's Hurricrane stand beside them. The others that used to stand there are now wild ones near by.
+- **Legendaries at their temples, after that Land's step, to be fought and won over:** Pylord (Cinder Temple, after `horn`), Aerovane (the Skyspire, after `bell`), Glaciemperor (Frostveil, after `mask`), Gymstone (Rootwild's temple, after `twin`). Only their walk strips are the owner's frames; idle, attack, hurt and pose are made from them (`real: ['walk']` in the data).
 - **Still figures on the board of Lands in Sanctuary City:** Conchious, Siegebot, Zeel, Toxsleaf, Patience, Voidmaw, Cosmic Oracle, Mors. They have one picture each, so they do not walk or fight.
 
 ## Whose art is whose
@@ -147,6 +153,6 @@ Everything here was invented or decided for this build. Change any of it.
 5. Are the partner pairings right? Most of all Bob's: the digest doesn't name his Siegeling.
 6. Should Glacia fight you for the Ice Sigil like the other three Knights?
 7. Should the other eight Lands and the seven missing hamlets be built?
-8. Should the hero be able to befriend a Siegeling in Ele (the Fawny in the Gullet is set up for it)?
+8. ~~Should the hero be able to befriend a Siegeling in Ele?~~ Yes (owner, 2027-01-02): see [Winning over wild Siegelings](#winning-over-wild-siegelings). Still open: should the freed Fawny in the Gullet choose the hero too?
 9. Do the old-cast chapters (Wildlands, Tideglass, Gloamwood) and their boss names suit you, or should those fighters move out of Ele?
 10. "Squire Nia" shares a name with one old borrowed card. It is let through as the owner's own (`OWN_TERMS` in `tools/audit_borrowed.js`).

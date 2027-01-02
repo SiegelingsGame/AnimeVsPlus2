@@ -758,7 +758,7 @@
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? /^village:/.test(m.id) ? 'Village · safe' : 'Town · safe' : 'Indoors'}</span>`;
-      if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.journeyTitle || m.name}</span>`;
+      if (m.kind === 'journey') { const bonds = this.o.bondLine?.(m.id); this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${bonds || m.journeyTitle || m.name}</span>`; }
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
       this.$('.xmap-key').hidden = !this.mapExpanded;
@@ -1219,6 +1219,9 @@
         else { for (const name of labels.querySelectorAll('.xmap-name')) name.remove(); // the open map's names do not belong in the corner
           for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
       }
+      if (m.wilds) for (const n of m === this.map ? this.npcs : []) if (n.encounter && (!seen || seen.near(n.x, n.y, 2))) { // wild Siegelings, once walked past
+        mark(n.x + 0.5, n.y + 0.5, '#151628', 3.4); mark(n.x + 0.5, n.y + 0.5, this.o.isCaught(n.encounter.card) ? '#77ffaf' : '#ffcb68', 2.2);
+      }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
           mark(n.x + 0.5, n.y + 0.5, '#151628', 1.65);
@@ -1279,7 +1282,7 @@
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
-            const labels = m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Rift'];
+            const labels = [...(m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Rift']), ...(m.wilds ? m.wildLegend : [])];
             this.$('.xmap-key').replaceChildren(...labels.map(text => {
               const span = document.createElement('span');
               span.textContent = text;

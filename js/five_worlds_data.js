@@ -11,7 +11,7 @@
   // Owner, 2027-01-01: Ele replaces Anchors, and is built on the owner's Siegelings (docs/SIEGELINGS_LORE.md, docs/ELE_LORE.md).
   const anchors = {
     key: 'anchors', name: 'Siegelings', size: [204, 180], seed: 4101, spawn: [101, 138], music: 'forest', caveMusic: 'cave', biome: 'meadow', backdrop: 'jungle',
-    note: 'Green country, and a walled town with a fountain you can hear from the gate. Every creature here stands beside somebody it chose.',
+    note: 'Green country, and a walled town with a fountain. The grass is full of wild Siegelings. Fight one fairly and it may choose you: as a companion, or as a summon.',
     legend: ['👑 You', '🏰 Sanctuary', '⛺ Hamlet', '🕳 Temple'],
     air: { day: air('#9fd4ee', '#fff0c8', '#eef8ff', '#7a9a5c', 0.86, 0.8, 0.1), ember: air('#e0a070', '#ffd09a', '#ffe0c0', '#7a4a34', 0.82, 0.76, 0.2), frost: air('#b8d8f0', '#f0f8ff', '#e8f4ff', '#7a8aa0', 0.8, 0.84, 0.16), wind: air('#bcd8e4', '#ffe4b4', '#eef6ff', '#8a805c', 0.85, 0.74, 0.14), grove: air('#6fa888', '#e0f0b8', '#c0e8c8', '#3f5a3c', 0.68, 0.78, 0.28), bad: air('#8a7a90', '#e8c8a0', '#c8b8c0', '#5a4a50', 0.64, 0.74, 0.38) },
     // How the country lies: Sanctuary in the `middle`, the Wildlands out to `wilds` tiles from it, then each Land where its point is: [ground, x, y, how much wood].
@@ -454,19 +454,25 @@
     ['crossgate', -3, 3, 'Hill Shepherd', 'sgp_hill_shepherd', ['Crook’s for the hills, not for you. Mind the road.']],
     ['emberfall', 2, 1, 'Lady Pyla', 'sgp_pyla', ['Emberfall answers to fire, Squire. You walk like someone who wants a fight.', 'Not here. The Cinder Temple, north-east. Fire does not like cowards.'], null, { wander: 0 }],
     ['emberfall', 4, 1, 'Pyla’s Solgator', 'sg_solgator', ['Solgator lies across the warm stones like it owns them. It does.'], null, { wander: 0 }],
-    ['emberfall', -3, 2, 'Draco', 'sg_draco', ['A Draco, curled up by a brazier. It snorts one spark at you and goes back to sleep.']],
-    ['emberfall', -2, 6, 'Raydile', 'sg_raydile', ['A Raydile sunning itself on the foundry steps. Nobody in Emberfall walks round it. They step over.']],
-    ['den', -3, 2, 'Pylord', 'sg_pylord', ['Pylord, the Legendary of Emberfall. The altar flame leans toward it.', 'It looks at the Sigil you carry, and lets you stand there.'], null, { wander: 0, late: 'horn' }],
     ['zephyr', 2, 1, 'Sir Airek', 'sgp_airek', ['The winds of Zephyr Reach keep watch. State your business, traveller.', 'The Skyspire is north. I will be there before you. Wipe your boots.'], null, { wander: 0 }],
     ['zephyr', 4, 1, 'Airek’s Hurricrane', 'sg_hurricrane', ['Hurricrane stands on one leg with its eyes shut. Every vane in town points at it.'], null, { wander: 0 }],
-    ['zephyr', -3, 2, 'Gagglestand', 'sg_gagglestand', ['A Gagglestand marches up the lane and back. It seems to be on duty.']],
-    ['skyspire', -3, 2, 'Aerovane', 'sg_aerovane', ['Aerovane, sovereign of all skies. The storm bell hums when it breathes.', 'It turns one eye on you, then back to the weather.'], null, { wander: 0, late: 'bell' }],
-    ['frostveil', 2, 2, 'Chilldoe', 'sg_chilldoe', ['A Chilldoe, nosing at a lantern. Its breath frosts the glass.']],
-    ['frostveil', -3, 2, 'Frostag', 'sg_frostag', ['A Frostag stands in the square and watches the Gullet road. It has not moved since the raid.'], null, { wander: 0 }],
-    ['frostveil', 5, -5, 'Glaciemperor', 'sg_glaciemperor', ['Glaciemperor, the ancient ice wyrm of Frostveil. The snow round it has not been walked on.', 'It lowers its head to the height of yours, once.'], null, { wander: 0, late: 'mask' }],
-    ['rootwild', -3, 2, 'Jacked’ty', 'sg_jackedty', ['A Jacked’ty doing press-ups against a mossy wall. The wall is losing.']],
-    ['roots', -3, 2, 'Gymstone', 'sg_gymstone', ['Gymstone, the Legendary of Rootwild. Moss grows on it while you watch.', 'It nods. Dust comes off.'], null, { wander: 0, late: 'twin' }],
   );
+  // Wild Siegelings: what this world is about (owner, 2027-01-02: "all about catching them ... fight and they may join as a summon or companion"). They stand in the open; win the
+  // fight and the reel (AVData.WIN_SPIN) says whether it chooses you. [id in js/siegeling_data.js, lowest level, [[place or cave, dx, dy], ...], more]. In a cave, dx and dy are from its heart.
+  // The common ones are all over the Wildlands, the evolved ones in their own Land, and a Legendary at its temple once that Land's Sigil is won (`late`: the step; `boss`).
+  anchors.wild = [
+    ['squirebud', 5, [['spawn', -9, -7], ['tinker', -9, -6], ['rootwild', -15, -4]]], ['cacty', 5, [['spawn', 9, -12], ['tinker', 9, 5], ['mirrorlake', 11, 5]]],
+    ['draco', 5, [['sanctuary', 21, -8], ['cinderrest', 10, 8], ['emberfall', -14, 6]]], ['sundile', 5, [['sanctuary', 20, 9], ['cinderrest', -10, -4], ['emberfall', -8, 13]]],
+    ['breezee', 5, [['sanctuary', -22, -4], ['windrow', -9, 5], ['zephyr', 14, 6]]], ['fawny', 5, [['crossgate', 10, -8], ['frostpine', -10, 3], ['frostveil', 14, 6]]],
+    ['raydile', 8, [['emberfall', 4, 14], ['cinderrest', 16, -8]]], ['gagglestand', 8, [['zephyr', -4, 14], ['skyspire', 8, 16]]], ['chilldoe', 8, [['frostveil', -14, 8], ['frostpine', 11, -8]]],
+    ['floraknight', 8, [['rootwild', -8, 13], ['tinker', 13, 11]]], ['jackedty', 8, [['rootwild', 13, 8], ['raidcamp', 20, 2]]],
+    ['dracoil', 10, [['emberfall', 12, -13], ['den', -14, 14]]], ['generoot', 10, [['rootwild', 6, 15], ['roots', 10, 16]]], ['cactyjackedty', 10, [['raidcamp', 13, -13], ['rootwild', -18, 6]]], ['frostag', 10, [['frostveil', -18, -8], ['drowned', 12, 15]]],
+    ['solgator', 14, [['emberfall', -2, -18], ['den', 12, 22]]], ['hurricrane', 14, [['zephyr', -10, -16], ['skyspire', -12, 10]]],
+    ['pylord', 18, [['den', -5, 4]], { boss: true, late: 'horn' }], ['aerovane', 18, [['skyspire', -4, 3]], { boss: true, late: 'bell' }], ['glaciemperor', 18, [['frostveil', 9, -13]], { boss: true, late: 'mask' }], ['gymstone', 18, [['roots', -5, 4]], { boss: true, late: 'twin' }],
+  ];
+  // `hp`, `bossHp`: how much more health a wild one has than an ordinary foe, so that one against three is still a fight
+  anchors.bond = { name: 'Bond with Siegelings', step: '{have} of {of} travel with you · nearest: {near}', hud: '{have} of {of} Siegelings with you', hp: 1.8, bossHp: 2, marks: ['🟡 Wild Siegeling', '🟢 Travels with you'] };
+  anchors.bed = { room: 'sunleaf', name: 'Sunleaf Provisions' }; // where the party wakes after losing to a wild one
   // Figures on the board of twelve Lands in Sanctuary City: the Legendary of each Land that is not built. The owner's card data is followed where it has a picture (Conchious, Voidmaw, Cosmic Oracle);
   // where the card Legendary has none, the figure is the one the campaign's temple list names (Siegebot, Zeel, Mors), and Venomfen and Dawnhaven have only that list (Toxsleaf, Patience).
   anchors.figures = [['Tideglass', 'conchious', 'Conchious'], ['Ironhold', 'siegebot', 'Siegebot'], ['Stormspire', 'zeel', 'Zeel'], ['Venomfen', 'toxsleaf', 'Toxsleaf'], ['Dawnhaven', 'patience', 'Patience'], ['Gloamwood', 'voidmaw', 'Voidmaw'], ['Dreamfold', 'cosmicoracle', 'Cosmic Oracle'], ['Hollow March', 'mors', 'Mors']];
