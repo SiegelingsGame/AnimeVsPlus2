@@ -181,6 +181,14 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'world heroes', '.ten-chip.on', { fill: YELLOW, ink: true, shadow: true });
     await expect(page, 'world heroes', '.premade-recruit .studio-footer .btn.primary', { fill: PINK, ink: true, shadow: true });
     (await unreadable(page, '.premade-recruit .studio-detail')).forEach(t => problems.push(`world heroes: ${t}`));
+    // the Siegelings tile's second group (its animated creatures): two pills and a pager over the same ten chips
+    await expect(page, 'world heroes', '.ten-group.on', { fill: YELLOW, ink: true });
+    await expect(page, 'world heroes', '.ten-group:not(.on)', { paper: true, ink: true });
+    await page.click('[data-ten-group="creatures"]'); await page.waitForSelector('.premade-creature .ten-chip.on');
+    await expect(page, 'creature heroes', '.premade-creature .studio-detail', { paper: true, ink: true, shadow: true });
+    await expect(page, 'creature heroes', '.ten-chip.on', { fill: YELLOW, ink: true, shadow: true });
+    await expect(page, 'creature heroes', '.ten-page:not(:disabled)', { fill: PINK, ink: true });
+    (await unreadable(page, '.premade-creature .studio-detail')).forEach(t => problems.push(`creature heroes: ${t}`));
     await page.click('#back'); await page.waitForSelector('.world-tile'); await page.click('#back');
     // the old cast's picker is one value away (AVData.PREMADES.source 'cards') and keeps its look
     await page.evaluate(() => { AVData.PREMADES.source = 'cards'; }); await page.click('#premade-path');

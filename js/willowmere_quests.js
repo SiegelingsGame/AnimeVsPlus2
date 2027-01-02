@@ -31,7 +31,7 @@
   const fight = (label, distance, level, enemies) => ({ kind: 'fight', label, distance, level, enemies });
   const cache = (label, distance, lore, item, count = 1) => ({ kind: 'cache', label, distance, lore, item, count });
   const shop = (label, distance, lore, stock) => ({ kind: 'shop', label, distance, lore, stock });
-  const quest = (name, giver, requires, objectives, reward, start) => ({ name, giver, requires, objectives, reward, start });
+  const quest = (name, giver, requires, objectives, reward, start, after) => ({ name, giver, requires, objectives, reward, start, ...(after && { after }) }); // `after`: a point of the story it waits for (`met` in available)
 
   const quests = {
     'road-watch': quest('Road Watch', 'holt', [], [
@@ -60,7 +60,7 @@
     ], { gold: 60, arms: 'Bow of Truth' }),
     'a-place-on-the-team': quest('A Place on the Team', 'tracker', ['boar-at-the-boundary', 'scouts-satchel'], [
       fight('Trailkeeper’s clearing', 30, 3, [{ name: 'Briar Stag', cls: 'MONSTROSITY', element: 'NATURE' }]),
-    ], { recruit: 'tessa' }),
+    ], { recruit: 'tessa' }, undefined, 'boggrin'), // she would join: not offered before Boggrin is out of his cage (owner, 2027-01-01)
 
     'whispers-at-the-well': quest('Whispers at the Well', 'wren', [], [
       town('Wellside scratches', 14, 12, 'The cuts form a bell over three ripples. Old Wren used to chalk that sign when a night patrol was due to pass the well.'),
@@ -249,7 +249,7 @@
   };
   const entries = Object.entries(quests);
   for (const [id, quest] of entries) quest.dialogue = dialogue[id];
-  const available = (quest, states) => quest.requires.every(id => states[id]?.done);
+  const available = (quest, states, met) => quest.requires.every(id => states[id]?.done) && (!quest.after || !met || !!met[quest.after]); // `met`: { boggrin: he is out of his cage }; left out, nothing waits
   const ready = (quest, state) => !!state && !state.done && quest.objectives.every((o, i) => o.optional || state.visited.includes(i));
 
   /** A step can wait for earlier ones (`after`, used by js/town_quests.js). Willowmere's steps are all open at once. */

@@ -532,7 +532,7 @@
       MANA: `Each Focus adds AP to every move (${v} power).`,
     })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
   }
-  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${D.enhancerTag(p.ty)} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
+  const petDesc = p => p?.mix ? `${p.an} · your Basic and Special in one ${p.ty.toLowerCase()} hit, at ${Math.round(D.SUMMON_MIX.share * 100)}% of their power` : p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : !p.attack && ENHANCERS[p.ty] ? `${D.enhancerTag(p.ty)} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
   const talismanName = element => `${element[0]}${element.slice(1).toLowerCase()} Talisman`;
   const talismanDesc = element => `Your ${element.toLowerCase()} attacks bypass resistance, immunity, absorption, and reflection. Shields, barriers, and parries still follow the move’s own rules.`;
   const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
@@ -1300,7 +1300,7 @@
   /** The words and faces of the Select A Premade card, for whichever list is on. */
   const premadeStartCard = () => premadeFromRecruits() ? D.START_CARDS.premade : { ...D.START_CARDS.premade, ...D.START_CARDS.premade.cards };
   const rosterCounts = () => {
-    if (premadeFromRecruits()) return { universes: D.PREMADES.worlds.length, fighters: D.premadeRecruits().length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
+    if (premadeFromRecruits()) return { universes: D.PREMADES.worlds.length, fighters: E.premadeHeroCount().toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
     const cards = premadeCards();
     return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
   };
@@ -2924,9 +2924,10 @@
     }
     function start(tutorial) {
       AU.sfx('start');
-      const recruit = st.mode === 'card' && premadeFromRecruits() ? st.recruit : null;
-      const name = st.name.trim() || (recruit ? D.RECRUITS[recruit].name : st.mode === 'card' ? cardName(st.card) : 'Hero');
-      const hero = recruit ? heroOf(recruit) : st.mode === 'card'
+      const creature = st.mode === 'card' && onCreature() || null;
+      const recruit = st.mode === 'card' && premadeFromRecruits() && !creature ? st.recruit : null;
+      const name = st.name.trim() || (creature ? cardName(creature) : recruit ? D.RECRUITS[recruit].name : st.mode === 'card' ? cardName(st.card) : 'Hero');
+      const hero = creature ? creatureHero(creature) : recruit ? heroOf(recruit) : st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, universe: st.universe, gear: { ...STARTER_GEAR } });
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
@@ -3061,8 +3062,15 @@
     // ---- Select A Premade from the people who can be recruited (AVData.PREMADES.source 'recruits') ----
     // Godot: two scenes filled from AVData.PREMADES, AVData.RECRUITS and the worlds' `dressed` looks; the hero is AVEngine.heroFromRecruit.
     const worldOf = premadeWorld, worldIds = D.premadeWorldIds;
+    const TEN = 10; // chips on a page of the hero screen: the 5 x 2 grid (.premade-ten)
     const heroes = {}; // built once each, so the moves on the screen are the moves you start with
     const heroOf = id => heroes[id] || (heroes[id] = E.heroFromRecruit(id, { level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } }));
+    // A tile's creature cards (AVEngine.premadeCreatures: the ones with an animated sheet), offered after its people. st.group says which group is on.
+    const creatureHeroes = {};
+    const creatureOf = id => E.premadeCreatures(st.world).find(c => c.id === id) || null;
+    const creatureHero = c => creatureHeroes[c.id] || (creatureHeroes[c.id] = E.heroFromCard(c, { gear: { ...STARTER_GEAR } }));
+    const creatureFace = c => spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c });
+    const onCreature = () => premadeFromRecruits() && st.group === 'creatures' && creatureOf(st.creature);
     const worldTraits = key => [...new Set(worldIds(key).map(id => E.recruitTrait(id)).filter(Boolean))];
     const equippedMove = (ch, slot) => ch.moves.find(m => m.id === ch.equipped[slot]);
     /** The sprite somebody wears in their world and in battle. Their own clothes are dressed on first use; until then (or if that fails) it is their stand-in, and the page is patched when the clothes are ready. */
@@ -3089,19 +3097,58 @@
     function renderWorlds(from) {
       const W = D.MENU_PANELS.premadeRecruits;
       const tile = (key, i) => {
-        const w = worldOf(key), ids = worldIds(key), traits = w.line ? [w.line] : worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
-        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${ids.length} heroes. ${w.line ? esc(w.line) : `Traits: ${esc(traits.join(' and '))}`}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
-          <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${ids.length}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
+        const w = worldOf(key), ids = worldIds(key), count = E.premadeHeroCount(key), traits = w.line ? [w.line] : worldTraits(key), [dark, main, glow] = D.PREMADES.colors[key] || D.universeColors(w.name);
+        return `<button type="button" class="uni-tile world-tile arc-press" data-preset-uni="${esc(key)}"${i ? '' : ' data-first'} aria-label="${esc(w.name)}, ${count} heroes. ${w.line ? esc(w.line) : `Traits: ${esc(traits.join(' and '))}`}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${i}">
+          <span class="uni-art">${face(ids[0], 72)}${face(ids[1], 72)}</span><em class="uni-count">${count}</em><span class="uni-name"><b>${esc(w.name)}</b><small>${esc(traits.join(' · '))}</small></span></button>`;
       };
-      const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
+      const choose = key => { st.world = key; st.recruit = worldIds(key)[0]; st.group = 'people'; st.creature = null; st.peoplePage = 0; st.presetStage = 'fighter'; renderPremade(); arrive('.ten-chip.on'); };
       $app.innerHTML = `<main class="setup-shell premade-universe premade-worlds">
         ${arcHead('Back', esc(W.worlds), '<button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button>')}
-        <p class="world-lead">${esc(W.lead.replace('{worlds}', D.PREMADES.worlds.length).replace('{heroes}', D.premadeRecruits().length))}</p>
+        <p class="world-lead">${esc(W.lead.replace('{worlds}', D.PREMADES.worlds.length).replace('{heroes}', E.premadeHeroCount()))}</p>
         <div class="uni-wall"><div class="uni-grid world-grid">${D.PREMADES.worlds.filter(worldOf).map(tile).join('')}</div></div></main>`;
       on('[data-preset-uni]', 'click', b => choose(b.dataset.presetUni));
       on('#back', 'click', leave);
       const back = from && `[data-preset-uni="${CSS.escape(from)}"]`;
       arrive('[data-first]', back && document.querySelector(back) && back);
+    }
+    /** The two groups of a tile that also offers creatures (AVData.PREMADES.creatures): its people and its creatures, ten chips a page. Nothing for the other tiles. */
+    function groupBar() {
+      const cfg = D.PREMADES.creatures[st.world], list = E.premadeCreatures(st.world), W = D.MENU_PANELS.premadeRecruits; if (!cfg || !list.length) return '';
+      const on = st.group === 'creatures', pages = Math.ceil(list.length / TEN), pg = Math.min(st.tenPage || 0, pages - 1);
+      const tab = (key, label, n) => `<button type="button" class="ten-group${(key === 'creatures') === on ? ' on' : ''}" role="tab" aria-selected="${(key === 'creatures') === on}" data-ten-group="${key}">${esc(label)} <em>${n}</em></button>`;
+      return `<div class="ten-groups" role="tablist" aria-label="${esc(W.groups)}">${tab('people', cfg.people, worldIds(st.world).length)}${tab('creatures', cfg.heading, list.length)}${on && pages > 1
+        ? `<span class="ten-pager"><button type="button" class="ten-page" data-ten-page="-1" aria-label="${esc(W.prev)}"${pg ? '' : ' disabled'}>‹</button><b>${esc(W.page.replace('{n}', pg + 1).replace('{max}', pages))}</b><button type="button" class="ten-page" data-ten-page="1" aria-label="${esc(W.next)}"${pg < pages - 1 ? '' : ' disabled'}>›</button></span>` : ''}</div>`;
+    }
+    function bindGroups() {
+      on('[data-ten-group]', 'click', b => { const to = b.dataset.tenGroup; if (to === (st.group || 'people')) return; const list = E.premadeCreatures(st.world);
+        st.group = to; if (to === 'creatures') { if (!creatureOf(st.creature)) st.creature = list[0].id; st.tenPage = Math.floor(list.findIndex(c => c.id === st.creature) / TEN); }
+        AU.sfx('click'); keepingFocus(renderPremade); });
+      on('[data-ten-page]', 'click', b => { st.tenPage = Math.max(0, (st.tenPage || 0) + +b.dataset.tenPage); AU.sfx('click'); keepingFocus(renderPremade); });
+    }
+    /** One of a tile's creatures (a card with an animated sheet): the same screen as a person, filled from the card. The hero is AVEngine.heroFromCard. */
+    function renderCreature() {
+      const W = D.MENU_PANELS.premadeRecruits, T = D.MENU_PANELS.premade, cfg = D.PREMADES.creatures[st.world], list = E.premadeCreatures(st.world), c = creatureOf(st.creature), ch = creatureHero(c), w = worldOf(st.world);
+      const trait = traitOf(c.u), index = list.indexOf(c), sprite = creatureFace(c), pages = Math.ceil(list.length / TEN), pg = st.tenPage = Math.min(st.tenPage || 0, pages - 1);
+      const slots = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, equippedMove(ch, slot)]).filter(([, m]) => m);
+      const blurb = cfg.about.replace('{rarity}', W.rarity[c.rarity] || '').replace('{element}', ch.element[0] + ch.element.slice(1).toLowerCase());
+      $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio premade-recruit premade-creature" style="--studio-accent:${ELEMENTS[ch.element].color}">
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>${esc(W.hero)}</h1><p class="premade-crumb">${esc(w.name)} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
+        <section class="studio-preview" aria-label="Premade hero battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(slots[0][1].name)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>${index + 1} / ${list.length} · ${esc(cfg.heading)} · LV ${ch.level}</small><h2>${esc(ch.name)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div>
+          <div class="premade-tags">${clsTag(ch.cls)} ${elTag(ch.element)}${trait ? ` <span class="tag premade-trait-tag" title="${esc(trait.desc)}">✴️ ${esc(trait.name)}</span>` : ''}</div>
+          <p id="premade-blurb">${esc(blurb)}</p>
+          <div class="premade-moves">${slots.map(([slot, m]) => `<span title="${esc(m.name)}">${esc(T.slots[slot])} · ${esc(m.name)}</span>`).join('')}</div></section>
+        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}">${groupBar()}<div class="premade-ten">${list.slice(pg * TEN, pg * TEN + TEN).map(x => `<button type="button" class="ten-chip${x === c ? ' on' : ''}" id="ten-sg-${esc(x.id)}" data-creature="${esc(x.id)}" aria-pressed="${x === c}" aria-label="${esc(cardName(x))}, ${esc(className(x.c))}">${pxIcon(creatureFace(x), 36)}<small>${esc(cardName(x))}</small></button>`).join('')}${'<span class="ten-chip ten-gap" aria-hidden="true"></span>'.repeat(Math.max(0, TEN - (list.length - pg * TEN)))}</div></section>
+        <footer class="studio-footer studio-final">${lastStepButtons()}</footer>
+      </main>`;
+      mountPremadePreview(c, { name: ch.name, sprite, element: ch.element }); bindGroups();
+      on('[data-creature]', 'click', b => { if (b.dataset.creature === st.creature) return; st.creature = b.dataset.creature; AU.sfx('click'); keepingFocus(renderPremade); });
+      on('#premade-more', 'click', b => {
+        menuPanel(`${premadePage(c, sprite, E.charStats(ch), trait)}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal);
+      });
+      on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.world); });
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
     }
     /** One of a world's ten: the battle preview in their own look, who they are, and the other nine to tap. */
     function renderRecruit() {
@@ -3109,6 +3156,9 @@
       if (!ids.includes(st.recruit)) st.recruit = ids[0];
       const id = st.recruit, def = D.RECRUITS[id], ch = heroOf(id), w = worldOf(st.world), T = traitOf(ch.testTrait), kind = recruitKind(def), index = ids.indexOf(id);
       const slots = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, equippedMove(ch, slot)]).filter(([, m]) => m);
+      // more than ten people on a tile (the thirteen Rangers): the same ten chips a page, with the creatures' pager
+      const pages = Math.ceil(ids.length / TEN), pg = st.peoplePage = Math.min(st.peoplePage ?? Math.floor(index / TEN), pages - 1), shown = pages > 1 ? ids.slice(pg * TEN, pg * TEN + TEN) : ids;
+      const pager = pages > 1 ? `<div class="ten-groups"><span class="ten-group on ten-label">${esc(st.world === D.PREMADES.unbound.key ? D.PREMADES.unbound.line : w.name)} <em>${ids.length}</em></span><span class="ten-pager"><button type="button" class="ten-page" data-people-page="-1" aria-label="${esc(W.prev)}"${pg ? '' : ' disabled'}>‹</button><b>${esc(W.page.replace('{n}', pg + 1).replace('{max}', pages))}</b><button type="button" class="ten-page" data-people-page="1" aria-label="${esc(W.next)}"${pg < pages - 1 ? '' : ' disabled'}>›</button></span></div>` : groupBar();
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio premade-recruit" style="--studio-accent:${ELEMENTS[ch.element].color}">
         <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>${esc(W.hero)}</h1><p class="premade-crumb">${esc(w.name)} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
         <section class="studio-preview" aria-label="Premade hero battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(slots[0][1].name)}</div></section>
@@ -3116,10 +3166,11 @@
           <div class="premade-tags">${clsTag(ch.cls)} ${elTag(ch.element)}${kind ? ` <span class="tag" title="${esc(kind.text)}">${esc(W.kind)}: ${esc(kind.name)}</span>` : ''}${T ? ` <span class="tag premade-trait-tag" title="${esc(T.desc)}">✴️ ${esc(T.name)}</span>` : ''}</div>
           <p id="premade-blurb">${esc(def.blurb)}</p>
           <div class="premade-moves">${slots.map(([slot, m]) => `<span title="${esc(m.name)}">${esc(D.MENU_PANELS.premade.slots[slot])} · ${esc(m.name)}</span>`).join('')}</div></section>
-        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}"><div class="premade-ten">${ids.map(x => `<button type="button" class="ten-chip${x === id ? ' on' : ''}" id="ten-${esc(x)}" data-recruit="${esc(x)}" aria-pressed="${x === id}" aria-label="${esc(D.RECRUITS[x].name)}, ${esc(className(D.RECRUITS[x].cls))}">${face(x, 36)}<small>${esc(D.RECRUITS[x].name)}</small></button>`).join('')}</div></section>
+        <section class="studio-select premade-select" aria-label="${esc(W.pick.replace('{world}', w.name))}">${pager}<div class="premade-ten">${shown.map(x => `<button type="button" class="ten-chip${x === id ? ' on' : ''}" id="ten-${esc(x)}" data-recruit="${esc(x)}" aria-pressed="${x === id}" aria-label="${esc(D.RECRUITS[x].name)}, ${esc(className(D.RECRUITS[x].cls))}">${face(x, 36)}<small>${esc(D.RECRUITS[x].name)}</small></button>`).join('')}${pages > 1 ? '<span class="ten-chip ten-gap" aria-hidden="true"></span>'.repeat(TEN - shown.length) : ''}</div></section>
         <footer class="studio-footer studio-final">${lastStepButtons()}</footer>
       </main>`;
-      mountRecruitPreview(id);
+      mountRecruitPreview(id); bindGroups();
+      on('[data-people-page]', 'click', b => { st.peoplePage = Math.max(0, pg + +b.dataset.peoplePage); AU.sfx('click'); keepingFocus(renderPremade); });
       on('[data-recruit]', 'click', b => { if (b.dataset.recruit === st.recruit) return; st.recruit = b.dataset.recruit; AU.sfx('click'); keepingFocus(renderPremade); });
       on('#premade-more', 'click', b => {
         menuPanel(`${recruitPage(id, ch, recruitFace(id))}<div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail');
@@ -3130,7 +3181,7 @@
     }
     function renderPremade(from) {
       setView(null);
-      if (premadeFromRecruits()) return st.presetStage === 'universe' ? renderWorlds(from) : renderRecruit();
+      if (premadeFromRecruits()) return st.presetStage === 'universe' ? renderWorlds(from) : onCreature() ? renderCreature() : renderRecruit();
       if (st.presetStage === 'universe') return renderWall(from);
       const list = premadeRoster();
       if (!list.includes(st.card) && list.length) st.card = list[0];
@@ -4688,7 +4739,7 @@
   const QUEST_REWARD_LABELS = { arms: 'Arm', titles: 'Title', pets: 'Summon' };
   function willowmereSiteVisible(site) {
     const quest = WQ.quests[site.id], state = S.quests[site.id];
-    if (site.index === -1) return !state && WQ.available(quest, S.quests);
+    if (site.index === -1) return !state && WQ.available(quest, S.quests, storyMet());
     if (!state) return false;
     if (quest.objectives[site.index].kind === 'shop' && state.visited.includes(site.index)) return true;
     return WQ.open(quest, state, site.index);
@@ -4706,7 +4757,7 @@
         if (quest.universe) continue;
         const giver = WQ.givers[quest.giver], state = S.quests[id];
         const ready = WQ.ready(quest, state);
-        const available = giver.map && !state && !quest.start && WQ.available(quest, S.quests);
+        const available = giver.map && !state && !quest.start && WQ.available(quest, S.quests, storyMet());
         // a step inside the giver's town: someone to talk to, or a place to look at
         const inside = giver.region && !ready && quest.objectives.find((o, i) => (o.kind === 'talk' || o.x != null) && WQ.open(quest, state, i));
         if (!ready && !available && !inside) continue;
@@ -4722,7 +4773,7 @@
   }
   function willowmereOffers(giver) {
     return WQ.entries.filter(([id, quest]) => quest.giver === giver && !S.quests[id]?.done &&
-      (S.quests[id] || (!quest.start && WQ.available(quest, S.quests))));
+      (S.quests[id] || (!quest.start && WQ.available(quest, S.quests, storyMet()))));
   }
   function willowmereStatus(id, quest) {
     const state = S.quests[id];
@@ -4820,7 +4871,7 @@
         save();
         showQuestChange(exp);
         const contacts = [...new Set(WQ.entries.filter(([, followup]) =>
-          followup.requires.includes(id) && WQ.available(followup, S.quests)).map(([, followup]) => {
+          followup.requires.includes(id) && WQ.available(followup, S.quests, storyMet())).map(([, followup]) => {
           const giver = WQ.givers[followup.giver];
           return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
         }))];
@@ -4959,7 +5010,7 @@
   }
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
-    const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
+    const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests, storyMet())));
     const trail = UB.journal(S);
     const scenes = Beats.scenes(S);
     const main = [
@@ -5076,8 +5127,11 @@
   }
   /** Act one's turning point (js/bastion.js): Gorran falls, Boggrin is let out of his cage and walks along. At the Old Arch his key is
    *  gone, and the hero's red cord opens the way instead. The film of it plays once; then Boggrin, shaken, takes the hero in to
-   *  Domminus. Older saves that have been through already just have it open. */
+   *  Domminus. On the way to the cage: Bobo, the note and Yohan (roadBeat, BA.road). Older saves that have been through already just have it open. */
   function watchDoor(exp) {
+    if (!BA.walking(S)) boggrinLeaves(); // he only fights on the walk home
+    { const ch = boggrinFights(); if (ch) { save(); toast(esc(S.party.includes(ch.id) ? BA.road.fights : BA.road.full)); } } // a save that was already walking him home gets him as a fighter too
+    if (BA.grantSummon(S)) { save(); toast(esc(BA.road.summon)); } // a save that freed him before Bobo could be called
     if (P.portalFormed(S)) return BA.inside(S) && exp.map.id === 'town:0' && !BA.seen(S, 'asked') ? boggrinStops(exp) : undefined;
     const formed = () => { S.ws.keys[P.PORTAL_SCENE.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
     const been = () => BA.seen(S, 'met') || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
@@ -5086,21 +5140,77 @@
     const wait = setInterval(() => {
       if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
       if (exp.dialog || exp.paused || exp.arriving || exp.sceneFocus || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
+      const owed = exp.map.id === 'world' && BA.due(S); if (owed && owed !== 'boboWaits') return roadBeat(exp, owed); // Bobo catches up, the note, Yohan: before the cage
       if (BA.freeable(S) && ['world', 'town:0'].includes(exp.map.id)) return freeBoggrin(exp);
       if (!BA.escort(S) || !BA.atDoor(exp.map.id, exp.p.x, exp.p.y)) return;
       clearInterval(wait); openDoor(exp, formed);
     }, 600);
   }
-  /** Gorran is beaten: Boggrin comes out and joins the walk. He isn't a fighter, he only follows. */
+  /** Gorran is beaten: Boggrin comes out and joins the party as a fighter for the walk home (boggrinFights), and Bobo becomes a summon. */
   function freeBoggrin(exp) {
     const { rescue, CAGE, people } = BA, near = exp.map.id === 'world' && Math.hypot(exp.p.x - CAGE.x, exp.p.y - CAGE.y) < 12;
     BA.remember(S, 'freed'); J.follow(S, 'bastion', exp.state()); save(); // saved before he speaks
     const out = () => { // Godot: the cage's door AnimationPlayer
       if (exp.map.id === 'world') { exp.npcs = exp.npcs.filter(n => n.id !== people.boggrin.id); exp.syncObj(CAGE.uid); if (near) exp.sparkle(CAGE.x, CAGE.y, '#ffc27a'); }
-      exp.updateGoal(); toast(esc(rescue.note));
+      // the two who walked here have their say; then Boggrin is the first to fight beside the hero, and Bobo can be called
+      const R = BA.road, talk = BA.spoken(S, R.freed).filter(([who]) => who === 'boggrin' || BA.seen(S, who)), next = () => {
+        const line = talk.shift(); if (line) return exp.say(people[line[0]].name, line[1], next, null, { skip: true });
+        const ch = boggrinFights(), pet = BA.grantSummon(S); save(); walkers(exp);
+        exp.updateGoal(); toast([esc(rescue.note), esc(ch && S.party.includes(ch.id) ? R.fights : R.full), pet && esc(R.summon)].filter(Boolean).join('<br>'));
+      };
+      next();
     };
     if (near) { AU.sfx('item'); exp.p.dir = Math.abs(CAGE.x - exp.p.x) >= Math.abs(CAGE.y - exp.p.y) ? CAGE.x > exp.p.x ? 'right' : 'left' : CAGE.y > exp.p.y ? 'down' : 'up'; }
     exp.say(people.boggrin.name, [near ? rescue.here : rescue.away, ...rescue.freed], out, null, { skip: true });
+  }
+  /** Boggrin as a fighter for the walk home (`temp`: he is not a recruit, and is never kept). Joins the party while there is room. Does nothing unless he is walking and not yet made. */
+  const tempBoggrin = () => S.roster.find(c => c.temp === 'boggrin');
+  function boggrinFights() {
+    if (!BA.walking(S) || tempBoggrin()) return null;
+    const def = D.RECRUITS.boggrin, ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: Math.max(1, partyAvgLevel()), recruitId: 'boggrin', gear: { title: null, arm: null, pet: null }, moves: def.moves });
+    Object.assign(ch, { classTier: D.tierForLevel(ch.level), look: JSON.parse(JSON.stringify(def.look)), spriteMode: 'custom', temp: 'boggrin' });
+    S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
+    ensureCustomSprite(ch); return ch;
+  }
+  /** He is home (or the save is past it): out of the party and the roster. What he carried goes back to the shelf by itself: gear is owned by name. */
+  function boggrinLeaves() {
+    const ch = tempBoggrin(); if (!ch) return false;
+    S.roster = S.roster.filter(c => c !== ch); S.party = S.party.filter(id => id !== ch.id); return true;
+  }
+  /** The walkers changed: the line behind the hero is laid out again. */
+  function walkers(exp) { exp.placeFollowers?.(); exp.spreadFollowers?.(); exp.updateHud(); }
+  /** The road to the cage (BA.road): Bobo catching up, the note after the third fight, Yohan after the fourth. Marked before it is said, so it is never said twice. */
+  function roadBeat(exp, owed) {
+    const R = BA.road, people = BA.people, skip = { skip: true }; exp.path = []; exp.keys.clear();
+    const rows = (list, then) => { const talk = BA.spoken(S, list).slice(), next = () => { const l = talk.shift(); return l ? exp.say(people[l[0]].name, l[1], next, null, skip) : then(); }; next(); };
+    if (owed === 'boboLate') { BA.remember(S, 'bobo'); save(); walkers(exp); return exp.say(people.bobo.name, R.bobo.late, () => { exp.updateGoal(); toast(esc(R.bobo.joined)); }, null, skip); }
+    if (owed === 'note') { BA.remember(S, 'note'); save(); AU.sfx('item');
+      return exp.say('', [R.note.found], () => exp.say(R.note.title, R.note.text, () => rows([['bobo', R.note.bobo]], () => exp.updateGoal()), null, skip), null, skip); }
+    BA.remember(S, 'note'); BA.remember(S, 'yohan'); save(); // owed === 'yohan'
+    const him = exp.npcs.find(n => n.id === people.yohan.id); if (him) exp.npcs = exp.npcs.filter(n => n !== him);
+    walkers(exp); rows(R.yohan.meet, () => { exp.updateGoal(); toast(esc(R.yohan.joined)); });
+  }
+  /** Bobo at the boat hut: he walks along from here. */
+  function boboJoins(exp, npc) {
+    const R = BA.road.bobo;
+    exp.say(npc.name, R.meet, () => { BA.remember(S, 'bobo'); save(); exp.npcs = exp.npcs.filter(n => n !== npc); walkers(exp); exp.updateGoal(); toast(esc(R.joined)); }, null, { skip: true });
+  }
+  /** Who leaves with the hero (BA.company): one decision, made once, when the hero has promised to go. */
+  function askCompany(exp) {
+    const C = BA.company, people = BA.people, opts = BA.companyOptions(S); if (!opts.length) return;
+    const pick = choice => {
+      const plan = BA.applyCompany(S, choice); if (!plan) return;
+      const o = C.options[choice], got = plan.joins.map(id => grantRecruit(id)).filter(Boolean); save();
+      for (const g of got) ensureCustomSprite(g.ch);
+      exp.npcs = exp.npcs.filter(n => !['vex', 'yohan'].some(w => n.id === people[w].id && !BA.inHall(S, w))); // whoever joined is no longer standing in the hall
+      walkers(exp);
+      const joined = got.map(g => `${g.ch.name} joined your ${S.party.includes(g.ch.id) ? 'party' : 'reserve'}! ${D.CLASSES[g.ch.cls].emoji} ${className(g.ch.cls)}, level ${g.ch.level}.`);
+      const talk = BA.spoken(S, o.lines).slice(), next = () => { const l = talk.shift(); if (l) return exp.say(people[l[0]].name, l[1], next, null, { skip: true });
+        exp.say('', [...joined, !plan.summon && o.note].filter(Boolean), () => { exp.updateGoal(); exp.updateHud(); }); };
+      next();
+    };
+    if (opts.length === 1) return exp.say('', [C.ask[0]], () => pick(opts[0]), null, { skip: true });
+    exp.choose('', C.ask, opts.map(k => ({ label: C.options[k].label, next: () => pick(k) })));
   }
   /** The portal is open. Boggrin looks at the cord, can't say what troubles him, and takes the hero in. */
   function boggrinStops(exp) {
@@ -5259,7 +5369,7 @@
   }
   /** Who is in a place only for this save: Boggrin in his cage, and the sister once she is home. */
   function guests(map) {
-    if (map.id === 'world' && BA.held(S)) { dressBastion(); return [{ ...BA.captive(), key: boggrinKey() }]; }
+    if (map.id === 'world' && BA.held(S)) { dressBastion(); return [{ ...BA.captive(), key: boggrinKey() }, ...BA.waiting(S).map(n => ({ ...n, key: dressBastion.keys?.[n.id] || n.key }))]; } // and Bobo at the hut, Yohan by the fourth fight
     if (map.id !== 'town:0' || !UB.isHome(S)) return [];
     const { id, name, home: [x, y] } = RU.person;
     if (!kin?.keys) dressFamily().then(([key]) => { const n = key && VIEW?.npcs?.find(n => n.id === id); if (n) n.key = key; });
@@ -5466,7 +5576,7 @@
       viewMode: () => S.settings.viewMode ?? 'centered',
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
       // fainted fighters don't walk the overworld; if everyone is down, still show the leader
-      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return [...(up.length ? up : all.slice(0, 1)).map(spriteForChar), ...(BA.escort(S) || BA.inside(S) ? [boggrinKey()] : [])]; }, // Boggrin walks at the back
+      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return [...(up.length ? up : all.slice(0, 1)).map(spriteForChar), ...BA.followers(S).map(w => dressBastion.keys?.[BA.people[w].id] || BA.people[w].key), ...(BA.walking(S) && !all.some(c => c.temp === 'boggrin') ? [boggrinKey()] : [])]; }, // Bobo and Yohan walk behind; Boggrin is at the back unless he is in the party
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
@@ -6202,6 +6312,9 @@
   }
   function arriveAtBastion(m, exp) {
     const wait = ms => new Promise(done => setTimeout(done, ms)), dressed = dressBastion().catch(() => {});
+    const yohan = exp.npcs.find(n => n.id === BA.people.yohan.id);
+    exp.npcs = exp.npcs.filter(n => !['vex', 'yohan'].some(w => n.id === BA.people[w].id && !BA.inHall(S, w))); // in the party, on the road with the hero, or the hero
+    for (const w of ['vex', 'yohan']) { const n = exp.npcs.find(n => n.id === BA.people[w].id); if (n) n.lines = BA.people[w].lines.slice(); }
     if (BA.seen(S, 'met')) return;
     const here = () => VIEW === exp && exp.map === m && !BA.seen(S, 'met'), busy = () => exp.dialog || $modal.firstChild;
     const xiaSpeaks = () => {
@@ -6229,7 +6342,10 @@
         const talk = BA.rescue.meeting.slice(), next = () => {
           const line = talk.shift(); if (line) return exp.say(BA.people[line[0]].name, line[1], next, null, { skip: true });
           const f = exp.party.at(-1), x = Math.round(f?.px ?? exp.p.x), y = Math.round(f?.py ?? exp.p.y);
+          const walked = BA.followers(S).includes('yohan'), left = boggrinLeaves();
           BA.remember(S, 'in'); save(); exp.npcs.push(Object.assign(boggrin, { x, y, px: x, py: y, mv: null })); guardGoesHome(exp, boggrin.name); // from the party to his forge
+          if (walked && yohan && BA.inHall(S, 'yohan')) { exp.npcs.push(Object.assign(yohan, { x, y, px: x, py: y, mv: null, passUntil: exp.t + 1600 })); guardGoesHome(exp, yohan.name); } // and Yohan to his corner
+          walkers(exp); if (left) toast(esc(BA.road.home));
           exp.updateGoal(); xiaWaits();
         };
         next();
@@ -6366,6 +6482,9 @@
       return exp.warpTo({ ...BA.ARRIVE });
     }
     if (part === 'cage') return exp.say(BA.people.boggrin.name, BA.rescue.captive);
+    if (part === 'bobo') return boboJoins(exp, o);
+    if (part === 'yohan') return exp.say(o.name, exp.map.id === BA.id ? (BA.chosen(S) === 'bobo' ? BA.company.stays : BA.people.yohan.lines) : BA.road.yohan.before);
+    if (part === 'vex') return BA.seen(S, 'promised') && BA.companyOptions(S).length ? askCompany(exp) : exp.say(o.name, BA.people.vex.lines);
     if (part === 'home') return exp.warpTo({ ...BA.ARCH.back });
     if (part === 'rift' && EN.dark(S)) return exp.say(o.name, EN.cold); // the doors went out at the table
     if (part === 'chair' && EN.won(S)) return exp.say(o.name, EN.after);
@@ -6375,11 +6494,12 @@
       if (!BA.seen(S, 'promised')) return exp.say(o.name, [...lines, T.wait]);
       return exp.choose(o.name, [...lines, T.ask], [{ label: T.go, next: () => exp.warpTo(FW.arrival(key)) }, { label: T.stay, next: () => {} }]);
     }
+    if (part === 'chair' && BA.seen(S, 'promised') && BA.companyOptions(S).length) return askCompany(exp); // a save that promised before there was anybody to take
     if (part !== 'chair' || !BA.ready(S) || BA.seen(S, 'promised')) return exp.say(o.name, BA.examines[part]);
     exp.choose(o.name, [...BA.examines.chair, ...BA.offer.lines], [{ label: BA.offer.go, next: () => {
       BA.remember(S, 'promised'); if (S.follow === 'bastion') J.follow(S, 'main', exp.state());
       const got = grantItem(...BA.offer.gift); save();
-      exp.say(BA.people.boggrin.name, BA.offer.boggrin, () => exp.say(BA.people.domminus.name, BA.offer.domminus, () => { exp.updateGoal(); toast(`Boggrin gave you ${esc(got)}.`); }, null, { skip: true }), null, { skip: true });
+      exp.say(BA.people.boggrin.name, BA.offer.boggrin, () => exp.say(BA.people.domminus.name, BA.offer.domminus, () => { exp.updateGoal(); toast(`Boggrin gave you ${esc(got)}.`); askCompany(exp); }, null, { skip: true }), null, { skip: true });
     } }, { label: BA.offer.stay, next: () => {} }]);
   }
   /** Boggrin or Domminus: a few words, then what they sell. */
@@ -7177,7 +7297,7 @@
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
       extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${EM.mark(k)} ${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
-        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger && !r.temp).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
@@ -7190,7 +7310,7 @@
     const G = D.GUIDE_START;
     const playable = premadeCards(); // the same fighters the start cards count
     const floor100 = n => n >= 100 ? (Math.floor(n / 100) * 100).toLocaleString('en-US') : String(n);
-    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length), heroes: String(D.premadeRecruits().length), worlds: String(D.PREMADES.worlds.length) };
+    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length), heroes: String(E.premadeHeroCount()), worlds: String(D.PREMADES.worlds.length) };
     const fill = t => t.replace(/\{(fighters|universes|summons|heroes|worlds)\}/g, (_, k) => counts[k]);
     const steps = G.steps.map(([icon, name], i) => `${i ? '<span class="start-arrow" aria-hidden="true">➜</span>' : ''}<span class="start-step"><i aria-hidden="true">${icon}</i>${esc(name)}</span>`).join('');
     const tiles = G.tiles.map((t, i) => (premadeFromRecruits() && G.recruitTiles[i]) || t).map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');
@@ -7362,7 +7482,7 @@
     const F = S.field, ic = (k, n = 24) => (k && R.has(k) ? pxIcon(k, n, 'vertical-align:-6px;margin-right:4px;') : '');
     const regionName = ri => (D.REGIONS[ri] ? `${D.REGIONS[ri].emoji} ${D.REGIONS[ri].name}` : '');
     const people = [
-      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${clsEm(r.cls)} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${elEm(r.element)} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
+      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger && !r.temp).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${clsEm(r.cls)} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${elEm(r.element)} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
       ...WD.TOWNS.flatMap((tw, ri) => tw.lines.map(([nm, key, line]) => row(`${ic(key)}${esc(nm)}`, esc(tw.name), `${esc(line)}<p class="muted small">Lives in ${esc(tw.name)}, ${regionName(ri)}.</p>`))),
       ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.giver)}`, `${esc(v.name)} · quest`, `Gives the quest <b>${esc(v.quest)}</b> (${v.gold} gold).<p class="muted small">Neighbours: ${v.residents.map(esc).join(', ')}.</p>`)),
     ];
@@ -8887,6 +9007,8 @@
       if (c.hp >= mx) c.hp = null;
     }
   }
+  /** Points of the story a Willowmere quest can wait for (`after` in js/willowmere_quests.js). */
+  const storyMet = () => ({ boggrin: !BA.held(S) });
   function grantRecruit(id) {
     if (S.recruited.includes(id)) return null;
     const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);

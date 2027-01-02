@@ -15,7 +15,8 @@ const path = require('node:path');
         const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
         const hook = `  window.rewardTest = ([id, resolve]) => {
           E.seed(17);
-          const ri = id === 'kaede' ? 0 : 1, si = D.REGIONS[ri].stages.findIndex(s => s.recruit === id);
+          // 'kaede' names the Boar Den runs: since 2027-01-01 nobody joins there (the first fighter to join is Boggrin, js/bastion.js), so the stage is found by name
+          const ri = id === 'kaede' ? 0 : 1, si = D.REGIONS[ri].stages.findIndex(s => id === 'kaede' ? s.name === 'Boar Den' : s.recruit === id);
           const hero = E.createCharacter({ name: 'Hero', cls: 'SWORDSMAN', element: 'DEATH', level: ri ? 7 : resolve ? 3 : 2, isHero: true });
           S = newState(hero);
           if (ri) { grantRecruit('kaede'); delete S.ws.keys[introKey('kaede')]; }
@@ -86,17 +87,21 @@ const path = require('node:path');
       const first = await page.evaluate(() => window.firstReturnFrame);
       assert.ok(first.grounded && first.count <= 4, JSON.stringify(first));
       const intro = page.locator('.companion-card');
-      await intro.waitFor();
       // Reaching level six no longer plays a portal film: the Old Arch opens by rescue (js/bastion.js), so nothing covers the introduction.
-      assert.equal(await page.locator('.cine').count(), 0, 'no film plays on the way back from a reward');
-      assert.match(await intro.locator('h2').innerText(), recruit === 'kaede' ? /Kaede/i : /Brakk/i);
-      await page.screenshot({ path: 'output/' + recruit + '-intro.png' });
-      await intro.locator('.story-done').click();
-      await intro.waitFor({ state: 'detached' });
+      if (recruit === 'kaede') { // the Boar Den hands out nobody now: no introduction card, and the hero is still alone
+        await page.waitForTimeout(2500); assert.equal(await intro.count(), 0, 'nobody joins at the Boar Den'); assert.equal(await page.locator('.cine').count(), 0);
+      } else {
+        await intro.waitFor();
+        assert.equal(await page.locator('.cine').count(), 0, 'no film plays on the way back from a reward');
+        assert.match(await intro.locator('h2').innerText(), /Brakk/i);
+        await page.screenshot({ path: 'output/' + recruit + '-intro.png' });
+        await intro.locator('.story-done').click();
+        await intro.waitFor({ state: 'detached' });
+      }
       await page.waitForTimeout(600);
       const save = await page.evaluate(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')));
-      assert.equal(save.recruited.filter(id => id === recruit).length, 1);
-      assert.equal(save.party.length, recruit === 'kaede' ? 2 : 3);
+      assert.equal(save.recruited.filter(id => id === recruit).length, recruit === 'kaede' ? 0 : 1);
+      assert.equal(save.party.length, recruit === 'kaede' ? 1 : 3);
       if (resolve) { assert.equal(save.roster[0].level, 4); assert.equal(save.wins, 1); }
       else if (recruit === 'kaede') assert.equal(save.roster[0].subclass.element, 'RECKLESS');
       await page.screenshot({path:'output/'+recruit+'-reward.png'});

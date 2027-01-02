@@ -114,7 +114,7 @@
   // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 opens the Tales and universe bosses.
   const PREMADE_LEVEL = 5;
   // Who "Select A Premade" offers. source 'recruits': the people of the five worlds who can be recruited (RECRUITS rows whose
-  // `world` is listed here and who are not Rangers), ten a world, and on the sixth tile (`unbound.key`) the ten Phoenix Rangers
+  // `world` is listed here and who are not Rangers), ten a world, and on the sixth tile (`unbound.key`) the Phoenix Rangers (thirteen: the ten who went out, then Vex, Yohan and Bobo)
   // (RECRUITS rows with `ranger`). source 'cards': the old cast (AVVS.cards), as before.
   // `colors` paint a world's tile: [dark, main, glow]. Godot: one Resource; the picker scene reads `source`.
   // `unbound`: the sixth tile. `name` is what it is called until the story tells the world's own name; `named` is that name, which
@@ -122,9 +122,16 @@
   // unboundName(revealed). `line` stands where the other tiles list two traits; `self` is said when a step frees the Ranger you are.
   const PREMADES = { source: 'recruits', worlds: ['anchors', 'magik', 'supercity', 'sinners', 'rifters', 'unbound'],
     colors: { anchors: ['#173a2a', '#2f9e62', '#ffe066'], magik: ['#2a0f4a', '#6a3fd6', '#ff4fa7'], supercity: ['#0f2a4a', '#2f7fd6', '#7be0ff'], sinners: ['#3a1410', '#b5482a', '#ffb347'], rifters: ['#10303a', '#1f9aa8', '#9dff6a'], unbound: ['#3a1030', '#d64a6a', '#ffd166'] },
+    // `creatures`: a tile that also offers creature cards as heroes, after its people: every card of `universe` whose sprite sheet is
+    // animated (AVEngine.premadeCreatures; nothing is listed by hand, so a creature that gains animations appears by itself).
+    // `heading` and `people` name the two groups on the hero screen; `about` is the creature's blurb ({rarity} {element}).
+    creatures: { anchors: { universe: 'Siegelings', heading: 'Siegelings', people: 'People', about: 'A {rarity} {element} Siegeling, one of the creatures the Knights and squires bond with. It fights as itself: its own three moves and the Notch Link trait.' } },
     unbound: { key: 'unbound', name: 'Unbound', named: [14, 18, 26, 230, 252, 250], line: 'The Phoenix Rangers', self: '{name} is free. That is you: nobody new joins here.' } };
   /** The sixth world's name as a player may read it: 'Unbound' until the story has told its own name (`revealed`), then that name. */
   const unboundName = revealed => revealed ? String.fromCharCode(...PREMADES.unbound.named.map((n, i) => n ^ (90 + i * 13))) : PREMADES.unbound.name;
+  // A summon whose record has `mix` (Bobo, js/bastion.js) strikes with the caller's own Basic and Special fused, as a Draconic hit does:
+  // fixed damage = `share` × (Basic power + Special power), with both elements' effects at the same share. A caller with no Special yet mixes the Basic alone.
+  const SUMMON_MIX = { share: 0.4 };
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
   const MOVE_ARMS = {
@@ -858,31 +865,58 @@
     rf_rachel: { name: "Rachel", cls: 'RANGER', element: 'RANGED', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "One of the Bestketeers. Her rift makes threads. Food first.", moves: {"basic": ["Thread Shot", null, "RANGED"], "special": ["Stitch", null, "BLEED"], "ultimate": ["Cat’s Cradle", null, "RANGED"]} },
     rf_bailey: { name: "Bailey", cls: 'FIGHTER', element: 'ENERGY', universe: "Rifters", world: 'rifters', trait: 'zeroPoint', sprite: 'npc_girl', blurb: "She fought as a dud. Zahra’s amplifier woke the rift that had been held down all her life. It is neon.", moves: {"basic": ["Cast Swing", null, "PHYSICAL"], "special": ["Neon Flare", null, "ENERGY"], "ultimate": ["Neon Surge", null, "ENERGY"]} },
     // The Rangers of the five worlds: they join when they are freed (`joins` in js/five_scenes.js). `trait`: their world's own; `look`: the sprite builder's parts.
+    // The ten Rangers hold one class each (owner, 2027-01-01): no two share. Lunarion Summoner, Sprocket Monstrosity and Gog Fighter are the owner's; Mace Tactician and York Mage are drafts.
+    // Moves: [name, AP or null, element]; a null name is generated. The elements per Ranger are the owner's; which slot holds which is a draft where he did not say.
     amnus: { name: 'Amnus', cls: 'TANK', element: 'EARTH', ranger: true, trait: 'bonded', blurb: 'Loud and kind. The last of a city lost on his birthday. His hammer stores anger.',
+      moves: { basic: [null, null, 'PHYSICAL'], special: [null, null, 'EARTH'], ultimate: ['Core Hammer', null, 'ENERGY'] }, // his ultimate is a spirit attack; ENERGY is the closest element (draft)
       look: { body: 'male', build: 'buff', height: 'short', head: 'young', hair: 'afro', headwear: 'none', torso: 'vest', cape: 'cape', hands: 'bracers', legs: 'pantaloons', feet: 'boots', weapon: 'club', colors: { skin: 'brown', eye: 'orange', hair: 'black', torso: 'black', cape: 'black', hands: 'white', legs: 'white', feet: 'brown' } } },
     raiz: { name: 'Raiz', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'linkChain', blurb: 'Raised to be a spy, and thrown out for refusing to hurt anyone. Wants to be a real adventurer.',
+      moves: { basic: [null, null, 'PSYCHIC'], special: [null, null, 'LIFE'], ultimate: [null, null, 'PSYCHIC'] }, // psychic and life
       look: { body: 'male', build: 'lean', height: 'average', head: 'human', hair: 'bob', headwear: 'horns', torso: 'vest', cape: 'none', hands: 'none', legs: 'leggings', feet: 'boots', weapon: 'dagger', colors: { skin: 'light', eye: 'purple', hair: 'pink', torso: 'black', legs: 'black', feet: 'charcoal' } } },
     eralos: { name: 'Eralos', cls: 'ASSASSIN', element: 'DARK', ranger: true, trait: 'reservoir', blurb: 'Raised by pirates, searching for his father. Finishes what he starts.',
+      moves: { basic: ['Dagger', null, 'PHYSICAL'], special: ['Bow', null, 'RANGED'], ultimate: ['Shadow Dagger', null, 'DARK'] }, // the owner's three
       look: { body: 'male', build: 'lean', height: 'tall', head: 'elf', hair: 'sidebraid', headwear: 'none', torso: 'coat', cape: 'tattered', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'dualdagger', colors: { skin: 'brown', eye: 'yellow', hair: 'white', torso: 'black', cape: 'black', hands: 'black', legs: 'black', feet: 'black' } } },
     talani: { name: 'Telani', cls: 'SWORDSMAN', element: 'WIND', ranger: true, trait: 'zeroPoint', blurb: 'The samurai who gave the Phoenix Rangers their name.',
+      moves: { basic: [null, null, 'SWORD'], special: [null, null, 'WIND'], ultimate: [null, null, 'ELECTRIC'] }, // wind, electric and sword
       look: { body: 'female', build: 'average', height: 'tall', head: 'human', hair: 'samurai', headwear: 'none', torso: 'haori', cape: 'cape', hands: 'bracers', legs: 'hakama', feet: 'shoes', weapon: 'katana', colors: { skin: 'olive', eye: 'brown', hair: 'black', torso: 'blue', cape: 'navy', hands: 'charcoal', legs: 'navy', feet: 'tan' } } },
-    mace: { name: 'Mace', cls: 'HEALER', element: 'LIFE', ranger: true, trait: 'lastStand', blurb: 'A mercenary betrayed on his last job. Fights with fists and gauntlets, and mends what he can reach.',
+    mace: { name: 'Mace', cls: 'TACTICIAN', element: 'LIFE', ranger: true, trait: 'lastStand', blurb: 'A mercenary betrayed on his last job. Fights with fists and gauntlets, and mends what he can reach.',
+      moves: { basic: [null, null, 'LIFE'], special: [null, null, 'NATURE'], ultimate: [null, null, 'LIFE'], enhancer: [null, 'GROWTH'] }, // life and nature, with a growth enhancer
       look: { body: 'male', build: 'buff', height: 'tall', head: 'bearded', hair: 'spiked', headwear: 'none', torso: 'vest', cape: 'none', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'olive', eye: 'brown', hair: 'black', torso: 'white', hands: 'gray', legs: 'black', feet: 'charcoal' } } },
-    york: { name: 'York', cls: 'SWORDSMAN', element: 'DARK', ranger: true, trait: 'rival', blurb: 'A hunter who has worn so many faces that his own is slipping away. His blood sword is bonded to him.',
+    york: { name: 'York', cls: 'MAGE', element: 'DARK', ranger: true, trait: 'rival', blurb: 'A hunter who has worn so many faces that his own is slipping away. His blood sword is bonded to him.',
+      moves: { basic: [null, null, 'BLEED'], special: [null, null, 'SWORD'], ultimate: [null, null, 'BLEED'], enhancer: [null, 'WITHER'] }, // two blood attacks, a sword special, a wither
       look: { body: 'male', build: 'lean', height: 'average', head: 'elf', hair: 'messy', headwear: 'hood', torso: 'longcloak', cape: 'none', hands: 'gloves', legs: 'leggings', feet: 'boots', weapon: 'longsword', colors: { skin: 'blue', eye: 'gray', hair: 'blue', headwear: 'charcoal', torso: 'charcoal', hands: 'charcoal', legs: 'charcoal', feet: 'charcoal' } } },
-    sprocket: { name: 'Sprocket', cls: 'FIGHTER', element: 'PHYSICAL', ranger: true, trait: 'crescendo', blurb: 'Goblin arena champion and elected chief. Fists and gauntlets. Vain, greedy, and feeds his people first.',
+    sprocket: { name: 'Sprocket', cls: 'MONSTROSITY', element: 'RECKLESS', ranger: true, trait: 'crescendo', blurb: 'Goblin arena champion and elected chief. Fists and gauntlets. Vain, greedy, and feeds his people first.',
+      moves: { ultimate: ['Shadow Fury', null, 'DARK'] }, // the owner's ultimate
       look: { body: 'male', build: 'average', height: 'short', head: 'goblin', hair: 'none', headwear: 'bandana', torso: 'shirt', cape: 'tattered', hands: 'gloves', legs: 'pantaloons', feet: 'boots', weapon: 'none', colors: { skin: 'green', eye: 'green', headwear: 'red', torso: 'blue', cape: 'red', hands: 'yellow', legs: 'blue', feet: 'red' } } },
     cora: { name: 'Cora', cls: 'RANGER', element: 'NATURE', ranger: true, trait: 'phases', blurb: 'A duke’s unwanted twin, and a knight anyway, with a druid sword, a blessed gold blade and the Moonweaver bow. Hates being rescued.',
       moves: { basic: ['Druid Sword', null, 'NATURE'], special: ['Blessed Gold Blade', null, 'BLEED'], ultimate: ['Moonweaver', null, 'DARK'] }, // her own three moves, one weapon each
       look: { body: 'female', build: 'lean', height: 'average', head: 'elf', hair: 'bob', headwear: 'headband', torso: 'vest', cape: 'none', hands: 'gloves', legs: 'shorts', feet: 'boots', weapon: 'bow', colors: { skin: 'amber', eye: 'red', hair: 'white', headwear: 'red', torso: 'red', hands: 'brown', legs: 'black', feet: 'maroon' } } },
-    lunarion: { name: 'Lunarion', cls: 'MAGE', element: 'POISON', ranger: true, trait: 'finalHour', blurb: 'Serpent king and captain, who calls the Balgura to his side. Wants a world where nobody needs a devil’s bargain.',
+    lunarion: { name: 'Lunarion', cls: 'SUMMONER', element: 'DARK', ranger: true, trait: 'finalHour', blurb: 'Serpent king and captain, who calls the Balgura to his side. Wants a world where nobody needs a devil’s bargain.',
+      moves: { basic: ['Coil Blast', null, 'DARK'] }, // the owner's: a dark black blast; his other moves are generated until he names them
       summon: { n: 'Balgura', an: 'Rending Leap', p: 110, ty: 'DARK' }, // his own summon when none is equipped; the usual summon rules apply
       look: { body: 'male', build: 'lean', height: 'tall', head: 'elf', hair: 'sidebraid', headwear: 'none', torso: 'robe', cape: 'trimmed', hands: 'cuffs', legs: 'pants', feet: 'boots', weapon: 'staff', colors: { skin: 'pale_green', eye: 'green', hair: 'white', torso: 'black', cape: 'black', hands: 'gold', legs: 'black', feet: 'black' } } },
     gog: { name: 'Gog', cls: 'FIGHTER', element: 'EARTH', ranger: true, trait: 'counterguard', blurb: 'A quiet monk who feels footsteps through the ground. Trusts only what can be proved.',
+      moves: { basic: [null, null, 'FIRE'], special: [null, null, 'WATER'], ultimate: [null, null, 'EARTH'] }, // an elemental monk: fire, water and earth
       look: { body: 'male', build: 'buff', height: 'average', head: 'young', hair: 'natural', headwear: 'none', torso: 'gi', cape: 'none', hands: 'bracers', legs: 'pantaloons', feet: 'shoes', weapon: 'staff', colors: { skin: 'brown', eye: 'red', hair: 'blonde', torso: 'orange', hands: 'white', legs: 'black', feet: 'navy' } } },
+    // Three more Rangers (owner, 2027-01-01), who did not go out into the five worlds: `home`. They are on the Unbound premade tile, and
+    // Vex and either Yohan or Bobo join at the Bastion when the hero promises to go (AVBastion.company). Classes and traits are drafts;
+    // thirteen Rangers cannot hold ten different classes. The old recruit keyed `vex` is Nim, so this Vex is `rg_vex`.
+    rg_vex: { name: 'Vex', cls: 'MAGE', element: 'FIRE', ranger: true, home: true, trait: 'crescendo', blurb: 'Daughter of Lucius, a Prince of Hell. A fire savant: everything she throws burns, and her shadow throws the rest.',
+      moves: { basic: ['Shadow Flame', null, 'DARK'], special: ['Fireball', null, 'FIRE'], ultimate: ['Great Fireball', null, 'FIRE'] }, // the owner's: all fire, with a darkness basic
+      look: { body: 'female', build: 'lean', height: 'tall', head: 'human', hair: 'short', headwear: 'horns', torso: 'coat', cape: 'tattered', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { skin: 'light', eye: 'orange', hair: 'green', torso: 'purple', cape: 'purple', hands: 'black', legs: 'black', feet: 'black' } } },
+    yohan: { name: 'Yohan', cls: 'MONSTROSITY', element: 'BLEED', ranger: true, home: true, trait: 'phases', blurb: 'A blood hunter and a warden, half elf and half vampire, with a great axe. There is a grey wolf in him, and he lets it out last.',
+      moves: { basic: ['Great Axe', null, 'BLEED'], special: ['Blood Wolf', null, 'BLEED'], ultimate: ['Wolf Form', null, 'RECKLESS'] }, // the owner's: reckless and blood; his ultimate is his change into the wolf (a move by that name: there is no change of shape in the rules yet)
+      look: { body: 'male', build: 'buff', height: 'tall', head: 'bearded', hair: 'xlong', headwear: 'none', torso: 'plate', cape: 'tattered', hands: 'bracers', legs: 'plate', feet: 'plate', weapon: 'axe', colors: { skin: 'light', eye: 'red', hair: 'gray', torso: 'steel', cape: 'maroon', hands: 'steel', legs: 'steel', feet: 'steel' } } },
+    bobo: { name: 'Bobo', cls: 'FIGHTER', element: 'FIRE', ranger: true, home: true, trait: 'bonded', blurb: 'A stunted kobold: a lizard of a little dragon, and sure he is a big one. Bites, breathes fire, and does both at once when it counts.',
+      moves: { basic: ['Bite', null, 'PHYSICAL'], special: ['Hot Breath', null, 'FIRE'], ultimate: ['Dragon Roar', null, 'DRACONIC'] }, // the owner's: Draconic ultimate, with fire and physical
+      look: { body: 'male', build: 'lean', height: 'tiny', head: 'lizard', hair: 'none', headwear: 'none', torso: 'vest', cape: 'none', hands: 'none', legs: 'shorts', feet: 'shoes', weapon: 'none', colors: { skin: 'green', eye: 'yellow', torso: 'red', legs: 'tan', feet: 'brown' } } },
+    // Boggrin fights beside the hero only on the walk home from Gorran's camp (`temp`: never a premade, never kept; js/bastion.js). Draft kit.
+    boggrin: { name: 'Boggrin', cls: 'TANK', element: 'FIRE', temp: true, blurb: 'A devout smith with a steel leg of his own making. He is only walking home.',
+      moves: { basic: ['Shield Shove', null, 'PHYSICAL'], special: ['Forge Heat', null, 'FIRE'], ultimate: ['Azure Flame', null, 'FIRE'] },
+      look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'none', torso: 'plate', cape: 'none', hands: 'gloves', legs: 'plate', feet: 'plate', weapon: 'knight', colors: { skin: 'olive', eye: 'brown', hair: 'dark_brown', torso: 'steel', hands: 'brown', legs: 'steel', feet: 'steel' } } },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
-  /** One tile's heroes on "Select A Premade", in table order: a world's people who are not Rangers, or the ten Rangers for the sixth tile. */
+  /** One tile's heroes on "Select A Premade", in table order: a world's people who are not Rangers, or the Rangers for the sixth tile. */
   const premadeWorldIds = key => !PREMADES.worlds.includes(key) ? [] : Object.keys(RECRUITS).filter(id => key === PREMADES.unbound.key ? RECRUITS[id].ranger : !RECRUITS[id].ranger && RECRUITS[id].world === key);
   /** Everybody "Select A Premade" offers, tile by tile (PREMADES.worlds). */
   const premadeRecruits = () => PREMADES.worlds.flatMap(premadeWorldIds);
@@ -904,7 +938,7 @@
     ],
     // While Select A Premade offers the recruits (PREMADES.source 'recruits'), these stand in for the tiles at the same place. {heroes} {worlds} are counted.
     recruitTiles: [{ icon: '🃏', name: '{heroes} premade heroes', desc: 'Pick one, or build your own.' }, { icon: '🌌', name: '{worlds} worlds', desc: 'Each world has its own people and traits.' }],
-    premadeRecruits: 'Pick a world, then one of its ten people. Their class, element, moves and trait are already set. They start at level 5.',
+    premadeRecruits: 'Pick a world, then one of its people (Siegelings also offers its creatures; Unbound has thirteen Rangers). Their class, element, moves and trait are already set. They start at level 5.',
     tryIt: 'Practice fight', // the Battle Tutorial, from here too
     cta: 'Let’s go!',
     more: 'Want the details?',
@@ -1059,7 +1093,7 @@
       ],
       stages: [
         { name: 'Road Ambush', level: 1, foes: [1], ambush: true }, // ambush: no backing out until it is won, only a run (RUN)
-        { name: 'Boar Den', level: 2, foes: [0], recruit: 'kaede' },
+        { name: 'Boar Den', level: 2, foes: [0] }, // nobody joins here any more (owner, 2027-01-01): the first fighter to join is Boggrin, once he is free (js/bastion.js). Kaede's row stays for saves that have her.
         { name: 'Bandit Camp', level: 3, foes: [1, 2] },
         { name: 'Sprite Grove', level: 4, foes: [3, 0, 2] },
         { name: 'Bandit King Gorran', level: 5, boss: { name: 'Bandit King Gorran', cls: 'FIGHTER', element: 'PHYSICAL', hpMult: 1.8, mechanics: ['ENRAGE'], minions: [1] } },
@@ -1530,7 +1564,7 @@
     prefixes: ['cd_', 'pk_', 'sg_', 'en_'],
     strip: ' (Bud|Shadow|Pack|Disciples|Summon|Forme|\\+\\d+)$',
     keywords: [
-      ['Dragon|Drake|Wyrm|Wyvern', 'en_Wyrmling'],
+      ['Dragon|Drake|Wyrm|Wyvern|Bobo', 'en_Wyrmling'], // Bobo the summon (js/bastion.js): a small dragon, until he has a sheet of his own
       ['Tails|Hound|Dog|Akamaru|Fox|Cat|Carla|Boota', 'en_Cinder Hound'],
       ['Wolf', 'en_Frost Wolf'],
       ['Titan|Giant|Gorilla|Brute|Ape', 'en_Yeti Brute'],
@@ -1647,7 +1681,7 @@
       slots: { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' }, stats: { maxHp: 'HP', atk: 'ATK', def: 'DEF', spd: 'SPD' },
       aff: [['w', 'Weak to'], ['r', 'Resists'], ['im', 'Immune to'], ['rp', 'Repels'], ['ab', 'Absorbs']] },
     // Select A Premade when it offers the people who can be recruited (PREMADES.source 'recruits').
-    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Pick a world, then a hero.', pick: 'Choose one of the ten of {world}', kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
+    premadeRecruits: { worlds: 'Select A World', hero: 'Select A Hero', lead: '{worlds} worlds, {heroes} heroes. Pick a world, then a hero.', pick: 'Choose a hero of {world}', groups: 'Who to choose from', page: '{n} / {max}', prev: 'Previous ten', next: 'Next ten', rarity: { COMMON: 'Common', UNCOMMON: 'Uncommon', RARE: 'Rare', EPIC: 'Epic', LEGENDARY: 'Legendary' }, kind: 'Kind', trait: 'Trait', about: 'About', kicker: '{world} · Lv {level}' },
     rule: { more: 'Details' },
     subclass: { kicker: '{cls} subclass', view: 'View subclass', tabs: 'Subclasses', special: 'Special move', specialities: 'Specialities', pure: 'Pure', ultimate: 'Ultimate', back: 'Back', title: 'Title earned', newTitle: 'New title' },
     newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
@@ -2214,7 +2248,7 @@
     QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, PREMADES, premadeRecruits, premadeWorldIds, unboundName, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
+    baseStats, moveAP, RECRUITS, SUMMON_MIX, PREMADES, premadeRecruits, premadeWorldIds, unboundName, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6337,5 +6337,24 @@ details.cx > div, .gtile.wide > small { white-space: pre-line; }
 .ten-chip.on { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink), 0 0 0 3px var(--arc-pink); }
 .ten-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .ten-chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); z-index: 2; }
+/* A tile that also offers creatures (Siegelings): two group pills over the ten chips, and a pager when a group has more than ten. */
+.ten-groups { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ten-group { min-width: 0; min-height: 30px; padding: 3px 11px; display: inline-flex; align-items: center; gap: 5px; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); box-shadow: 0 2px 0 var(--ink); font: 800 12px/1 Inter, sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.ten-group em { font-style: normal; font-weight: 800; opacity: .7; }
+.ten-group.on { background: var(--arc-yellow); }
+.ten-group.ten-label { cursor: default; } /* a tile with more than ten people and no creatures (the thirteen Rangers): its name, and the pager */
+.ten-pager { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font: 800 12px/1 Inter, sans-serif; color: var(--arc-text); white-space: nowrap; }
+.ten-page { width: 30px; height: 30px; padding: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--arc-pink); color: #fff; box-shadow: 0 2px 0 var(--ink); font: 800 17px/1 Inter, sans-serif; cursor: pointer; touch-action: manipulation; }
+.ten-page:disabled { background: var(--paper-2); color: var(--arc-text); opacity: .45; cursor: default; }
+.ten-group:active, .ten-page:not(:disabled):active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+.ten-group:focus-visible, .ten-page:focus-visible { outline: 0; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); }
+.ten-pager b { color: #fff; }
+.ten-chip.ten-gap { visibility: hidden; pointer-events: none; }
+.premade-creature .ten-chip small { font-size: 8.5px; letter-spacing: -.03em; } /* one-word creature names (Gagglestand, Glaciemperor) stay on one line */
+/* The group pills take a row, so on short screens the blurb gives its lines back (the moves and Full details stay). */
+@media (max-height: 600px) { .premade-recruit:has(.ten-groups) #premade-blurb { display: none; } .premade-recruit:has(.ten-groups) .premade-moves span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (orientation: landscape) and (max-height: 560px) { .premade-creature .studio-detail-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (orientation: portrait) and (max-height: 600px) { .premade-recruit:has(.ten-groups) .ten-chip { min-height: 34px; } .premade-recruit:has(.ten-groups) .ten-chip .pxi { zoom: .85; } }
+@media (max-height: 700px) { .ten-group, .ten-page { min-height: 24px; height: 24px; } .ten-page { width: 24px; font-size: 14px; } .ten-group { padding: 2px 9px; font-size: 11px; } }
 @media (max-height: 700px) { .ten-chip { min-height: 40px; } .ten-chip small { display: none; } .premade-recruit .premade-detail p { -webkit-line-clamp: 2; } }
 @media (orientation: landscape) and (max-height: 560px) { .premade-ten { gap: 4px; } .ten-chip .pxi { zoom: .8; } }

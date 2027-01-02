@@ -10,7 +10,7 @@ const D = AVData, E = AVEngine, TR = AVTraits, F = AVFiveWorlds, W = AVWorld, R 
 assert.equal(D.PREMADES.source, 'recruits', 'the picker offers the recruits for now');
 const ids = D.premadeRecruits(), worlds = D.PREMADES.worlds;
 const UB = D.PREMADES.unbound, five = worlds.filter(k => k !== UB.key), rangers = D.premadeWorldIds(UB.key);
-assert.equal(ids.length, 60); assert.deepEqual(worlds, ['anchors', 'magik', 'supercity', 'sinners', 'rifters', 'unbound']); assert.equal(new Set(ids).size, 60);
+assert.equal(ids.length, 63); /* was 60: the owner added Vex, Yohan and Bobo to the Rangers (2027-01-01) */ assert.deepEqual(worlds, ['anchors', 'magik', 'supercity', 'sinners', 'rifters', 'unbound']); assert.equal(new Set(ids).size, 63);
 assert.deepEqual(ids, worlds.flatMap(D.premadeWorldIds), 'tile by tile'); assert.deepEqual(D.premadeWorldIds('nowhere'), []);
 for (const key of five) {
   const mine = D.premadeWorldIds(key), w = F.worlds.find(x => x.key === key);
@@ -21,9 +21,12 @@ for (const key of five) {
 assert(ids.filter(id => R[id].world === 'anchors').every(id => id.startsWith('el_')), 'Siegelings (key anchors) is the el_ people');
 assert(ids.filter(id => !rangers.includes(id)).every(id => !R[id].ranger && R[id].world), 'the fifty are no Rangers');
 // ---- the sixth tile: the ten Phoenix Rangers, under a name that is 'Unbound' until the story has told the world's own
-assert.deepEqual(rangers.map(id => R[id].name), ['Amnus', 'Raiz', 'Eralos', 'Telani', 'Mace', 'York', 'Sprocket', 'Cora', 'Lunarion', 'Gog']);
-assert.deepEqual([...rangers].sort(), [...AVEnding.RANGERS].sort(), 'the ten who sit down at the end'); assert(rangers.every(id => R[id].ranger && !R[id].world && R[id].look));
-assert.equal(new Set(rangers.map(id => E.recruitTrait(id))).size, 10, 'each Ranger carries their own world’s trait'); assert(D.PREMADES.colors[UB.key]?.length === 3 && UB.line && UB.self.includes('{name}'));
+// Thirteen since 2027-01-01: the ten who went out, then Vex, Yohan and Bobo (`home`: they did not go into the five worlds).
+assert.deepEqual(rangers.map(id => R[id].name), ['Amnus', 'Raiz', 'Eralos', 'Telani', 'Mace', 'York', 'Sprocket', 'Cora', 'Lunarion', 'Gog', 'Vex', 'Yohan', 'Bobo']);
+const out = rangers.filter(id => !R[id].home), stayed = rangers.filter(id => R[id].home); assert.deepEqual(stayed, ['rg_vex', 'yohan', 'bobo']);
+assert(!ids.includes('boggrin') && R.boggrin.temp && !R.boggrin.ranger, 'Boggrin only fights on the walk home: never a premade');
+assert.deepEqual([...out].sort(), [...AVEnding.RANGERS].sort(), 'the ten who sit down at the end'); assert(rangers.every(id => R[id].ranger && !R[id].world && R[id].look));
+assert.equal(new Set(out.map(id => E.recruitTrait(id))).size, 10, 'each of the ten carries their own world’s trait'); assert(stayed.every(id => E.recruitTrait(id)), 'the three carry one of the ten (draft)'); assert(D.PREMADES.colors[UB.key]?.length === 3 && UB.line && UB.self.includes('{name}'));
 { const crypto = require('node:crypto'), hash = w => crypto.createHash('sha256').update(w).digest('hex');
   const kept = fs.readFileSync(path.join(__dirname, 'test_bastion.js'), 'utf8').match(/'([0-9a-f]{64})'/)[1]; // the name is only ever compared by hash
   assert.equal(D.unboundName(false), 'Unbound'); assert.equal(D.unboundName(), 'Unbound'); assert.equal(UB.name, 'Unbound');
@@ -31,7 +34,7 @@ assert.equal(new Set(rangers.map(id => E.recruitTrait(id))).size, 10, 'each Rang
   assert.notEqual(hash(UB.name.toLowerCase()), kept);
   const st = { ws: { keys: {} } }; assert.equal(AVEnding.named(st), false); assert.equal(AVEnding.named(null), false); assert.equal(AVEnding.named({}), false); st.ws.keys['end:won'] = 1; assert.equal(AVEnding.named(st), true, 'told once the ending is won'); }
 for (const old of ['kaede', 'brakk', 'lumi', 'riko', 'vex', 'garrow', 'onimaru', 'seren', 'tessa']) assert(!ids.includes(old), `${old} is not offered`);
-console.log('ok    sixty premade heroes: ten in each of the five worlds, two traits a world, and the ten Rangers under a name kept until the end');
+console.log('ok    sixty-three premade heroes: ten in each of the five worlds, two traits a world, and the thirteen Rangers under a name kept until the end');
 
 E.seed(7);
 for (const id of ids) {
@@ -41,7 +44,10 @@ for (const id of ids) {
   assert.deepEqual(h.gear, gear); assert(!h.pendingChoices?.length, `${id}: nothing is left to choose`);
   const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
   assert(moves.every(m => m && m.name && D.ELEMENTS[m.element] && m.ap > 0), `${id}: three moves`); assert(h.moves.find(m => m.id === h.equipped.enhancer), `${id}: an enhancer`);
-  if (def.moves) assert.deepEqual(moves.map(m => m.name), [def.moves.basic[0], def.moves.special[0], def.moves.ultimate[0]], `${id}: their own three moves`);
+  // A row may name only some of its moves (Lunarion has only his basic so far); the rest are generated.
+  if (def.moves) ['basic', 'special', 'ultimate'].forEach((slot, i) => { const own = def.moves[slot]; if (!own) return;
+    if (own[0]) assert.equal(moves[i].name, own[0], `${id}: their own ${slot}`); // a null name is generated; its element still holds
+    assert.equal(moves[i].element, own[2], `${id}: the ${slot} is ${own[2]}`); });
   const trait = TR.NEW_TRAITS[h.testTrait]; assert(trait, `${id}: a trait that exists`);
   assert.equal(h.testTrait.replace(/\s+/g, '').toLowerCase(), def.trait.toLowerCase(), `${id}: the right trait`);
   const u = E.makeUnit(h, 'party'); assert.equal(u.universe, h.testTrait, `${id}: the trait works in battle`); assert(u.maxHp > 0);
@@ -58,6 +64,35 @@ assert.deepEqual(plain, ['mk_joce', 'mk_marcis', 'rf_zahra', 'rf_rowan', 'rf_bia
 assert.equal(E.heroFromRecruit('nobody'), null);
 console.log('ok    each builds a hero at the premade level: three moves, enhancer, working trait, own sprite or clothes');
 
+// ---- the Siegelings tile also offers its creatures: every Siegeling card whose sheet is animated, and no still
+{ const S = AVSiegelingData, SG = AVSiegelings, cfg = D.PREMADES.creatures.anchors, list = E.premadeCreatures('anchors');
+  assert.deepEqual(Object.keys(D.PREMADES.creatures), ['anchors'], 'only the Siegelings tile offers creatures'); assert.equal(cfg.universe, 'Siegelings'); assert(cfg.heading && cfg.people && cfg.about.includes('{element}'));
+  const want = AVVS.cards.filter(c => c.u === 'Siegelings' && S.sprites[c.id] && S.sprites[c.id].states.walk.frames > 1 && S.sprites[c.id].states.attack.frames > 1);
+  assert.deepEqual(list.map(c => c.id), want.map(c => c.id), 'read from the sheets, in card order'); assert(list.length >= 17, 'the Siegelings with pose strips, at least');
+  assert.equal(new Set(list.map(c => c.id)).size, list.length); assert(list.every(c => c.u === 'Siegelings' && SG.animated(c.n) && SG.spriteId(c.n) === c.id));
+  for (const id of Object.keys(S.stills.at)) { assert(!list.some(c => c.id === id), `${id} is a still: not offered`); assert.equal(SG.animated(S.stills.at[id].name), false); }
+  assert.equal(SG.animated('Nobody'), false);
+  // derived, not listed: a sheet that loses its frames drops out, and comes back with them
+  const sp = S.sprites[list[0].id], keep = sp.states.walk.frames; sp.states.walk.frames = 1; assert(!E.premadeCreatures('anchors').some(c => c.id === list[0].id), 'one frame is no animation'); sp.states.walk.frames = keep;
+  assert.equal(E.premadeCreatures('anchors').length, list.length);
+  for (const key of worlds.filter(k => k !== 'anchors')) assert.deepEqual(E.premadeCreatures(key), [], `${key} offers people only`); assert.deepEqual(E.premadeCreatures('nowhere'), []);
+  assert.equal(E.premadeHeroCount('anchors'), 10 + list.length); assert.equal(E.premadeHeroCount('magik'), 10); assert.equal(E.premadeHeroCount(), 63 + list.length, 'what the card, the lead and the tiles count');
+  D.PREMADES.source = 'cards'; assert.deepEqual(E.premadeCreatures('anchors'), [], 'the old cast has its own picker'); D.PREMADES.source = 'recruits';
+  E.seed(11);
+  for (const c of list) {
+    const gear = { title: 'Starter', arm: 'Stock', pet: null, talisman: null }, h = E.heroFromCard(c, { gear });
+    assert.equal(h.name, c.n); assert.equal(h.cls, c.c); assert.equal(h.element, E.cardElement(c)); assert.equal(h.universe, 'Siegelings'); assert.equal(h.card, c.n);
+    assert.equal(h.isHero, true); assert.equal(h.recruitId, null); assert.equal(h.level, D.PREMADE_LEVEL); assert(!h.unboundStarter && !h.look && !h.testTrait, `${c.n}: a creature, no clothes and no playtest trait`); assert.deepEqual(h.gear, gear);
+    const moves = ['basic', 'special', 'ultimate'].map(slot => h.moves.find(m => m.id === h.equipped[slot]));
+    assert.deepEqual(moves.map(m => [m.name, m.element]), c.m.slice(0, 3).map(m => [m[0], m[2]]), `${c.n}: the card's own three moves`);
+    const enh = h.moves.find(m => m.id === h.equipped.enhancer); assert.equal(enh.name, c.e[0]); assert.equal(enh.type, c.e[1]); assert(!h.pendingChoices?.length);
+    assert.deepEqual(h.cardMoves.basic, c.m[0]); assert.equal(h.spd, c.spd); assert.deepEqual(h.aff.w, c.w);
+    const u = E.makeUnit(h, 'party'); assert.equal(u.universe, 'Siegelings', `${c.n}: the Siegelings trait in battle`); assert(TR.TRAITS.Siegelings && u.maxHp > 0);
+    assert.doesNotThrow(() => JSON.parse(JSON.stringify(h)), 'plain data');
+  }
+  assert.equal(E.heroFromCard(null), null);
+  console.log(`ok    Siegelings also offers its ${list.length} animated creatures (${63 + list.length} heroes in all); each builds a hero from its card; the ${Object.keys(S.stills.at).length} stills are not offered`); }
+
 // A Squire's partner stands by them in Ele, and leaves with them: the world takes both away once the Squire is in `recruited`.
 { const w = F.worlds.find(x => x.key === 'anchors'), all = F.idsOf(w).flatMap(id => W.getMap(id).npcs);
   assert(all.some(n => n.folk === 'el_bob'), 'Squire Bob stands in Ele'); assert(all.some(n => n.partnerOf === 'el_bob'), 'with his partner');
@@ -65,4 +100,24 @@ console.log('ok    each builds a hero at the premade level: three moves, enhance
 // The switch: the old cast is untouched and one value away.
 assert(AVVS.cards.length > 1000); assert(D.START_CARDS.premade.cards.line.includes('universes') && D.START_CARDS.premade.cards.trio.length === 3);
 assert(D.START_CARDS.premade.line.includes('worlds') && D.START_CARDS.premade.trio.every(a => a.key.startsWith('sgp_')));
+// The ten Rangers hold ten different classes; Lunarion is a dark Summoner whose basic is Coil Blast and whose summon is his own.
+// The three added later cannot keep that rule (thirteen Rangers, ten classes): Yohan is the owner's Monstrosity beside Sprocket; Vex and Bobo are drafts.
+{ const all = Object.keys(D.RECRUITS).filter(id => D.RECRUITS[id].ranger), rangers = all.filter(id => !D.RECRUITS[id].home);
+  assert.equal(new Set(rangers.map(id => D.RECRUITS[id].cls)).size, 10, 'each of the ten has a class nobody else among them has');
+  assert.equal(all.length, 13); assert.equal(D.RECRUITS.yohan.cls, 'MONSTROSITY');
+  { const mv = (id, slot) => E.heroFromRecruit(id, {}).moves.find(m => m.slot === slot), els = id => ['basic', 'special', 'ultimate'].map(s => mv(id, s).element);
+    assert.deepEqual(els('rg_vex'), ['DARK', 'FIRE', 'FIRE'], 'Vex: a darkness basic, then all fire'); assert.equal(D.RECRUITS.rg_vex.element, 'FIRE');
+    assert.deepEqual(els('yohan').sort(), ['BLEED', 'BLEED', 'RECKLESS'], 'Yohan: reckless and blood'); assert.equal(mv('yohan', 'ultimate').name, 'Wolf Form'); assert.equal(mv('yohan', 'ultimate').element, 'RECKLESS');
+    assert.deepEqual(els('bobo'), ['PHYSICAL', 'FIRE', 'DRACONIC'], 'Bobo: physical, fire and a Draconic ultimate');
+    for (const id of ['rg_vex', 'yohan', 'bobo']) { const h = E.heroFromRecruit(id, {}); assert(h.look && h.spriteMode === 'custom' && h.testTrait, id); E.heroFromRecruit(id, { level: 40 }); } }
+  assert.equal(D.RECRUITS.sprocket.cls, 'MONSTROSITY');
+  assert.equal(D.RECRUITS.gog.cls, 'FIGHTER');
+  for (const id of rangers) E.heroFromRecruit(id, { level: 40 }); // rows that name only some moves still level up
+  const el = (id, slot) => E.heroFromRecruit(id, {}).moves.find(m => m.slot === slot);
+  assert.equal(el('sprocket', 'ultimate').name, 'Shadow Fury'); assert.equal(el('eralos', 'ultimate').name, 'Shadow Dagger'); assert.equal(el('amnus', 'ultimate').name, 'Core Hammer');
+  assert.equal(el('york', 'enhancer').type, 'WITHER'); assert.equal(el('mace', 'enhancer').type, 'GROWTH');
+  const lun = E.heroFromRecruit('lunarion', {}); assert.equal(lun.cls, 'SUMMONER'); assert.equal(lun.element, 'DARK');
+  const basic = lun.moves.find(m => m.slot === 'basic'); assert.equal(basic.name, 'Coil Blast'); assert.equal(basic.element, 'DARK');
+  const me = E.makeUnit(lun, 'party', { gear: lun.gear }); assert.equal(me.summon && me.summon.name, 'Balgura', 'he calls the Balgura, not the class familiar'); }
+
 console.log('Premade recruits passed.');
