@@ -261,7 +261,48 @@
     const [step, targets] = seen(state, 'in') ? ['Look at the empty chair', at(CHAIR, 'Empty chair')] : !seen(state, 'met') ? ['Step through the rift in Willowmere’s Old Arch', at(ARCH, 'Old Arch', 'town:0')]
       : !seen(state, 'boggrin') ? ['Talk to Boggrin at his forge', at(people.boggrin, 'Boggrin')] : !seen(state, 'domminus') ? ['Talk to Domminus', at(people.domminus, 'Domminus')]
       : ['Look at the empty chair', at(CHAIR, 'Empty chair')];
-    return { id: 'bastion', name: 'The empty chair', where: name, kind: 'side', ready: false, step, targets };
+    // main: once the rift is open, the way to the five worlds is the story (owner, 2027-01-02)
+    return { id: 'bastion', name: 'The empty chair', where: name, kind: 'main', ready: false, step, targets };
+  }
+
+  /* The main story once the hero has promised to go: the five arches, in the order they stand, then the table (js/ending.js).
+   * Every word the goal chip, the goal picker and the Quests tab show for it is here. {world} {rangers} {done} {of} are filled in. */
+  const PORTALS = {
+    id: 'portals', name: 'The five worlds', icon: '🌀',
+    step: 'Step through the arch to {world} · {done} of {of} worlds', inside: 'Follow the trail of {rangers} · {done} of {of} worlds', fetch: 'Bring {rangers} home from {world}',
+    arch: 'Arch to {world}', table: { name: 'The eleventh chair', step: 'Every Ranger is home. Sit down at the table', label: 'Empty chair' },
+    why: 'Ten Rangers went through the five arches of the Bastion and did not come back. Walk each world’s trail and bring them home.',
+    status: { go: 'Next: {world}. Step through its arch in the Bastion, past Willowmere’s Old Arch.', chair: 'Look at the empty chair in the Bastion, past Willowmere’s Old Arch. The five arches open once you promise to go.',
+      table: 'All ten Rangers are home. Sit down at the Bastion table when you are ready: the arches go dark after that.', won: 'The pull has stopped. The five arches are plain stone.' },
+    row: '{trail} of {steps} trail steps · {home} of {rangers} Rangers home',
+  };
+  const fill = (text, with_) => text.replace(/\{(\w+)\}/g, (_, k) => with_[k]);
+  /** How the five worlds stand: one row each, in arch order. A world is `done` when its trail is walked and its Rangers are home. */
+  function portalRows(state) {
+    const F = root.AVFiveWorlds, R = root.AVData.RECRUITS, ten = root.AVEnding?.RANGERS || [], got = state.recruited || [];
+    return worlds.map(w => {
+      const t = F?.progress(state, w.key) || { done: 0, of: 1 }, ids = w.rangers.map(n => ten.find(id => R[id]?.name === n)).filter(Boolean), home = ids.filter(id => got.includes(id)).length;
+      return { key: w.key, name: w.name, x: w.x, y: w.y, rangers: w.rangers, trail: t.done, steps: t.of, home, walked: t.done >= t.of, done: t.done >= t.of && home === ids.length };
+    });
+  }
+  /** The five worlds as the goal to follow (js/journal.js). Null before the promise (goal() leads there) and once the ending is won.
+   *  `here`: standing in one of the five that isn't finished, that world is the next one; else the first unfinished in arch order. */
+  function portals(state, here) {
+    const EN = root.AVEnding; if (!open(state) || !seen(state, 'promised') || EN?.won(state)) return null;
+    const rows = portalRows(state), of = rows.length, done = rows.filter(r => r.done).length, at = root.AVFiveWorlds?.parse(here?.map)?.world.key;
+    const base = { id: PORTALS.id, kind: 'main', ready: false };
+    if (EN?.due(state) || done === of) return { ...base, name: PORTALS.table.name, where: name, ready: true, step: PORTALS.table.step, targets: [{ map: id, x: CHAIR.x, y: CHAIR.y, label: PORTALS.table.label }] };
+    const next = rows.find(r => r.key === at && !r.done) || rows.find(r => !r.done), words = { world: next.name, rangers: next.rangers.join(' and '), done, of };
+    return { ...base, name: PORTALS.name, where: next.name, world: next.key,
+      step: fill(next.walked ? PORTALS.fetch : next.key === at ? PORTALS.inside : PORTALS.step, words), targets: [{ map: id, x: next.x, y: next.y, label: fill(PORTALS.arch, words) }] };
+  }
+  /** The same for the Quests tab: { name, icon, progress, status, done, rows: [{ name, line, done }] }. Null while the rift is shut. */
+  function portalsJournal(state) {
+    if (!open(state)) return null;
+    const EN = root.AVEnding, rows = portalRows(state), done = rows.filter(r => r.done).length, goal = portals(state), S = PORTALS.status;
+    return { name: PORTALS.name, icon: PORTALS.icon, progress: `${done} / ${rows.length}`, done: !!EN?.won(state),
+      status: EN?.won(state) ? S.won : !seen(state, 'promised') ? S.chair : goal.world ? fill(S.go, { world: goal.where }) : S.table,
+      rows: rows.map(r => ({ name: r.name, done: r.done, line: fill(PORTALS.row, { trail: r.trail, steps: r.steps, home: r.home, rangers: r.rangers.length }) })) };
   }
   const archSign = { x: ARCH.x, y: ARCH.y, dx: 0.5, lift: 2.2, label: 'Old Arch' };
   /** The sign over the next thing to look at on this map. People carry their own signs. */
@@ -353,5 +394,5 @@
     return map = m;
   }
 
-  root.AVBastion = { HUT, YOHAN, road, due, spoken, fought, walking, followers, yohanWaits, waiting, company, chosen, heroIs, companyOptions, companyPlan, applyCompany, grantSummon, inHall, CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, throughRift, riftLines, archLines, goal, marker, decorateHome, build };
+  root.AVBastion = { HUT, YOHAN, road, due, spoken, fought, walking, followers, yohanWaits, waiting, company, chosen, heroIs, companyOptions, companyPlan, applyCompany, grantSummon, inHall, CAGE, held, freeable, escort, inside, byChair, meetAt, rescue, atDoor, welcome, decorateCamp, captive, id, name, ARCH, ARRIVE, CHAIR, RIFT, archSign, worlds, people, greeting, seen, remember, open, xiaLines, keepers, keeperOf, visit, goods, stock, examines, offer, ready, throughRift, riftLines, archLines, goal, PORTALS, portals, portalsJournal, marker, decorateHome, build };
 })(typeof window !== 'undefined' ? window : globalThis);

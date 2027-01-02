@@ -1,12 +1,21 @@
 /* The one goal the player is following, and which way it lies. Pure (runs in Node): reads the save and the world data,
  * never the screen. The HUD chip and the goal picker (js/explore.js, js/game.js) only draw what this returns.
  * `state.follow` is a goal id, or null for the main story.
+ * The main story is act one (the six regions, Boggrin) until the rift opens, and from then on the five worlds behind the Bastion's
+ * arches (AVBastion.portals). The six regions and the search through the older universes stay playable as optional goals (`optional`).
  * Godot: a Journal autoload; `route` feeds a HUD label and arrow. */
 (function (root) {
   'use strict';
 
   /** The portal universe a place lies in, or null in the main world. */
   const universe = place => (place && root.AVWorldQuests?.universeOf(place.map)) || null;
+
+  /** Is the rift open? From then on the five worlds are the main story, and what was the main story before is optional. */
+  const riftOpen = state => !!root.AVUniverseProgression?.portalFormed(state);
+  /** A goal that stopped being the main story when the rift opened: still there to follow, never the default, never marked as the story. */
+  const aside = (state, goal, id = goal?.id) => goal && riftOpen(state) ? { ...goal, id, kind: 'side', optional: true } : goal;
+  /** How a goal is filed: 'main', 'optional' or 'side'. The words for each are AVData.GOAL_TIERS. */
+  const tier = goal => goal.optional ? 'optional' : goal.kind === 'side' ? 'side' : 'main';
 
   function mainGoal(state) {
     const D = root.AVData, W = root.AVWorld;
@@ -19,6 +28,7 @@
       targets: [{ map: 'world', x, y, label: region.stages[si].name }] };
   }
 
+  const REGIONS_ID = 'regions';
   /** Where a person stands: the map they are on and their home tile. */
   function person(mapId, find) {
     const n = root.AVWorld.getMap(mapId).npcs.find(find);
@@ -76,9 +86,9 @@
     if (root.AVGatewatch?.keyOf(here?.map)) return root.AVGatewatch.goals(state, here.map);
     const local = universe(here);
     if (local) {
-      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.kind === 'side');
+      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.kind === 'side' && !g.optional); // the six regions wait outside; the search is added below
       // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
-      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), root.AVUnbound?.goal(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
+      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), aside(state, root.AVUnbound?.goal(state, local)), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
     const first5 = root.AVFiveWorlds?.goals(state, here) || []; // in one of the five worlds, its own places come first
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
@@ -86,9 +96,11 @@
     // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.
     const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
     const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
-    const sister = root.AVUnbound?.goal(state);
-    const bastion = root.AVBastion?.goal(state), first = bastion?.kind === 'main'; // Boggrin is waiting to be walked home
-    return [first && bastion, ...first5, mainGoal(state), sister, !first && bastion, ...open].filter(Boolean);
+    // With the rift open both of these are optional. The six regions get their own id then: 'main' means "whatever the story is now" (follow()).
+    const regions = aside(state, mainGoal(state), REGIONS_ID), sister = aside(state, root.AVUnbound?.goal(state));
+    const bastion = root.AVBastion?.goal(state), first = bastion?.kind === 'main'; // Boggrin is waiting to be walked home, or the Bastion is still to see
+    const portals = root.AVBastion?.portals?.(state, here); // the five worlds, once the hero has promised to go
+    return [first && bastion, ...first5, portals, !first && bastion, regions, sister, ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
@@ -105,7 +117,7 @@
   /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
   function follow(state, id, here) {
     // whoever has a quest is the default of their world, so that pick needs no memory; on an expansion road the road is the default
-    const usual = id === 'main' || id.startsWith('meet:') && !root.AVWorldAreas?.byUniverse.has(universe(here));
+    const usual = id === 'main' || id === root.AVBastion?.PORTALS.id || id.startsWith('meet:') && !root.AVWorldAreas?.byUniverse.has(universe(here));
     state.follow = usual ? null : id;
     state.followIn = state.follow ? universe(here) : null;
   }
@@ -228,5 +240,5 @@
     return null;
   }
 
-  root.AVJournal = { quickSpot, goals, followed, follow, route, worldTarget, worldSpot, bearing };
+  root.AVJournal = { REGIONS_ID, tier, quickSpot, goals, followed, follow, route, worldTarget, worldSpot, bearing };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -654,6 +654,11 @@
 
   // Maps that fill in as you walk (js/map_memory.js). cell: tiles per square of memory. sight: how far you see, in tiles.
   // veil: how strongly the unseen part is covered, 0 to 1. kinds: which map kinds take part, and with which row.
+  /* How a goal is filed in the goal picker and the Quests tab (js/journal.js `tier`). With the rift open the five worlds are the main story;
+   * the six regions and the search through the older universes are optional. `section`: the Quests tab heading for the optional ones;
+   * `rift`: the row for the Universe Rift, the way to those older universes. */
+  const GOAL_TIERS = { main: 'Main story', optional: 'Optional', side: '', section: '🧭 Optional stories',
+    rift: { name: 'Universe Rift', where: 'Optional · the Bastion, beside the way home', progress: 'Explore', status: 'The older universes are still out there. Nothing in the main story needs them.' } };
   const MAP_MEMORY = {
     world: { cell: 5, sight: 16, veil: 0.8 },
     portal: { cell: 2, sight: 9, veil: 1 },
@@ -888,11 +893,11 @@
     sprocket: { name: 'Sprocket', cls: 'MONSTROSITY', element: 'RECKLESS', ranger: true, trait: 'crescendo', blurb: 'Goblin arena champion and elected chief. Fists and gauntlets. Vain, greedy, and feeds his people first.',
       moves: { ultimate: ['Shadow Fury', null, 'DARK'] }, // the owner's ultimate
       look: { body: 'male', build: 'average', height: 'short', head: 'goblin', hair: 'none', headwear: 'bandana', torso: 'shirt', cape: 'tattered', hands: 'gloves', legs: 'pantaloons', feet: 'boots', weapon: 'none', colors: { skin: 'green', eye: 'green', headwear: 'red', torso: 'blue', cape: 'red', hands: 'yellow', legs: 'blue', feet: 'red' } } },
-    cora: { name: 'Cora', cls: 'RANGER', element: 'NATURE', ranger: true, trait: 'phases', blurb: 'A duke’s unwanted twin, and a knight anyway, with a druid sword, a blessed gold blade and the Moonweaver bow. Hates being rescued.',
-      moves: { basic: ['Druid Sword', null, 'NATURE'], special: ['Blessed Gold Blade', null, 'BLEED'], ultimate: ['Moonweaver', null, 'DARK'] }, // her own three moves, one weapon each
+    cora: { name: 'Cora', cls: 'RANGER', element: 'NATURE', ranger: true, trait: 'phases', blurb: 'A duke’s unwanted twin, and a knight anyway, with the Burning Bush Blade, a blessed gold blade and the Moonweaver bow. Hates being rescued.',
+      moves: { basic: ['Burning Bush Blade', null, 'FIRE'], special: ['Blessed Gold Blade', null, 'BLEED'], ultimate: ['Moonweaver', null, 'DARK'] }, // her own three moves, one weapon each
       look: { body: 'female', build: 'lean', height: 'average', head: 'elf', hair: 'bob', headwear: 'headband', torso: 'vest', cape: 'none', hands: 'gloves', legs: 'shorts', feet: 'boots', weapon: 'bow', colors: { skin: 'amber', eye: 'red', hair: 'white', headwear: 'red', torso: 'red', hands: 'brown', legs: 'black', feet: 'maroon' } } },
     lunarion: { name: 'Lunarion', cls: 'SUMMONER', element: 'DARK', ranger: true, trait: 'finalHour', blurb: 'Serpent king and captain, who calls the Balgura to his side. Wants a world where nobody needs a devil’s bargain.',
-      moves: { basic: ['Coil Blast', null, 'DARK'] }, // the owner's: a dark black blast; his other moves are generated until he names them
+      moves: { basic: ['Coil Blast', null, 'DARK'], special: [null, null, 'DEATH'], ultimate: [null, null, 'PSYCHIC'] }, // the owner's: dark, death, psychic; the two unnamed moves get generated names
       summon: { n: 'Balgura', an: 'Rending Leap', p: 110, ty: 'DARK' }, // his own summon when none is equipped; the usual summon rules apply
       look: { body: 'male', build: 'lean', height: 'tall', head: 'elf', hair: 'sidebraid', headwear: 'none', torso: 'robe', cape: 'trimmed', hands: 'cuffs', legs: 'pants', feet: 'boots', weapon: 'staff', colors: { skin: 'pale_green', eye: 'green', hair: 'white', torso: 'black', cape: 'black', hands: 'gold', legs: 'black', feet: 'black' } } },
     gog: { name: 'Gog', cls: 'FIGHTER', element: 'EARTH', ranger: true, trait: 'counterguard', blurb: 'A quiet monk who feels footsteps through the ground. Trusts only what can be proved.',
@@ -2245,7 +2250,7 @@
       prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
-    QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
+    GOAL_TIERS, QUICK_MOVE, MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, DIGIVOLUTION, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, NEW_TRAITS, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, EARLY_BATTLE, ZONE_SCALE, WIN_SPIN,
     LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, MINING, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     WIND, RECKLESS, GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, enhancerTag, enhancerDoes, BATTLE_RULES, RUN, TURN_TIMELINE, TURN_SKIPS, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, SUMMONER_FAMILIAR, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, SUMMON_MIX, PREMADES, premadeRecruits, premadeWorldIds, unboundName, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,

@@ -108,5 +108,5 @@ assert.equal(E.adoptOriginalNames(plain), false); assert.equal(plain.name, 'Kaed
 // the game's own migration calls it and ends at the version new saves start at
 const game = require('node:fs').readFileSync(JS('game.js'), 'utf8');
 assert.ok(/if \(st\.v < 26\) \{\s*\n\s*for \(const c of st\.roster\) E\.adoptOriginalNames\(c\);/.test(game), 'migrate() moves fighters across at v26');
-assert.ok(/\n      v: 26, battleCheckpoint/.test(game), 'a new save starts at v26');
+assert.ok(/\n      v: 27, battleCheckpoint/.test(game), 'a new save starts at the newest version'); // v27 since 2027-01-02: the save version went up when the five worlds became the main story (migrate() un-follows the sister search once)
 console.log(`original roster: ${borrowed.length} cards renamed, stats and ${after.fights.length} seeded battles unchanged, old saves move across. OK`);
