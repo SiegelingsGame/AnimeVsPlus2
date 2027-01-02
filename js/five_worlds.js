@@ -103,6 +103,7 @@
     m.mapSites.push({ x: sx, y: sy + 3, name: 'The Bastion', icon: 'lm_portal', kind: 'tower' }); m.routes.push({ x: sx, y: sy + 3, name: 'The Bastion' });
     m.five = { world: w.key, kind: '', at: {} }; level(S, w);
     people(S.m, w, '', (at, dx, dy) => { const p = place(w, at); return p && [p.at[0] + dx, p.at[1] + dy]; }, S);
+    wilds(S, w, (at, dx, dy) => { const p = at === 'spawn' ? w.spawn : place(w, at)?.at; return p && [p[0] + dx, p[1] + dy]; });
     const airs = w.places.map(p => ({ x: p.at[0], y: p.at[1], air: w.air[p.air] }));
     m.airAt = m.airAt || ((x, y) => { let best = airs[0], d = 1e9; for (const a of airs) { const n = (a.x - x) ** 2 + (a.y - y) ** 2; if (n < d) { d = n; best = a; } } return best.air; });
     m.areaAt = (x, y) => { let name = w.name, d = 1e9; for (const p of w.places) { const n = Math.hypot(p.at[0] - x, p.at[1] - y); if (n < p.r * 2.4 && n < d) { d = n; name = p.name; } } return name; };
@@ -205,6 +206,19 @@
   const around = (S, x, y, r, n, f, turn = 0) => { for (let k = 0; k < n; k++) { const a = turn + k / n * Math.PI * 2, X = Math.round(x + Math.cos(a) * r), Y = Math.round(y + Math.sin(a) * r * 0.86); if (S.open(X, Y) && S.free(X, Y) && !S.lane[S.i(X, Y)]) f(X, Y, k); } };
 
   /* Ele (the world keyed `anchors`): Sanctuary City in the middle, the Wildlands round it, and a Land out along each road. Each Land has its own ground. */
+  /** Wild Siegelings (`wild` of a world): each stands on open ground near its spot, off the road and with room round it, and is fought by walking up to it. */
+  function wilds(S, w, at) {
+    const { m } = S, room = (x, y) => [-1, 0, 1].reduce((n, b) => n + [-1, 0, 1].filter(a => S.open(x + a, y + b) && S.free(x + a, y + b)).length, 0), seen = sealed(S);
+    for (const [id, level, spots, more = {}] of w.wild || []) spots.forEach(([on, dx, dy], n) => {
+      const p = at(on, dx, dy), card = p && root.AVSiegelingData?.cards.find(c => c.id === id); if (!card) return;
+      const fits = (x, y) => S.inside(x, y) && seen[S.i(x, y)] && !S.lane[S.i(x, y)] && !m.warps[S.T.key(x, y)] && room(x, y) > 7 && !m.npcs.some(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) < 3);
+      for (let r = 0; r < 16; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && fits(p[0] + a, p[1] + b)) {
+        const x = p[0] + a, y = p[1] + b; m.wilds = true; m.wildLegend = w.bond.marks;
+        m.npcs.push({ id: uid(w, 'wild', id, n), name: card.n, key: 'sg_' + id, x, y, home: { x, y }, dir: 'down', wander: more.boss ? 0 : 2, act: 'siegeling_wild', encounter: { card: card.n, level, boss: !!more.boss }, lines: [], brief: true, ...(more.late && { late: more.late }) }); return;
+      }
+      throw new Error(`no room for ${card.n} at ${on}`);
+    });
+  }
   function buildEle(T, w) {
     const S = start(T, w), { K, m, GEO } = S, mid = GEO.noise(w.seed, 15), fine = GEO.noise(w.seed + 1, 5), [cx, cy] = w.middle, [W, H] = w.size, q = k => spot(w, k);
     const angle = w.lands.map(([, x, y]) => Math.atan2(y - cy, x - cx)), turn = (a, b) => { const d = Math.abs(a - b) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); };
@@ -391,7 +405,7 @@
     const seen = sealed(S), far = []; S.each((x, y, i) => { if (seen[i] && S.free(x, y) && !S.lane[i] && N4.filter(([a, b]) => S.open(x + a, y + b) && S.free(x + a, y + b)).length > 1) far.push([x, y]); });
     const taken = [[entry.x, entry.y], heart]; for (let n = 0; n < 3 && far.length; n++) { const best = far.reduce((a, b) => { const s = p => Math.min(...taken.map(t => Math.hypot(t[0] - p[0], t[1] - p[1]))); return s(b) > s(a) ? b : a; }); chest(S, w, ...best, `${cave.key}:${n}`); taken.push(best); }
     dungeon(S, w, cave, entry, heart);
-    heights(S, 3); people(m, w, cave.key, (at, dx, dy) => at === cave.key && [entry.x + dx, entry.y - dy], S); return m;
+    heights(S, 3); people(m, w, cave.key, (at, dx, dy) => at === cave.key && [entry.x + dx, entry.y - dy], S); wilds(S, w, (at, dx, dy) => at === cave.key && [heart[0] + dx, heart[1] + dy]); return m;
   }
   const doorOf = (T, w, cave) => { build(idOf(w), T); return cave.door; };
 
@@ -486,9 +500,29 @@
     if (!kind) return out; const outside = root.AVWorld.getMap(idOf(w)), way = Object.entries(outside.warps).find(([, v]) => v.to === map) || Object.entries(outside.warps).find(([, v]) => v.to === idOf(w, 'in', 'lobby'));
     out.door = kind === 'cave' ? outside.five.at[`cave:${key}`] : way[0].split(',').map(Number); out.doorName = kind === 'cave' ? root.AVWorld.getMap(map).name : outside.buildings.find(b => `${b.door.x},${b.door.y}` === way[0])?.name || 'Door'; return out;
   }
-  /** What to do next in the world the player stands in (js/journal.js): the next step of the trail, then the places not seen yet. */
+  // ------------------------------------------------------------------ wild Siegelings: who travels with you
+  const bondKey = (w, card) => uid(w, 'bond', card);
+  /** One chose the player (the fight's reel said so): written down for good, whatever becomes of the fighter or the summon. */
+  const bond = (state, w, card) => { state.ws.keys[bondKey(w, card)] = 1; };
+  /** The kinds of wild Siegeling in a world and which of them already travel with the player: { have, of, got: Set of card names }. Null where there are none. */
+  function bonds(state, w) {
+    if (!w?.wild) return null; const cards = w.wild.map(([id]) => root.AVSiegelingData.cards.find(c => c.id === id)).filter(Boolean);
+    const got = new Set(cards.filter(c => state.ws.keys[bondKey(w, c.n)] || (state.roster || []).some(q => q.card === c.n && q.universe === c.u) || state.gear?.pets?.includes(c.n)).map(c => c.n));
+    return { have: got.size, of: cards.length, got };
+  }
+  const fill = (text, v) => text.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+  const bondLine = (state, mapId) => { const w = parse(mapId)?.world, b = bonds(state, w); return b ? fill(w.bond.hud, b) : ''; };
+  /** The world's own goal: the nearest kind that does not travel with you yet and can be met now. On this map first, then out in the open. Null once all do. */
+  function bondGoal(state, w, here) {
+    const b = bonds(state, w); if (!b) return null; const wanted = id => root.AVWorld.getMap(id).npcs.filter(n => n.encounter && !b.got.has(n.encounter.card) && (!n.late || did(state, w, n.late))).map(n => ({ map: id, x: n.home.x, y: n.home.y, label: n.name }));
+    let all = [here.map, ...idsOf(w).filter(id => id !== here.map && !parse(id).kind), ...w.caves.map(c => idOf(w, 'cave', c.key)).filter(id => id !== here.map)].map(wanted).find(l => l.length); if (!all) return null;
+    const away = t => t.map === here.map ? Math.hypot(t.x - here.x, t.y - here.y) : 0; all = all.sort((p, q) => away(p) - away(q));
+    const door = all[0].map !== here.map && parse(all[0].map).kind && root.AVWorld.getMap(idOf(w)).five.at[`cave:${parse(all[0].map).key}`];
+    return { id: `five:${w.key}:wild`, kind: 'side', name: w.bond.name, where: w.name, ready: false, step: fill(w.bond.step, { ...b, near: all[0].label }), targets: [all[0], ...(door ? [{ map: idOf(w), x: door[0], y: door[1], label: root.AVWorld.getMap(all[0].map).name }] : [])] };
+  }
+  /** What to do next in the world the player stands in (js/journal.js): the wild ones to win over, the next step of the trail, then the places not seen yet. */
   function goals(state, here) {
-    const p = parse(here?.map); if (!p) return []; const w = p.world, t = trail(state, w), out = [];
+    const p = parse(here?.map); if (!p) return []; const w = p.world, t = trail(state, w), out = [bondGoal(state, w, here)].filter(Boolean); // the Siegelings come first in their own world
     if (t.step) { const q = seek(state, w, t.step); out.push({ id: `five:${w.key}`, kind: 'side', name: `Trail of ${w.level.trail}`, where: w.name, ready: false, step: `${t.n + 1} of ${t.of} · ${q.text}`,
       targets: [{ map: q.map, x: q.at[0], y: q.at[1], label: q.label }, ...(q.door ? [{ map: idOf(w), x: q.door[0], y: q.door[1], label: q.doorName }] : [])] }); }
     const left = w.places.filter(q => q.at && !state.ws.keys[foundKey(w, q)]); if (!left.length) return out;
@@ -511,6 +545,6 @@
   /** What a thing says when it is looked at. */
   const look = (id, part) => { const [, a, key] = part.split(':'), w = parse(id).world; if (a !== 'cave') return w.looks?.[a] || LOOKS[a]; const c = w.caves.find(q => q.key === key); return [c.note]; }; // a world's own `looks` (data) come first
 
-  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest, foe, kind, kindLine };
+  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest, foe, kind, kindLine, bond, bonds, bondLine };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);

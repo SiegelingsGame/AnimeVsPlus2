@@ -26,7 +26,23 @@ for (const [id, sp] of Object.entries(S.sprites)) {
 assert(S.sprites.squirebud.states.idle.frames === 4 && S.sprites.squirebud.states.walk.frames === 4, 'Squire Bud has a whole sheet, not one speck per strip');
 const legends = Object.entries(S.sprites).filter(([, sp]) => sp.legendary);
 assert.deepStrictEqual(legends.map(l => l[0]).sort(), ['aerovane', 'glaciemperor', 'gymstone', 'pylord'], 'the four Legendaries with a walk sheet fight');
-for (const [id, sp] of legends) { assert.deepStrictEqual(sp.real, ['walk'], `${id} says which states are the owner's frames`); assert(sp.bulk > 1, `${id} stands bigger than a common Siegeling`); assert.strictEqual(S.cards.find(c => c.id === id).t, 5, `${id} is a top-tier card`); }
+for (const [id, sp] of legends) { assert.deepStrictEqual(sp.real, ['walk'], `${id} says which states are the owner's frames`); assert.strictEqual(S.cards.find(c => c.id === id).t, 5, `${id} is a top-tier card`); }
+// Size: the Siegelings game's rule (rarity or evolution, then build), on both the sheets and the stills.
+{
+  const all = { ...S.sprites, ...S.stills.at }, tall = AVSiegelings.heightVsSquire, ids = Object.keys(all), Z = D.SIEGELING.size;
+  for (const id of ids) {
+    const f = all[id], s = AVSiegelings.stature(id);
+    assert(Z.rarity[f.rarity] && f.stage >= 0 && f.tall > 0.2 && f.tall <= 1 && f.foot >= 0 && f.foot < 0.3 && f.fill > 0.3, `${id} has its size numbers`);
+    assert(Math.abs(s.bulk * s.quad * f.tall / Z.stand / Z.squire - tall(id)) < 1e-9, `${id}: the drawn body is as tall as the rule says, however little of its cell it fills`);
+    if (f.evolves && all[f.evolves]) assert(tall(id) >= tall(f.evolves) * Z.grow - 1e-9, `${id} stands taller than ${f.evolves}`);
+  }
+  assert(S.sprites.dracoil.evolves === 'draco' && tall('dracoil') > tall('draco') * 1.4, 'Dracoil is much bigger than Draco');
+  for (const line of [['sundile', 'raydile', 'solgator'], ['cacty', 'jackedty', 'cactyjackedty'], ['squirebud', 'floraknight', 'generoot'], ['breezee', 'gagglestand', 'hurricrane'], ['fawny', 'chilldoe', 'frostag']])
+    assert(tall(line[0]) < tall(line[1]) && tall(line[1]) < tall(line[2]), line.join(' < '));
+  const legend = ids.filter(id => all[id].rarity === 'LEGENDARY'), rest = ids.filter(id => all[id].rarity !== 'LEGENDARY');
+  assert(legend.length >= 12 && Math.min(...legend.map(tall)) > Math.max(...rest.map(tall)), 'every Legendary stands over everything else');
+  assert(Math.min(...legend.map(tall)) >= 2.3 && tall('draco') < 1, 'a Legendary is more than twice the height of a squire; a Common does not reach one');
+}
 assert(fs.existsSync(path.join(root, S.stills.sheet)), 'the stills sheet is in the repo');
 for (const [id, st] of Object.entries(S.stills.at)) { assert(!S.sprites[id] && !S.cards.some(c => c.id === id), `${id} is a still, so it is not a fighter`); assert(st.name && st.col >= 0 && st.row >= 0, `${id} has a name and a cell`); }
 assert.strictEqual(AVSiegelings.stills.length, Object.keys(S.stills.at).length, 'the stills list matches the sheet');

@@ -758,7 +758,7 @@
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? /^village:/.test(m.id) ? 'Village · safe' : 'Town · safe' : 'Indoors'}</span>`;
-      if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.journeyTitle || m.name}</span>`;
+      if (m.kind === 'journey') { const bonds = this.o.bondLine?.(m.id); this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${bonds || m.journeyTitle || m.name}</span>`; }
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
       this.$('.xmap-key').hidden = !this.mapExpanded;
@@ -1219,6 +1219,9 @@
         else { for (const name of labels.querySelectorAll('.xmap-name')) name.remove(); // the open map's names do not belong in the corner
           for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
       }
+      if (m.wilds) for (const n of m === this.map ? this.npcs : []) if (n.encounter && (!seen || seen.near(n.x, n.y, 2))) { // wild Siegelings, once walked past
+        mark(n.x + 0.5, n.y + 0.5, '#151628', 3.4); mark(n.x + 0.5, n.y + 0.5, this.o.isCaught(n.encounter.card) ? '#77ffaf' : '#ffcb68', 2.2);
+      }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
           mark(n.x + 0.5, n.y + 0.5, '#151628', 1.65);
@@ -1279,7 +1282,7 @@
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
-            const labels = m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Rift'];
+            const labels = [...(m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Rift']), ...(m.wilds ? m.wildLegend : [])];
             this.$('.xmap-key').replaceChildren(...labels.map(text => {
               const span = document.createElement('span');
               span.textContent = text;
@@ -2659,7 +2662,8 @@
       const px = x + (dance?.sway || 0) * T, py = base - (dance?.lift || 0) * T;
       if (!drawLpc(g, a.key, px, py, dir, moving, this.t, 1, a.npc?.ghost ? 0.7 : undefined)) { // a memory is see-through. Godot: modulate.a
         const artKey = root.AVSpriteAnim.frame(a.key, moving ? 'walk' : 'idle', this.t, dir);
-        spr(g, artKey, px, py - bob, a.npc && a.npc.animal ? 0.8 * (root.AVWildBulk?.(a.key) || 1) : 1, { flip: dir === 'left' && artKey === a.key });
+        const C = root.AVCustom, pic = C?.pictureOf?.(a.key) || { quad: 1, foot: 0 }, size = (C?.species?.(a.key)?.world || 1) * (a.npc?.size || 1) * pic.quad * (a.npc && a.npc.animal ? 0.8 * (root.AVWildBulk?.(a.key) || 1) : 1); // as js/world3d.js `actor`
+        spr(g, artKey, px, py - bob + T * size * pic.foot, size, { flip: dir === 'left' && artKey === a.key });
       }
       if (tall) { g.drawImage(this.map.tileLook && landArt ? landArt.tuft(this.map.lookAt(Math.round(a.x), Math.round(a.y))) : groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {

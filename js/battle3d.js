@@ -521,10 +521,17 @@
         const defenses = this.makeDefenses(s);
         const statusVisuals = this.makeStatusVisuals(s);
         g.add(sh, ring, statusVisuals.buff, statusVisuals.debuff, defenses.siphon, spr, defenses.barrier, defenses.shield, defenses.parry, statusVisuals.ice); this.scene.add(g);
-        this.units.set(u.uid, { u, g, spr, sh, ring, defenses, statusVisuals, key, size: s, home: V3(x, 0, z), mode: '' });
+        const unit = { u, g, spr, sh, ring, defenses, statusVisuals, key, size: s, home: V3(x, 0, z), mode: '' };
+        this.fitPicture(unit); this.units.set(u.uid, unit);
       };
       party.forEach((u, i) => add(u, PARTY[i % PARTY.length]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
+    }
+    /** Scale and pivot of a fighter's picture. `size` is the body (effects, plates and shields use it); a picture may be larger than its body (AVCustom.pictureOf). */
+    fitPicture(unit) {
+      const pic = root.AVCustom?.pictureOf(unit.key) || { quad: 1, foot: 0 };
+      unit.baseScale = unit.size * pic.quad; unit.feetCY = pic.foot;
+      unit.spr.scale.set(unit.baseScale, unit.baseScale, 1); unit.spr.center.set(0.5, unit.feetCY);
     }
     setUnitSprite(uid, key) {
       const unit = this.units.get(uid);
@@ -532,7 +539,7 @@
       unit.key = key;
       // forget the cached frame and any LPC scale/pivot so the next update draws the new sprite from scratch
       unit.frameKey = null; unit.mode = null;
-      unit.spr.scale.set(unit.size, unit.size, 1); unit.spr.center.set(0.5, 0); unit.baseScale = null; unit.feetCY = 0;
+      this.fitPicture(unit);
       if (root.AVLpc) root.AVLpc.preload(key);
       unit.spr.material.map = spriteTex(key);
       unit.spr.material.needsUpdate = true;

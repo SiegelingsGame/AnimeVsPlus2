@@ -1,3 +1,8 @@
+Latest request (2027-01-02, the Siegelings world is about catching them): "And The world portal be all about catching them. The old Pokemon mechanic. Fight and they may join as a summon or companion."
+Implementation: 21 kinds of wild Siegeling in 44 places (`anchors.wild`), battle type `siegeling`, the win spin with its own wording, a count, map dots, and a goal that comes before the Rangers' trail. Same PR: Siegelings sized by evolution and rarity.
+Verification: `test_five_worlds.js` (new block), new `test_siegeling_bond_browser.cjs`.
+Notes for next change: results wait in `pendingPokemonCapture`, whose name is old; it now holds either kind.
+
 Latest request (2027-01-02, quick move from the goal arrow): "Tapping the arrow from the game screen to the quest should trigger quick move and make quick move accessible from the quest screen".
 Implementation:
 - The goal chip (`.xgoal`) is two buttons: `.xgoal-open` (the list) and `.xgoal-go` (walk, or stop). Each row of "Where to?" has a `.goal-go` button. All go through `quickMove` in `js/game.js`.

@@ -294,6 +294,8 @@
   function alias(key, id) { ALIAS[key] = id; META.pokemonAnimationFor[key] = id; }
   /** How many times larger than an ordinary foe a species stands (its spec's `bulk`), in the world and in battle. */
   const bulkOf = key => EXTRA[key]?.bulk || 1;
+  /** A species' picture against its body: `quad` times larger, with `foot` of it empty below the feet. Shadows, shields and name plates follow the body, so only the drawing uses these. Godot: the sprite's scale and offset inside its scene. */
+  const pictureOf = key => ({ quad: EXTRA[key]?.quad || 1, foot: EXTRA[key]?.foot || 0 });
   // Pixels are read back on a scratch canvas kept in memory (willReadFrequently). Reading a canvas the GPU draws
   // makes the browser finish every queued frame first: the 2D map froze each time an animal showed a new frame.
   // Godot: not needed; frames are baked into SpriteFrames once.
@@ -362,5 +364,5 @@
 
   // js/animated_cast.js replaces npcVariant with its role variants (the palette re-dress stays for anything else)
   root.AVCustom = { has, source, baseOf, isReady, whenReady, dataUrl, npcVariant, variantLook, label, MONSTERS, SPECIES: Object.keys(SPECIES), ANIMALS,
-    registerSpecies, alias, bulkOf, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
+    registerSpecies, alias, bulkOf, pictureOf, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
 })(window);
