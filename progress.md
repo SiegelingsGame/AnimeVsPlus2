@@ -67,6 +67,11 @@ Latest request (2027-01-01, Ele replaces Anchors)
 - **Godot impact** — Data, scenes and a pure seeded map builder; about 20 new prop models to export.
 
 Earlier (2026-12-31, the owner's Rifters heroes and places)
+Latest request (2027-01-02, the Rifters' elements)
+- **Implementation** — `RECRUITS` rows only: Quick Step is Time (Intercept stays Physical), Toyo is Energy for "spirit", Bonnet Man is Ranged with a Gravity Bind, Bianca is all Time, Bailey's Cast Swing is Light beside her Energy moves, Zahra's basic is Vial Pulse. Soyo was already all Dark.
+- **Open** — whether spirit becomes its own element; draft names for Zahra's basic and Bianca's three moves; fighters already in a save keep their old moves.
+- **Godot impact** — data only.
+
 Latest request (2027-01-01, main merged into the rebuild branch, locally)
 - **Implementation** — `origin/main` (`957d37b`) is merged into the rebuild branch on the local branch `merge-main-into-rebuild`; 13 files conflicted and both sides are kept. The Old Arch film keeps the branch's story (Boggrin, the cord, `watchDoor`) and takes main's way of playing it: in the open Willowmere, with Boggrin added as a guest, instead of a second town. Save stays v26. Every file that differs from both parents has a new cache tag (`mergemain1`, `portal_cinematic.js` `mergemain2`).
 - **Checks** — Node tests 82 of 83 (`test_universe_select.js` fails on main too), `simulate.js 1 20`, both roster `--check` tools, `test_original_ip.js`. All 128 browser tests ran one at a time: 115 pass, 13 fail. Eleven of the 13 fail on main as well, `test_wave_browser.cjs` is a timing test that fails on main 2 runs in 3, and `test_battle_dressing_browser.cjs` fails because of the merge (next line). Details in `docs/MERGE_READINESS.md`.

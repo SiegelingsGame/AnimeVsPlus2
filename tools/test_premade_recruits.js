@@ -120,4 +120,10 @@ assert(D.START_CARDS.premade.line.includes('worlds') && D.START_CARDS.premade.tr
   const basic = lun.moves.find(m => m.slot === 'basic'); assert.equal(basic.name, 'Coil Blast'); assert.equal(basic.element, 'DARK');
   const me = E.makeUnit(lun, 'party', { gear: lun.gear }); assert.equal(me.summon && me.summon.name, 'Balgura', 'he calls the Balgura, not the class familiar'); }
 
+// The owner's elements for the Rifters (2027-01-02): [own element, basic, special, ultimate].
+for (const [id, want] of Object.entries({ rf_quick: ['TIME', 'TIME', 'TIME', 'PHYSICAL'], rf_toyo: ['ENERGY', 'ENERGY', 'ENERGY', 'ENERGY'], rf_soyo: ['DARK', 'DARK', 'DARK', 'DARK'],
+  rf_bonnet: ['RANGED', 'RANGED', 'GRAVITY', 'RANGED'], rf_bianca: ['TIME', 'TIME', 'TIME', 'TIME'], rf_bailey: ['ENERGY', 'LIGHT', 'ENERGY', 'ENERGY'] })) {
+  const h = E.heroFromRecruit(id, {}); assert.deepEqual([h.element, ...['basic', 'special', 'ultimate'].map(s => h.moves.find(m => m.id === h.equipped[s]).element)], want, id); }
+assert.equal(E.heroFromRecruit('rf_zahra', {}).moves.find(m => m.slot === 'basic').name, 'Vial Pulse');
+
 console.log('Premade recruits passed.');

@@ -92,16 +92,16 @@ Bubba, Zinova and Croe are the owner's players' characters (owner, 2027-01-01). 
 
 | Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
-| Quick Step | Assassin | Wind | Zero Point | Sue Avenue | The owner's hero (sheet). Speed, spent on rescue: Rift Dash, Afterimage, Intercept. Stands at the Hero Association |
-| Toyo | Tactician | Light | Reservoir | the Storm Drains | One of the Rift Twins (sheet). Fortune Weaver. Stands at the Exam Grounds |
+| Quick Step | Assassin | Time | Zero Point | Sue Avenue | The owner's hero (sheet). Speed, spent on rescue: Rift Dash, Afterimage, Intercept. Stands at the Hero Association |
+| Toyo | Tactician | Energy (the owner said spirit; Energy is the closest element) | Reservoir | the Storm Drains | One of the Rift Twins (sheet). Fortune Weaver. Stands at the Exam Grounds |
 | Soyo | Mage | Dark | Zero Point | the Storm Drains | One of the Rift Twins (sheet). Misfortune Weaver. Stands at the Exam Grounds |
 | Ivey Oak | Mage | Poison | Reservoir | the Basement Lab | "Old Growth" (sheet). Botanist, 63: Gentleman's Grasp, Widow's Kiss, Sleeping Garden. Stands at the Hero Association |
-| Bonnet Man | Assassin | Dark | Zero Point | the Vial Store | A vigilante, his own character (owner). Living silk: Silk Line, Bind, Lace Moth. At the Dock Gate once the vials are dealt with |
-| Zahra | Healer | Energy | Reservoir | the Basement Lab | She worked in the lab, and on the other side in secret. |
+| Bonnet Man | Assassin | Ranged, with Gravity on Bind | Zero Point | the Vial Store | A vigilante, his own character (owner). Living silk: Silk Line, Bind, Lace Moth. At the Dock Gate once the vials are dealt with |
+| Zahra | Healer | Energy | Reservoir | the Basement Lab | She worked in the lab, and on the other side in secret. Basic: Vial Pulse (draft name) |
 | Rowan | Fighter | Electric | Reservoir | the Basement Lab | He wanted to be a hero, and took the wrong job. |
-| Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis. |
+| Bianca | Mage | Time | Zero Point | the Basement Lab | One of the Bestketeers. Her rift is stasis, and every move is Time (owner): Hold Still, Stasis Field, Full Stop (draft names) |
 | Rachel | Ranger | Ranged | Zero Point | the Basement Lab | One of the Bestketeers. Her rift makes threads (owner): Thread Shot, Stitch, Cat's Cradle |
-| Bailey | Fighter | Energy | Zero Point | Dr. Gir is beaten | Fought as a dud. Her rift is neon manipulation, and she learns it during the story quest (owner): Cast Swing, Neon Flare, Neon Surge |
+| Bailey | Fighter | Energy, with Light on Cast Swing | Zero Point | Dr. Gir is beaten | Fought as a dud. Her rift is neon manipulation, and she learns it during the story quest (owner): Cast Swing, Neon Flare, Neon Surge |
 
 ## To settle
 
