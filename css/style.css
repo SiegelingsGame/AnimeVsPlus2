@@ -3495,24 +3495,27 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
    Godot: a HUD Button (chip) and a PopupPanel with an ItemList (picker). */
 .xgoal {
   position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); max-width: min(270px, calc(100vw - 144px)); min-height: 44px;
-  display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; text-align: left; line-height: 1.1;
+  display: flex; align-items: stretch; text-align: left; line-height: 1.1;
   border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--arc-text); box-shadow: 0 3px 0 var(--ink);
 }
 .xgoal[hidden] { display: none; }
-.xgoal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.xgoal:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
-.xgoal > i, .goal-ico {
+.xgoal button { border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.xgoal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border-radius: 10px 0 0 10px; }
+.xgoal .xgoal-go { flex: none; min-width: 46px; display: grid; place-items: center; padding: 3px 5px; border-left: 2px solid var(--ink); border-radius: 0 10px 10px 0; background: var(--arc-yellow); } /* the arrow is the quick move button */
+.xgoal:has(button:active) { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xgoal button:focus-visible { outline: 3px solid var(--arc-pink); outline-offset: 2px; }
+.xgoal-open > i, .goal-ico {
   flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px;
   background: var(--arc-yellow); color: var(--ink); font-style: normal; font-weight: 900; font-size: 15px;
 }
-.xgoal[data-kind="boss"] > i, .goal-boss { background: var(--arc-pink); color: #fff; }
-.xgoal[data-kind="side"] > i, .goal-side { background: #9fd8ff; }
-.xgoal[data-kind="ready"] > i, .goal-ready { background: var(--arc-mint); color: var(--ink); }
+.xgoal[data-kind="boss"] i, .goal-boss { background: var(--arc-pink); color: #fff; }
+.xgoal[data-kind="side"] i, .goal-side { background: #9fd8ff; }
+.xgoal[data-kind="ready"] i, .goal-ready { background: var(--arc-mint); color: var(--ink); }
 .xgoal-text { min-width: 0; display: grid; gap: 1px; }
 .xgoal-text b, .xgoal-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xgoal-text b { font-size: 13px; font-weight: 900; }
 .xgoal-text small { font-size: 11px; font-weight: 700; color: var(--arc-muted); }
-.xgoal em { flex: none; display: grid; justify-items: center; min-width: 30px; padding-left: 7px; border-left: 2px dashed var(--paper-3); font-style: normal; }
+.xgoal em { display: grid; justify-items: center; font-style: normal; }
 .xgoal em strong { font-size: 19px; line-height: 1; color: #d6246e; }
 .xgoal em small { font-size: 11px; font-weight: 900; }
 .xw.demo .xgoal { display: none; }
@@ -3577,6 +3580,12 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-why { margin: 0; padding: 4px 14px 10px; font-size: 14px; line-height: 1.35; }
 .goal-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 9px; padding: 4px 14px 12px; }
 .goal-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--arc-text); box-shadow: 0 3px 0 var(--ink); }
+.goal-item { display: flex; gap: 7px; align-items: stretch; }
+.goal-item .goal-row { flex: 1; min-width: 0; }
+.goal-go { flex: none; width: 62px; display: grid; place-content: center; justify-items: center; gap: 3px; padding: 6px 2px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-yellow); color: var(--ink); text-align: center; box-shadow: 0 3px 0 var(--ink); }
+.goal-go b { font-size: 15px; font-weight: 900; white-space: nowrap; }
+.goal-go small { font-size: 11px; line-height: 1.05; font-weight: 800; }
+.goal-row span > .goal-way { justify-items: start; margin-top: 3px; }
 .goal-row.on { background: #fff3b8; }
 .goal-row:disabled { opacity: 1; background: var(--paper-3); color: var(--arc-muted); box-shadow: none; cursor: default; }
 .goal-row.on:disabled { background: #fff3b8; color: var(--arc-text); }
@@ -3589,7 +3598,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-empty { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--arc-muted); }
 .goal-picker footer { padding: 10px 14px 14px; border-top: 2px solid var(--paper-3); }
 .goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
-.goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.goal-row:not(:disabled):active, .goal-go:active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
 /* The map: a paper sheet. Names are placed by js/world_map_art.js, which hands each pin --dx/--dy. */
 .xmini { border: 2px solid var(--ink); background: var(--paper-2); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
@@ -3665,7 +3674,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes place-in { from { opacity: 0; transform: translateX(-14px); } }
 .xplace.tight > i { display: none; } .xplace.tight { gap: 4px; } .xplace.tight em { padding: 1px 7px 0; }
 .xgoal.fold .xgoal-text { display: none; }
-.xgoal.fold em { padding-left: 0; border-left: 0; }
+.xgoal.fold .xgoal-open { padding: 5px 4px; } .xgoal.fold .xgoal-go { min-width: 44px; }
 @media (orientation: landscape) and (max-height: 560px) { .xplace { max-width: 236px; } }
 /* On narrow phones a long party name stays on one line, so the chips keep clear of the player. */
 @media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm:not(.xheld) > div { display: grid; grid-template-columns: minmax(0, max-content) max-content; column-gap: 4px; align-items: baseline; } .xw .xpm .xpbar { grid-column: 1 / -1; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

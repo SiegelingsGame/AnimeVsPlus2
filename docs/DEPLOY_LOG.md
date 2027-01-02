@@ -5,6 +5,21 @@ Each entry says what shipped, how compatible it is (save version, cache tags, ba
 and a short reflection: what went well, risks to watch, and ideas for next time.
 The detailed implementation notes for each request live in [`progress.md`](../progress.md).
 
+## 2027-01-02 · PR #265 · Quick move from the goal arrow and the goal list
+**Shipped:**
+- The arrow on the goal chip walks the party to the goal; tap it again to stop. The words still open "Where to?".
+- Every goal in "Where to?" has its own Quick move button, which also follows that goal.
+- Quick move works in the five worlds, the portal universes and the Bastion, through doors and into caves.
+
+**Compatibility:** save v26 unchanged, no migration. Tag `quickgo1`. No data, tuning or balance change.
+**Checks:** new `test_quick_move.js` and `test_quick_move_browser.cjs`, `simulate.js 1 20`, and the Willowmere, place chip, towns, arcade style, five worlds, combat tutorial and unbound browser tests pass. Portal universes are checked by routes in Node, not played in a browser. No physical phone test.
+**Reflect:**
+- Went well: the goal's route already knew every door and gate, so the walk only follows it.
+- Harder: on short screens the chip folds, and a button 8 px wider pushed the place chip over the player.
+- Risks: players used to tapping the arrow for the list now set off; long walks in Sinners spend days.
+
+**Next time:** ride ferries and rifts on a quick move; say how many days a long walk in Sinners will take.
+
 ## 2027-01-01 · PR #261 · Rangers' classes and moves, Siegelings as heroes, and act one with Bobo, Yohan and Vex
 **Shipped:**
 - The ten Rangers each hold a different class, with moves from the owner's list (Lunarion is a Summoner who calls the Balgura; Sprocket is the Monstrosity).

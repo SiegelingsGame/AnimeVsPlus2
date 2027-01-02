@@ -219,7 +219,7 @@
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
           <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
-          <button type="button" class="xgoal" hidden><i aria-hidden="true"></i><span class="xgoal-text"><b></b><small></small></span><em aria-hidden="true"><strong></strong><small></small></em></button>
+          <div class="xgoal" role="group" aria-label="Goal" hidden><button type="button" class="xgoal-open"><i aria-hidden="true"></i><span class="xgoal-text"><b></b><small></small></span></button><button type="button" class="xgoal-go"><em aria-hidden="true"><strong></strong><small></small></em></button></div>
           <button type="button" class="xplace" hidden><i aria-hidden="true"></i><span class="xplace-text"><b></b><small></small></span><em aria-hidden="true"></em></button>
           <div class="xsheet" hidden><div class="xsheet-card" role="dialog" aria-modal="true" aria-labelledby="xsheet-title"><header class="xsheet-head"><div><small class="xsheet-sub"></small><h2 id="xsheet-title" class="xsheet-title"></h2></div><button type="button" class="xsheet-close" aria-label="Close">×</button></header><div class="xsheet-body"></div><div class="xsheet-actions"></div></div></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Click to walk · Map: World / Region / Local</div>
@@ -465,7 +465,13 @@
         el.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog && !this.paused) this.openSheet(kind); });
         el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!this.dialog) this.openSheet(kind); } });
       };
-      this.$('.xgoal').addEventListener('click', e => { e.stopPropagation(); if (!this.dialog && !this.paused) this.o.onGoal?.(this); });
+      // The goal chip is two buttons: its words open the list of goals, its arrow walks there (and stops the walk).
+      const pickGoal = () => { if (!this.dialog && !this.paused) this.o.onGoal?.(this); };
+      this.$('.xgoal-open').addEventListener('click', e => { e.stopPropagation(); pickGoal(); });
+      this.$('.xgoal-go').addEventListener('click', e => {
+        e.stopPropagation(); if (this.dialog || this.paused) return;
+        if (this.marching) { this.marching = null; this.path = []; } else if (this.o.canQuickMove?.(this.state())) this.o.onQuickMove?.(this); else pickGoal();
+      });
       openOn('.xloc', 'place'); openOn('.xparty', 'party'); openOn('.xgold', 'wallet');
       this.$('.xsheet').addEventListener('click', e => { if (e.target === e.currentTarget) this.closeSheet(); });
       this.$('.xsheet-close').addEventListener('click', () => this.closeSheet());
@@ -601,7 +607,9 @@
       chip.querySelector('.xgoal-text small').textContent = goal.step;
       chip.querySelector('strong').textContent = goal.arrow;
       chip.querySelector('em small').textContent = goal.distance || 'here';
-      chip.setAttribute('aria-label', `Goal: ${goal.name}. ${goal.step}. ${goal.distance ? `${goal.distance} steps ${goal.compass}` : 'You are here'}. Change goal`);
+      const where = goal.distance ? `${goal.distance} steps ${goal.compass}` : 'You are here';
+      chip.querySelector('.xgoal-open').setAttribute('aria-label', `Goal: ${goal.name}. ${goal.step}. ${where}. Change goal`);
+      chip.querySelector('.xgoal-go').setAttribute('aria-label', this.o.canQuickMove?.(this.state()) ? `Quick move to ${goal.name}. ${where}` : `${where}. Change goal`);
       this.dockPlace();
     }
     /** Open the World map on the followed goal. */
@@ -1516,8 +1524,17 @@
     /** Quick move: the party walks to `spot` { map, x, y, dir } by itself, through doors and gates; way() is the next exit or entrance on this map.
      *  Any key, stick or tap stops it, and so does whatever stops a walk (a talk, a story fight). Wild fights wait until it is over.
      *  Godot: a NavigationAgent2D the player scene follows, with the same cut in a long walk. */
-    march(spot, way) { this.path = []; this.pendingInteract = null; this.wildWarningMs = 0; this.marching = { spot, way, tries: 0 }; }
+    march(spot, way, next) { this.path = []; this.pendingInteract = null; this.wildWarningMs = 0; this.marching = { spot, way, next, tries: 0 }; }
+    /** Outside the main world: map by map. next() is the spot on this map (js/journal.js quickSpot), a door to walk through or the end of the road.
+     *  Every step is walked, never skipped: the days of the five worlds are counted in tiles. */
+    marchLeg() {
+      const q = this.marching, p = this.p, spot = ++q.tries > 16 ? null : q.next();
+      if (spot && !spot.enter && p.x === spot.x && p.y === spot.y) { this.marching = null; p.dir = spot.dir; this.o.onMove(this.state()); return; }
+      const path = spot && (this.findPath(p.x, p.y, spot.x, spot.y, false) || this.findPath(p.x, p.y, spot.x, spot.y, false, null, true));
+      if (path?.length) this.path = path; else this.marching = null;
+    }
     marchOn() {
+      if (this.marching.next) { this.marchLeg(); return; }
       const q = this.marching, { spot } = q, R = root.AVData.QUICK_MOVE, here = this.map.id === spot.map, p = this.p;
       if (here && p.x === spot.x && p.y === spot.y) { this.marching = null; p.dir = spot.dir; this.o.onMove(this.state()); return; }
       const jump = () => { this.path = []; this.fade(() => this.load(spot.map, spot.x, spot.y, spot.dir, false)); };
