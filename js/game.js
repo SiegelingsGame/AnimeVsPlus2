@@ -6371,6 +6371,8 @@
     if (o.part === 'look:clock') { const at = FW.parse(id), days = FW.clock(S, at.world), C = at.world.level.clock; return exp.say(o.name, [...FW.look(id, o.part), ...(days ? [C.look.replace('{day}', days.day).replace('{days}', days.days)] : [])]); }
     if (part === 'step' || part === 'lever' || part === 'gate') return fiveStep(o, exp);
     if (part === 'foe') return fiveFoe(o, exp);
+    if (part === 'board') return fiveBoard(o, exp);
+    if (part === 'run') return fiveRun(o, exp);
     if (part !== 'metro' && part !== 'lift') return exp.say(o.name, FW.look(id, o.part));
     const stops = FW[part](id, key, S), ask = more => { // four at a time: a phone shows no more than that
       const page = stops.slice(more, more + 4), next = more + 4 < stops.length ? more + 4 : 0;
@@ -6428,6 +6430,25 @@
     window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: o.name, lore: '', told: true, brief: !!S.ws.keys[tried], alive: () => VIEW === exp && !$modal.firstChild, done() {},
       fight: (foes, after, edge) => { S.ws.keys[tried] = 1; save(); preBattle({ type: 'five', map: id, part: o.part, title: o.name, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); } });
   }
+  /** The scene behind a fight of the five worlds: one made for a Badlands outing (FW.outingScene), else the written one of that step or foe (js/five_scenes.js). */
+  const fiveScene = (map, part) => FW.outingScene(map, part) || FS.of(FW.parse(map).world.key, part.split(':')[1]);
+  /** The board where Badlands outings are given out (`level.badlands` in js/five_worlds_data.js): a carried lode is weighed first; then the outing that is out, or a new one. Optional, all of it. */
+  function fiveBoard(o, exp) {
+    const w = FW.parse(exp.map.id).world, B = w.level.badlands.board, paid = FW.outingPay(S, w);
+    if (paid) return exp.say(o.name, paid.lines, () => fivePaid(exp, paid, paid.gifts));
+    const q = FW.outings(S, w), fill = s => s.replace('{name}', q.name.replace(/^.* · /, '')).replace('{fights}', q.fights).replace('{left}', q.left).replace('{gold}', q.gold).replace('{done}', q.done);
+    const go = () => { const to = FW.outingStart(S, w); save(); exp.warpTo(to); };
+    if (q.open) return exp.choose(o.name, B.out.map(fill), [{ label: B.back, next: go }, { label: B.drop, next: () => { FW.outingDrop(S, w); save(); exp.updateGoal(); exp.say(o.name, B.dropped); } }, { label: B.stay, next: () => {} }]);
+    exp.choose(o.name, [...B.offer, ...(q.done ? [B.tally] : [])].map(fill), [{ label: B.go, next: go }, { label: B.stay, next: () => {} }]);
+  }
+  /** In a Badlands outing: whoever stands between the party and the lode (a made scene and a fight), and the lode itself. */
+  function fiveRun(o, exp) {
+    const id = exp.map.id;
+    if (o.part === 'run:lode') { const r = FW.use(S, id, o.part); return exp.say(o.name, r.lines, () => fivePaid(exp, r)); }
+    const scene = !FW.outingBeaten(S, id, o.run) && FW.outingScene(id, o.part); if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return;
+    window.AVScenePlayer.play(exp, scene, { ...fiveCast(scene), label: exp.map.name, lore: '', told: true, alive: () => VIEW === exp && !$modal.firstChild, done() {},
+      fight: (foes, after, edge) => preBattle({ type: 'five', map: id, part: o.part, title: exp.map.name, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }) });
+  }
   /** The ending at the Bastion table (js/ending.js): `steps` is where to take it up, `here` who is already standing there after a fight. */
   function endingPlay(exp, steps, here) {
     const scene = EN.scene;
@@ -6465,6 +6486,7 @@
     if (joins) rangerJoins(exp, joins);
     if (!r.opened) return;
     const at = FW.parse(exp.map.id); for (const n of exp.npcs.filter(n => n.foe && !n.scene && at && FW.foe(S, at.world, n.foe)?.status === 'done' && FW.foe(S, at.world, n.foe).leaves)) exp.removeObj(n); // a beaten villain who does not stay
+    for (const n of exp.npcs.filter(n => n.run != null && !n.scene && FW.outingBeaten(S, exp.map.id, n.run))) exp.removeObj(n); // whoever was beaten on a Badlands outing
     for (const q of exp.objs.filter(q => q.uid && FW.gone(S, q.uid))) { exp.removeObj(q); if (!q.veil && /_\d$/.test(q.key || '')) exp.sparkle(q.x, q.y, '#ff8a9a'); }
     const got = [r.gold && grantGold(r.gold), r.gems && grantGems(r.gems), ...gifts.map(([item, count]) => grantItem(item, count))].filter(Boolean);
     AU.sfx(got.length ? 'levelup' : 'door'); save(); exp.updateHud(); showQuestChange(exp);
@@ -6474,12 +6496,14 @@
   function arriveInFive(m, exp) {
     const at = FW.parse(m.id); if (at) fiveDress(at.world); if (at) for (const n of exp.npcs.filter(n => (n.folk || n.partnerOf) && S.recruited.includes(n.folk || n.partnerOf) || n.late && !FW.did(S, at.world, n.late))) exp.removeObj(n); // whoever came with you is not still standing at home, and whoever is only met on the trail is not there before it
     if (at) for (const n of exp.npcs.filter(n => n.foe && FW.foe(S, at.world, n.foe)?.status === 'done' && FW.foe(S, at.world, n.foe).leaves)) exp.removeObj(n); // nor a villain who was beaten and left
+    if (at) for (const n of exp.npcs.filter(n => n.run != null && FW.outingBeaten(S, m.id, n.run))) exp.removeObj(n); // nor whoever was beaten on this Badlands outing
     if (!at || at.kind === 'in') return;
     // The game was closed between winning somebody's freedom and the end of the scene: they still come along, one a visit.
     const late = !UI.fiveWon && at.world.level.steps.filter(q => FW.did(S, at.world, q.k)).map(q => FS.of(at.world.key, q.k)?.joins).find(id => id && !S.recruited.includes(id));
     if (late) { setTimeout(() => { if (exp.map === m && VIEW === exp && !exp.dialog && !exp.sceneFocus) rangerJoins(exp, late); }, 900); return; }
-    const seen = 'five:intro:' + m.id, line = at.kind ? at.world.caves.find(c => m.id === FW.idOf(at.world, 'cave', c.key)).note : at.world.note; if (S.ws.keys[seen] || !line) return;
-    S.ws.keys[seen] = 1; save(); setTimeout(() => { if (exp.map === m && !exp.dialog) exp.say(m.name, [line]); }, 900);
+    const cave = at.kind && FW.cave(at.world, at.key), seen = cave?.run ? `five:${at.world.key}:run:seen` : 'five:intro:' + m.id, line = at.kind ? cave.note : at.world.note; // an outing is introduced once, and leaves one key in the save however many there are
+    if ((cave?.run ? S.ws.keys[seen] === cave.run : S.ws.keys[seen]) || !line) return;
+    S.ws.keys[seen] = cave?.run || 1; save(); setTimeout(() => { if (exp.map === m && !exp.dialog) exp.say(m.name, [line]); }, 900);
   }
   function bastionLook(o, exp) {
     const [part, key] = o.part.split(':');
@@ -7664,7 +7688,7 @@
       return { title: spec.title, level, boss: !!st.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!st.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (st.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'five') { // a step of a world's trail (js/five_scenes.js): it rises with the party and with the trail
-      const scene = FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length).map(f => ({ ...f, sprite: fiveDressed.get(f.name)?.key || f.sprite })); // whoever wears their own clothes in the world wears them in the fight
+      const scene = fiveScene(spec.map, spec.part), level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()) + (scene.rise || 0) + (spec.rise || 0), foes = SITE.foes(scene, spec.foes, conscious().length).map(f => ({ ...f, sprite: fiveDressed.get(f.name)?.key || f.sprite })); // whoever wears their own clothes in the world wears them in the fight
       return { title: spec.title, level, boss: !!scene.boss, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map((foe, i) => E.makeEnemy(foe, level, { isBoss: !!scene.boss && i === 0, hpMult: (foe.hpMult || 0.5) * (spec.edge ? SITE.EDGE : 1) * (scene.boss && i === 0 ? 1.6 : 1) })) };
     }
     if (spec.type === 'questSite') {
@@ -9252,7 +9276,7 @@
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
     if (win && spec.type === 'ending') { EN.advance(S); UI.endingWon = { after: spec.after, here: spec.foes.map(f => f[0]) }; }
-    if (win && spec.type === 'five') UI.fiveWon = { map: spec.map, part: spec.part, scene: FS.of(FW.parse(spec.map).world.key, spec.part.split(':')[1]), title: spec.title, after: spec.after, here: spec.foes.map(f => f[0]), result: FW.use(S, spec.map, spec.part) };
+    if (win && spec.type === 'five') UI.fiveWon = { map: spec.map, part: spec.part, scene: fiveScene(spec.map, spec.part), title: spec.title, after: spec.after, here: spec.foes.map(f => f[0]), result: FW.use(S, spec.map, spec.part) };
     if (win && spec.type === 'memory') { UI.memoryWon = { universe: spec.universe, after: spec.after, here: spec.foes.map(f => f[0]), fresh: UB.missing(S).length }; keepMemory(spec.universe); }
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {

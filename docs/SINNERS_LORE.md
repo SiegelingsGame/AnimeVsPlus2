@@ -80,12 +80,23 @@ Quiet Rows, bars "older than the Order", a bone picker who says the great beast 
 - **Shabach can be met:** he wanders Gloria's plaza and chats, and strolls through the last scene. He is charming and has no idea what any of it costs. He is not fought.
 - **The ten days are a real countdown** (`clock` in the level): it starts at the branding and stops at the end of the trail. A day is 220 tiles walked in Celesto, or a night's rest at an inn. The day shows under the party. When the last day is over, judgment comes as a fight, stronger each time; win or lose, one more day follows. Beating it pays gold.
 - **Traits:** Final Hour (Lunarion) and Counterguard (Gog).
+- **Past the rim (owner, 2027-01-02: "Add the dark lands as an area in Sinners where you can either go up the spire or out to the
+  outlands and then from there quest out to rng badlands areas").** Built as optional content, off the trail:
+  **The Dark Lands** are the south-west corner of the map outside the spiral (`dark` in the world's data), reached by a road from
+  Last Lamp. From there: in, the road that was already there up to the spire; out, a gate to **The Outlands** (`outer`, its own map).
+  In the Outlands **Ketch** keeps the **Lode Scale** and gives out **Badlands** outings (`level.badlands`): Sinners fetching Shafir,
+  as verse 19 says. Each outing is one generated area. Everything but "the dark lands", "the Outlands", "Badlands" and Shafir is a
+  draft: Ketch, Orrin, Dunn, the Lode Scale, the Out Road, the area names (Ash Flats, Rust Teeth, …), the demons (Kiln Demon, Ash
+  Wraith, Husk Knight, Lode Cultist, Rim Picker, Shafir Hound, Rim Stalker, Dust Hound, Lode Demon, The Hollow, Rim Tyrant), every
+  line and every number. The Badlands of Ele (Raidlord Akhar's camp, place key `raidcamp`) are another place in another world.
 
 ## Open questions for the owner
 
 - What verses 18 and 21 say, when the owner writes them. Seven days or ten. Is the tower called Gloria or Babel?
 - May Shabach ever be fought? His look (owner: Middle Eastern royalty, vibrant robes, head covered) uses a hood, the nearest piece the sprite builder has; a proper headcloth needs new art.
 - Is 220 steps a day the right pace, and is judgment the right price for running out?
+- The brand's days also run while you are out in the Dark Lands, the Outlands and the Badlands (they are Celesto). Should they?
+- Are the Badlands rewards right (25 gold a fight, 90 + 20 a fight for the lode, an item, 5 gems every fifth lode)? Should an outing need the brand, or be open before it as now?
 - Whether the seven chapter bosses keep their names. (Lunarion's and Gog's looks now follow the owner's sheets.)
 
 ## The society (owner, 2027-01-01)

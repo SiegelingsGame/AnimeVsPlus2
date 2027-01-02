@@ -100,14 +100,15 @@
     const regions = aside(state, mainGoal(state), REGIONS_ID), sister = aside(state, root.AVUnbound?.goal(state));
     const bastion = root.AVBastion?.goal(state), first = bastion?.kind === 'main'; // Boggrin is waiting to be walked home, or the Bastion is still to see
     const portals = root.AVBastion?.portals?.(state, here); // the five worlds, once the hero has promised to go
-    return [first && bastion, ...first5, portals, !first && bastion, regions, sister, ...open].filter(Boolean);
+    // what a world offers besides its trail and its places (a Badlands outing in Sinners) is optional, and is listed after the story
+    return [first && bastion, ...first5.filter(g => !g.optional), portals, !first && bastion, ...first5.filter(g => g.optional), regions, sister, ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
    *  The choice is kept for later, and still wins here if it was made here (`followIn`, see follow()). */
   function followed(state, here) {
     const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
-    if (!local) return chosen || (root.AVFiveWorlds?.parse(here?.map) && list.find(g => g.id.startsWith('five:'))) || list[0] || null;
+    if (!local) return chosen || (root.AVFiveWorlds?.parse(here?.map) && list.find(g => g.id.startsWith('five:') && !g.optional)) || list[0] || null; // a Badlands outing is never followed by itself
     const inside = g => g.targets.some(t => universe(t) === local);
     // with one postmark found, the cord leads back out toward the next; a world without one still shows its own road first
     const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.isPostmark(local);

@@ -61,7 +61,22 @@
     m.objs = m.objs.filter(o => S.get(o.x, o.y) !== K.CLIFF || o.onCliff); S.prop(x, y, sprite, { block: false, name: cave.name, cave: cave.key }); door(S, w, cave, x, y);
   }
   function door(S, w, cave, x, y) { cave.door = { x, y }; S.m.warps[S.T.key(x, y)] = { to: idOf(w, 'cave', cave.key), ...caveEntry(cave) }; S.m.mapSites.push({ x, y, name: cave.name, icon: cave.icon || 'lm_cave', kind: 'cave' }); }
-  const caveEntry = c => ({ x: c.size[0] >> 1, y: c.size[1] - 5, dir: 'up' });
+  const caveEntry = c => ({ x: c.size[0] >> 1, y: c.size[1] - 5, dir: 'up' }), heartOf = c => [c.size[0] >> 1, 9];
+
+  // ------------------------------------------------------------------ open country and Badlands outings (a world's `outer` and `level.badlands`)
+  const RUN = /^bad-(\d+)$/, made = new Map();
+  /** The area one seed gives: a cave's fields, picked from the tables of `level.badlands`, with who is fought there. The same seed gives the same area, always. */
+  function outing(w, seed) {
+    const id = `${w.key}:${seed}`; if (made.has(id)) return made.get(id); if (made.size > 40) made.clear();
+    const B = w.level.badlands, speck = root.AVWorldGeography.speck, r = n => speck(seed, n, 57), pick = (list, n) => list[Math.floor(r(n) * list.length)], span = ([a, b], n) => a + Math.floor(r(n) * (b - a + 1));
+    const count = span(B.fights, 4), leads = B.leads.slice(), fights = [];
+    for (let i = 0; i < count; i++) { const last = i === count - 1; fights.push({ last, lead: last ? pick(B.lords, 10) : leads.splice(Math.floor(r(11 + i) * leads.length), 1)[0], pack: Array.from({ length: span(B.pack, 20 + i) }, (_, k) => pick(B.packs, 30 + i * 4 + k)) }); }
+    const o = { ...pick(B.grounds, 1), key: `bad-${seed}`, run: seed, name: `${B.name} · ${pick(B.first, 2)} ${pick(B.second, 3)}`, shape: 'cavern', size: [span(B.size[0], 5), span(B.size[1], 6)], seed: 1 + seed % 9973, fights, item: pick(B.items, 7) };
+    made.set(id, o); return o;
+  }
+  /** A cave of a world by its key: one of its own, a piece of open country, or a Badlands outing (`bad-<seed>`). */
+  const caveOf = (w, key) => w.caves.find(c => c.key === key) || (w.outer || []).find(c => c.key === key) || (RUN.test(key) && w.level.badlands ? outing(w, +RUN.exec(key)[1]) : null);
+  const boardOf = w => (w.outer || []).find(c => c.board);
 
   // ------------------------------------------------------------------ dressing shared by every world
   const place = (w, key) => w.places.find(p => p.key === key), spot = (w, key) => key === 'spawn' ? w.spawn : place(w, key).at;
@@ -318,20 +333,33 @@
     S.each((x, y) => { S.set(x, y, K.CLIFF); let d = 1e9, best = 0; for (let n = 0; n <= steps; n += 3) { const q = (line[n][0] - x) ** 2 + (line[n][1] - y) ** 2; if (q < d) { d = q; best = n; } }
       const t = best / steps; d = Math.sqrt(d) + (fine(x, y) - 0.5) * 2.4; let near = w.places[0]; for (const p of w.places) if (p.t != null && Math.abs(p.t - t) < Math.abs(near.t - t)) near = p; const inner = Math.hypot(x - cx, y - cy); S.look(x, y, inner < 13 ? 'ember' : looks[near.key]);
       if (inner < 12) S.set(x, y, K.PLAZA); else if (d < C.wide) { const f = mid(x, y) * 0.5 + fine(x + 30, y) * 0.5; S.set(x, y, d > 3 && f < 0.36 ? K.FOREST : d > 3.4 && f > 0.66 && near.key !== 'scour' ? K.WATER : fine(x + 60, y) > 0.68 ? K.TALL : K.GROUND); } });
-    for (const p of w.places) if (p.t != null) clearing(S, ...p.at, p.r + 1); clearing(S, ...w.spawn, 5); clearing(S, w.spawn[0], w.spawn[1] + 3, 5);
+    // The Dark Lands: the corner outside the spiral, past the rim. Its road leaves Last Lamp (the way in, and up to the spire) and runs on to the gate of the Outlands.
+    const D = w.dark, dl = place(w, D.place), [gx, gy] = D.gate, O = w.outer.find(c => c.key === D.out);
+    S.each((x, y) => { if (Math.hypot(x - cx, y - cy) < D.from || x > D.box[0] || y < D.box[1] || x < 4 || y > S.h - 5) return; const f = mid(x + 90, y) * 0.5 + fine(x, y + 40) * 0.5; S.look(x, y, 'cinder'); S.set(x, y, f < D.wood ? K.FOREST : f > D.rock ? K.CLIFF : fine(x + 60, y) > 0.66 ? K.TALL : K.GROUND); });
+    for (const p of w.places) if (p.t != null) clearing(S, ...p.at, p.r + 1); clearing(S, ...w.spawn, 5); clearing(S, w.spawn[0], w.spawn[1] + 3, 5); clearing(S, ...dl.at, dl.r + 1); clearing(S, gx, gy, 3);
     S.disk(cx, cy, 12, 11, (x, y) => { S.set(x, y, K.PLAZA); const d = Math.hypot((x - cx) / 12, (y - cy) / 11); m.pave[S.i(x, y)] = d > 0.86 && d < 0.95 ? PAVE.gilt : PAVE.sunstone; });
     houses(S, w); for (let n = 0; n < steps; n += 12) road(S, line[n], line[Math.min(steps, n + 12)], { wide: 1.5, bend: 0, lit: true }); road(S, at(1), [cx, cy + 5], { wide: 1.5, bend: 0 }); road(S, w.spawn, at(0), { wide: 1.5, bend: 0 }); paths(S, w);
+    road(S, spot(w, D.road), dl.at, { wide: 1.4, bend: 3, seed: w.seed + 40 }); road(S, dl.at, [gx, gy], { wide: 1.2, bend: 2, seed: w.seed + 41 }); // no lamps on these two: it is dark out here
     for (const [t, name] of w.gates) { const a = at(t), b = at(Math.min(1, t + 1 / C.turns)), half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2].map(Math.round); road(S, a, b, { wide: 1, bend: 0 }); if (S.free(...half)) S.prop(...half, 'sn_gate', { block: false, name }); m.mapSites.push({ x: half[0], y: half[1], name, icon: 'lm_gate', kind: 'tower' }); S.stairs.push(half); }
     for (const c of w.caves) { const [a, b] = at(c.t), out = Math.atan2(b - cy, a - cx); let [x, y] = [Math.round(a), Math.round(b - 5)]; // the way in is cut into the wall on the north side of the road
       mouth(S, w, c, x, y, 'cv_mouth_dark'); road(S, [x, y + 2], [a, b], { wide: 1, bend: 0 }); void out; }
     tidy(S, K.CLIFF);
+    S.set(gx, gy, K.ROAD); S.prop(gx, gy, 'sn_gate', { block: false, name: D.gateName }); m.warps[T.key(gx, gy)] = { to: idOf(w, 'cave', O.key), ...caveEntry(O) }; m.mapSites.push({ x: gx, y: gy, name: O.name, icon: 'lm_gate', kind: 'cave' });
+    { const [x, y] = nearFree(S, dl.at[0] + D.stone[0], dl.at[1] + D.stone[1], new Set()); S.prop(x, y, 'sn_column', { act: 'five', part: 'look:waystone', name: 'Waystone' }); }
     S.prop(cx, cy - 8, 'sn_spire', { act: 'five', part: 'look:spire', name: 'The spire of Gloria' }); for (const a of [-3, -2, -1, 1, 2, 3]) for (const b of [-9, -8, -7]) if (S.free(cx + a, cy + b)) S.prop(cx + a, cy + b, 'none', { solid: false, many: false }); for (const a of [-5, 5]) S.prop(cx + a, cy - 3, 'sn_tenets', { act: 'five', part: 'look:tenets', name: 'The Tenets' });
     S.prop(cx, cy - 1, 'sn_bigclock', { act: 'five', part: 'look:clock', name: 'The Day Wheel' }); for (const a of [-1, 1]) S.prop(cx + a, cy - 1, 'none', { solid: false, many: false }); around(S, cx, cy, 8, 12, (x, y, k) => { if (k % 3) S.prop(x, y, 'sn_lamp'); }); const q = k => spot(w, k);
-    const ring = (key, n, list, r = 6) => around(S, ...q(key), r, n, (x, y, k) => S.prop(x, y, list[k % list.length])); ring('lastlamp', 8, ['sn_lamp', 'sn_scale', 'sn_lamp']); ring('scour', 9, ['sn_brazier', 'sn_ruin', 'sn_brazier']); ring('ribs', 10, ['sn_bones', 'sn_ribs', 'sn_ribs']); ring('longshade', 12, ['sn_lamp']); ring('chainfield', 7, ['sn_chain', 'sn_grave', 'sn_chain']); ring('pardon', 8, ['sn_coins', 'sn_lamp', 'sn_scale']); ring('register', 8, ['sn_ledgers', 'sn_lamp']); ring('idolyard', 8, ['sn_godhead', 'sn_godhand', 'sn_column']);
+    const ring = (key, n, list, r = 6) => around(S, ...q(key), r, n, (x, y, k) => S.prop(x, y, list[k % list.length])); ring('lastlamp', 8, ['sn_lamp', 'sn_scale', 'sn_lamp']); ring('scour', 9, ['sn_brazier', 'sn_ruin', 'sn_brazier']); ring('ribs', 10, ['sn_bones', 'sn_ribs', 'sn_ribs']); ring('longshade', 12, ['sn_lamp']); ring('chainfield', 7, ['sn_chain', 'sn_grave', 'sn_chain']); ring('pardon', 8, ['sn_coins', 'sn_lamp', 'sn_scale']); ring('register', 8, ['sn_ledgers', 'sn_lamp']); ring('idolyard', 8, ['sn_godhead', 'sn_godhand', 'sn_column']); ring(D.place, 9, ['sn_deadtree', 'sn_bones', 'sn_ruin', 'sn_deadtree', 'sn_grave'], 7);
     S.prop(q('ribs')[0], q('ribs')[1] + 1, 'sn_throne', { act: 'five', part: 'look:throne', name: 'The demons’ seat' }); S.prop(...q('chainfield'), 'sn_moon', { act: 'five', part: 'look:moon', name: 'The chained orb' }); S.prop(q('idolyard')[0], q('idolyard')[1] - 1, 'sn_fallen', { act: 'five', part: 'look:god', name: 'A broken god' });
     scatter(S, 0.075, (x, y, r) => ({ cinder: r < 0.3 ? 'sn_lamp' : r < 0.65 ? 'sn_ruin' : 'sn_bones', ember: r < 0.5 ? 'sn_column' : r < 0.8 ? 'sn_ruin' : 'sn_godhand', volcanic: r < 0.5 ? 'sn_brazier' : 'sn_ruin', bonefield: r < 0.6 ? 'sn_bones' : 'sn_ribs', crypt: r < 0.6 ? 'sn_lamp' : 'sn_grave', moor: r < 0.5 ? 'sn_grave' : 'sn_deadtree', hex: r < 0.4 ? 'sn_coins' : 'sn_cage', steppe: r < 0.5 ? 'sn_column' : 'sn_godhand' })[m.lookAt(x, y)]);
     woods(S, look => ({ cinder: ['o_boulder', 'fw_dead'], ember: ['o_boulder', 'o_boulder'], volcanic: ['fw_dead', 'fw_flame'], bonefield: ['fw_dead', 'o_boulder'], crypt: ['fw_dead', 'fw_dead'], moor: ['map_outskirts_e', 'fw_dead'], hex: ['fw_twist', 'fw_dead'], steppe: ['map_outskirts_a', 'fw_dead'] })[look]);
-    return done(S, w, [0.07, 0.2, 0.33, 0.46, 0.585, 0.71, 0.83, 0.95].map(t => at(t).map(Math.round)));
+    // All of the corner is the Dark Lands, by name and by light, and none of the spiral is: its road keeps the air and the names it had.
+    const out = (x, y) => Math.hypot(x - cx, y - cy) >= D.from && x <= D.box[0] && y >= D.box[1], inner = w.places.filter(p => p !== dl);
+    m.airAt = (x, y) => { if (out(x, y)) return w.air[dl.air]; let best = inner[0], d = 1e9; for (const p of inner) { const n = (p.at[0] - x) ** 2 + (p.at[1] - y) ** 2; if (n < d) { d = n; best = p; } } return w.air[best.air]; };
+    done(S, w, [...[0.07, 0.2, 0.33, 0.46, 0.585, 0.71, 0.83, 0.95].map(t => at(t).map(Math.round)), D.chest]);
+    m.five.at[`out:${O.key}`] = [gx + 1, gy - 1]; // where the way back from the Outlands sets you down
+    const named = m.areaAt; m.areaAt = (x, y) => { const n = named(x, y); return out(x, y) ? dl.name : n === dl.name ? w.name : n; };
+    for (const o of m.objs) if (o.key === 'sn_lamp' && out(o.x, o.y)) o.key = 'sn_deadtree'; // past the last lamp: none stand out here
+    return m;
   }
 
   function buildRifters(T, w) {
@@ -364,7 +392,7 @@
   function buildCave(T, w, cave) {
     const S = sheet(T, idOf(w, 'cave', cave.key), ...cave.size, { name: cave.name, biome: cave.look, outdoor: false }), { K, m } = S, [W, H] = cave.size, entry = caveEntry(cave), rnd = n => S.speck(cave.seed, n, 3), floor = cave.shape === 'halls' ? K.PLAZA : K.GROUND, pave = cave.techno ? PAVE.metal : cave.shape === 'halls' ? PAVE.slab : 0;
     S.each((x, y) => { S.look(x, y, cave.look); S.set(x, y, cave.shape === 'shards' ? K.VOID : K.CLIFF); }); m.square = cave.shape === 'halls'; m.techno = !!cave.techno; m.hangs = cave.shape === 'shards';
-    const heart = [W >> 1, 9], carve = (x, y) => { if (x > 1 && y > 1 && x < W - 2 && y < H - 2) { S.set(x, y, floor); m.pave[S.i(x, y)] = pave; } };
+    const heart = heartOf(cave), carve = (x, y) => { if (x > 1 && y > 1 && x < W - 2 && y < H - 2) { S.set(x, y, floor); m.pave[S.i(x, y)] = pave; } };
     if (cave.shape === 'halls') { // rooms on a loose grid, each joined to the next, with a few loops
       const cols = 4, rows = 4, cw = Math.floor((W - 6) / cols), ch = Math.floor((H - 8) / rows), room = [];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const n = r * cols + c, rw = 4 + Math.floor(rnd(n) * (cw / 2 - 4)), rh = 3 + Math.floor(rnd(n + 30) * (ch / 2 - 3)); room.push([3 + c * cw + (cw >> 1), 4 + r * ch + (ch >> 1), rw, rh]); }
@@ -382,18 +410,29 @@
       S.each((x, y, i) => { if (!g[i]) carve(x, y); }); S.disk(...heart, 9, 6, carve); S.disk(entry.x, entry.y, 6, 4, carve); road(S, [entry.x, entry.y], [W * (0.25 + rnd(1) * 0.1), H * 0.55], { wide: 1.6, seed: 5, kind: K.GROUND }); road(S, [W * 0.3, H * 0.55], heart, { wide: 1.6, seed: 6, kind: K.GROUND }); road(S, [entry.x, entry.y], [W * 0.76, H * 0.5], { wide: 1.6, seed: 7, kind: K.GROUND }); road(S, [W * 0.76, H * 0.5], heart, { wide: 1.6, seed: 8, kind: K.GROUND });
       if (cave.water) { const wet = S.GEO.noise(cave.seed, 8); S.each((x, y, i) => { if (m.tiles[i] === K.GROUND && !S.lane[i] && Math.hypot(x - heart[0], y - heart[1]) > 8 && Math.hypot(x - entry.x, y - entry.y) > 6 && wet(x, y) < cave.water + 0.08) S.set(x, y, K.WATER); }); }
     }
-    Object.assign(m, { region: 0, journeyTitle: w.land || w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.shape === 'shards' ? 'shards' : null, five: { world: w.key, kind: 'cave', at: {} } });
-    tidy(S, cave.shape === 'shards' ? K.VOID : K.CLIFF); S.take(entry.x, entry.y, 2); S.prop(...heart, cave.heart, { act: 'five', part: `look:cave:${cave.key}`, name: cave.heartName || cave.name }); S.take(...heart, 3);
+    Object.assign(m, { region: 0, journeyTitle: w.land || w.name, spawn: { x: entry.x, y: entry.y }, hourAir: cave.air, music: w.caveMusic, journeyLegend: w.legend, biomeAt: () => cave.look, areaAt: () => cave.name, backdrop: cave.backdrop || (cave.shape === 'shards' ? 'shards' : null), five: { world: w.key, kind: 'cave', at: {}, ...(cave.run && { run: cave.run }) } });
+    tidy(S, cave.shape === 'shards' ? K.VOID : K.CLIFF); S.take(entry.x, entry.y, 2); S.prop(...heart, cave.heart, { act: 'five', part: cave.board ? 'board' : `look:cave:${cave.key}`, name: cave.heartName || cave.name }); S.take(...heart, 3);
     // the way out: a lit gap in the south wall, or a rift where there is no wall
-    const out = [entry.x, entry.y + 2]; if (!S.open(...out)) carve(...out); S.prop(...out, 'fw_exit', { block: false, name: 'Way out' }); const d = cave.door || doorOf(T, w, cave); m.warps[T.key(...out)] = { to: idOf(w), x: d.x, y: d.y + 1, dir: 'down' }; m.routes.push({ x: out[0], y: out[1], name: 'Way out' }); m.mapSites.push({ x: out[0], y: out[1], name: 'Way out', icon: 'lm_gate', kind: 'tower' });
+    const out = [entry.x, entry.y + 2]; if (!S.open(...out)) carve(...out); S.prop(...out, 'fw_exit', { block: false, name: 'Way out' }); m.warps[T.key(...out)] = wayBack(T, w, cave); m.routes.push({ x: out[0], y: out[1], name: 'Way out' }); m.mapSites.push({ x: out[0], y: out[1], name: 'Way out', icon: 'lm_gate', kind: 'tower' });
     if (cave.shape !== 'halls') S.each((x, y) => { if (!S.free(x, y) || m.tiles[S.i(x, y)] !== K.GROUND || S.lane[S.i(x, y)] || S.speck(x, y, 41) > 0.07) return; if ([-1, 0, 1].some(b => [-1, 0, 1].some(a => !S.open(x + a, y + b) && S.get(x + a, y + b) !== K.CLIFF)) && cave.shape === 'shards') return; S.prop(x, y, cave.props[Math.floor(S.speck(x, y, 42) * cave.props.length)], { size: 0.85 + S.speck(x, y, 43) * 0.35 }); });
     // chests in the far corners
     const seen = sealed(S), far = []; S.each((x, y, i) => { if (seen[i] && S.free(x, y) && !S.lane[i] && N4.filter(([a, b]) => S.open(x + a, y + b) && S.free(x + a, y + b)).length > 1) far.push([x, y]); });
-    const taken = [[entry.x, entry.y], heart]; for (let n = 0; n < 3 && far.length; n++) { const best = far.reduce((a, b) => { const s = p => Math.min(...taken.map(t => Math.hypot(t[0] - p[0], t[1] - p[1]))); return s(b) > s(a) ? b : a; }); chest(S, w, ...best, `${cave.key}:${n}`); taken.push(best); }
-    dungeon(S, w, cave, entry, heart);
+    const taken = [[entry.x, entry.y], heart], apart = () => far.reduce((a, b) => { const s = p => Math.min(...taken.map(t => Math.hypot(t[0] - p[0], t[1] - p[1]))); return s(b) > s(a) ? b : a; });
+    if (cave.run) { // a Badlands outing: no chests and no ward. Whoever is to be fought stands far apart, the last of them by the lode.
+      const B = w.level.badlands, rel = [heart[0] + 3, heart[1] + 2];
+      cave.fights.forEach((f, i) => { const at = f.last || !far.length ? [heart[0], heart[1] + 2] : apart(); taken.push(at); m.five.at[`run:${i}`] = at;
+        m.npcs.push({ id: uid(w, 'run', i), name: f.lead[1], key: f.lead[0], x: at[0], y: at[1], home: { x: at[0], y: at[1] }, dir: 'down', wander: 0, act: 'five', part: `run:${i}`, run: i, lines: [], brief: true }); });
+      S.prop(...rel, B.lode.prop, { act: 'five', part: 'run:lode', name: B.lode.name, uid: uid(w, 'run', cave.run, 'lode') }); m.five.at['run:lode'] = rel;
+    } else { for (let n = 0; n < 3 && far.length; n++) { const best = apart(); chest(S, w, ...best, `${cave.key}:${n}`); taken.push(best); } if (!cave.open) dungeon(S, w, cave, entry, heart); }
     heights(S, 3); people(m, w, cave.key, (at, dx, dy) => at === cave.key && [entry.x + dx, entry.y - dy], S); return m;
   }
   const doorOf = (T, w, cave) => { build(idOf(w), T); return cave.door; };
+  /** Where a cave's way out leads: its door on the map; from open country, its gate; from a Badlands outing, the board that gave it out. */
+  function wayBack(T, w, cave) {
+    if (cave.run) { const b = boardOf(w), h = heartOf(b); return { to: idOf(w, 'cave', b.key), x: h[0], y: h[1] + 2, dir: 'down' }; }
+    if (cave.open) { const [x, y] = build(idOf(w), T).five.at[`out:${cave.key}`]; return { to: idOf(w), x, y, dir: 'up' }; }
+    const d = cave.door || doorOf(T, w, cave); return { to: idOf(w), x: d.x, y: d.y + 1, dir: 'down' };
+  }
 
   // ------------------------------------------------------------------ rooms
   const SAME = { noodles2: 'noodles', flat2: 'flat', clinic2: 'clinic' }, drawing = (w, key) => w.rooms[SAME[key] || key];
@@ -418,11 +457,13 @@
   // ------------------------------------------------------------------ for the game
   const kept = new Map();
   function build(id, T) {
-    if (kept.has(id)) return kept.get(id); const p = parse(id); if (!p) return null; const { world: w, kind, key } = p, cave = kind === 'cave' && w.caves.find(c => c.key === key);
-    const m = !kind ? BUILD[w.key](T, w) : cave ? buildCave(T, w, cave) : kind === 'in' ? buildRoom(T, w, key) : null; if (m) kept.set(id, m); return m;
+    if (kept.has(id)) return kept.get(id); const p = parse(id); if (!p) return null; const { world: w, kind, key } = p, cave = kind === 'cave' && caveOf(w, key);
+    const m = !kind ? BUILD[w.key](T, w) : cave ? buildCave(T, w, cave) : kind === 'in' ? buildRoom(T, w, key) : null; if (!m) return m;
+    if (cave?.run) for (const old of [...kept.keys()].filter(k => kept.get(k).five?.run).slice(0, -3)) kept.delete(old); // outings come and go: only the last few are kept
+    kept.set(id, m); return m;
   }
   /** Every map id of a world, its own first. */
-  const idsOf = w => [idOf(w), ...w.caves.map(c => idOf(w, 'cave', c.key)), ...[...new Set([...(w.houses || []).map(h => h[7]), ...(w.shops || []).map(s => s[4]), ...(w.key === 'supercity' ? ['academy', 'arcade', 'lobby', 'office', 'penthouse'] : [])])].filter(Boolean).map(r => idOf(w, 'in', r))];
+  const idsOf = w => [idOf(w), ...[...w.caves, ...(w.outer || [])].map(c => idOf(w, 'cave', c.key)), ...[...new Set([...(w.houses || []).map(h => h[7]), ...(w.shops || []).map(s => s[4]), ...(w.key === 'supercity' ? ['academy', 'arcade', 'lobby', 'office', 'penthouse'] : [])])].filter(Boolean).map(r => idOf(w, 'in', r))];
   const arrival = key => { const w = byKey.get(key); return { to: idOf(w), x: w.spawn[0], y: w.spawn[1], dir: 'up' }; };
   const foundKey = (w, p) => uid(w, 'found', p.key), found = (state, w) => w.places.filter(p => state.ws.keys[foundKey(w, p)]);
   /** Walking into a place for the first time writes it down. Returns that place. */
@@ -450,13 +491,62 @@
   const rest = (state, mapId) => tick(state, mapId, parse(mapId)?.world.level.clock?.tiles || 0);
   /** Has this gate opened, or this find been taken? Undefined for anything that isn't one of them. */
   function gone(state, id) {
-    const part = String(id).split(':'); if (part[0] + ':' !== PREFIX || (part[2] !== 'gate' && part[2] !== 'relic')) return undefined;
+    const part = String(id).split(':'); if (part[0] + ':' === PREFIX && part[2] === 'run' && part[4] === 'lode') return runAt(state, byKey.get(part[1]), 'seed') !== +part[3]; // the lode of an outing that is over
+    if (part[0] + ':' !== PREFIX || (part[2] !== 'gate' && part[2] !== 'relic')) return undefined;
     const w = byKey.get(part[1]); return did(state, w, part[2] === 'gate' ? part.slice(3, -1).join(':') : part[3]);
   }
   /** A step of the trail as it stands: 'done', 'early' (an earlier one is still open) or 'next'. Null for anything else. */
   function status(state, mapId, part) {
     const w = parse(mapId).world, [kind, key] = part.split(':'), n = w.level.steps.findIndex(q => q.k === key); if (kind !== 'step' || n < 0) return null;
     return did(state, w, key) ? 'done' : w.level.steps.slice(0, n).some(q => !did(state, w, q.k)) ? 'early' : 'next';
+  }
+  // ------------------------------------------------------------------ Badlands outings: rules. All of it is off the trail (optional).
+  // In the save: five:<world>:run:n (outings given out), :seed (the one that is out, or 0), :won (its fights won, one bit each), :lode (the seed of a lode being carried), :done (lodes paid for).
+  const runAt = (state, w, k) => state.ws.keys[uid(w, 'run', k)] || 0, runSet = (state, w, k, v) => { state.ws.keys[uid(w, 'run', k)] = v; };
+  const seedOf = (w, n) => 1 + Math.floor(root.AVWorldGeography.speck(n, w.level.badlands.seed, 5) * 899999);
+  const lodeGold = (w, o) => w.level.badlands.gold.lode + w.level.badlands.gold.each * o.fights.length;
+  /** How things stand at a world's board: the outing that is out (`open`) or the next one on offer, a lode being carried (`carry`), and how many were brought back.
+   *  { open, carry, seed, key, map, name, fights, left, gold, done }. Null where a world gives none out. */
+  function outings(state, w) {
+    if (!w?.level.badlands || !boardOf(w)) return null; const out = runAt(state, w, 'seed'), seed = out || seedOf(w, runAt(state, w, 'n') + 1), o = outing(w, seed), won = out ? runAt(state, w, 'won') : 0;
+    return { open: !!out, carry: !!runAt(state, w, 'lode'), seed, key: o.key, map: idOf(w, 'cave', o.key), name: o.name, fights: o.fights.length, left: o.fights.filter((_, i) => !(won >> i & 1)).length, gold: lodeGold(w, o), done: runAt(state, w, 'done') };
+  }
+  /** Go out: the outing on offer becomes the one that is out (or the one that is out is gone back to). Returns where to set the player down. */
+  function outingStart(state, w) {
+    const q = outings(state, w); if (!q.open) { runSet(state, w, 'n', runAt(state, w, 'n') + 1); runSet(state, w, 'seed', q.seed); runSet(state, w, 'won', 0); }
+    return { to: q.map, ...caveEntry(outing(w, q.seed)) };
+  }
+  /** Give up the outing that is out. The next one on offer is a new one. */
+  function outingDrop(state, w) { runSet(state, w, 'seed', 0); runSet(state, w, 'won', 0); }
+  /** A carried lode is weighed at the board: { lines, opened, gold, gems, gifts: [[item, count]] }, or null when none is carried. */
+  function outingPay(state, w) {
+    const B = w.level.badlands, seed = runAt(state, w, 'lode'); if (!seed) return null; const o = outing(w, seed), done = runAt(state, w, 'done') + 1; runSet(state, w, 'lode', 0); runSet(state, w, 'done', done);
+    return { lines: B.board.paid, opened: true, gold: lodeGold(w, o), gems: done % B.gemEvery ? 0 : B.gems, gifts: [o.item] };
+  }
+  const runOf = mapId => { const p = parse(mapId), o = p?.kind === 'cave' && RUN.test(p.key) && caveOf(p.world, p.key); return o ? { w: p.world, o } : null; };
+  /** Is fight `i` of this outing over? Also true of every fight of an outing that is no longer the one out. */
+  function outingBeaten(state, mapId, i) { const r = runOf(mapId); return !r || runAt(state, r.w, 'seed') !== r.o.run || !!(runAt(state, r.w, 'won') >> i & 1); }
+  /** The scene of one fight of an outing (`part` 'run:<i>'), in the format of js/five_scenes.js, made from the tables. Null for anything else. */
+  function outingScene(mapId, part) {
+    const r = runOf(mapId), [kind, i] = String(part).split(':'), f = r && kind === 'run' && r.o.fights[i]; if (!f) return null;
+    const B = r.w.level.badlands, cast = { lead: [f.lead[0], f.lead[1]] }, fill = s => s.replace('{lead}', f.lead[1]); f.pack.forEach((p, k) => { cast['p' + k] = [p[0], p[1]]; });
+    return { rise: B.rise[f.last ? 1 : 0], boss: f.last, cast, steps: [...(f.last ? B.lord : B.meet).map(l => ['note', fill(l)]), ['enter', ...Object.keys(cast)],
+      ['fight', [['lead', f.lead[2], f.lead[3]], ...f.pack.map((p, k) => ['p' + k, p[2], p[3]])], (f.last ? B.wonLast : B.won).map(l => ['note', l])]] };
+  }
+  /** A won fight of an outing (`what` is its number), or the lode ('lode'): it can be taken when every fight is won, and is then carried back to the board. */
+  function runUse(state, w, mapKey, what) {
+    const B = w.level.badlands, o = caveOf(w, mapKey), live = !!o?.run && runAt(state, w, 'seed') === o.run, won = runAt(state, w, 'won');
+    if (what === 'lode') { if (!live) return { lines: B.lode.gone }; if (o.fights.some((_, i) => !(won >> i & 1))) return { lines: B.lode.guarded };
+      runSet(state, w, 'lode', o.run); runSet(state, w, 'seed', 0); runSet(state, w, 'won', 0); return { lines: B.lode.taken, opened: true }; }
+    const i = +what; if (!live || !o.fights[i] || won >> i & 1) return { lines: [] }; runSet(state, w, 'won', won | 1 << i); return { lines: [], opened: true, gold: B.gold.fight };
+  }
+  /** An outing that is out, or a lode on the way back, as a goal: optional, and never the main story. */
+  function runGoal(state, w) {
+    const q = outings(state, w); if (!q || (!q.open && !q.carry)) return null; const G = w.level.badlands.goal, b = boardOf(w), h = heartOf(b), gate = w.dark?.gate, fill = s => s.replace('{name}', q.name.replace(/^.* · /, '')).replace('{left}', q.left);
+    const home = [{ map: idOf(w, 'cave', b.key), x: h[0], y: h[1] + 1, label: G.scale }, ...(gate ? [{ map: idOf(w), x: gate[0], y: gate[1], label: G.gate }] : [])], base = { id: `five:${w.key}:badlands`, kind: 'side', optional: true, name: G.name, where: w.name };
+    if (q.carry) return { ...base, ready: true, step: G.carry, targets: home };
+    const at = root.AVWorld.getMap(q.map).five.at, won = runAt(state, w, 'won'), next = outing(w, q.seed).fights.findIndex((_, i) => !(won >> i & 1)), spot = at[next < 0 ? 'run:lode' : `run:${next}`];
+    return { ...base, ready: false, step: fill(next < 0 ? G.lode : G.fight), targets: [{ map: q.map, x: spot[0], y: spot[1], label: next < 0 ? w.level.badlands.lode.name : outing(w, q.seed).fights[next].lead[1] }, ...home] };
   }
   /** The name of the place a step belongs to: its cave, its room or its village. */
   function where(mapId, part) { const { world: w, kind } = parse(mapId), s = w.level.steps.find(q => q.k === part.split(':')[1]); return kind ? root.AVWorld.getMap(mapId).name : place(w, s?.on)?.name || w.name; }
@@ -465,6 +555,7 @@
   function use(state, mapId, part) {
     const w = parse(mapId).world, L = w.level, [kind, ...rest] = part.split(':'), key = rest.join(':'), set = k => { state.ws.keys[uid(w, 'did', k)] = 1; };
     if (kind === 'gate') { const s = L.steps.find(q => q.k === key); return { lines: s ? [...L.shut, `First: ${s.name.charAt(0).toLowerCase()}${s.name.slice(1)}.`] : [...L.ward, `There will be a ${L.lever.name.toLowerCase()} somewhere in here.`] }; }
+    if (kind === 'run') return runUse(state, w, parse(mapId).key, key);
     if (kind === 'clock') return { lines: [], opened: true, gold: L.clock.gold }; // judgment was beaten: what its Shafir was worth
     if (kind === 'foe') { const f = foeRow(w, key); if (!f || did(state, w, part)) return { lines: f?.again || [] }; set(part); return { lines: [], opened: true, gold: f.gold || 0 }; } // a fight off the trail, won: paid once
     if (kind === 'lever') { if (did(state, w, part)) return { lines: L.lever.again }; set(part); return { lines: L.lever.say, opened: true }; }
@@ -491,6 +582,7 @@
     const p = parse(here?.map); if (!p) return []; const w = p.world, t = trail(state, w), out = [];
     if (t.step) { const q = seek(state, w, t.step); out.push({ id: `five:${w.key}`, kind: 'side', name: `Trail of ${w.level.trail}`, where: w.name, ready: false, step: `${t.n + 1} of ${t.of} · ${q.text}`,
       targets: [{ map: q.map, x: q.at[0], y: q.at[1], label: q.label }, ...(q.door ? [{ map: idOf(w), x: q.door[0], y: q.door[1], label: q.doorName }] : [])] }); }
+    const run = runGoal(state, w); if (run) out.push(run);
     const left = w.places.filter(q => q.at && !state.ws.keys[foundKey(w, q)]); if (!left.length) return out;
     const near = p.kind ? left[0] : left.reduce((a, b) => Math.hypot(b.at[0] - here.x, b.at[1] - here.y) < Math.hypot(a.at[0] - here.x, a.at[1] - here.y) ? b : a);
     out.push({ id: `five:${w.key}:places`, kind: 'side', name: `Explore ${w.name}`, where: w.name, ready: false, step: `${found(state, w).length} of ${w.places.length} places found · ${near.name}`, targets: [{ map: idOf(w), x: near.at[0], y: near.at[1], label: near.name }] });
@@ -509,8 +601,8 @@
     pastadog: ['VAN LILO’S, in pink and orange. A cartoon pasta dog twirls spaghetti like a lasso.', 'Half the letters flicker. Nobody has ever fixed it, and nobody wants it fixed.'], truck: ['A moving truck with the back open. Steel crates, stacked and strapped.', 'Each one says RIFT EXTRACTION UNIT.'], defenders: ['THE DEFENDERS. A hero for every colour.', 'Somebody has scratched one word into the base: “where?”'], ranking: ['THE HERO RANKING. Two hundred names, and the top five are in gold.', 'A name has just dropped out of the five. The crowd under the screen is arguing about whose fault it was.'],
   };
   /** What a thing says when it is looked at. */
-  const look = (id, part) => { const [, a, key] = part.split(':'), w = parse(id).world; if (a !== 'cave') return w.looks?.[a] || LOOKS[a]; const c = w.caves.find(q => q.key === key); return [c.note]; }; // a world's own `looks` (data) come first
+  const look = (id, part) => { const [, a, key] = part.split(':'), w = parse(id).world; if (a !== 'cave') return w.looks?.[a] || LOOKS[a]; return [caveOf(w, key).note]; }; // a world's own `looks` (data) come first
 
-  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest, foe, kind, kindLine };
+  root.AVFiveWorlds = { worlds, PAVE, PREFIX, BASTION, parse, idOf, idsOf, build, cave: caveOf, outing, outings, outingStart, outingDrop, outingPay, outingBeaten, outingScene, arrival, step, found, goal, goals, metro, lift, look, trail, progress, gone, use, did, status, where, clock, tick, rest, foe, kind, kindLine };
   if (typeof module !== 'undefined') module.exports = root.AVFiveWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);
