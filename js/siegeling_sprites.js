@@ -3,8 +3,8 @@
  * species under the key 'sg_<id>', the same route the animated Pokémon and monsters use, so the world, battles and
  * the premade picker animate them with no other change. Frames are already outlined and palette-reduced at build
  * time, so nothing is filtered at runtime.
- * A sprite with `real` has only those states drawn by the owner (the Legendaries walk and nothing else); the build made
- * the rest from them. `stills` are creatures with one picture: one cell each of assets/siegelings/stills.png, every state
+ * A sprite with `real` has only those states drawn by the owner (a sheet that is a walk and nothing else); the build made
+ * the rest from them. There are over a hundred sheets, so they are asked for at low priority: the page's own art comes first. `stills` are creatures with one picture: one cell each of assets/siegelings/stills.png, every state
  * the same frame, for figures, boards and portraits (never fighters: they have no card).
  * Godot: each sheet imports as one SpriteFrames (state rows, 48 px cells, feet at the listed row); stills as an AtlasTexture each.
  */
@@ -22,6 +22,7 @@
         draw(g, state, i) { g.drawImage(img, i * sp.cell, rows[state] * sp.cell, sp.cell, sp.cell, 0, 0, sp.cell, sp.cell); },
       });
     };
+    img.fetchPriority = 'low'; // Godot: nothing to do, sheets are imported resources
     img.src = sp.sheet;
   }
   const T = S.stills;

@@ -145,6 +145,7 @@ function scale2x({ w, h, px }) {
 /** Cut a weapon out of its standing pose: an 8x sprite, its angle, its reach from the grip and its brightest colour. */
 const blades = new Map();
 function bladeOf(layer) {
+  if (layer.great) return layer.great;
   if (layer.carry) return heldBlade(layer);
   const art = layer.art === 'axe' ? (buf, S) => axe(buf, S, buf.slice(), 'right', [DUAL.grip[0] + (S - 64) / 2, DUAL.grip[1] + (S - 64) / 2]) : null;
   return bladeFrom(layer.blade.map(b => b.rel).join('|') + (art ? ':axe' : ''), layer.blade, DUAL.grip, art);
@@ -177,7 +178,7 @@ function heldBlade(layer) {
   if (blades.has(id)) return blades.get(id);
   let art;
   if (layer.art === 'scythe') art = (buf, S) => scythe(buf, S, buf.slice(), 'right', true);
-  if (layer.art === 'spear' || layer.art === 'trident') art = (buf, S) => polearm(buf, S, buf.slice(), 'right', true, layer.art);
+  if (POLEARMS.includes(layer.art) && layer.art !== 'scythe') art = (buf, S) => polearm(buf, S, buf.slice(), 'right', true, layer.art);
   if (layer.art === 'axe') art = (buf, S) => axe(buf, S, buf.slice(), 'right', [grip[0] + (S - 64) / 2, grip[1] + (S - 64) / 2]);
   let srcs = own.flatMap(l => (l.std.walk ? [{ rel: l.std.walk, F: 64 }] : l.custom.walk_128 ? [{ rel: l.custom.walk_128, F: 128 }] : []));
   let grip = DUAL.grip;
@@ -211,8 +212,80 @@ function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
     if (c) buf.set([(c - 1) >> 16, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i);
   }
 }
+/*
+ * The three big swords (owner, 2027-01-01): Lunarion's greatsword, Cora's burning oak sword and York's blood sword. LPC's largest
+ * blade is its longsword, so these are drawn here, whole, pointing right: `paint(u, v, t)` gives the colour (or null) of the point
+ * `u` along the blade from the fist and `v` across it, in flame / tendril phase `t` (0..1, three to a cycle). They are turned to the far
+ * hand's angle in every frame, as the two-weapon blades are. `glow` is the streak a swing leaves.
+ * Godot: baked frames like any other weapon; the flames and tendrils could become a small particle scene on the weapon node.
+ */
+const GREAT_PHASES = 3, CARRY = -27; // how much higher than an ordinary sword a big one is carried
+const GREAT = {
+  greatsword: { reach: 39, glow: '#63f0a0', paint(u, v) {
+    const a = Math.abs(v);
+    if (Math.hypot(u + 7, v) < 1.9) return '#d9a93c';
+    if (u > -6 && u < 3 && a < 1.3) return Math.floor(u + 20) % 2 ? '#2a2333' : '#4a3d5c';
+    if (Math.hypot(u - 4.3, v) < 1.7) return a < 0.8 ? '#c8ffe0' : '#2fd07c';
+    if (u >= 3 && u < 5.8 - a * 0.15 && a < 7) return a > 5.6 ? '#f6d77a' : u < 4 ? '#8a6420' : '#d9a93c';
+    const half = u < 31 ? 3.9 : 3.9 * (39 - u) / 8; if (u < 5 || u > 39 || a > half) return null;
+    if (u > 8 && u < 30 && a < 0.8) return Math.floor(u / 3) % 2 ? '#63f0a0' : '#2fa866'; // the serpent runes his spells leave through
+    return a > half - 1 ? (v < 0 ? '#e8eef6' : '#a9b4c4') : a > 1.8 ? '#6b7688' : '#414a5a';
+  } },
+  oakblade: { reach: 40, glow: '#ff9a2e', paint(u, v, t) {
+    const a = Math.abs(v), T = t * Math.PI * 2;
+    if (Math.hypot(u + 6.5, v) < 1.8) return '#6b4021';
+    if (u > -6 && u < 3.5 && a < 1.5) return Math.floor(u + 20) % 3 ? '#5a3820' : '#4f9440'; // a vine wound round the grip
+    if (u >= 3 && u < 5.6 && a < 6) return a > 4.4 ? '#4f9440' : '#4a2c16';
+    const half = u < 12 ? 3.6 + (u - 5) * 0.2 : u < 32 ? 5 : 5 * Math.sqrt(Math.max(0, (39 - u) / 7));
+    if (u >= 5 && u <= 39 && a <= half) {
+      if (a > half - 1) return u > 16 ? (v < 0 ? '#ffb13b' : '#d8581c') : '#4a2c16'; // the burning edge
+      const crack = Math.abs(Math.sin(u * 0.62 + v * 0.9)) < 0.17 && u > 13; if (crack) return '#ffce4a';
+      const grain = Math.sin(v * 2.4 + Math.sin(u * 0.28) * 1.6); return grain > 0.45 ? '#b07a42' : grain > -0.5 ? '#8a5730' : '#673c1d';
+    }
+    // flames off the back of the blade and round its tip, licking backwards
+    const out = a - Math.max(0, half), lick = (v < 0 ? 4.4 : 1.8) * (0.45 + 0.55 * Math.sin(u * 0.85 + T) * Math.sin(u * 0.33 - T * 2));
+    if (u > 12 && u < 39 && out > 0 && out < lick) return out < lick * 0.35 ? '#ffe36b' : out < lick * 0.7 ? '#ff9a2e' : '#e2431e';
+    const tip = Math.hypot(u - 38.5, v); if (u >= 38 && tip < 2.6 + Math.sin(T + v)) return tip < 1.3 ? '#ffe36b' : tip < 2.1 ? '#ff9a2e' : '#e2431e';
+    return null;
+  } },
+  bloodblade: { reach: 36, glow: '#ff3148', paint(u, v, t) {
+    const a = Math.abs(v), T = t * Math.PI * 2;
+    if (Math.hypot(u + 6, v) < 1.6) return '#ff4a5e';
+    if (u > -5.5 && u < 3 && a < 1.2) return Math.floor(u + 20) % 2 ? '#2a0710' : '#55101f';
+    if (u >= 3 && u < 5.4 && a < 4.6 - (u - 3) * 0.6) return a > 3 ? '#ff4a5e' : '#7d0d20';
+    const saw = (u * 0.5 + (v < 0 ? 0.5 : 0)) % 1, half = (u < 28 ? 2.6 + saw * 1.1 : 3 * (35 - u) / 7); // a ragged edge
+    if (u >= 5 && u <= 35 && a <= half) return a < 0.7 ? '#ff6b78' : a > half - 0.9 ? '#e01931' : '#a30d22';
+    // tendrils: off the blade, curling back towards the hand, and round the fist
+    for (const [u0, side, len, curl] of [[9, -1, 9, -5], [15, 1, 10, -6], [21, -1, 10, -7], [27, 1, 8, -6], [3.5, 1, 9, -13], [3.5, -1, 8, -11]]) for (let s = 0; s <= 1; s += 0.04) {
+      const x = u0 + curl * s + Math.sin(s * 7 + T + u0) * 1.5 * s, y = side * (2.4 + len * 0.62 * Math.sin(s * 2.1)); if (Math.hypot(u - x, v - y) < 0.95 - s * 0.35) return s > 0.7 ? '#ff4a5e' : s > 0.35 ? '#c81530' : '#8a0c1f';
+    }
+    return null;
+  } },
+};
+function greatBlade(kind, phase) {
+  const id = `great:${kind}:${phase}`; if (blades.has(id)) return blades.get(id);
+  const S = DUAL.size, gx = 40, gy = S / 2, G = GREAT[kind], at = new Uint32Array(S * S), num = h => parseInt(h.slice(1), 16) + 1;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const c = G.paint(x + 0.5 - gx, y + 0.5 - gy, phase / GREAT_PHASES); if (c) at[y * S + x] = num(c); }
+  // an ink outline, as LPC's own weapons have
+  const ink = num(kind === 'bloodblade' ? '#2a050c' : '#1d131e'), px = at.slice();
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) if (!at[y * S + x] && [1, -1, S, -S].some(d => at[y * S + x + d])) px[y * S + x] = ink;
+  let big = { w: S, h: S, px }; for (let i = 0; i < 3; i++) big = scale2x(big);
+  const b = { big, gx, gy, reach: G.reach, angle: 0, bright: [1, 3, 5].map(i => parseInt(G.glow.slice(i, i + 2), 16)) }; blades.set(id, b); return b;
+}
+/** One frame of a big sword, facing right, held in the far hand. Casting and falling are drawn empty-handed, as every LPC sword is. */
+function greatArt(layer, motion, cell, k, F) {
+  const buf = new Uint8ClampedArray(F * F * 4); let pose = null, streak = null;
+  if (motion === 'walk' || motion === 'walk_128') { const [x, y, a] = DUAL.walk.far[k]; pose = [x, y, a + CARRY]; }
+  else if (motion === 'twirl') { const H = HOLD.twirl; pose = [...DUAL.attack[k].far.slice(0, 2), H.angles[k], H.len[k]]; streak = H.streak[k] ?? null; }
+  else if (cell.anim === 'slash') { const step = DUAL.attack.find(s => s.cell === `slash,${cell.index}`); pose = step.far; streak = step.streak ? step.streak[1] : null; }
+  if (!pose) return { buf, any: false };
+  drawBlade(buf, F, { ...layer, great: greatBlade(layer.drawn, k % GREAT_PHASES) }, pose, streak);
+  const pad = (F - 64) / 2; // the fist closes over the grip
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (Math.hypot(x + 0.5 - pad - pose[0], y + 0.5 - pad - pose[1]) < 2.4) buf[(y * F + x) * 4 + 3] = 0;
+  return { buf, any: true };
+}
 // Body anchors in the existing LPC side poses. The first point is the front hand.
-const POLEARMS = ['spear', 'trident', 'scythe'];
+const POLEARMS = ['spear', 'trident', 'scythe', 'coraltrident'];
 const THRUST_GRIPS = [
   [[39, 46], [25, 48]], [[40, 46], [27, 48]], [[42, 46], [26, 47]], [[41, 45], [24, 45]],
   [[46, 45], [32, 46]], [[51, 45], [36, 46]], [[49, 45], [34, 46]], [[41, 45], [24, 45]],
@@ -235,7 +308,7 @@ function drawHeldPolearm(buf, F, layer, [far, near]) {
     const rx = x + 0.5 - pad - fx, ry = y + 0.5 - pad - fy;
     const along = rx * ux + ry * uy, across = Math.abs(ry * ux - rx * uy), i = (y * F + x) * 4;
     if (along <= 3 && along >= -span - 6 && across < 1.6) {
-      buf.set(across > 0.9 ? [43, 26, 18, 255] : [123, 77, 43, 255], i);
+      buf.set(layer.art === 'coraltrident' ? across > 0.9 ? [8, 7, 15, 255] : [62, 72, 98, 255] : across > 0.9 ? [43, 26, 18, 255] : [123, 77, 43, 255], i);
     }
     if (Math.hypot(rx, ry) < 2.4 || Math.hypot(rx + dx, ry + dy) < 2.4) buf[i + 3] = 0;
   }
@@ -325,6 +398,33 @@ function scythe(buf, F, whole, dir, front) {
   for (let t = 0; t <= 1; t += 0.02) for (let w = 0, W = 5 * (1 - t) ** 0.8; w <= W; w += 0.5) blade.push([tip[0] + nx * R * t - ux * (9 * t * t + w), tip[1] + ny * R * t - uy * (9 * t * t + w), w > W - 1.6]);
   for (const [x, y] of blade) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + dx, y + dy, steel[0], true);
   for (const [x, y, edge] of blade) put(x, y, steel[edge ? 2 : 1]);
+}
+/** LPC's feathered wings (drawn white) in the cloth ramp, so they take the cape colour, with the long feathers' ends turning red. */
+const WING_TIPS = ['#300000', '#870000', '#a40712', '#cb0000', '#e21414', '#f1583a'];
+function wings(buf, F, ramp) {
+  const white = ['#1d1d21', '#484e57', '#8b9498', '#b8bbbc', '#d8dcdc', '#ffffff'].map(h => parseInt(h.slice(1), 16)); let top = F, low = 0;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (buf[(y * F + x) * 4 + 3]) { top = Math.min(top, y); low = Math.max(low, y); }
+  for (let y = top; y <= low; y++) for (let x = 0; x < F; x++) {
+    const i = (y * F + x) * 4; if (!buf[i + 3]) continue;
+    const k = Math.max(0, white.indexOf((buf[i] << 16) | (buf[i + 1] << 8) | buf[i + 2])), d = (y - top) / (low - top || 1);
+    const red = k > 0 && (d > 0.62 || (d > 0.48 && (x + y) % 2)); // a dithered edge between the two
+    buf.set(rgbOf(red ? WING_TIPS[k] : ramp[Math.min(k, ramp.length - 1)]), i);
+  }
+}
+/** A crest of coral branches (Velnos) grown out of cropped hair: a fan of knobbed spikes from the brow over the crown, in the hair colour. */
+function coral(buf, F, ramp, sgn) {
+  let x0 = F, x1 = -1, y0 = F; for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (buf[(y * F + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
+  if (x1 < 0) return;
+  const cx = (x0 + x1 + 1) / 2, cy = y0 + 8, at = new Map();
+  const put = (x, y, c) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= F || y >= F) return; const k = y * F + x; if (!at.has(k) || at.get(k) > c) at.set(k, c); };
+  const spike = (x, y, a, len, w) => { const ux = Math.cos(a), uy = Math.sin(a); for (let t = 0; t <= len; t += 0.4) for (let v = -w; v <= w; v += 0.4) if (Math.abs(v) <= w * (1 - t / len * 0.75)) put(x + ux * t - uy * v, y + uy * t + ux * v, t > len - 1.6 ? 5 : v < -w * 0.35 ? 4 : v > w * 0.3 ? 2 : 3); };
+  // angles for a head facing right: the crest leans back a little; the longest stands over the crown
+  for (const [deg, len] of [[-176, 12], [-155, 15], [-134, 17], [-112, 19], [-90, 20], [-68, 18], [-47, 14]]) {
+    const a = (sgn ? deg : deg + 12) * Math.PI / 180, ux = Math.cos(a) * (sgn || 1), uy = Math.sin(a), A = Math.atan2(uy, ux);
+    spike(cx + ux * 5, cy + uy * 5, A, len - 5, 2.2); if (len > 15) spike(cx + ux * (len - 7), cy + uy * (len - 7), A - 0.8 * (sgn || 1), 4, 0.9);
+  }
+  for (const [k, c] of at) buf.set([...rgbOf(ramp[c]), 255], k * 4);
+  for (const k of at.keys()) for (const d of [1, -1, F, -F]) { const i = (k + d) * 4; if (i >= 0 && i < buf.length && !buf[i + 3]) buf.set([...rgbOf(ramp[0]), 255], i); }
 }
 /** Weave black squares into one frame of an open coat; the other squares keep the colour picker's ramp. */
 function checker(buf, F) {
@@ -554,7 +654,8 @@ function kickFrame(layer, k) {
  */
 function polearm(buf, F, whole, dir, front, kind) {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const wood = ['#2b1a12', '#5a3820', '#8a5a34'].map(rgb), steel = ['#1d131e', '#6d7a92', '#c3cfdc', '#f4f8fc'].map(rgb);
+  const coral = kind === 'coraltrident'; // Velnos's: a black haft, violet-black prongs and a coral spike between them
+  const wood = (coral ? ['#08070f', '#232a3c', '#46526c'] : ['#2b1a12', '#5a3820', '#8a5a34']).map(rgb), steel = (coral ? ['#0d0a1c', '#33236e', '#ff8a3a', '#b48cff'] : ['#1d131e', '#6d7a92', '#c3cfdc', '#f4f8fc']).map(rgb);
   const pts = []; for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (whole[(y * F + x) * 4 + 3] > 200) pts.push([x, y]);
   const mine = buf.slice(); buf.fill(0);
   if (pts.length < 8) return;
@@ -575,7 +676,15 @@ function polearm(buf, F, whole, dir, front, kind) {
   const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < F && y < F) buf.set([...col, 255], (y * F + x) * 4); };
   const line = (x0, y0, ux_, uy_, n, col) => { for (let t = 0; t <= n; t += 0.5) put(x0 + ux_ * t, y0 + uy_ * t, col); };
   const bx = butt[0] + ux * shaft, by = butt[1] + uy * shaft; // the top of the shaft: the head starts here
-  if (kind === 'trident') {
+  if (coral) {
+    // the outer prongs bow out and hook back; the middle one is coral at its root and dark at its point
+    const at = (u, w, col) => put(bx + ux * u + nx * w, by + uy * u + ny * w, col);
+    for (const ink of [true, false]) {
+      for (const s of [-1, 1]) for (let t = 0; t <= 1; t += 0.03) { const u = 1 + t * 11, w = s * (1 + 4.6 * Math.sin(Math.min(1, t * 1.5) * Math.PI / 2) - (t > 0.7 ? (t - 0.7) * 4 : 0)); if (ink) { at(u, w - 0.9, steel[0]); at(u, w + 0.9, steel[0]); } else at(u, w, steel[t > 0.82 ? 3 : 1]); }
+      for (const s of [-1, 1]) at(8.5, s * 6.6, steel[ink ? 0 : 3]);
+      for (let u = 1; u <= 15; u += 0.5) { if (ink) { at(u, -1, steel[0]); at(u, 1, steel[0]); } else { at(u, 0, steel[u > 9 ? 3 : 2]); if (u > 2 && u < 6) { at(u, 1, rgb('#d8481c')); at(u, -1, rgb('#ffb45e')); } } }
+    }
+  } else if (kind === 'trident') {
     // a crossbar and three prongs, the middle one longest, each with a barb
     for (let w = -4; w <= 4; w += 0.5) { put(bx + nx * w, by + ny * w, steel[0]); put(bx + nx * w + ux, by + ny * w + uy, steel[Math.abs(w) > 3.5 ? 0 : 1]); }
     for (const w of [-4, 0, 4]) {
@@ -928,7 +1037,7 @@ const problems = [], needed = new Set(), credits = new Map();
 const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
   if (w.offhand) { weaponMotion[w.id] = gripsOf(w)[0].motion; weaponWalk[w.id] = 'walk_128'; continue; }
-  if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; }
+  if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = w.walk || 'walk'; continue; }
   if (w.motion) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; } // a pose built here (GUNPLAY)
   const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
@@ -985,7 +1094,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
       continue;
     }
     if (opt.drawn) { // art made here only (the spell book): one layer in front of the body, its cover in the cloth ramp
-      layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: 141, drawn: opt.drawn, std: {}, custom: {}, channels: [{ use: part, material: 'cloth', from: palettes('cloth').base }] });
+      layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: 141, drawn: opt.drawn, std: {}, custom: {}, channels: GREAT[opt.drawn] ? [] : [{ use: part, material: 'cloth', from: palettes('cloth').base }] });
       continue;
     }
     const first = layerPlan.length;
@@ -1000,6 +1109,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
         if (material) entry.channels = [{ use: part, material, from: chosen || entry.art === 'cap' ? palettes(material).base : entry.channels[0].from }];
         if (dye) { entry.channels = entry.channels.map(c => ({ use: 'fixed', material: dye.mat, from: c.from, to: palettes(dye.mat).all[dye.name] })); if (!entry.channels.every(c => c.to)) problems.push(`${part}/${opt.id}: no colour ${dye.mat}.${dye.name}`); }
         if ((opt.over || []).includes(base)) entry.z = 34; // over the legs, under the shirt's hem
+        if (entry.art === 'wings') entry.channels = [{ use: part, material: 'cloth', from: palettes('cloth').base }];
         if (entry.art === 'straw') entry.channels = [{ use: part, material: 'cloth', from: palettes('cloth').base }]; // the ribbon
         if (chosen && !(def.json.variants || []).includes(chosen)) problems.push(`${part}/${opt.id}: ${base} has no variant ${chosen}`);
         const variant = chosen || (def.json.variants ? def.json.variants[0] : null);
@@ -1060,9 +1170,11 @@ function compose(layer, motion, dir, only, grip) {
   if (only) { cs = only.map(i => cs[i]); at = only.map(i => at[i]); }
   let any = false;
   const frames = cs.map((cell, i) => {
-    const built = layer.drawn ? tomeArt(layer, motion, cell, at[i])
+    const built = GREAT[layer.drawn] ? greatArt(layer, motion, cell, at[i], F) : layer.drawn ? tomeArt(layer, motion, cell, at[i])
       : layer.hand ? null
         : FIGHT[motion] ? fightFrame(layer, motion, at[i]) : motion === 'kick' ? kickFrame(layer, at[i]) : GUNPLAY[motion] ? gunFrame(layer, motion, at[i]) : null;
+    if (built && built.any && layer.art === 'wings') wings(built.buf, F, layer.channels[0].from);
+    if (built && built.any && layer.art === 'coral') coral(built.buf, F, layer.channels[0].from, 1);
     if (built) { any = any || built.any; return dir === 'right' ? built.buf : mirrored(built.buf, F); }
     const buf = new Uint8ClampedArray(F * F * 4);
     const polearmHold = POLEARMS.includes(layer.art) &&
@@ -1122,7 +1234,7 @@ function compose(layer, motion, dir, only, grip) {
       for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
       scythe(buf, F, whole, dir, layer.z > 100);
     }
-    if ((layer.art === 'spear' || layer.art === 'trident') && any) {
+    if (POLEARMS.includes(layer.art) && layer.art !== 'scythe' && any) {
       const whole = new Uint8ClampedArray(F * F * 4);
       for (const l of layerPlan) {
         if (l.body !== layer.body || l.part !== layer.part || l.option !== layer.option) continue;
@@ -1142,6 +1254,8 @@ function compose(layer, motion, dir, only, grip) {
       if (rel) { const tmp = new Uint8ClampedArray(F * F * 4), src = load(rel), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2; blit(tmp, F, src, Math.min(cell.index, Math.floor(src.w / 64) - 1) * 64, sy * 64, 64, 64, off, off); for (let k = 0; k < F * F; k++) bodyA[k] = tmp[k * 4 + 3] ? 1 : 0; }
       axe(buf, F, whole, face_, null, rel ? bodyA : null);
     }
+    if (layer.art === 'wings') wings(buf, F, layer.channels[0].from);
+    if (layer.art === 'coral') coral(buf, F, layer.channels[0].from, face_ === 'right' ? 1 : face_ === 'left' ? -1 : 0);
     if (layer.art === 'checker') checker(buf, F);
     if ((layer.art === 'pistol' || layer.art === 'twinpistol') && any) {
       // only the slingshot's front layer becomes the pistol; its back layer (the far hand) is left empty

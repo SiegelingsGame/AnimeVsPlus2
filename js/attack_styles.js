@@ -100,6 +100,8 @@
     'dagger+DARK': { combo: 'shadow', melee: true, clip: 'attack', move: 'shadowstep', imbue: true, pace: 1.1, force: true },
     // the scythe's reaping spin leaves ghostly afterimages
     'longsword_alt+DEATH': { combo: 'reap', melee: true, clip: 'attack', move: 'whirl', imbue: true, pace: 1.2, force: true },
+    // a greatsword that is its bearer's catalyst (Lunarion): death leaves the runes as one great crescent
+    'greatsword+DEATH': { combo: 'crescent', melee: false, clip: 'attack', move: 'hover', release: 0.5, pace: 1.2, sfx: 'cast', catalyst: { at: 'blade' }, force: true },
     // bows: a fire volley rains down, an ice arrow shatters, a lightning arrow chains through every foe
     'bow+FIRE': { combo: 'volley', melee: false, clip: 'attack', move: 'recoil', release: 0.55, pace: 1.15, sfx: 'arrow', force: true },
     'bow+ICE': { combo: 'shatter', melee: false, clip: 'attack', move: 'recoil', release: 0.66, pace: 1.05, sfx: 'arrow', projectile: 'arrow', carry: true, force: true },
@@ -117,6 +119,8 @@
     // bare-handed psychics lift the target into the air and slam it down
     'hands+PSYCHIC': { combo: 'lift', melee: false, clip: 'cast', move: 'hover', release: 0.45, pace: 1.15, sfx: 'cast', catalyst: { at: 'hand' }, force: true }
   };
+  // A fighter with wings (the look's `cape` is 'wings'): its wind Specials and Ultimates are flown, up and then down on the target.
+  const WINGED = { WIND: { combo: null, melee: true, clip: 'attack', move: 'swoop', imbue: true, pace: 1.25, force: true } };
   // Signatures for fighters with no LPC weapon (enemies, Pokémon, atlas heroes): Ultimates, and boss Specials.
   const ELEMENT_COMBOS = {
     FIRE: { combo: 'meteor', melee: false, clip: 'cast', move: 'hover', release: 0.5, pace: 1.2, sfx: 'cast', catalyst: { at: 'hand' } },
@@ -177,6 +181,7 @@
     arming: hurl('sword', 1.05, 18, 0.6), katana: hurl('katana', 1.15, 18, 0.5), scimitar: hurl('scimitar', 1.05, 18, 0.6),
     rapier: hurl('rapier', 1.1, 16, 0.45), glowsword: hurl('glowsword', 1.1, 18, 0.55), longsword: hurl('longsword', 1.3, 14, 0.7),
     longsword_alt: hurl('scythe', 1.3, 14, 0.7), mace: hurl('mace', 1.1, 12, 1.1), club: hurl('club', 1.15, 11, 1.2),
+    greatsword: hurl('longsword', 1.6, 12, 0.7), oakblade: hurl('longsword', 1.6, 12, 0.8), bloodblade: hurl('longsword', 1.4, 15, 0.6),
     // polearms fly point first, like a javelin, and come back to the hand
     spear: hurl('spear', 1.35, 0, 0.3), trident: hurl('trident', 1.35, 0, 0.3),
     // the axe spins end over end and is called back to the hand
@@ -186,18 +191,20 @@
   const FAMILY = {
     bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger', pistol: 'gun',
     arming: 'blade', katana: 'blade', rapier: 'blade', scimitar: 'blade', glowsword: 'blade', longsword: 'blade', longsword_alt: 'blade',
+    greatsword: 'blade', oakblade: 'blade', bloodblade: 'blade',
     spear: 'blade', trident: 'blade', gunsword: 'blade', tome: 'staff',
     mace: 'blunt', club: 'blunt', axe: 'blunt',
     staff: 'staff', crystal: 'staff', diamond: 'staff', gnarled: 'staff', loop: 'staff', s: 'staff', simple: 'staff', wand: 'staff'
   };
   const RANGED_FAMILIES = ['bow', 'crossbow', 'sling', 'boomerang', 'gun'];
-  const HEAVY = ['mace', 'club', 'axe', 'longsword', 'longsword_alt'];
+  const HEAVY = ['mace', 'club', 'axe', 'longsword', 'longsword_alt', 'greatsword', 'oakblade'];
 
   // Melee approach per weapon: quick blades charge or blink, heavy weapons rush or leap.
   const MELEE = {
     katana: ['charge', 0.9], rapier: ['charge', 0.85], arming: ['lunge', 0.95], scimitar: ['lunge', 0.95], glowsword: ['blink', 0.9],
     longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2], axe: ['leap', 1.15],
     dagger: ['blink', 0.8], boomerang: ['lunge', 1], bow: ['lunge', 1], crossbow: ['charge', 1], slingshot: ['lunge', 1],
+    greatsword: ['leap', 1.15], oakblade: ['leap', 1.15], bloodblade: ['charge', 1],
     spear: ['charge', 0.95], trident: ['lunge', 1], gunsword: ['lunge', 0.95],
     wand: ['lunge', 0.9], hands: ['charge', 0.9]
   };
@@ -306,7 +313,7 @@
     // signature combos on Specials and Ultimates (basics keep the general rules)
     if (held && type !== 'basic') {
       const fam = FAMILY[held.name] || 'hands';
-      const combo = COMBOS[held.name + '+' + element] || COMBOS[fam + '+' + element] || (MAGIC.includes(element) && COMBOS[held.name + '+*']);
+      const combo = COMBOS[held.name + '+' + element] || (sh && sh.wings && WINGED[element]) || COMBOS[fam + '+' + element] || (MAGIC.includes(element) && COMBOS[held.name + '+*']);
       if (combo) {
         base = Object.assign({ projectile: null, catalyst: null, imbue: false, carry: false, hits: 0, prop: null }, combo);
         if (typeof combo.projectile === 'string') base.projectile = P[combo.projectile];

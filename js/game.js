@@ -3075,7 +3075,7 @@
     const equippedMove = (ch, slot) => ch.moves.find(m => m.id === ch.equipped[slot]);
     /** The sprite somebody wears in their world and in battle. Their own clothes are dressed on first use; until then (or if that fails) it is their stand-in, and the page is patched when the clothes are ready. */
     function recruitFace(id) {
-      const def = D.RECRUITS[id], d = def.ranger ? dressRanger(id) : fiveClothes(worldOf(def.world), def.name);
+      const def = D.RECRUITS[id], d = def.ranger || def.bonus ? dressRanger(id) : fiveClothes(worldOf(def.world), def.name);
       if (d && !d.key && !(d.asked || (d.asked = new Set())).has(st)) {
         d.asked.add(st);
         d.done.then(() => {
@@ -3156,7 +3156,7 @@
       if (!ids.includes(st.recruit)) st.recruit = ids[0];
       const id = st.recruit, def = D.RECRUITS[id], ch = heroOf(id), w = worldOf(st.world), T = traitOf(ch.testTrait), kind = recruitKind(def), index = ids.indexOf(id);
       const slots = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, equippedMove(ch, slot)]).filter(([, m]) => m);
-      // more than ten people on a tile (the thirteen Rangers): the same ten chips a page, with the creatures' pager
+      // more than ten people on a tile (the Rangers): the same ten chips a page, with the creatures' pager
       const pages = Math.ceil(ids.length / TEN), pg = st.peoplePage = Math.min(st.peoplePage ?? Math.floor(index / TEN), pages - 1), shown = pages > 1 ? ids.slice(pg * TEN, pg * TEN + TEN) : ids;
       const pager = pages > 1 ? `<div class="ten-groups"><span class="ten-group on ten-label">${esc(st.world === D.PREMADES.unbound.key ? D.PREMADES.unbound.line : w.name)} <em>${ids.length}</em></span><span class="ten-pager"><button type="button" class="ten-page" data-people-page="-1" aria-label="${esc(W.prev)}"${pg ? '' : ' disabled'}>‹</button><b>${esc(W.page.replace('{n}', pg + 1).replace('{max}', pages))}</b><button type="button" class="ten-page" data-people-page="1" aria-label="${esc(W.next)}"${pg < pages - 1 ? '' : ' disabled'}>›</button></span></div>` : groupBar();
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio premade-recruit" style="--studio-accent:${ELEMENTS[ch.element].color}">
@@ -5156,7 +5156,7 @@
       const R = BA.road, talk = BA.spoken(S, R.freed).filter(([who]) => who === 'boggrin' || BA.seen(S, who)), next = () => {
         const line = talk.shift(); if (line) return exp.say(people[line[0]].name, line[1], next, null, { skip: true });
         const ch = boggrinFights(), pet = BA.grantSummon(S); save(); walkers(exp);
-        exp.updateGoal(); toast([esc(rescue.note), esc(ch && S.party.includes(ch.id) ? R.fights : R.full), pet && esc(R.summon)].filter(Boolean).join('<br>'));
+        exp.updateGoal(); toast([esc(rescue.note), ch && esc(S.party.includes(ch.id) ? R.fights : R.full), pet && esc(R.summon)].filter(Boolean).join('<br>'));
       };
       next();
     };
@@ -5166,7 +5166,7 @@
   /** Boggrin as a fighter for the walk home (`temp`: he is not a recruit, and is never kept). Joins the party while there is room. Does nothing unless he is walking and not yet made. */
   const tempBoggrin = () => S.roster.find(c => c.temp === 'boggrin');
   function boggrinFights() {
-    if (!BA.walking(S) || tempBoggrin()) return null;
+    if (!BA.walking(S) || tempBoggrin() || BA.heroIs(S) === 'boggrin') return null; // a hero who is Boggrin does not fight beside himself
     const def = D.RECRUITS.boggrin, ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: Math.max(1, partyAvgLevel()), recruitId: 'boggrin', gear: { title: null, arm: null, pet: null }, moves: def.moves });
     Object.assign(ch, { classTier: D.tierForLevel(ch.level), look: JSON.parse(JSON.stringify(def.look)), spriteMode: 'custom', temp: 'boggrin' });
     S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
@@ -7063,7 +7063,7 @@
   }
   /** A premade hero who is one of the recruits, on their full sheet: who they are, stats, class, trait, kind and moves. */
   function recruitPage(id, ch, sprite) {
-    const T = D.MENU_PANELS.premade, W = D.MENU_PANELS.premadeRecruits, def = D.RECRUITS[id], world = premadeWorld(def.ranger ? D.PREMADES.unbound.key : def.world), trait = traitOf(ch.testTrait), kind = recruitKind(def), stats = E.charStats(ch);
+    const T = D.MENU_PANELS.premade, W = D.MENU_PANELS.premadeRecruits, def = D.RECRUITS[id], world = premadeWorld(def.ranger || def.bonus ? D.PREMADES.unbound.key : def.world), trait = traitOf(ch.testTrait), kind = recruitKind(def), stats = E.charStats(ch);
     const stage = (title, body) => `<section class="profile-stage"><div class="profile-stage-title"><h3>${esc(title)}</h3></div>${body}</section>`;
     const when = slot => `<small>${esc(T.slots[slot])} · ${esc(T.level.replace('{n}', D.SLOT_UNLOCK[slot]))} · ${esc(T.cost.replace('{n}', COST[slot]))}</small>`;
     const moves = ['basic', 'special', 'ultimate', 'enhancer'].map(slot => [slot, ch.moves.find(m => m.id === ch.equipped[slot])]).filter(([, m]) => m).map(([slot, m]) => {
@@ -7297,7 +7297,7 @@
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
       extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${EM.mark(k)} ${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 universe bosses Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
-        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger && !r.temp).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).filter(r => !r.ranger && !r.bonus).map(r => gCard(clsEm(r.cls, 34), esc(r.name), '', [gPill(`${clsEm(r.cls)} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${elEm(r.element)} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : '', recruitKind(r) ? gPill(`Kind: ${esc(recruitKind(r).name)}`) : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
@@ -7482,7 +7482,7 @@
     const F = S.field, ic = (k, n = 24) => (k && R.has(k) ? pxIcon(k, n, 'vertical-align:-6px;margin-right:4px;') : '');
     const regionName = ri => (D.REGIONS[ri] ? `${D.REGIONS[ri].emoji} ${D.REGIONS[ri].name}` : '');
     const people = [
-      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger && !r.temp).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${clsEm(r.cls)} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${elEm(r.element)} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
+      ...Object.entries(D.RECRUITS).filter(([, r]) => !r.ranger && !r.bonus).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${clsEm(r.cls)} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${elEm(r.element)} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${recruitKind(r) ? ` · Kind: ${esc(recruitKind(r).name)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
       ...WD.TOWNS.flatMap((tw, ri) => tw.lines.map(([nm, key, line]) => row(`${ic(key)}${esc(nm)}`, esc(tw.name), `${esc(line)}<p class="muted small">Lives in ${esc(tw.name)}, ${regionName(ri)}.</p>`))),
       ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.giver)}`, `${esc(v.name)} · quest`, `Gives the quest <b>${esc(v.quest)}</b> (${v.gold} gold).<p class="muted small">Neighbours: ${v.residents.map(esc).join(', ')}.</p>`)),
     ];

@@ -190,7 +190,7 @@
       if (fig) bent.push({ part: L.part, data: tg.getImageData(0, 0, w, h).data }); else g.drawImage(tmp, 0, 0);
     });
     if (fig) {
-      const { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins), ['spear', 'trident', 'scythe'].includes(look.weapon));
+      const { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins), ['spear', 'trident', 'scythe', 'coraltrident'].includes(look.weapon));
       c.width = tmp.width = W; c.height = tmp.height = H;
       for (const p of px) { tg.putImageData(p, 0, 0); g.drawImage(tmp, 0, 0); }
     }
@@ -239,7 +239,7 @@
     const held = optionOf('weapon', look.weapon);
     // where the shot of a firing style leaves, as a share of the attack clip (AVAttackStyle uses it for the bullet)
     const fire = grip && grip.fire != null ? (grip.fire + 0.5) / clips.attack.right.n : null;
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual || held.guns > 1, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true, ...(fire != null && { fire }), ...(grip && { grip: grip.id }) };
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual || held.guns > 1, spins: !!(grip && grip.spins), ...(look.cape === 'wings' && { wings: true }), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true, ...(fire != null && { fire }), ...(grip && { grip: grip.id }) };
     return { canvas: out, record, look };
   }
 

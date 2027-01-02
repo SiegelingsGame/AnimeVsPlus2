@@ -18,6 +18,7 @@
   - **Vex, Yohan and Bobo** are Rangers. Vex is the daughter of Lucius, a Prince of Hell, and a fire savant: all fire, with a darkness basic. Yohan is a blood hunter and a werewolf, the Monstrosity, reckless and blood, and his ultimate is his change. Bobo is a stunted kobold, a lizard of a little dragon: Draconic ultimate, with fire and physical.
   - You find Bobo at the boat hut. He leads you to the third fight. After it a note sends you to the fourth, where Yohan is. Bobo has been looking for him, Yohan has been avoiding him, and both are looking for Boggrin. They lead up to Gorran.
   - Freeing Boggrin unlocks Bobo as a Draconic summon that mixes your Basic and Special. "Now you have two summons."
+  - **2027-01-02, more who can be played** (built as heroes only; no scene has them yet): Boggrin (Tank; Manifest, a Creation enhancer; light, physical, fire) and Domminus (Mage; nature, death, death) can be chosen in Select A Premade. New Rangers: **Soren**, son of Cera, the winged brother of darkness who chose light (darkness, a flown wind special, light); **Aradia**, a pink nymph devil and druid who loves flowers and has a crush on Eralos (Tank; nature and life); **Aero**, a changeling ranger with the wolf Zephyr (Summoner; all ranged). A bonus hero who is not a Ranger: **Captain Velnos Morze**, a Corussi sea knight born to a phalanx, captain of the Sapphire Reign, a privateer of the island nation of Seelin (all water, with a trident). York is a Swordsman; Vex is the party's Mage.
   - **Domminus stays** as built (the owner took back the idea of Vex replacing her). Boggrin and Domminus must stay to keep the portals open.
   - **You have to pick who leaves with you.** Vex comes either way. Bobo stays your summon and Yohan comes, or Bobo becomes a party member and Yohan stays, because Yohan will not work with Bobo as a party member.
 
@@ -39,25 +40,28 @@ This keeps the prologue, the letter, the red cord, the second chair and the reun
 
 Class is the closest fit among the game's ten. Owner, 2027-01-01: each of the ten playable Rangers holds a different class (Mace is the Tactician, draft). The last column is the trace she left on each of them.
 
-Later the same day the owner added Vex, Yohan and Bobo. With thirteen playable Rangers and ten classes the rule cannot hold for all of them: Yohan is the Monstrosity by the owner's word, and so is Sprocket. Vex (Mage, like York's draft) and Bobo (Fighter, like Gog) are drafts. **Owner to decide** whether the rule now covers only the ten who went out.
+Later the same day the owner added Vex, Yohan and Bobo. With thirteen (eighteen since 2027-01-02) playable Rangers and ten classes the rule cannot hold for all of them: Yohan is the Monstrosity by the owner's word, and so is Sprocket. Vex (Mage, like York's draft) and Bobo (Fighter, like Gog) are drafts. **Owner to decide** whether the rule now covers only the ten who went out.
 
 | Ranger | Who they are | Class | What they can't explain |
 |---|---|---|---|
-| **Lunarion** | Serpent king and captain. Taken from his family at eleven and held for nine years. His wife Hala died taking a spear meant for him, and that woke his power. Wants a world where nobody needs a devil's bargain. | Summoner (dark; basic Coil Blast; calls the Balgura) | He plans every fight for one more sword than he has. |
-| **Cora Faendal** | A vampire duke's unwanted twin, and a knight anyway. Hates being rescued. | Ranger | She knows a way of drawing a bow that no teacher of hers uses. |
+| **Lunarion** | Serpent king and captain. Taken from his family at eleven and held for nine years. His wife Hala died taking a spear meant for him, and that woke his power. Wants a world where nobody needs a devil's bargain. | Summoner (dark; basic Coil Blast; a death ultimate; his greatsword is his catalyst; calls the Balgura) | He plans every fight for one more sword than he has. |
+| **Cora Faendal** | A vampire duke's unwanted twin, and a knight anyway. Hates being rescued. | Ranger (carries a large burning oak sword) | She knows a way of drawing a bow that no teacher of hers uses. |
 | **No Beard Gog** | A quiet monk who feels footsteps through the ground. Reborn from an older hero. Trusts only what can be proved. | Fighter (elemental monk: fire, water, earth) | Counts the party's footsteps and always expects one more. |
 | **Amnus Brawnbelt** | Loud, kind survivor of Keen, a city lost on his birthday. His hammer stores anger. | Tank | He pours one ale too many and won't let anyone drink it. |
 | **Raiz** | Raised as a spy by a cult that called itself an orphanage. Refused to hurt a captive and was thrown out. Wants to be a real adventurer. | Healer | He remembers being told "you're one of us" but not who said it. |
-| **York Ooz** | A hunter who lost a village to werewolves, and has worn so many faces that his own is slipping away. | Mage (draft) | Sometimes wakes up wearing the face of a woman nobody knows. |
+| **York Ooz** | A hunter who lost a village to werewolves, and has worn so many faces that his own is slipping away. | Swordsman (owner, 2027-01-02; a blood-red sword with tendrils) | Sometimes wakes up wearing the face of a woman nobody knows. |
 | **Sprocket** | Goblin arena champion and elected Tribal Chief. Vain, greedy, and feeds his people first. | Monstrosity | He has a debt in his ledger with no name on it. He pays it every month. |
-| **Boggrin Azureflame** | A devout smith with a steel leg he built after a demon took the real one. Guards the Bastion. | Tank | He once forged a katana to fit a hand he can't place. |
-| **Domminus** | A curious, reckless witch who talks to animals and holds back a hunger. Where you come from isn't who you are. Guards the Bastion. | Summoner | The animals keep looking for someone who isn't there. |
+| **Boggrin Azureflame** | A devout smith with a steel leg he built after a demon took the real one. Guards the Bastion. | Tank (playable; light, physical, fire; Manifest) | He once forged a katana to fit a hand he can't place. |
+| **Domminus** | A curious, reckless witch who talks to animals and holds back a hunger. Where you come from isn't who you are. Guards the Bastion. | Mage (owner, 2027-01-02; nature, death, death) | The animals keep looking for someone who isn't there. |
 | **Eralos Jr.** | Raised by pirates, searching for his father. Finishes what he starts. | Assassin | He has a missing-person case with every page blank. |
 | **Telani** | The samurai-style fighter who gave the Phoenix Rangers their name. | Swordsman | Remembers naming the team for how many they were, and the number is wrong. |
 | **Mace** | A mercenary betrayed on his last job, cursed by a golden man and taken in by a circus. Wants to make up for it. | Healer | He knows a prayer for the lost and always leaves a space for a name. |
 | **Vex** | Daughter of Lucius, a Prince of Hell. A fire savant. Stayed at the Bastion to mind the hearth. | Mage (draft; fire, with a darkness basic) | Not written yet. |
-| **Yohan** | A blood hunter and warden, half elf and half vampire, with a wolf in him. Went out after Boggrin by himself. | Monstrosity (owner; reckless and blood; ultimate Wolf Form) | Not written yet. |
+| **Yohan** | A blood hunter and warden, half elf and half vampire, with a wolf in him. Went out after Boggrin by himself. | Monstrosity (owner; Blood Wolf, Great Axe, Wolf Form: bleed, physical, bleed) | Not written yet. |
 | **Bobo** | A stunted kobold who says he is a dragon. Went looking for Yohan and Boggrin. | Fighter (draft; physical, fire, Draconic ultimate) | Not written yet. |
+| **Soren** | Son of Cera. The winged brother of darkness who chose light. | Assassin (draft; darkness, wind, light) | Not written yet. |
+| **Aradia** | A pink nymph devil and druid who loves flowers, and Eralos. | Tank (owner; nature and life) | Not written yet. |
+| **Aero** | A changeling ranger who runs with, and as, the wolf Zephyr. | Summoner (owner; all ranged) | Not written yet. |
 
 Dark parts of these histories are told gently: what it did to them, not how it was done.
 

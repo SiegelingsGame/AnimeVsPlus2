@@ -156,7 +156,7 @@
     boggrin: { id: 'bastion:boggrin', name: 'Boggrin', key: 'npc_blacksmith', x: 9, y: 17, dir: 'right', shop: 'bastion',
       look: { body: 'male', build: 'buff', height: 'short', head: 'dwarf', hair: 'none', torso: 'plate', cape: 'none', hands: 'gloves', legs: 'plate', feet: 'plate', weapon: 'none', colors: { skin: 'olive', eye: 'brown', hair: 'dark_brown', torso: 'steel', hands: 'brown', legs: 'steel', feet: 'steel' } } },
     domminus: { id: 'bastion:domminus', name: 'Domminus', key: 'npc_wizard', x: 25, y: 17, dir: 'left', shop: 'bastion',
-      look: { body: 'female', height: 'average', head: 'human', hair: 'wavy', headwear: 'hood', torso: 'robe', cape: 'tattered', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { skin: 'light', eye: 'purple', hair: 'blonde', headwear: 'purple', torso: 'tan', cape: 'purple', legs: 'brown', feet: 'brown' } } },
+      look: root.AVData.RECRUITS.domminus.look },
     // Three more Rangers (owner, 2027-01-01). `recruit`: their RECRUITS row. Bobo has no place in the hall: he walks, or is called.
     vex: { id: 'bastion:vex', name: 'Vex', key: 'npc_wizard', x: 23, y: 15, dir: 'down', part: 'vex', recruit: 'rg_vex', look: root.AVData.RECRUITS.rg_vex.look,
       lines: ['I’m a fire savant. It means I never had to learn it, and I never learned to stop.', 'Domminus keeps the rifts. I keep the hearth. One of us is bored.'] },

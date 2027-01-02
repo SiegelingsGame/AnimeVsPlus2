@@ -103,9 +103,9 @@
   // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
   // Godot: one Tween/AnimationPlayer track per style driving the unit's offset, height and modulate.a.
   // Signature attacks (js/attack_styles.js): whirl (charge in and spin like a top), leapspin (somersault leap into a
-  // slam), warp (time stop: vanish, reappear behind the target, strike, return).
+  // slam), swoop (wings: climb, then dive onto the target and glide home), warp (time stop: vanish, reappear behind the target, strike, return).
   const SWING_WINDOW = { lunge: [0.3, 0.75], charge: [0.4, 0.75], leap: [0.15, 0.8], blink: [0.35, 0.8], hover: [0, 1], channel: [0, 1], recoil: [0, 0.6], step: [0.15, 0.8],
-    whirl: [0.35, 0.8], leapspin: [0.5, 0.85], warp: [0.3, 0.8], shadowstep: [0.3, 0.8], iai: [0.1, 0.32] };
+    whirl: [0.35, 0.8], leapspin: [0.5, 0.85], warp: [0.3, 0.8], shadowstep: [0.3, 0.8], iai: [0.1, 0.32], swoop: [0.45, 0.8] };
   // The attack's style decides (it already keeps the design's own movement where that fits the attack);
   // outside an attack the sheet's designed style is used.
   function moveStyleOf(x, style) {
@@ -133,6 +133,14 @@
         // a high somersault leap (two full turns in the air) that slams down onto the target
         const p = k < 0.55 ? Math.sin(Math.PI / 2 * k / 0.55) : k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; d = reach * 0.92 * p;
         lift = k < 0.55 ? 1.9 * Math.sin(Math.PI * k / 0.55) : 0; spin = k < 0.55 ? -Math.PI * 4 * (k / 0.55) : 0;
+      } else if (style === 'swoop') {
+        // up off the ground and a little back, a beat in the air, then down onto the target and home in a low glide
+        const e = t => t * t * (3 - 2 * t);
+        if (k < 0.34) { const p = e(k / 0.34); d = -0.5 * p; lift = 2.3 * p; }
+        else if (k < 0.44) { d = -0.5; lift = 2.3 + 0.12 * Math.sin(Math.PI * (k - 0.34) / 0.1); }
+        else if (k < 0.66) { const p = Math.pow((k - 0.44) / 0.22, 1.6); d = -0.5 + (reach * 0.95 + 0.5) * p; lift = 2.3 * (1 - p) + 0.12 * p; }
+        else if (k < 0.78) { d = reach * 0.95; lift = 0.12; }
+        else { const p = e((k - 0.78) / 0.22); d = reach * 0.95 * (1 - p); lift = 0.12 * (1 - p) + 0.7 * Math.sin(Math.PI * p); }
       } else if (style === 'iai') {
         // quick-draw: dash straight through the target in one cut, hold the finishing pose beyond it, return
         const past = len + 1.3;

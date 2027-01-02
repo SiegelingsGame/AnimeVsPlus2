@@ -3,7 +3,9 @@
 
 Usage:  python3 tools/build_siegelings.py <path to a SiegelingTCG checkout>
 
-Reads   cards/siegling-overrides.json, cards/moves-pool.json and static/img/sprites/<id>/<id>-<pose>.webp
+Reads   cards/siegling-overrides.json, cards/moves-pool.json, cards/content-packs/*.json, the card catalogue in
+        static/js/home-redesign-data.js, the sheet registry static/js/siege-sprites.js and
+        static/img/sprites/<id>/<id>-<pose>.webp (or <id>-v2-<pose>.webp for redrawn strips)
 Writes  assets/siegelings/<id>.png   one filtered sheet per Siegeling (rows = states, columns = frames)
         assets/siegelings/stills.png one cell per creature that has a single picture
         js/siegeling_data.js         plain data: cards (AVVS card shape), sprite sheet metadata, tuning source notes
@@ -11,10 +13,11 @@ Writes  assets/siegelings/<id>.png   one filtered sheet per Siegeling (rows = st
 The sprite filter (the "paper cut-out -> arcade" look) runs here, at build time, so the web build and the Godot
 port import the very same sheets: crop to a shared box, scale to fit a 48 px cell, drop the baked drop shadow,
 quantize to a small palette, binarize alpha and add a 1 px ink outline.
-Three kinds of creature come out of it:
+Nothing is listed by hand: every creature the registry has pose strips for comes in, so a new sheet in the TCG only needs a
+rebuild. Three kinds of creature come out of it:
   sprites (pose strips)   a full sheet: idle, walk, attack, hurt, cheer are all the owner's frames
-  sprites (walk only)     the four Legendaries with a walk sheet (static/img/sprites/legendaries/<id>-walk.webp + walk.json):
-                          idle, attack, hurt and pose are made from the walk frames and the data lists `real: ['walk']`
+  sprites (walk only)     a Legendary that only has a walk sheet (static/img/sprites/legendaries/<id>-walk.webp + walk.json; none
+                          today): idle, attack, hurt and pose are made from the walk frames and the data lists `real: ['walk']`
   stills                  one frame each in assets/siegelings/stills.png, flagged `still`: the temple Legendaries that only
                           have a "paper" image, and every other card whose only art is static/img/siegelings/<id>.webp.
                           A still is a figure to look at (statue, portrait, board), never a fighter, and gets no card.
@@ -23,9 +26,9 @@ Requires Pillow.
 """
 import json
 import math
+import re
 import statistics
 import sys
-from functools import reduce
 from pathlib import Path
 
 from PIL import Image
@@ -46,19 +49,31 @@ STATES = {           # state -> (source pose, max frames, ms per frame)
 
 # TCG element -> ANIME VS+ element (Metal is a sword in this world).
 ELEMENT_MAP = {'FIRE': 'FIRE', 'WATER': 'WATER', 'ICE': 'ICE', 'EARTH': 'EARTH', 'WIND': 'WIND', 'ELECTRIC': 'ELECTRIC',
-               'PSYCHIC': 'PSYCHIC', 'SHADOW': 'DARK', 'UNDEAD': 'DEATH', 'METAL': 'SWORD'}
+               'PSYCHIC': 'PSYCHIC', 'SHADOW': 'DARK', 'UNDEAD': 'DEATH', 'METAL': 'SWORD',
+               'LIGHT': 'LIGHT', 'POISON': 'POISON'}
 CLASS_BY_ELEMENT = {'FIRE': 'MAGE', 'WATER': 'MAGE', 'ICE': 'MAGE', 'ELECTRIC': 'MAGE', 'PSYCHIC': 'MAGE', 'EARTH': 'TANK',
-                    'WIND': 'RANGER', 'DARK': 'ASSASSIN', 'DEATH': 'MONSTROSITY', 'SWORD': 'SWORDSMAN'}
+                    'WIND': 'RANGER', 'DARK': 'ASSASSIN', 'DEATH': 'MONSTROSITY', 'SWORD': 'SWORDSMAN',
+                    'LIGHT': 'HEALER', 'POISON': 'MONSTROSITY'}
 ENHANCER_BY_ELEMENT = {'FIRE': ['Kindled Notch', 'RAGE'], 'WATER': ['Tidal Notch', 'GROWTH'], 'ICE': ['Frozen Notch', 'CRYSTAL'],
                        'EARTH': ['Rooted Notch', 'BRACE'], 'WIND': ['Gale Notch', 'STAM'], 'ELECTRIC': ['Live Notch', 'WAVE'],
                        'PSYCHIC': ['Mind Notch', 'CONFUSE'], 'DARK': ['Umbral Notch', 'FEAR'], 'DEATH': ['Grave Notch', 'WITHER'],
-                       'SWORD': ['Forged Notch', 'STANCE']}
+                       'SWORD': ['Forged Notch', 'STANCE'], 'LIGHT': ['Radiant Notch', 'LIFE'], 'POISON': ['Venom Notch', 'WITHER']}
 TIER = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 4, 'LEGENDARY': 5}
-# Sieglings whose TCG folder holds pose strips. (Glacia, Pyla, Ser Airek and Squire Bob are knights/NPCs with 8-direction overworld sheets and no Siegeling card.)
-SPRITE_IDS = ['draco', 'dracoil', 'raydile', 'solgator', 'cacty', 'jackedty', 'cactyjackedty', 'generoot', 'floraknight',
-              'breezee', 'hurricrane', 'gagglestand', 'chilldoe', 'frostag', 'fawny', 'sundile', 'squirebud']
-# Legendaries with a walk sheet and nothing else. They stand taller than the rest (`bulk`, read by the renderers).
-WALK_ONLY = ['pylord', 'gymstone', 'glaciemperor', 'aerovane']
+# The first fighters brought in, in their order: the rest follow by element and rarity. (Folders with no row in the registry are
+# knights and squires with 8-direction overworld sheets: tools/build_siegeling_people.py brings those.)
+FIRST = ['draco', 'dracoil', 'raydile', 'solgator', 'cacty', 'jackedty', 'cactyjackedty', 'generoot', 'floraknight',
+         'breezee', 'hurricrane', 'gagglestand', 'chilldoe', 'frostag', 'fawny', 'sundile', 'squirebud',
+         'pylord', 'gymstone', 'glaciemperor', 'aerovane']
+# Animated in the TCG, but live only in its database: no file in the checkout has their card. Name and element from the content
+# packs (Light, Psychic, Shadow and Metal kits), the temple lands and, for the last ones, their look and their sibling cards
+# (each element has one Epic spirit: Hotty, Mossy, Lofty, Frosty, Zappy, Umbry, Glowy, Thinky, Slimy, Steamy).
+NO_CARD = {'glowy': ('Glowy', 'LIGHT'), 'patience': ('Patience', 'LIGHT'), 'umbry': ('Umbry', 'SHADOW'), 'dreadmeow': ('Dreadmeow', 'SHADOW'),
+           'voib': ('Voib', 'SHADOW'), 'voiboy': ('Voiboy', 'SHADOW'), 'drillbo': ('Drillbo', 'METAL'), 'steamy': ('Steamy', 'METAL'),
+           'thinky': ('Thinky', 'PSYCHIC'), 'prantis': ('Prantis', 'PSYCHIC'), 'golork': ('Golork', 'PSYCHIC'), 'zappy': ('Zappy', 'ELECTRIC'),
+           'mors': ('Mors', 'UNDEAD'), 'skulldugger': ('Skulldugger', 'UNDEAD'), 'livingwood': ('Living Wood', 'UNDEAD'),
+           'toxsleaf': ('Toxsleaf', 'POISON'), 'slimy': ('Slimy', 'POISON'), 'slandy': ('Slandy', 'POISON'),
+           'slandcastle': ('Slandcastle', 'POISON'), 'slandkingdom': ('Slandkingdom', 'POISON')}
+RENAME = {'Tortank (Bulwark)': 'Tortank Bulwark', 'Bleetsrike': 'Bleetstrike'}  # no brackets in a fighter's name; the card file's typo
 LEGEND_BULK = 1.6
 # Temple Legendaries with one "paper" picture: id -> (file stem in sprites/legendaries, name, Land). `new-siegli` is the
 # Electric Legendary, named Zeel in the campaign's region notes.
@@ -68,20 +83,54 @@ PAPER = {'conchious': ('conchious', 'Conchious', 'Tideglass'), 'siegebot': ('sie
 # Not brought in: the digest's section 8 lists these names as coinciding with other properties.
 BORROWED_SOUNDING = ['blinky', 'lumina', 'echo', 'kilokong', 'lichking']
 # card id -> picture file stem in static/img/siegelings when they differ
-STILL_FILE = {'cactyjackedty': 'cactyjacked-ty', 'bleetsrike': 'bleetstrike'}
+STILL_FILE = {'cactyjackedty': 'cactyjacked-ty', 'bleetsrike': 'bleetstrike', 'skulldugger': 'Skulldugger', 'voib': 'Voib', 'voiboy': 'Voiboy',
+              'tortankbulwark': 'new-siegling-2', 'clangbro': 'new-siegling', 'slandkingdom': 'sland-king-dom'}
 STILL_CELL, STILL_FIT = 64, 58
 STILL_COLS = 12
-# card id -> sprite folder when they differ
-FOLDER = {'jackedty': 'jackedty', 'cactyjackedty': 'cactyjackedty'}
+# sprite folder -> card id (here, and so the sg_<id> key) when they differ
+CARD_ID = {'bleetstrike': 'bleetsrike'}
+# sprite folder -> its id in the content packs when they differ
+PACK_ID = {'clangbro': 'new-siegling', 'tortankbulwark': 'new-siegling-2'}
 
 
-def gcd_all(values):
-    return reduce(math.gcd, values)
+def registry(res):
+    """{folder: (path of its strips up to the pose, frame width, rarity)} for every creature with pose strips, from siege-sprites.js."""
+    text = (res / 'static/js/siege-sprites.js').read_text()
+    rarity = dict(re.findall(r"(\w+): '([A-Z]+)'", text[text.index('var rarities'):text.index('COMMON_VS_SQUIRE')]))
+    return {k: (res / 'static' / d.lstrip('/'), int(w), rarity[k]) for k, d, w in re.findall(r"(\w+): \{ dir: '([^']+)', w: (\d+)", text) if k in rarity}
 
 
-def split_strip(path):
-    """Frames of one pose strip; frame width is the gcd of every strip of the creature (set by caller)."""
-    return Image.open(path).convert('RGBA')
+def catalogue(res):
+    """{folder or id: card} from the card catalogue the TCG's home page ships (newer than siegling-overrides.json; no moves in it)."""
+    text = (res / 'static/js/home-redesign-data.js').read_text()
+    body = json.JSONDecoder().raw_decode(text[text.index('{', text.index('HOME_CONCEPT_CARDS')):])[0]
+    plain = lambda n: re.sub('[^a-z]', '', n.lower())
+    return {**{plain(c['name']): c for c in body['sieglings']}, **{c['id']: c for c in body['sieglings']}}
+
+
+def pack_moves(res):
+    """({creature id: [move, ...]}, {element: [damage move, ...]}) from cards/content-packs, later packs over earlier ones."""
+    packs = [json.load(open(p)) for p in sorted((res / 'cards/content-packs').glob('*.json'), key=lambda p: ('balance' in p.name, p.name))]
+    moves = {m['id']: m for p in packs for m in p['moves']}
+    given = {c['id']: [moves[i] for i in c['moveIds'] if i in moves] for p in packs for c in p['cardPatches']}
+    pool = {}
+    for m in moves.values():
+        if m['effectType'] == 'damage' and not m['isPassive']:
+            pool.setdefault(m['element'], []).append(m)
+    return given, pool
+
+
+def save_sheet(sheet, path):
+    """Save with the sheet's own colours as a palette (30 or so): the same pixels in a third of the bytes."""
+    colours = [c for _, c in sheet.getcolors(1 << 16)]
+    colours.sort(key=lambda c: (c[3] > 0, c))
+    if len(colours) > 256:
+        return sheet.save(path, optimize=True)
+    at = {c: i for i, c in enumerate(colours)}
+    out = Image.new('P', sheet.size)
+    out.putpalette([v for c in colours for v in c[:3]])
+    out.putdata([at[c] for c in sheet.get_flattened_data()] if hasattr(sheet, 'get_flattened_data') else [at[c] for c in sheet.getdata()])
+    out.save(path, optimize=True, transparency=0)
 
 
 def clean(frame):
@@ -110,23 +159,15 @@ def lean(frame, dx, shear):
     return frame.transform((w, h), Image.Transform.AFFINE, (1, shear / h, -dx - shear, 0, 1, 0), Image.Resampling.BICUBIC)
 
 
-def strip_frames(folder):
-    """{state: frames} from a creature's pose strips, or None when it has none."""
+def strip_frames(art, fw):
+    """{state: frames} from a creature's pose strips (`art` = path up to the pose name, `fw` = frame width), or None when one is missing."""
     strips = {}
     for state, (pose, _, _) in STATES.items():
-        p = folder / f'{folder.name}-{pose}.webp'
+        p = Path(f'{art}{pose}.webp')
         if not p.exists():
             return None
-        strips[state] = split_strip(p)
-    fw = gcd_all([s.width for s in strips.values()])
+        strips[state] = Image.open(p).convert('RGBA')
     fh = next(iter(strips.values())).height
-    if all(s.width == fw for s in strips.values()):
-        # every strip is the same width (Squire Bud), so the widths say nothing: count the drawings in the idle strip
-        solid = strips['idle'].getchannel('A').point(lambda v: 255 if v >= 170 else 0).resize((fw, 1), Image.Resampling.BOX)
-        cols = [x for x in range(fw) if solid.getpixel((x, 0))]
-        runs = 1 + sum(1 for a, b in zip(cols, cols[1:]) if b - a > fw // 40)
-        if runs > 1 and fw % runs == 0:
-            fw //= runs
     frames = {}
     for state, strip in strips.items():
         n = strip.width // fw
@@ -214,7 +255,7 @@ def still_cell(path):
 def build_stills(res, cards, have):
     """({id: {name, col, row, ...}}, {id: why it was left out}) and assets/siegelings/stills.png."""
     art = res / 'static/img/siegelings'
-    todo = [(sid, res / 'static/img/sprites/legendaries' / f'{stem}-paper.webp', {'name': name, 'land': land, 'legendary': True}) for sid, (stem, name, land) in PAPER.items()]
+    todo = [(sid, res / 'static/img/sprites/legendaries' / f'{stem}-paper.webp', {'name': name, 'land': land, 'legendary': True}) for sid, (stem, name, land) in PAPER.items() if sid not in have]
     left_out = {}
     for sid, c in cards.items():
         if sid in have or sid in PAPER:
@@ -224,7 +265,7 @@ def build_stills(res, cards, have):
             left_out[sid] = 'name flagged in the digest'
         elif p.exists():
             todo.append((sid, p, {'name': c['name'], 'element': ELEMENT_MAP.get(c['element'], c['element']), **({'legendary': True} if c['rarity'] == 'LEGENDARY' else {})}))
-    named = {STILL_FILE.get(sid, sid) for sid in cards} | {stem for stem, _, _ in PAPER.values()}
+    named = {STILL_FILE.get(sid, sid) for sid in [*cards, *have]} | {stem for stem, _, _ in PAPER.values()}
     for p in sorted(art.glob('*.webp')):
         if p.stem not in named:
             left_out[p.stem] = 'a picture with no card, so no name to go by'
@@ -266,22 +307,40 @@ def main():
         dmg = sorted(a['effectValue'] for a in c.get('abilities') or [] if a['effectType'] == 'damage')
         ranked.append(dmg)
     slot_vals = [[d[min(i, len(d) - 1)] for d in ranked if d] for i in range(3)]
+    sheets, known = registry(res), catalogue(res)
+    given, kit = pack_moves(res)
+    signed = {plain.split()[0].lower() for plain in [c['name'] for c in [*cards.values(), *known.values()]] + [n for n, _ in NO_CARD.values()]}  # a move named after one creature is that creature's
+    pool += [m for ms in kit.values() for m in ms if m['name'].split()[0].lower() not in signed and m['id'].split('-')[0] not in signed]
 
     legend = res / 'static/img/sprites/legendaries'
     walk_meta = json.load(open(legend / 'walk.json')) if (legend / 'walk.json').exists() else {}
-    for sid in SPRITE_IDS + WALK_ONLY:
-        c = cards.get(sid)
-        folder = res / 'static/img/sprites' / FOLDER.get(sid, sid)
-        walk_only = sid in WALK_ONLY
-        if not c or not (sid in walk_meta if walk_only else folder.exists()):
-            print('skip', sid, '(no card or art)')
-            continue
-        frames = walk_frames(legend / f'{sid}-walk.webp', walk_meta[sid]) if walk_only else strip_frames(folder)
+
+    def card_of(folder):
+        """The TCG card behind a sprite folder, whichever file has it. The registry's rarity is the live one."""
+        sid, rarity = CARD_ID.get(folder, folder), sheets[folder][2]
+        c = cards.get(sid) or known.get(folder) or (folder in NO_CARD and {'name': NO_CARD[folder][0], 'element': NO_CARD[folder][1]})
+        if not c:
+            return None
+        return {'health': (hp_lo + hp_hi) / 2, 'speed': 5, **c, 'id': sid, 'rarity': rarity, 'name': RENAME.get(c['name'], c['name'])}
+
+    order = list(ELEMENT_MAP)
+    todo = {CARD_ID.get(f, f): (f, card_of(f)) for f in sheets if f not in BORROWED_SOUNDING}
+    for sid in [k for k, (_, c) in todo.items() if not c]:
+        print('skip', sid, '(animated, but no card: give it a name and an element in NO_CARD)')
+        del todo[sid]
+    for sid in walk_meta:  # a Legendary with a walk sheet only
+        if sid not in todo and sid in cards and (legend / f'{sid}-walk.webp').exists():
+            todo[sid] = (None, cards[sid])
+    rest = sorted((k for k in todo if k not in FIRST), key=lambda k: (order.index(todo[k][1]['element']), TIER[todo[k][1]['rarity']], todo[k][1]['name']))
+    for sid in [k for k in FIRST if k in todo] + rest:
+        folder, c = todo[sid]
+        walk_only = folder is None
+        frames = walk_frames(legend / f'{sid}-walk.webp', walk_meta[sid]) if walk_only else strip_frames(sheets[folder][0], sheets[folder][1])
         if not frames:
             print('skip', sid, '(no pose strips)')
             continue
         sheet, counts = build_sheet(frames)
-        sheet.save(OUT_SHEETS / f'{sid}.png', optimize=True)
+        save_sheet(sheet, OUT_SHEETS / f'{sid}.png')
         el = ELEMENT_MAP[c['element']]
         tier = TIER[c['rarity']]
         abil = c.get('abilities') or []
@@ -292,7 +351,10 @@ def main():
                 e = 'LIFE'
             elif a['effectType'] == 'freeze':
                 e = 'ICE'
-            moves.append([a['name'], a['effectValue'], e, a['effectType']])
+            moves.append([re.sub('Bleetsrike', 'Bleetstrike', a['name']), a['effectValue'], e, a['effectType']])
+        if not moves:  # no moves on its card here: the strikes its content pack gives it, weakest first
+            own = [m for m in given.get(PACK_ID.get(folder, sid), []) if m['effectType'] == 'damage']
+            moves = [[m['name'], m['effectValue'], el, 'damage'] for m in sorted(own, key=lambda m: m['effectValue'])[:3]]
         # fill to three moves from the TCG move pool, weakest first
         have = {m[0] for m in moves}
         fill = sorted((m for m in pool if m['element'] == c['element'] and m['effectType'] == 'damage' and not m['isPassive'] and m['name'] not in have),
@@ -301,6 +363,10 @@ def main():
             m = fill[min(len(fill) - 1, len(moves) * len(fill) // 3 + (1 if len(moves) else 0))]
             fill.remove(m)
             moves.append([m['name'], m['effectValue'], ELEMENT_MAP[m['element']], 'damage'])
+        # an element with no pool: named after the creature, the way the TCG names its own (Dracoil Strike / Burst / Ambush)
+        for word in ('Strike', 'Burst', 'Ambush'):
+            if len(moves) < 3 and f"{c['name']} {word}" not in {m[0] for m in moves}:
+                moves.append([f"{c['name']} {word}", 0, el, 'damage'])
         moves = moves[:3]
         # a utility-only first move still needs a Basic strike
         out_moves = []
@@ -309,7 +375,7 @@ def main():
         heals = any(a['effectType'] == 'heal' for a in abil)
         cls = 'HEALER' if heals else CLASS_BY_ELEMENT[el]
         enh = [f"{c['name']} Link", 'HLT'] if heals else ENHANCER_BY_ELEMENT[el]
-        hp = round(med['hp'][str(tier)] * (0.9 + 0.2 * (c['health'] - hp_lo) / (hp_hi - hp_lo)))
+        hp = round(med['hp'][str(tier)] * (0.9 + 0.2 * (min(hp_hi, max(hp_lo, c['health'])) - hp_lo) / (hp_hi - hp_lo)))
         built.append({
             'n': c['name'], 'u': 'Siegelings', 't': tier, 'c': cls, 'hp': hp, 'atk': med['atk'][str(tier)], 'def': med['def'][str(tier)],
             'spd': 15 + 5 * c['speed'], 'm': out_moves, 'e': enh, 'w': [], 'r': [], 'rp': [], 'im': [], 'ab': [],
@@ -318,8 +384,10 @@ def main():
         })
         sprites[sid] = {'name': c['name'], 'cell': CELL, 'feet': FEET, 'sheet': f'assets/siegelings/{sid}.png',
                         'states': {s: {'row': r, 'frames': counts[s], 'ms': 420 if walk_only and s == 'idle' else STATES[s][2]} for r, s in enumerate(STATES)}}
+        if c['rarity'] == 'LEGENDARY':
+            sprites[sid].update({'bulk': LEGEND_BULK, 'legendary': True})
         if walk_only:
-            sprites[sid].update({'real': ['walk'], 'bulk': LEGEND_BULK, 'legendary': True})
+            sprites[sid]['real'] = ['walk']
         print(f"{c['name']:14} {c['element']:9}->{el:8} {cls:11} tier {tier}  " + ' / '.join(m[0] for m in out_moves))
 
     stills, left_out = build_stills(res, cards, set(sprites))

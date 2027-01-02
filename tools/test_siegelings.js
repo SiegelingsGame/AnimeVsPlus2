@@ -25,8 +25,9 @@ for (const [id, sp] of Object.entries(S.sprites)) {
 }
 assert(S.sprites.squirebud.states.idle.frames === 4 && S.sprites.squirebud.states.walk.frames === 4, 'Squire Bud has a whole sheet, not one speck per strip');
 const legends = Object.entries(S.sprites).filter(([, sp]) => sp.legendary);
-assert.deepStrictEqual(legends.map(l => l[0]).sort(), ['aerovane', 'glaciemperor', 'gymstone', 'pylord'], 'the four Legendaries with a walk sheet fight');
-for (const [id, sp] of legends) { assert.deepStrictEqual(sp.real, ['walk'], `${id} says which states are the owner's frames`); assert(sp.bulk > 1, `${id} stands bigger than a common Siegeling`); assert.strictEqual(S.cards.find(c => c.id === id).t, 5, `${id} is a top-tier card`); }
+assert.deepStrictEqual(legends.map(l => l[0]).sort(), ['aerovane', 'conchious', 'cosmicoracle', 'glaciemperor', 'gos', 'gymstone', 'mors', 'patience', 'pylord', 'siegebot', 'toxsleaf', 'zeel'], 'the twelve Legendaries fight');
+assert(Object.keys(S.sprites).length >= 111, 'every animated creature of the card game is here (tools/build_siegelings.py reads its sprite registry)');
+for (const [id, sp] of legends) { assert(!sp.real || sp.real.join() === 'walk', `${id}: a whole sheet, or one that says only its walk is the owner's frames`); assert(sp.bulk > 1, `${id} stands bigger than a common Siegeling`); assert.strictEqual(S.cards.find(c => c.id === id).t, 5, `${id} is a top-tier card`); }
 assert(fs.existsSync(path.join(root, S.stills.sheet)), 'the stills sheet is in the repo');
 for (const [id, st] of Object.entries(S.stills.at)) { assert(!S.sprites[id] && !S.cards.some(c => c.id === id), `${id} is a still, so it is not a fighter`); assert(st.name && st.col >= 0 && st.row >= 0, `${id} has a name and a cell`); }
 assert.strictEqual(AVSiegelings.stills.length, Object.keys(S.stills.at).length, 'the stills list matches the sheet');

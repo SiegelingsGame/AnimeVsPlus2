@@ -40,9 +40,9 @@ module.exports = {
     { id: 'giant', label: 'Giant', grow: [37, 41, 44, 49, 51, 53, 55, 57] },
   ],
   // skin colours LPC has no palette for, as six-step ramps from outline to highlight
-  extra: { body: { steel: ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'], gold: ['#2b1a0c', '#7a4a12', '#ad761f', '#d9a637', '#f2cf65', '#fdf0b5'], crimson: ['#22090f', '#641422', '#8f2230', '#b93a3c', '#dc5f52', '#f39a80'] },
+  extra: { body: { steel: ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'], gold: ['#2b1a0c', '#7a4a12', '#ad761f', '#d9a637', '#f2cf65', '#fdf0b5'], crimson: ['#22090f', '#641422', '#8f2230', '#b93a3c', '#dc5f52', '#f39a80'], pink: ['#2b0d1c', '#8a2f55', '#c4527a', '#e47a98', '#f7a9b8', '#ffd6d9'], deep_blue: ['#0b1020', '#1b2f52', '#2c4f7c', '#417199', '#6a9cb8', '#a5cfd8'] }, metal: { sapphire: ['#0c1226', '#1b3358', '#27527f', '#3a76a3', '#6fb0c9', '#c6e8e6'] },
     // hair and cloth colours LPC has no palette for (the owner's Rifters art: lime, deep purple, neon pink)
-    hair: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], deep_purple: ['#0C0614', '#1D0F30', '#2E1A4A', '#45276A', '#5E3A8C', '#8058B0'] }, cloth: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], hot_pink: ['#2A0718', '#7A1246', '#B81E6A', '#E83A90', '#FF6FB4', '#FFB0D6'] } },
+    hair: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], deep_purple: ['#0C0614', '#1D0F30', '#2E1A4A', '#45276A', '#5E3A8C', '#8058B0'], peach: ['#5A2A24', '#A85A3C', '#DD8F5A', '#F5BD85', '#FBDCAE', '#FFF1D6'] }, cloth: { lime: ['#10200A', '#2F5A12', '#5A9A1C', '#8FD028', '#B9EE4A', '#E2FF9A'], hot_pink: ['#2A0718', '#7A1246', '#B81E6A', '#E83A90', '#FF6FB4', '#FFB0D6'] } },
   // Each option: [sheet definition basename, ...]; '' = none. Basenames resolve anywhere under sheet_definitions.
   parts: {
     // the bare body every look starts from (skin colour)
@@ -87,6 +87,7 @@ module.exports = {
       { id: 'long', label: 'Long', items: ['hair_long_straight'] },
       { id: 'wavy', label: 'Wavy', items: ['hair_wavy'] },
       { id: 'superspikes', label: 'Super spikes', items: ['hair_spiked_liberty2'] },
+      { id: 'coral', label: 'Coral crest', items: ['hair_buzzcut'], art: { hair_buzzcut: 'coral' } },
       { id: 'cowlick', label: 'Cowlick', items: ['hair_cowlick'] },
       { id: 'short', label: 'Short', items: ['hair_plain'] },
       { id: 'curtains', label: 'Curtains', items: ['hair_curtains'] },
@@ -114,6 +115,13 @@ module.exports = {
       { id: 'flowing', label: 'Flowing', items: ['hair_sara'] },
       { id: 'xlong', label: 'Extra long', items: ['hair_xlong'] },
       { id: 'xlongwavy', label: 'Extra long wavy', items: ['hair_xlong_wavy'] },
+      // more long and soft styles (owner, 2027-01-02: better hair for women); any body can wear them
+      { id: 'cloudcurls', label: 'Long big curls', items: ['hair_curls_large_xlong'] },
+      { id: 'shoulder', label: 'Over the shoulder', items: ['hair_shoulderl'] },
+      { id: 'sidebob', label: 'Side-part bob', items: ['hair_bob_side_part'] },
+      { id: 'longcurtains', label: 'Long curtains', items: ['hair_curtains_long'] },
+      { id: 'centerpart', label: 'Long, centre part', items: ['hair_long_center_part'] },
+      { id: 'silky', label: 'Very long, silky', items: ['hair_relm_xlong'] },
     ],
     headwear: [
       { id: 'none', label: 'None', items: [] },
@@ -148,6 +156,8 @@ module.exports = {
       { id: 'catears', label: 'Cat ears', items: ['head_ears_cat', 'head_ears_cat_skin'] },
       { id: 'wolfears', label: 'Wolf ears', items: ['head_ears_wolf', 'head_ears_wolf_skin'] },
       { id: 'horns', label: 'Curled horns', items: ['head_horns_curled'] },
+      { id: 'bow', label: 'Hair bow', items: ['hat_headband_hairtie'], tint: 'pink' },
+      { id: 'darkhorns', label: 'Dark curled horns', items: ['head_horns_curled:>body.fur_brown'] },
       { id: 'ninjamask', label: 'Ninja mask', items: ['facial_mask_plain:white@cloth'], tint: 'charcoal' },
       { id: 'eyepatch', label: 'Eyepatch', items: ['facial_eyepatch_ambi:black'] },
     ],
@@ -169,12 +179,18 @@ module.exports = {
       { id: 'warrior', label: 'Warrior straps', items: { male: ['legs_skirts_plain:>cloth.brown', 'belt_leather:leather', 'bauldron'], female: ['torso_clothes_tshirt:>cloth.brown', 'legs_skirts_plain:>cloth.brown', 'belt_leather:leather', 'bauldron'] }, over: ['legs_skirts_plain'], tint: 'red' },
       { id: 'tee', label: 'T-shirt', items: ['torso_clothes_tshirt'] },
       { id: 'chainmail', label: 'Chainmail', items: ['torso_clothes_longsleeve', 'torso_chainmail'] },
+      // dresses (owner, 2027-01-02: cuter outfits). LPC draws them for Build B only; Build A gets the nearest tunic and a kilt
+      { id: 'frills', label: 'Blouse & frilled skirt', items: { male: ['torso_clothes_longsleeve2_vneck', 'legs_skirts_plain:>cloth.white'], female: ['legs_skirt_belle:>cloth.white', 'torso_clothes_blouse_longsleeve:white@cloth'] }, over: ['legs_skirts_plain', 'legs_skirt_belle'], tint: 'pink' },
+      { id: 'sundress', label: 'Bodice dress', items: { male: ['torso_clothes_sleeveless2_cardigan', 'legs_skirts_plain'], female: ['legs_skirt_belle', 'dress_bodice:white@cloth'] }, over: ['legs_skirts_plain', 'legs_skirt_belle'], tint: 'lavender' },
+      { id: 'tunicdress', label: 'Adventurer dress', items: { male: ['torso_clothes_longsleeve2_vneck', 'belt_obi:white'], female: ['torso_clothes_tunic_sara:white@cloth', 'belt_obi:white'] }, tint: 'teal' },
     ],
     cape: [
       { id: 'none', label: 'No cape', items: [] },
       { id: 'cape', label: 'Cape', items: ['cape_solid'] },
       { id: 'tattered', label: 'Tattered cloak', items: ['cape_tattered'], tint: 'black' },
       { id: 'trimmed', label: 'Trimmed cloak', items: ['cape_solid', 'cape_trim'], tint: 'black' },
+      // folded on the back; the feathers take the cape colour and their ends burn red (tools/build_lpc_kit.js wings())
+      { id: 'wings', label: 'Red-tipped wings', items: ['wings_feathered:white'], art: { wings_feathered: 'wings' }, tint: 'black' },
     ],
     hands: [
       { id: 'none', label: 'Bare hands', items: [] },
@@ -195,6 +211,7 @@ module.exports = {
       { id: 'shoes', label: 'Shoes', items: ['feet_shoes_basic'] },
       { id: 'boots', label: 'Boots', items: ['feet_boots_basic'] },
       { id: 'plate', label: 'Plate boots', items: ['feet_armour'] },
+      { id: 'socks', label: 'High socks & shoes', items: ['feet_socks_high:>cloth.white', 'feet_shoes_sara'], tint: 'brown' },
     ],
     // Weapons decide the attack animation (the first motion each weapon supports, oversize swings first). `main` names that
     // way of fighting in the builder, `alt` the second one it offers (a key of `styles`, with its own frame `order` when it
@@ -212,6 +229,10 @@ module.exports = {
       { id: 'staff', label: 'Gnarled staff', items: ['weapon_magic_gnarled'], alt: 'twirl' },
       { id: 'crystal', label: 'Crystal staff', assetId: 'crystal-staff', items: ['weapon_magic_loop', 'weapon_magic_crystal'], alt: 'twirl' },
       { id: 'wand', label: 'Wand', items: ['weapon_magic_wand'], alt: 'twirl' },
+      // Big swords LPC has no art for: drawn whole by the build (tools/build_lpc_kit.js GREAT), swung in the scythe's wide frames
+      { id: 'greatsword', label: 'Greatsword', items: [], drawn: 'greatsword', motion: 'slash_oversize', walk: 'walk_128', style: 'greatsword', main: 'Heavy swing', alt: 'twirl' },
+      { id: 'oakblade', label: 'Burning oak sword', items: [], drawn: 'oakblade', motion: 'slash_oversize', walk: 'walk_128', style: 'oakblade', main: 'Heavy swing', alt: 'twirl' },
+      { id: 'bloodblade', label: 'Blood sword', items: [], drawn: 'bloodblade', motion: 'slash_oversize', walk: 'walk_128', style: 'bloodblade', main: 'Wide swing', alt: 'twirl' },
       // ranged weapons: the second way fires their own shot three times in quick succession
       { id: 'bow', label: 'Bow', items: ['weapon_ranged_bow_normal', 'weapon_ranged_bow_arrow'], alt: { style: 'rapid', order: [0, 1, 2, 3, 6, 7, 8, 9, 6, 7, 8, 9, 6, 7, 8, 9, 10, 11, 12] } },
       { id: 'crossbow', label: 'Crossbow', items: ['weapon_ranged_crossbow'], alt: { style: 'rapid', order: [0, 1, 2, 3, 4, 5, 3, 4, 5, 3, 4, 5, 6, 7] } },
@@ -229,6 +250,7 @@ module.exports = {
       // steel head drawn at its far end. They thrust like a staff, and twirl as their second way.
       { id: 'spear', label: 'Spear', items: ['weapon_magic_gnarled'], style: 'spear', art: { weapon_magic_gnarled: 'spear' }, main: 'Spear thrust', alt: 'twirl' },
       { id: 'trident', label: 'Trident', items: ['weapon_magic_gnarled'], style: 'trident', art: { weapon_magic_gnarled: 'trident' }, main: 'Trident thrust', alt: 'twirl' },
+      { id: 'coraltrident', label: 'Coral trident', items: ['weapon_magic_gnarled'], style: 'trident', art: { weapon_magic_gnarled: 'coraltrident' }, main: 'Trident thrust', alt: 'twirl' },
       // A spell book that floats beside the fighter (no LPC art: drawn by the build); its cover takes the weapon colour.
       { id: 'tome', label: 'Floating spell book', items: [], drawn: 'tome', style: 'tome', motion: 'thrust', tint: 'purple', main: 'Push and cast', alt: 'command' },
       { id: 'dualkatana', label: 'Twin katanas', items: ['weapon_sword_katana'], offhand: ['weapon_sword_katana'], style: 'katana' },
@@ -245,11 +267,11 @@ module.exports = {
   },
   // Colour swatches offered per material (palette ramp names in the LPC palette_definitions).
   swatches: {
-    body: ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown', 'black', 'green', 'blue', 'lavender', 'zombie_green', 'pale_green', 'fur_white', 'fur_grey', 'fur_tan', 'fur_brown', 'steel', 'gold', 'crimson'],
+    body: ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown', 'black', 'green', 'blue', 'lavender', 'zombie_green', 'pale_green', 'fur_white', 'fur_grey', 'fur_tan', 'fur_brown', 'steel', 'gold', 'crimson', 'pink', 'deep_blue'],
     eye: ['blue', 'brown', 'green', 'gray', 'orange', 'purple', 'red', 'yellow'],
-    hair: ['black', 'dark_brown', 'chestnut', 'ginger', 'redhead', 'blonde', 'platinum', 'white', 'gray', 'blue', 'green', 'pink', 'purple', 'violet', 'lime', 'deep_purple'],
+    hair: ['black', 'dark_brown', 'chestnut', 'ginger', 'redhead', 'blonde', 'platinum', 'white', 'gray', 'blue', 'green', 'pink', 'purple', 'violet', 'lime', 'deep_purple', 'orange', 'peach'],
     cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan', 'lime', 'hot_pink'],
-    metal: ['steel', 'iron', 'bronze', 'brass', 'copper', 'gold', 'silver', 'ceramic'],
+    metal: ['steel', 'iron', 'bronze', 'brass', 'copper', 'gold', 'silver', 'ceramic', 'sapphire'],
   },
   /* How a two-weapon set is held; the grip picks the attack. `idle` and `order` list frames of the attack sheet (the stance,
    * and the clip with its repeated turn); poses are in tools/build_lpc_kit.js. */

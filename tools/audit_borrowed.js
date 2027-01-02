@@ -80,7 +80,7 @@ const EVERYDAY_2 = w(`phantoms corona curses swarm charm overload reaping afteri
 for (const x of EVERYDAY_2) EVERYDAY.add(x);
 // The owner's own names and terms that happen to share a word or a whole name with a borrowed card or move.
 // Collisions worth a decision are listed in docs/ORIGINAL_IP_AUDIT.md.
-const OWN_TERMS = new Set(['nia', 'aurelion', 'pell', 'rill', 'final hour', 'last stand', 'link chain', 'zero point', 'bonded', 'crescendo', 'phases', 'rival', 'counterguard', 'reservoir', 'titan', 'iron fist']); // the last two are two of Super City's ten kinds (owner, 2027-01-01)
+const OWN_TERMS = new Set(['nia', 'aurelion', 'pell', 'rill', 'final hour', 'last stand', 'link chain', 'zero point', 'bonded', 'crescendo', 'phases', 'rival', 'counterguard', 'reservoir', 'titan', 'iron fist', 'shadow punch']); // titan and iron fist are two of Super City's ten kinds (owner, 2027-01-01); Shadow Punch is Sprocket's special (owner, 2027-01-02)
 
 // ---- words
 const fold = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
