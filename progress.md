@@ -69,7 +69,7 @@ Latest request (2027-01-01, Ele replaces Anchors)
 Earlier (2026-12-31, the owner's Rifters heroes and places)
 Latest request (2027-01-02, the Rifters' elements)
 - **Implementation** — `RECRUITS` rows only: Quick Step is Time (Intercept stays Physical), Toyo is Energy for "spirit", Bonnet Man is Ranged with a Gravity Bind, Bianca is all Time, Bailey's Cast Swing is Light beside her Energy moves, Zahra's basic is Vial Pulse. Soyo was already all Dark.
-- **Open** — whether spirit becomes its own element; draft names for Zahra's basic and Bianca's three moves; fighters already in a save keep their old moves.
+- **Open** — draft names for Zahra's basic and Bianca's three moves; fighters already in a save keep their old moves.
 - **Godot impact** — data only.
 
 Latest request (2027-01-01, main merged into the rebuild branch, locally)

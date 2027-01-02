@@ -93,7 +93,7 @@ Bubba, Zinova and Croe are the owner's players' characters (owner, 2027-01-01). 
 | Who | Class | Element | Trait | Asks after | Who they are |
 |---|---|---|---|---|---|
 | Quick Step | Assassin | Time | Zero Point | Sue Avenue | The owner's hero (sheet). Speed, spent on rescue: Rift Dash, Afterimage, Intercept. Stands at the Hero Association |
-| Toyo | Tactician | Energy (the owner said spirit; Energy is the closest element) | Reservoir | the Storm Drains | One of the Rift Twins (sheet). Fortune Weaver. Stands at the Exam Grounds |
+| Toyo | Tactician | Energy (for spirit; owner confirmed) | Reservoir | the Storm Drains | One of the Rift Twins (sheet). Fortune Weaver. Stands at the Exam Grounds |
 | Soyo | Mage | Dark | Zero Point | the Storm Drains | One of the Rift Twins (sheet). Misfortune Weaver. Stands at the Exam Grounds |
 | Ivey Oak | Mage | Poison | Reservoir | the Basement Lab | "Old Growth" (sheet). Botanist, 63: Gentleman's Grasp, Widow's Kiss, Sleeping Garden. Stands at the Hero Association |
 | Bonnet Man | Assassin | Ranged, with Gravity on Bind | Zero Point | the Vial Store | A vigilante, his own character (owner). Living silk: Silk Line, Bind, Lace Moth. At the Dock Gate once the vials are dealt with |
