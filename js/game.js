@@ -5081,15 +5081,28 @@
     return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' || goal.id === UB.id ? way.label : goal.where,
       distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
   }
+  /** The party walks to a goal by itself (js/journal.js quickSpot says where it may go). The goal is kept as it was when they set out. */
+  function quickMove(exp, goal) {
+    const here = exp.state(), look = { closed: t => !exp.o.gateOpen(t), gone: o => !!o.uid && !!exp.o.isGone(o.uid) };
+    const seen = [], next = () => { // the maps walked so far, so the party never turns back
+      const at = exp.state(); if (seen.at(-1) !== at.map) seen.push(at.map);
+      return J.quickSpot(goal, at, S, { ...look, seen: seen.slice(0, -1) });
+    }, spot = next();
+    if (!spot) return toast(here.map.startsWith('cave:') ? 'Climb out of the cave first. Quick move only works above ground.' : 'The road there is still shut. Follow the arrow to see what stands in the way.');
+    if (!spot.enter && spot.map === here.map && spot.x === here.x && spot.y === here.y) return toast('You are right beside it.');
+    if (exp.mapExpanded) exp.toggleMap(false);
+    exp.march(spot, () => J.route(goal, exp.state(), S), spot.leg ? next : null);
+  }
   function goalPicker(exp) {
     const here = exp.state(), list = J.goals(S, here), current = J.followed(S, here), story = storyObjective();
-    const beyond = WQS.byUniverse.get(WQS.universeOf(here.map));
+    const beyond = WQS.byUniverse.get(WQS.universeOf(here.map)), canGo = !!exp.o.canQuickMove(here);
     const rows = list.map(goal => {
       const on = goal.id === current?.id, way = J.route(goal, here, S);
-      return `<button type="button" class="goal-row${on ? ' on' : ''}" data-goal="${esc(goal.id)}" aria-pressed="${on}">
+      return `<div class="goal-item"><button type="button" class="goal-row${on ? ' on' : ''}" data-goal="${esc(goal.id)}" aria-pressed="${on}">
         <i class="goal-ico goal-${goal.kind}${goal.ready ? ' goal-ready' : ''}" aria-hidden="true">${goal.ready ? '?' : GOAL_ICONS[goal.kind]}</i>
-        <span><b>${esc(goal.name)}</b><small>${goal.kind === 'side' ? '' : 'Main story · '}${esc(goal.where)}</small><em>${esc(goal.step)}</em></span>
-        <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
+        <span><b>${esc(goal.name)}</b><small>${goal.kind === 'side' ? '' : 'Main story · '}${esc(goal.where)}</small><em>${esc(goal.step)}</em>${on ? '<span class="goal-way"><strong>Following</strong></span>' : ''}</span>
+        ${way && !canGo ? `<span class="goal-way">${way.via ? '' : `${way.arrow} ${way.distance}`}</span>` : ''}</button>
+        ${way && canGo ? `<button type="button" class="goal-go" data-go="${esc(goal.id)}" aria-label="Quick move to ${esc(goal.name)}"><b>${way.arrow}${way.via ? '' : ` ${way.distance}`}</b><small>Quick move</small></button>` : ''}</div>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
       <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : UB.why(S) + TL.why[story ? story.region.id : 'finished'])}</p>
@@ -5101,6 +5114,11 @@
       on('.goal-row', 'click', row => {
         J.follow(S, row.dataset.goal, here);
         save(); closeModal(); exp.updateHud();
+      }, panel);
+      on('.goal-go', 'click', button => { // follow it, and set out
+        const goal = list.find(g => g.id === button.dataset.go);
+        J.follow(S, goal.id, here);
+        save(); closeModal(); exp.updateHud(); quickMove(exp, goal);
       }, panel);
       on('.goal-map', 'click', () => { closeModal(); exp.showGoalOnMap(); }, panel);
       panel.querySelector('.goal-row.on')?.focus({ preventScroll: true });
@@ -5612,13 +5630,8 @@
         if (tip) tip.textContent = (J.followed(S, here).id === UB.id ? W.letter : W.go)[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
         return chip;
       }, onGoal: exp => goalPicker(exp),
-      lessonOn, canQuickMove: here => !lessonOn() && !WQS.universeOf(here.map) && !!J.followed(S, here),
-      onQuickMove: exp => { // the party walks to the followed goal by itself (js/journal.js quickSpot says where it may go)
-        const here = exp.state(), spot = J.quickSpot(J.followed(S, here), here, S, { closed: t => !exp.o.gateOpen(t), gone: o => !!o.uid && exp.o.isGone(o.uid) });
-        if (!spot) return toast(here.map.startsWith('cave:') ? 'Climb out of the cave first. Quick move only works above ground.' : 'The road there is still shut. Follow the arrow to see what stands in the way.');
-        const goal = J.followed(S, here);
-        exp.toggleMap(false); exp.march(spot, () => J.route(goal, exp.state(), S));
-      },
+      lessonOn, canQuickMove: here => !lessonOn() && !!J.followed(S, here),
+      onQuickMove: exp => quickMove(exp, J.followed(S, exp.state())),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
